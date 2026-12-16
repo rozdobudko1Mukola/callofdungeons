@@ -1,0 +1,208 @@
+import { Check, Plus, X } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import {
+  addCondition,
+  CONDITION_NAME_MAX,
+  CONDITIONS_MAX,
+  conditionCount,
+  EXHAUSTION,
+  EXHAUSTION_MAX,
+  removeCondition,
+  setExhaustion,
+} from '../../domain/conditions';
+import { DEFAULT_CONDITIONS } from '../../domain/sheet';
+import type { ConditionsData } from '../../domain/types';
+import { actions } from '../../data/actions';
+import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
+import { Button } from '../../components/Button/Button';
+import { Field } from '../../components/Field/Field';
+import { Segmented } from '../../components/Segmented/Segmented';
+import { uk } from '../../strings/uk';
+import { useSheet } from './sheetContext';
+import styles from './Blocks.module.css';
+
+type Props = {
+  data: ConditionsData;
+  /** Campaign list from 0.2; in 0.1 always the standard list. */
+  list?: string[];
+};
+
+const same = (a: string, b: string) => a.toLocaleLowerCase('uk') === b.toLocaleLowerCase('uk');
+
+/**
+ * Block «Стани» (spec розд. 3, DESIGN_SYSTEM Conditions). Collapsed to one
+ * line without conditions; added and removed in «Гра» and «Збірка» alike.
+ * Exhaustion is a chip with a level; a tap on other chips does nothing.
+ */
+export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
+  const { characterId, track } = useSheet();
+  const [adding, setAdding] = useState(false);
+  const [levelOpen, setLevelOpen] = useState(false);
+  const full = conditionCount(data) >= CONDITIONS_MAX;
+  const empty = conditionCount(data) === 0;
+  const save = (next: ConditionsData) => track(actions.changeConditions(characterId, next));
+
+  const addButton = (
+    <button
+      type="button"
+      className={`${styles.chip} ${styles.chipAdd} ${empty ? styles.addQuiet : ''}`}
+      aria-label={uk.sheet.addConditionLabel}
+      aria-describedby={full ? 'conditions-limit' : undefined}
+      disabled={full}
+      onClick={() => setAdding(true)}
+    >
+      <Plus aria-hidden="true" />
+      {uk.sheet.addCondition.replace('+ ', '')}
+    </button>
+  );
+
+  return (
+    <section className={`${styles.block} ${empty ? styles.collapsed : ''}`} aria-labelledby="conditions-label">
+      {empty ? (
+        <div className={styles.collapsedRow}>
+          <h2 id="conditions-label" className={styles.label}>
+            {uk.sheet.conditions}
+          </h2>
+          {addButton}
+        </div>
+      ) : (
+        <>
+          <div className={styles.head}>
+            <h2 id="conditions-label" className={styles.label}>
+              {uk.sheet.conditions}
+            </h2>
+          </div>
+          <ul className={styles.chips}>
+            {data.exhaustion > 0 && (
+              <li className={styles.chip}>
+                <button
+                  type="button"
+                  className={styles.chipMain}
+                  aria-label={uk.sheet.exhaustionLabel(data.exhaustion)}
+                  onClick={() => setLevelOpen(true)}
+                >
+                  {uk.sheet.exhaustion(data.exhaustion)}
+                </button>
+                <RemoveButton name={EXHAUSTION} onRemove={() => save(removeCondition(data, EXHAUSTION))} />
+              </li>
+            )}
+            {data.items.map((name) => (
+              <li key={name} className={styles.chip}>
+                <span className={styles.chipName}>{name}</span>
+                <RemoveButton name={name} onRemove={() => save(removeCondition(data, name))} />
+              </li>
+            ))}
+            <li className={styles.chipSlot}>{addButton}</li>
+          </ul>
+        </>
+      )}
+      {full && (
+        <p id="conditions-limit" className={styles.note}>
+          {uk.sheet.conditionsLimit}
+        </p>
+      )}
+      {adding && <AddConditionSheet data={data} list={list} onAdd={save} onClose={() => setAdding(false)} />}
+      {levelOpen && (
+        <BottomSheet title={uk.sheet.exhaustionTitle} onClose={() => setLevelOpen(false)}>
+          <Segmented
+            label={uk.sheet.exhaustionTitle}
+            stretch
+            value={String(data.exhaustion)}
+            options={Array.from({ length: EXHAUSTION_MAX }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
+            onChange={(v) => {
+              save(setExhaustion(data, Number(v)));
+              setLevelOpen(false);
+            }}
+          />
+        </BottomSheet>
+      )}
+    </section>
+  );
+}
+
+function RemoveButton({ name, onRemove }: { name: string; onRemove: () => void }) {
+  return (
+    <button type="button" className={styles.chipX} aria-label={uk.sheet.removeCondition(name)} onClick={onRemove}>
+      <X aria-hidden="true" />
+    </button>
+  );
+}
+
+type SheetProps = {
+  data: ConditionsData;
+  list: string[];
+  onAdd: (next: ConditionsData) => void;
+  onClose: () => void;
+};
+
+/** «Додати стан»: the list (present ones inactive, «вже є») and «Свій стан». */
+function AddConditionSheet({ data, list, onAdd, onClose }: SheetProps) {
+  const [custom, setCustom] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const present = (name: string) =>
+    same(name, EXHAUSTION) ? data.exhaustion > 0 : data.items.some((x) => same(x, name));
+
+  const add = (name: string) => {
+    const result = addCondition(data, name);
+    if (result.ok) {
+      onAdd(result.value);
+      onClose();
+      return true;
+    }
+    return result;
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const name = custom.trim();
+    // A custom «Виснаження» is not added: exhaustion comes from the list only.
+    const result = same(name, EXHAUSTION) ? { ok: false as const, reason: 'repeat' as const } : add(name);
+    if (result === true) return;
+    setError(result.reason === 'empty' ? uk.sheet.errConditionEmpty : result.reason === 'limit' ? uk.sheet.conditionsLimit : uk.sheet.errConditionRepeat);
+    field.current?.focus();
+  };
+
+  return (
+    <BottomSheet title={uk.sheet.addSheetTitle} onClose={onClose}>
+      <ul className={styles.pickList}>
+        {list.map((name) => {
+          const has = present(name);
+          return (
+            <li key={name}>
+              <button type="button" className={styles.pickRow} disabled={has} onClick={() => add(name)}>
+                <span>{name}</span>
+                {has && (
+                  <span className={styles.pickHas}>
+                    <Check aria-hidden="true" />
+                    {uk.sheet.alreadyHave}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <form className={styles.customForm} onSubmit={submit} noValidate>
+        <Field
+          ref={field}
+          label={uk.sheet.customCondition}
+          placeholder={uk.sheet.customPlaceholder}
+          value={custom}
+          maxChars={CONDITION_NAME_MAX}
+          counterFrom={CONDITION_NAME_MAX - 5}
+          error={error}
+          autoComplete="off"
+          enterKeyHint="done"
+          onValueChange={(v) => {
+            setCustom(v);
+            setError(null);
+          }}
+        />
+        <Button type="submit" block>
+          {uk.sheet.add}
+        </Button>
+      </form>
+    </BottomSheet>
+  );
+}

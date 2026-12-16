@@ -3,9 +3,21 @@
 
 import { db } from './firebase';
 import { createCampaign } from './batches/campaign';
-import { createCharacter } from './batches/character';
+import { changeConditions, changeHp, createCharacter } from './batches/character';
+import { changeBlockData, changeDeathSaves, changeSystemValue } from './batches/sheet';
+
+type Rest<F> = F extends (db: never, ...rest: infer R) => infer T ? (...rest: R) => T : never;
+const bind =
+  <F extends (...args: never[]) => unknown>(fn: F) =>
+  (...rest: Parameters<Rest<F>>) =>
+    (fn as unknown as (...a: unknown[]) => ReturnType<F>)(db, ...rest);
 
 export const actions = {
-  createCampaign: (input: Parameters<typeof createCampaign>[1]) => createCampaign(db, input),
-  createCharacter: (input: Parameters<typeof createCharacter>[1]) => createCharacter(db, input),
+  createCampaign: bind(createCampaign),
+  createCharacter: bind(createCharacter),
+  changeHp: bind(changeHp),
+  changeSystemValue: bind(changeSystemValue),
+  changeDeathSaves: bind(changeDeathSaves),
+  changeConditions: bind(changeConditions),
+  changeBlockData: bind(changeBlockData),
 };

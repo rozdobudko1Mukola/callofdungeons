@@ -4,7 +4,7 @@
 // No Firebase import: works on the ListState of the hooks.
 
 import { useEffect, useState } from 'react';
-import type { ListState } from './hooks/snapshot';
+import type { DocState, ListState } from './hooks/snapshot';
 import { useOnline } from './useOnline';
 
 /** Online, but the server has not answered this long: «Сервер не відповідає». */
@@ -51,6 +51,39 @@ export function useListView<T>(key: string | null, state: ListState<T>): ListVie
     return { kind: 'list', data: state.data, strip };
   }
   // No copy on the device: an empty cached answer proves nothing.
+  if (state.status === 'error' || !online || silent) return { kind: 'noCopy' };
+  return { kind: 'loading' };
+}
+
+export type DocView<T> =
+  | { kind: 'loading' }
+  | { kind: 'noCopy' }
+  /** The server says the document does not exist. */
+  | { kind: 'missing' }
+  | { kind: 'doc'; data: T; strip: 'offline' | 'server' | null; fromCache: boolean; pending: boolean };
+
+/**
+ * Same states for one document (the sheet): the device copy is shown with a
+ * strip; full-screen error only without a copy.
+ */
+export function useDocView<T>(state: DocState<T>): DocView<T> {
+  const online = useOnline();
+  const fromServer = (state.status === 'ready' || state.status === 'missing') && !state.fromCache;
+  const [silent, setSilent] = useState(false);
+
+  const waiting = online && state.status !== 'error' && !fromServer;
+  useEffect(() => {
+    setSilent(false);
+    if (!waiting) return;
+    const timer = setTimeout(() => setSilent(true), SERVER_SILENT_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+
+  if (state.status === 'ready') {
+    const strip = !online ? 'offline' : !fromServer && silent ? 'server' : null;
+    return { kind: 'doc', data: state.data, strip, fromCache: state.fromCache, pending: state.pending };
+  }
+  if (state.status === 'missing' && fromServer) return { kind: 'missing' };
   if (state.status === 'error' || !online || silent) return { kind: 'noCopy' };
   return { kind: 'loading' };
 }

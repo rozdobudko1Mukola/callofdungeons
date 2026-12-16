@@ -1,0 +1,102 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readDoc, signUp } from './emulator';
+
+async function newCharacter(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Створити персонажа' }).first().click();
+  await page.getByRole('textbox', { name: /Ім'я/ }).fill(name);
+  await page.getByRole('textbox', { name: /Клас/ }).fill('Паладин');
+  await page.getByRole('button', { name: 'Створити персонажа' }).click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  return page.url().split('/').at(-1)!;
+}
+
+const field = (doc: { fields: Record<string, unknown> } | null, path: string[]) => {
+  let v: unknown = doc?.fields;
+  for (const key of path) v = (v as Record<string, { mapValue?: { fields: unknown } }>)?.[key]?.mapValue?.fields ?? (v as Record<string, unknown>)?.[key];
+  return v;
+};
+
+test('SHEET-E1 (схема 31, 2, 1): new sheet opens in «Збірка»; HP typed there; «Гра» ± and death saves', async ({ page, request, baseURL }) => {
+  await signUp(page, request, baseURL!, 'Мукола');
+  const id = await newCharacter(page, 'Арін');
+
+  // Opens in «Збірка» with the system blocks as fields.
+  await expect(page.getByRole('button', { name: 'Збірка', pressed: true })).toBeVisible();
+  await expect(page.getByText('Паладин 1 · збираєте лист')).toBeVisible();
+  await page.getByRole('textbox', { name: 'макс.' }).fill('31');
+  await page.getByRole('textbox', { name: 'КЗ' }).fill('16');
+  await page.getByRole('textbox', { name: 'бонус ініц.' }).fill('3');
+  await page.getByRole('textbox', { name: 'бонус ініц.' }).press('Enter');
+
+  await page.getByRole('button', { name: 'Гра' }).click();
+  const hp = page.getByRole('region', { name: 'ХП' });
+  await expect(hp.getByRole('button', { name: 'ХП 0 з 31. Ввести точне значення' })).toBeVisible();
+  // 0 HP: death saves are visible; marks are kept until HP > 0.
+  const ds = page.getByRole('region', { name: 'Смерть-рятунки' });
+  await expect(ds).toBeVisible();
+  await ds.getByRole('button', { name: 'Провали: 2' }).click();
+  await expect(ds.getByRole('group', { name: 'Провали: 2 з 3' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Ініціатива' })).toContainText('+3');
+
+  await hp.getByRole('button', { name: 'Плюс 1 ХП' }).click();
+  await expect(ds).toBeHidden();
+  await hp.getByRole('button', { name: /^ХП 1 з 31/ }).click();
+  await page.getByRole('textbox', { name: 'Поточні ХП' }).fill('24');
+  await page.getByRole('textbox', { name: 'Поточні ХП' }).press('Enter');
+  await expect(hp.getByRole('button', { name: /^ХП 24 з 31/ })).toBeVisible();
+
+  await expect
+    .poll(async () => {
+      const sheet = await readDoc(request, `characters/${id}/sheet/public`);
+      const data = field(sheet, ['system', 'hp', 'data']) as Record<string, unknown>;
+      return [data?.current, field(sheet, ['system', 'hp', 'data', 'deathSaves', 'failures'])];
+    })
+    .toEqual([{ integerValue: '24' }, { integerValue: '0' }]);
+  const character = await readDoc(request, `characters/${id}`);
+  expect(field(character, ['summary', 'ac'])).toEqual({ integerValue: '16' });
+});
+
+test('SHEET-E2 (розд. 3 «Стани»): add from the list, custom, exhaustion level; offline add syncs later', async ({
+  page,
+  context,
+  request,
+  baseURL,
+}) => {
+  await signUp(page, request, baseURL!, 'Олег');
+  const id = await newCharacter(page, 'Нір');
+  await page.getByRole('button', { name: 'Гра' }).click();
+
+  const block = page.getByRole('region', { name: 'Стани' });
+  await block.getByRole('button', { name: 'Додати стан' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Додати стан' });
+  await sheet.getByRole('button', { name: 'Отруєний' }).click();
+  await expect(block.getByText('Отруєний')).toBeVisible();
+
+  await block.getByRole('button', { name: 'Додати стан' }).click();
+  await expect(sheet.getByRole('button', { name: /Отруєний/ })).toBeDisabled();
+  await sheet.getByRole('textbox', { name: 'Свій стан' }).fill('отруєний');
+  await sheet.getByRole('button', { name: 'Додати', exact: true }).click();
+  await expect(sheet.getByText('Такий стан уже є')).toBeVisible();
+  await sheet.getByRole('textbox', { name: 'Свій стан' }).fill("  П'яний  ");
+  await sheet.getByRole('button', { name: 'Додати', exact: true }).click();
+  await expect(block.getByText("П'яний")).toBeVisible();
+
+  await block.getByRole('button', { name: 'Додати стан' }).click();
+  await sheet.getByRole('button', { name: 'Виснаження' }).click();
+  await block.getByRole('button', { name: 'Виснаження 1. Змінити рівень' }).click();
+  await page.getByRole('dialog', { name: 'Рівень виснаження' }).getByRole('button', { name: '3' }).click();
+  await expect(block.getByRole('button', { name: 'Виснаження 3. Змінити рівень' })).toBeVisible();
+
+  await context.setOffline(true);
+  await expect(page.getByText('Без мережі.')).toBeVisible();
+  await block.getByRole('button', { name: 'Зняти стан «Отруєний»' }).click();
+  await expect(block.getByText('Отруєний')).toBeHidden();
+
+  await context.setOffline(false);
+  await expect
+    .poll(async () => field(await readDoc(request, `characters/${id}/sheet/public`), ['system', 'conditions', 'data']), {
+      timeout: 15_000,
+    })
+    .toEqual({ exhaustion: { integerValue: '3' }, items: { arrayValue: { values: [{ stringValue: "П'яний" }] } } });
+  await expect(page.getByText('Синхронізовано')).toBeVisible();
+});

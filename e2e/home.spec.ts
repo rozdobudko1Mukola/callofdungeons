@@ -13,7 +13,7 @@ test('HOME-E1: create a character and a campaign online; both appear on the home
   await page.getByRole('textbox', { name: /Рівень/ }).fill('3');
   await page.getByRole('textbox', { name: /Раса/ }).fill('людина');
   await page.getByRole('button', { name: 'Створити персонажа' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Лист персонажа' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Арін' })).toBeVisible();
   const characterId = page.url().split('/').at(-1)!;
   const stored = await readDoc(request, `characters/${characterId}`);
   expect(stored?.fields.name).toEqual({ stringValue: 'Арін' });
@@ -53,7 +53,7 @@ test('HOME-E2: offline: create a character, it shows at once and syncs when the 
   await expect(page.getByText("Персонажа збережено на пристрої, він синхронізується, коли з'явиться інтернет")).toBeVisible();
   await page.getByRole('textbox', { name: /Ім'я/ }).fill('Нір');
   await page.getByRole('button', { name: 'Створити персонажа' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Лист персонажа' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Нір' })).toBeVisible();
   const characterId = page.url().split('/').at(-1)!;
 
   // The service worker serves the app shell offline.

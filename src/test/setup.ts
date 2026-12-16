@@ -42,8 +42,8 @@ vi.mock('../data/hooks', async () => {
     useCharacter: (id: string | null) => (id ? (m.data.characters[id] ?? loading) : loading),
     useCampaignCharacters: () => loading,
     useCharacterCode: () => loading,
-    usePublicSheet: () => loading,
-    usePrivateSheet: () => loading,
+    usePublicSheet: (id: string | null) => (id ? (m.data.publicSheets[id] ?? loading) : loading),
+    usePrivateSheet: (id: string | null) => (id ? (m.data.privateSheets[id] ?? loading) : loading),
   };
 });
 

@@ -1,0 +1,306 @@
+import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { newPublicSheet } from '../../domain/sheet';
+import type { PublicSheet } from '../../domain/types';
+import { actions, data, ready } from '../../test/mocks';
+import { renderApp, setOnline, signedIn } from '../../test/session';
+
+const character = (over: object = {}) => ({
+  id: 'c1',
+  ownerUid: 'u1',
+  characterCode: 'N4RXK7QM',
+  campaignId: null,
+  unlinkReason: null,
+  name: 'Арін',
+  className: 'Паладин',
+  level: 3,
+  race: 'людина',
+  summary: {},
+  lastChangedAt: null,
+  createdAt: null,
+  ...over,
+});
+
+function sheet(edit: (s: PublicSheet) => void = () => {}) {
+  const s = newPublicSheet();
+  s.system.hp.data = { current: 24, max: 31, temp: 0, deathSaves: { successes: 0, failures: 0 } };
+  s.system.ac.data.value = 16;
+  s.system.initiativeBonus.data.value = 3;
+  s.system.passivePerception.data.value = 13;
+  edit(s);
+  return s;
+}
+
+function open(pub = sheet(), meta: object = {}, state?: object) {
+  data.characters.c1 = ready(character(), meta);
+  data.publicSheets.c1 = ready(pub, meta);
+  data.privateSheets.c1 = { status: 'missing', fromCache: false, pending: false };
+  return renderApp(signedIn(), [{ pathname: '/characters/c1', state }]);
+}
+
+const region = (name: string) => screen.getByRole('region', { name });
+
+describe('1 «Гра», 31, states of the sheet', () => {
+  it('SH-1: header, tabs and the combat tab: HP, tiles, collapsed «Стани»', () => {
+    data.campaigns.k1 = ready({ id: 'k1', name: 'Тіні Ейрдейлу', settings: {} });
+    data.characters.c1 = ready(character({ campaignId: 'k1' }));
+    data.publicSheets.c1 = ready(sheet());
+    data.privateSheets.c1 = { status: 'missing', fromCache: false, pending: false };
+    renderApp(signedIn(), ['/characters/c1']);
+    expect(screen.getByRole('heading', { level: 1, name: 'Арін' })).toBeInTheDocument();
+    expect(screen.getByText('Паладин 3 · людина · Тіні Ейрдейлу')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Гра', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Бій', selected: true })).toBeInTheDocument();
+    expect(within(region('ХП')).getByRole('button', { name: 'ХП 24 з 31. Ввести точне значення' })).toBeInTheDocument();
+    expect(within(region('ХП')).getByText('видно майстру')).toBeInTheDocument();
+    expect(region('КЗ')).toHaveTextContent('16');
+    expect(region('Ініціатива')).toHaveTextContent('+3');
+    expect(region('Пас. уваж.')).toHaveTextContent('13');
+    expect(within(region('Стани')).getByRole('button', { name: 'Додати стан' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Смерть-рятунки' })).not.toBeInTheDocument();
+  });
+
+  it('SH-2 (31): HP 0: death saves shown; ± and the exact value write through changeHp', async () => {
+    open(sheet((s) => (s.system.hp.data = { current: 0, max: 0, temp: 0, deathSaves: { successes: 1, failures: 0 } })));
+    const ds = region('Смерть-рятунки');
+    expect(within(ds).getByRole('group', { name: 'Успіхи: 1 з 3' })).toBeInTheDocument();
+    await userEvent.click(within(ds).getByRole('button', { name: 'Провали: 2' }));
+    expect(actions.changeDeathSaves).toHaveBeenLastCalledWith('c1', { successes: 1, failures: 2 });
+    // A tap on the last marked circle takes it back.
+    await userEvent.click(within(ds).getByRole('button', { name: 'Успіхи: 1' }));
+    expect(actions.changeDeathSaves).toHaveBeenLastCalledWith('c1', { successes: 0, failures: 0 });
+
+    const hp = region('ХП');
+    expect(within(hp).getByRole('button', { name: 'Мінус 1 ХП' })).toBeDisabled();
+    await userEvent.click(within(hp).getByRole('button', { name: 'Плюс 1 ХП' }));
+    expect(actions.changeHp).toHaveBeenLastCalledWith('c1', expect.objectContaining({ current: 0 }), { current: 1 });
+    await userEvent.click(within(hp).getByRole('button', { name: /^ХП 0 з 0/ }));
+    const exact = screen.getByRole('textbox', { name: 'Поточні ХП' });
+    expect(exact).toHaveFocus();
+    await userEvent.clear(exact);
+    await userEvent.type(exact, '12{Enter}');
+    expect(actions.changeHp).toHaveBeenLastCalledWith('c1', expect.anything(), { current: 12 });
+  });
+
+  it('SH-3: a value that is not an integer or below 0 is not written', async () => {
+    open();
+    await userEvent.click(screen.getByRole('button', { name: /^ХП 24 з 31/ }));
+    const exact = screen.getByRole('textbox', { name: 'Поточні ХП' });
+    await userEvent.clear(exact);
+    await userEvent.type(exact, '-3{Enter}');
+    await userEvent.click(screen.getByRole('button', { name: /^ХП 24 з 31/ }));
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Поточні ХП' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Поточні ХП' }), '2.5{Enter}');
+    expect(actions.changeHp).not.toHaveBeenCalled();
+  });
+
+  it('SH-4: loading shows the skeleton; no copy offline shows the error with «Ще раз»', () => {
+    renderApp(signedIn(), ['/characters/c1']);
+    expect(screen.getByText('Завантаження з пристрою, потім з мережі')).toBeInTheDocument();
+    act(() => setOnline(false));
+    expect(screen.getByRole('heading', { name: 'Не вдалося відкрити лист' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ще раз' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'На головний екран' })).toHaveLength(2);
+  });
+
+  it('SH-5: offline with a device copy: the sheet works with the strip', async () => {
+    setOnline(false);
+    open(sheet(), { fromCache: true, pending: true });
+    expect(screen.getByText('Без мережі.')).toBeInTheDocument();
+    await userEvent.click(within(region('ХП')).getByRole('button', { name: 'Мінус 1 ХП' }));
+    expect(actions.changeHp).toHaveBeenCalled();
+  });
+
+  it('SH-6: the character is gone on the server: a screen with the way home', () => {
+    data.characters.c1 = { status: 'missing', fromCache: false, pending: false };
+    renderApp(signedIn(), ['/characters/c1']);
+    expect(screen.getByRole('heading', { name: 'Цього персонажа вже немає' })).toBeInTheDocument();
+  });
+
+  it('SH-7 (20C for edits): a write refused by the server shows the error strip', async () => {
+    actions.changeHp.mockRejectedValue(new Error('permission-denied'));
+    open();
+    await userEvent.click(within(region('ХП')).getByRole('button', { name: 'Плюс 1 ХП' }));
+    expect(await screen.findByText('Не вдалося зберегти зміну.')).toBeInTheDocument();
+  });
+
+  it('SH-8: an empty tab in «Гра» leads to «Збірка»; ← goes home', async () => {
+    const { router } = open();
+    await userEvent.click(screen.getByRole('tab', { name: 'Нотатки' }));
+    expect(screen.getByRole('heading', { name: 'У вкладці «Нотатки» ще порожньо' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Перейти в «Збірку»' }));
+    expect(screen.getByRole('button', { name: 'Збірка', pressed: true })).toBeInTheDocument();
+    expect(screen.getByText('Додайте блок')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'На головний екран' }));
+    expect(router.state.location.pathname).toBe('/characters');
+  });
+
+  it('SH-9: «Синхронізовано» appears after the network returns and the queue is sent, then hides', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    setOnline(false);
+    open(sheet(), { fromCache: true, pending: true });
+    data.publicSheets.c1 = ready(sheet());
+    data.characters.c1 = ready(character());
+    act(() => setOnline(true));
+    expect(await screen.findByText('Синхронізовано')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(3100));
+    expect(screen.queryByText('Синхронізовано')).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+});
+
+describe('«Стани» (spec розд. 3)', () => {
+  it('ST-1: add from the list; present ones inactive «вже є»; first one expands the block', async () => {
+    open(sheet((s) => (s.system.conditions.data = { items: ['Отруєний'], exhaustion: 0 })));
+    const block = region('Стани');
+    expect(within(block).getByText('Отруєний')).toBeInTheDocument();
+    await userEvent.click(within(block).getByRole('button', { name: 'Додати стан' }));
+    const dialog = screen.getByRole('dialog', { name: 'Додати стан' });
+    expect(within(dialog).getByRole('button', { name: /Отруєний/ })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: /Отруєний/ })).toHaveTextContent('вже є');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Осліплений' }));
+    expect(actions.changeConditions).toHaveBeenCalledWith('c1', { items: ['Отруєний', 'Осліплений'], exhaustion: 0 });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('ST-2: custom: trimmed, 30 characters max, repeats ignoring case and «Виснаження» refused', async () => {
+    open(sheet((s) => (s.system.conditions.data = { items: ['Отруєний'], exhaustion: 0 })));
+    await userEvent.click(screen.getByRole('button', { name: 'Додати стан' }));
+    const dialog = screen.getByRole('dialog', { name: 'Додати стан' });
+    const input = within(dialog).getByRole('textbox', { name: 'Свій стан' });
+    const add = within(dialog).getByRole('button', { name: 'Додати' });
+    await userEvent.click(add);
+    expect(within(dialog).getByText('Введіть назву стану')).toBeInTheDocument();
+    await userEvent.type(input, 'отруєний');
+    await userEvent.click(add);
+    expect(within(dialog).getByText('Такий стан уже є')).toBeInTheDocument();
+    await userEvent.clear(input);
+    await userEvent.type(input, 'виснаження');
+    await userEvent.click(add);
+    expect(within(dialog).getByText('Такий стан уже є')).toBeInTheDocument();
+    await userEvent.clear(input);
+    await userEvent.type(input, 'я'.repeat(31));
+    expect(input).toHaveValue('я'.repeat(30));
+    await userEvent.clear(input);
+    await userEvent.type(input, "  П'яний 🍺 ");
+    await userEvent.click(add);
+    expect(actions.changeConditions).toHaveBeenCalledTimes(1);
+    expect(actions.changeConditions).toHaveBeenCalledWith('c1', { items: ['Отруєний', "П'яний 🍺"], exhaustion: 0 });
+  });
+
+  it('ST-3: exhaustion: added at level 1, the chip opens levels 1–6, × removes it all', async () => {
+    open(sheet((s) => (s.system.conditions.data = { items: [], exhaustion: 2 })));
+    const block = region('Стани');
+    await userEvent.click(within(block).getByRole('button', { name: 'Виснаження 2. Змінити рівень' }));
+    const levels = screen.getByRole('dialog', { name: 'Рівень виснаження' });
+    expect(within(levels).getByRole('button', { name: '2', pressed: true })).toBeInTheDocument();
+    expect(within(levels).getAllByRole('button', { pressed: false })).toHaveLength(5);
+    await userEvent.click(within(levels).getByRole('button', { name: '6' }));
+    expect(actions.changeConditions).toHaveBeenLastCalledWith('c1', { items: [], exhaustion: 6 });
+    await userEvent.click(within(block).getByRole('button', { name: 'Зняти стан «Виснаження»' }));
+    expect(actions.changeConditions).toHaveBeenLastCalledWith('c1', { items: [], exhaustion: 0 });
+  });
+
+  it('ST-4: a tap on a regular chip does nothing; × removes only that one', async () => {
+    open(sheet((s) => (s.system.conditions.data = { items: ['Отруєний', "П'яний"], exhaustion: 0 })));
+    await userEvent.click(screen.getByText('Отруєний'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Зняти стан «Отруєний»' }));
+    expect(actions.changeConditions).toHaveBeenCalledWith('c1', { items: ["П'яний"], exhaustion: 0 });
+  });
+
+  it('ST-5: at 20 conditions «+ стан» is inactive with the hint', () => {
+    const items = Array.from({ length: 19 }, (_, i) => `Стан ${i}`);
+    open(sheet((s) => (s.system.conditions.data = { items, exhaustion: 1 })));
+    expect(screen.getByRole('button', { name: 'Додати стан' })).toBeDisabled();
+    expect(screen.getByText('Не більше 20 станів')).toBeInTheDocument();
+  });
+
+  it('ST-6: the dialog closes with Esc and with ✕', async () => {
+    open();
+    await userEvent.click(screen.getByRole('button', { name: 'Додати стан' }));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Додати стан' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Закрити' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('regular blocks in «Гра»', () => {
+  const withBlocks = () =>
+    sheet((s) => {
+      s.tabs.combat!.blocks = {
+        a: { type: 'grid', title: 'Характеристики', order: 5, mode: 'static', locked: true, data: { cells: [{ name: 'СИЛ', value: '+2', note: '15' }] } },
+        b: { type: 'slots', title: 'Слоти заклять', order: 6, mode: 'dynamic', locked: false, data: { '1': { total: 4, used: 2 } } },
+        c: { type: 'resource', title: 'Кості здоров’я', order: 7, mode: 'dynamic', locked: false, data: { current: 2, max: 3 } },
+        d: { type: 'number', title: 'Золото', order: 8, mode: 'static', locked: false, data: { value: 20 } },
+        e: { type: 'list', title: 'Мови', order: 9, mode: 'dynamic', locked: false, data: { items: ['Загальна'] } },
+        f: { type: 'text', title: 'Нотатка', order: 10, mode: 'dynamic', locked: false, data: { text: 'стара' } },
+      };
+    });
+
+  it('RB-1: static blocks only show, with the word «статичний»; dynamic ones change', async () => {
+    open(withBlocks());
+    expect(within(region('Характеристики')).getByText('статичний')).toBeInTheDocument();
+    expect(region('Характеристики')).toHaveTextContent('СИЛ+215');
+    expect(within(region('Золото')).queryByRole('textbox')).not.toBeInTheDocument();
+
+    const slots = region('Слоти заклять');
+    expect(within(slots).getByLabelText('1 рівень: доступно 2 з 4')).toBeInTheDocument();
+    await userEvent.click(within(slots).getByRole('button', { name: '1 рівень, слот 3: доступний' }));
+    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', { sheet: 'public', tabId: 'combat', blockId: 'b' }, { '1': { total: 4, used: 3 } });
+    await userEvent.click(within(slots).getByRole('button', { name: '1 рівень, слот 1: витрачено' }));
+    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { '1': { total: 4, used: 1 } });
+
+    await userEvent.click(within(region('Кості здоров’я')).getByRole('button', { name: 'Кості здоров’я: мінус 1' }));
+    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { current: 1, max: 3 });
+
+    const list = region('Мови');
+    await userEvent.type(within(list).getByRole('textbox', { name: 'Новий рядок' }), 'Ельфійська{Enter}');
+    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { items: ['Загальна', 'Ельфійська'] });
+
+    const text = within(region('Нотатка')).getByRole('textbox', { name: 'Нотатка' });
+    await userEvent.clear(text);
+    await userEvent.type(text, 'нова');
+    await userEvent.tab();
+    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { text: 'нова' });
+  });
+
+  it('RB-2: a private block carries «приховано від майстра» and writes to sheet/private', async () => {
+    data.characters.c1 = ready(character());
+    data.publicSheets.c1 = ready(sheet());
+    data.privateSheets.c1 = ready({
+      schemaVersion: 1,
+      tabs: { notes: { title: 'Нотатки', order: 1, blocks: { p: { type: 'list', title: 'Особисті', order: 0, mode: 'dynamic', locked: false, data: { items: ['Борг'] } } } } },
+    });
+    renderApp(signedIn(), ['/characters/c1']);
+    await userEvent.click(screen.getByRole('tab', { name: 'Нотатки' }));
+    const block = region('Особисті');
+    expect(within(block).getByText('приховано від майстра')).toBeInTheDocument();
+    await userEvent.click(within(block).getByRole('button', { name: 'Прибрати «Борг»' }));
+    expect(actions.changeBlockData).toHaveBeenCalledWith('c1', { sheet: 'private', tabId: 'notes', blockId: 'p' }, { items: [] });
+  });
+});
+
+describe('2 «Збірка» (system blocks)', () => {
+  it('BU-1: a new sheet opens in «Збірка»; HP and tiles are typed into fields', async () => {
+    open(sheet(), {}, { mode: 'build' });
+    expect(screen.getByRole('button', { name: 'Збірка', pressed: true })).toBeInTheDocument();
+    expect(screen.getByText('Паладин 3 · збираєте лист')).toBeInTheDocument();
+    const max = screen.getByRole('textbox', { name: 'макс.' });
+    await userEvent.clear(max);
+    await userEvent.type(max, '40{Enter}');
+    expect(actions.changeHp).toHaveBeenLastCalledWith('c1', expect.anything(), { max: 40 });
+    const init = screen.getByRole('textbox', { name: 'бонус ініц.' });
+    expect(init).toHaveValue('+3');
+    await userEvent.clear(init);
+    await userEvent.type(init, '−1');
+    await userEvent.tab();
+    expect(actions.changeSystemValue).toHaveBeenLastCalledWith('c1', 'initiativeBonus', -1);
+    expect(init).toHaveValue('-1');
+    // No death saves in «Збірка»; «Стани» is the same block.
+    expect(screen.getByRole('region', { name: 'Стани' })).toBeInTheDocument();
+  });
+});
