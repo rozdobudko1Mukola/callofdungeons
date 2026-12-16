@@ -1,12 +1,12 @@
 # CLAUDE.md — Поклик Підземелля (callofdungeons)
 
-CLAUDE.md v3, 16.12.2026. Based on `PROJECT_SPEC_v26`, `DATA_MODEL_v8`, `DESIGN_SYSTEM_v10`, `RULES_TESTS_v2`, `firestore_v1.rules`.
+CLAUDE.md v4, 16.12.2026. Based on `PROJECT_SPEC_v28`, `DATA_MODEL_v9`, `DESIGN_SYSTEM_v11`, `RULES_TESTS_v3`, `firestore_v2.rules`.
 
 ## 1. What this is
 
 Mobile-first web app (PWA) for tabletop RPG players and game masters. D&D 5e first. A character sheet is built from blocks; the master («майстер») sees players' sheets live, read-only.
 
-- **Current version: 0.1.** Build only what the spec marks as 0.1. Do not add anything from 0.2+ (combat, applied states, notes, log, bestiary, records) without the owner's decision. Later features keep only placeholders the spec describes (greyed menu items / settings rows with a version tag).
+- **Current version: 0.1.** Build only what the spec marks as 0.1. Do not add anything from 0.2+ (combat, applied states (the master's ⚑ layer), notes, log, bestiary, records) without the owner's decision. Later features keep only placeholders the spec describes (greyed menu items / settings rows with a version tag).
 - Principle «живе спілкування за столом»: the app supports the live table, it does not replace talking. No request/approval buttons where people can agree by voice.
 - Owner works **only from a phone**. No local machine. All checks run in your environment and in GitHub Actions.
 - Owner makes decisions. If a task needs a product decision not covered by the docs, ask one question with options before coding.
@@ -66,7 +66,7 @@ docs/                     project documents (read-only for you)
 docs/design/              copies of Claude Design canvases (read-only for you)
 .claude/skills/           project skills (see розд. 7)
 firestore.rules           access rules (= docs/firestore_v*.rules)
-tests/rules.test.js       68 rules tests, names start with test-case ID
+tests/rules.test.js       rules tests (68; 76 after the «Стани» PR), names start with test-case ID
 src/
   app/                    router, providers, layout
   screens/<Screen>/       one folder per screen: Screen.tsx, Screen.module.css, tests
@@ -84,7 +84,7 @@ Code identifiers, file names, Firestore fields and code comments: **English**. U
 
 ## 5. Data rules (must follow, or the rules will reject writes)
 
-1. **System blocks** live in `sheet/public.system`: `hp`, `ac`, `passivePerception`, `initiativeBonus`. Their position is in the block itself (`tabId`, `order`). Regular blocks live in `tabs.{tabId}.blocks` (map by id, not array).
+1. **System blocks** live in `sheet/public.system`: `hp`, `ac`, `passivePerception`, `initiativeBonus`, `conditions` (block «Стани»: `data` = `{ items: string[], exhaustion: 0–6 }`, always `dynamic`, never locked; spec розд. 3). The app checks each condition name (trimmed, 1–30 chars), duplicates case-insensitively, max 20, and no custom «Виснаження» — the rules cannot iterate the list. Their position is in the block itself (`tabId`, `order`). Regular blocks live in `tabs.{tabId}.blocks` (map by id, not array).
 2. **Lock only on static blocks.** Rules check this only for system blocks; the app must enforce it for all blocks. Switching a block to `dynamic` sets `locked: false` in the same write.
 3. Units: `distanceUnit` is `m`/`ft`, `weightUnit` is `kg`/`lb`. Only the label changes, numbers are never converted.
 4. **Character code:** 8 chars from `A–H J K M N P–Z 2–9` (no O, 0, I, 1, L). Stored without dash (`N4RXK7QM`), shown as `N4RX-K7QM`. Input auto-fixes: uppercase, dash after 4th char, O→0, I→1, strip spaces.
@@ -100,13 +100,13 @@ Code identifiers, file names, Firestore fields and code comments: **English**. U
    - delete character: both sheets + character + code;
    - change display name: user + all own memberships + all own codes (codes found via own characters' `characterCode`, listing codes is forbidden).
 7. **Delete campaign order:** each player as a separate «remove» batch with `unlinkReason: campaignDeleted`, then master membership + campaign. A repeated delete must finish an interrupted one.
-8. States, combat, notes, log, bestiary are fully closed in 0.1.
+8. Applied states (`appliedStates`), combat, notes, log, bestiary are fully closed in 0.1. The player's own states (block «Стани», `system.conditions`) are 0.1.
 9. Master queries for characters/memberships **must filter by `campaignId`**.
 10. **Hiding is done by rules, not UI:** private blocks go to `sheet/private`, which the master cannot read. Never fetch hidden data and filter it in the UI.
 11. Field limits (UI and rules count the same way, by characters): campaign name 1–60, person/character name 1–40, class 0–40, race 0–30, level integer 1–20. Trim edge spaces before writing; empty after trim = empty.
 12. **Offline from day one:** Firestore persistent cache on. Creating a character/campaign and restoring from file work offline. Adding by code, removing a player, renaming the profile, deleting a campaign, and sign-in need the network — disable with an explanation. A write rejected on sync must remove the item and show a message (scheme 20C), never fail silently.
 13. **No formulas in the sheet.** Exceptions only: total inventory weight (0.5) and death-save reset.
-14. Every document has `schemaVersion`. Backup JSON has a format version and is validated on restore (all four system blocks present and public, limits respected). Restore always creates a **new** character (new id, new code, no campaign).
+14. Every document has `schemaVersion`. Backup JSON has a format version and is validated on restore (all five system blocks present and public, limits respected; a backup without `conditions`: spec розд. 9, question 33). Restore always creates a **new** character (new id, new code, no campaign).
 
 ## 6. UI rules
 
@@ -153,3 +153,4 @@ Code identifiers, file names, Firestore fields and code comments: **English**. U
 | v1 | 16.12.2026 | First version: stack, layout, data rules, UI rules, workflow, tests, don'ts |
 | v2 | 16.12.2026 | App scaffolded (PR #4): full command list; hosting workflows build before deploy, `dist/` ignored; unit and e2e jobs in `app-tests.yml`. Based on `PROJECT_SPEC_v25`, `DESIGN_SYSTEM_v10` |
 | v3 | 16.12.2026 | Mockups in `docs/design/` and how to use them (розд. 2); `docs/` updated by Claude from the project chat via PRs; Claude Code merges its own PR when checks are green (розд. 7); project skills: six Firebase skills only (розд. 7); logo and ornament are in code, GIS slot `color-scheme: light`, own Google button before 1.0 (розд. 3, 6). Based on `PROJECT_SPEC_v26` |
+| v4 | 16.12.2026 | Block «Стани» is the fifth system block `conditions` (розд. 5.1, 5.8, 5.14); `docs/firestore_v2.rules` and tests R-SHT-13–20 (appendix of `RULES_TESTS_v3`) go into code in one PR with the app changes (spec розд. 15, plan item 1a). Based on `PROJECT_SPEC_v28` |

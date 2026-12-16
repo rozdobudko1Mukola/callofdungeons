@@ -1,7 +1,7 @@
 # Поклик Підземелля: правила доступу Firestore 0.1
 
-Версія: **v2**, 16.12.2026. Основа: `DATA_MODEL_v8.md` і `PROJECT_SPEC_v23.md`. У проєкті Claude правила лежать як `firestore_v1.rules`, цей файл як `RULES_TESTS_v2.md`.
-Статус: **прогнано на емуляторі, 68 з 68.** Правила `firestore_v1.rules` не змінювались.
+Версія: **v3**, 16.12.2026. Основа: `DATA_MODEL_v9.md` і `PROJECT_SPEC_v28.md`. У проєкті Claude правила лежать як `firestore_v2.rules`, цей файл як `RULES_TESTS_v3.md`.
+Статус: **`firestore_v2.rules` прогнано на емуляторі в середовищі Claude: 76 з 76** (68 попередніх і 8 нових R-SHT-13–20 для блока «Стани»). У репозиторії ще `firestore_v1.rules` і 68 тестів: перенесення робить Claude Code одним PR разом з кодом (додаток нижче; специфікація розд. 15, план робіт п. 1a).
 
 ## Історія змін
 
@@ -9,13 +9,14 @@
 | --- | --- | --- |
 | v1 | 16.12.2026 | Перша версія: 68 тест-кейсів, файли, як запустити, що врахувати в коді |
 | v2 | 16.12.2026 | Тести прогнано: 68 з 68. Код тестів і автозапуск (GitHub Actions) у репозиторії. Нові розділи «Результат прогону» й «Як запустити» (оновлено). Розділ «Що перевірити першим запуском» закрито |
+| v3 | 16.12.2026 | Блок «Стани» (`system.conditions`, специфікація v28): правила `firestore_v2.rules`, 8 нових тест-кейсів R-SHT-13–20, у тестовому листі `conditions`. Прогнано: 76 з 76. Новий додаток з кодом тестів для перенесення в репозиторій. Оновлено розділи «Що мають знати розробники», «Крайні випадки» |
 
 ## Файли (у репозиторії `callofdungeons`)
 
 | Файл | Що це |
 | --- | --- |
-| `firestore.rules` | правила доступу (те саме, що `firestore_v1.rules` у проєкті) |
-| `tests/rules.test.js` | 68 автотестів (Vitest + `@firebase/rules-unit-testing`); назва кожного тесту починається з ID тест-кейсу |
+| `firestore.rules` | правила доступу (те саме, що `firestore_v1.rules`; після перенесення `firestore_v2.rules`) |
+| `tests/rules.test.js` | 68 автотестів (після перенесення 76) (Vitest + `@firebase/rules-unit-testing`); назва кожного тесту починається з ID тест-кейсу |
 | `package.json`, `package-lock.json`, `vitest.config.js` | залежності й налаштування тестів |
 | `firebase.json` | налаштування емулятора (порт Firestore 8080) |
 | `.github/workflows/rules-tests.yml` | автозапуск тестів у GitHub Actions |
@@ -35,7 +36,7 @@
 
 ## Що мають знати розробники (для CLAUDE.md)
 
-1. **Системні блоки** лежать у `sheet/public.system`: `hp`, `ac`, `passivePerception`, `initiativeBonus`. Місце у вкладці зберігається в самому блоці (`tabId`, `order`). Звичайні блоки лишаються в `tabs.{tabId}.blocks`.
+1. **Системні блоки** лежать у `sheet/public.system`: `hp`, `ac`, `passivePerception`, `initiativeBonus`, (v3) `conditions` (блок «Стани»: `data` = {`items`: [назви], `exhaustion`: 0–6}, завжди `dynamic`, без замка). Місце у вкладці зберігається в самому блоці (`tabId`, `order`). Звичайні блоки лишаються в `tabs.{tabId}.blocks`.
 2. **Замок лише на статичних блоках:** правила перевіряють це тільки для системних блоків. Для решти перевіряють застосунок і тести коду.
 3. **Одиниці в налаштуваннях:** `distanceUnit` має значення `m` або `ft`, `weightUnit` — `kg` або `lb`.
 4. **Код персонажа:** 8 символів з `A–H J K M N P–Z 2–9`, без O, 0, I, 1, L.
@@ -49,7 +50,8 @@
    - прибрати гравця: видалити членство + відв'язати персонажа + код;
    - видалити персонажа: обидва листи + персонаж + код.
 7. **Видалення кампанії, порядок:** спершу кожного гравця окремим пакетом «прибрати» з `unlinkReason: campaignDeleted`, потім членство майстра й саму кампанію.
-8. **Стани, бій, нотатки, журнал і бестіарій** у 0.1 закриті повністю. Їх відкриваємо разом зі своєю версією.
+8. **Накладені стани (`appliedStates`), бій, нотатки, журнал і бестіарій** у 0.1 закриті повністю. (v3) Власні стани гравця відкриті в 0.1: вони лежать у листі (`system.conditions`).
+9. (v3) **Назви власних станів** правила не перевіряють поштучно (не перебирають список): довжину 1–30, рядок, повтори без різниці в регістрі й заборону свого «Виснаження» тримає застосунок і його тести. Їх відкриваємо разом зі своєю версією.
 
 ## Тест-кейси
 
@@ -128,6 +130,14 @@
 - R-SHT-10 / bob / КЗ у динамічний / відхилено
 - R-SHT-11 / bob / видалити відкритий лист без персонажа / відхилено
 - R-SHT-12 / bob / пакет: блок з приватного у відкритий / успіх
+- R-SHT-13 / bob / додати стани «Отруєний», «П'яний»; виснаження 2; очистити все / успіх; успіх; успіх
+- R-SHT-14 / bob / прибрати `conditions` з `system` / відхилено
+- R-SHT-15 / bob / 20 назв станів; 21 назва / успіх; відхилено
+- R-SHT-16 / bob / «Отруєний» двічі / відхилено
+- R-SHT-17 / bob / виснаження 6; 7, −1, 2.5, «2» (рядок) / успіх; кожне відхилено
+- R-SHT-18 / bob / `conditions` у `static`; замок на `conditions` / відхилено; відхилено
+- R-SHT-19 / bob / зайве поле `rounds` у даних станів / відхилено
+- R-SHT-20 / alice / змінити стани в листі ch_bob / відхилено
 
 **Додавання за кодом**
 - R-ADD-01 / alice / пакет: членство carol + персонаж + код / успіх
@@ -159,3 +169,75 @@
 - Обірвана операція: застосунок закрито посеред видалення кампанії. Лишаються гравці, яких ще не прибрали; повторне видалення має їх доробити.
 - Майстер прибрав і одразу повернув гравця, поки той був офлайн: після синхронізації повідомлення «Вас прибрано» не з'являється.
 - Повідомлення про відв'язку на новому пристрої не показується (рішення 16.12).
+- (v3) Блок «Стани»: свій стан з 31 символу, з самих пробілів, «отруєний» поряд з «Отруєний», свій «Виснаження» не записуються (застосунок); 21-й стан не додається й без мережі; стан, доданий офлайн, з'являється в майстра після синхронізації.
+- (v3) Персонаж, створений до перенесення правил v2 (без `conditions`): будь-яка зміна його відкритого листа відхиляється. Тестових персонажів видалити або доповнити під час перенесення.
+
+## Додаток: код тестів v3 для перенесення в репозиторій
+
+Зміни до `tests/rules.test.js` (формат `git diff`). Разом з ними `firestore.rules` замінюється текстом `firestore_v2.rules`, а в коді застосунку з'являється `conditions` (специфікація розд. 15, план робіт п. 1a): інакше `tests/batches.test.ts` з новими правилами впаде.
+
+```diff
+diff --git a/tests/rules.test.js b/tests/rules.test.js
+index 5e321bc..565daee 100644
+--- a/tests/rules.test.js
++++ b/tests/rules.test.js
+@@ -83,6 +83,7 @@ const publicSheet = () => ({
+     ac: { mode: 'static', tabId: 't1', order: 1, data: { value: 15 } },
+     passivePerception: { mode: 'static', tabId: 't1', order: 2, data: { value: 12 } },
+     initiativeBonus: { mode: 'static', tabId: 't1', order: 3, data: { value: 2 } },
++    conditions: { mode: 'dynamic', tabId: 't1', order: 4, data: { items: [], exhaustion: 0 } },
+   },
+ });
+ 
+@@ -504,6 +505,50 @@ describe('Листи', () => {
+     await assertFails(deleteDoc(pub(as('bob'), 'ch_bob2')));
+   });
+ 
++  it('R-SHT-13: власні стани зі списку й свої, виснаження з рівнем', async () => {
++    const ref = pub(as('bob'));
++    await assertSucceeds(updateDoc(ref, { 'system.conditions.data.items': ['Отруєний', "П'яний"] }));
++    await assertSucceeds(updateDoc(ref, { 'system.conditions.data.exhaustion': 2 }));
++    await assertSucceeds(updateDoc(ref, { 'system.conditions.data.items': [], 'system.conditions.data.exhaustion': 0 }));
++  });
++
++  it('R-SHT-14: блок «Стани» не прибрати', async () => {
++    await assertFails(updateDoc(pub(as('bob')), { 'system.conditions': deleteField() }));
++  });
++
++  it('R-SHT-15: не більше 20 станів', async () => {
++    const ref = pub(as('bob'));
++    const names = (n) => Array.from({ length: n }, (_, i) => `Стан ${i + 1}`);
++    await assertSucceeds(updateDoc(ref, { 'system.conditions.data.items': names(20) }));
++    await assertFails(updateDoc(ref, { 'system.conditions.data.items': names(21) }));
++  });
++
++  it('R-SHT-16: без точних повторів', async () => {
++    await assertFails(updateDoc(pub(as('bob')), { 'system.conditions.data.items': ['Отруєний', 'Отруєний'] }));
++  });
++
++  it('R-SHT-17: виснаження ціле 0–6', async () => {
++    const ref = pub(as('bob'));
++    await assertSucceeds(updateDoc(ref, { 'system.conditions.data.exhaustion': 6 }));
++    for (const bad of [7, -1, 2.5, '2']) {
++      await assertFails(updateDoc(ref, { 'system.conditions.data.exhaustion': bad }));
++    }
++  });
++
++  it('R-SHT-18: блок «Стани» завжди динамічний і без замка', async () => {
++    const ref = pub(as('bob'));
++    await assertFails(updateDoc(ref, { 'system.conditions.mode': 'static' }));
++    await assertFails(updateDoc(ref, { 'system.conditions.locked': true }));
++  });
++
++  it('R-SHT-19: зайве поле в даних станів відхилено', async () => {
++    await assertFails(updateDoc(pub(as('bob')), { 'system.conditions.data.rounds': 3 }));
++  });
++
++  it('R-SHT-20: майстер не змінює власні стани гравця', async () => {
++    await assertFails(updateDoc(pub(as('alice')), { 'system.conditions.data.items': ['Отруєний'] }));
++  });
++
+   it('R-SHT-12: блок переноситься з приватного у відкритий одним пакетом', async () => {
+     const db = as('bob');
+     const block = privateSheet().tabs.t2.blocks.b1;
+```

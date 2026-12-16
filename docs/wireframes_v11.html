@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Поклик Підземелля: вайрфрейми v10</title>
+<title>Поклик Підземелля: вайрфрейми v11</title>
 <style>
 body{font:14px/1.5 system-ui,sans-serif;margin:0;padding:24px;background:#f3f3f1;color:#1b1b1b}
 h1{font-size:22px;font-weight:500;margin:0 0 4px}
@@ -62,8 +62,8 @@ figcaption{font-size:13px;color:#555;margin-top:8px}
 </style>
 </head>
 <body>
-<h1>Поклик Підземелля: вайрфрейми v10</h1>
-<p class="note">Чорно-білі схеми мобільної версії, схеми 1–31 в одному файлі. Суцільна рамка означає динамічний або активний блок, пунктирна означає статичний, заблокований, неактивний або довідковий. Жовта підсвітка означає, що гравець щойно змінив значення. Зелений круг означає онлайн, сірий порожній офлайн. Позначки «v2»–«v10» показують, у якій версії вайрфреймів схему додано чи змінено. Версія v10 (15.12.2026): персонажа в кампанію додає майстер за кодом персонажа; код запрошення й приєднання гравцем прибрано (схеми 18–19 вилучено, нова схема 30); новий персонаж з нулями й смерть-рятунками (нова схема 31); глосарій СИЛ, СПР, СТА, ІНТ, МУД, ХАР. Змінено схеми 1, 4, 10, 13, 16, 17, 20, 21, 23, 27, 29 (позначено «v10»). Див. PROJECT_SPEC_v11.md, DATA_MODEL_v5.md, wireflow_v4.html.</p>
+<h1>Поклик Підземелля: вайрфрейми v11</h1>
+<p class="note">Чорно-білі схеми мобільної версії, схеми 1–31 в одному файлі. Суцільна рамка означає динамічний або активний блок, пунктирна означає статичний, заблокований, неактивний або довідковий. Жовта підсвітка означає, що гравець щойно змінив значення. Зелений круг означає онлайн, сірий порожній офлайн. Позначки «v2»–«v11» показують, у якій версії вайрфреймів схему додано чи змінено. Версія v10 (15.12.2026): персонажа в кампанію додає майстер за кодом персонажа; код запрошення й приєднання гравцем прибрано (схеми 18–19 вилучено, нова схема 30); новий персонаж з нулями й смерть-рятунками (нова схема 31); глосарій СИЛ, СПР, СТА, ІНТ, МУД, ХАР. Змінено схеми 1, 4, 10, 13, 16, 17, 20, 21, 23, 27, 29 (позначено «v10»). Див. PROJECT_SPEC_v11.md, DATA_MODEL_v5.md, wireflow_v4.html. <b>Версія v11 (16.12.2026):</b> блок «Стани» став п'ятим системним блоком; без станів він згорнутий до рядка «Стани · + стан»; виснаження плашкою з рівнем; назви станів за Книгою гравця («Засліплений» → «Осліплений», плашки в чоловічому роді, розд. 9 специфікації, питання 31). Змінено схеми 1, 2, 3, 4, 9, 26, 29, 31 (позначено «v11»). Див. PROJECT_SPEC_v28.md, DATA_MODEL_v9.md.</p>
 
 <div class="grid">
 
@@ -74,13 +74,13 @@ figcaption{font-size:13px;color:#555;margin-top:8px}
 <div class="b"><div class="row lab"><span>ХП (динамічний)</span><span>видно майстру</span></div>
 <div class="row"><span class="btn">−</span><div><div class="big">24 / 31</div><div class="s" style="text-align:center">тимчасові ХП: 0</div></div><span class="btn">+</span></div><div class="bar"><i style="width:77%"></i></div></div>
 <div class="g3"><div class="b" style="text-align:center"><div class="lab">КЗ</div><div class="t">16</div></div><div class="b" style="text-align:center"><div class="lab">Ініціатива</div><div class="t">+3</div></div><div class="b" style="text-align:center"><div class="lab">Пас. уваж.</div><div class="t">13</div></div></div><div class="b st"><div class="row lab"><span>Смерть-рятунки <span class="new">v4</span></span><span class="tag">лише при ХП = 0</span></div></div>
-<div class="b"><div class="row lab"><span>Стани <span class="new">v4</span></span><span class="s">⚑ від майстра, з 0.2</span></div><span class="chip">Отруєний ×</span><span class="chip on">⚑ Засліплений</span><span class="chip add">+ стан</span><div class="s">⚑ лише читання, натиск показує раунд і нотатку</div></div>
+<div class="b"><div class="row lab"><span>Стани <span class="new">v4</span><span class="new">v11</span></span><span class="s">системний · ⚑ з 0.2</span></div><span class="chip">Виснаження 2 ×</span><span class="chip">Отруєний ×</span><span class="chip">П'яний ×</span><span class="chip on">⚑ Осліплений</span><span class="chip add">+ стан</span><div class="s">Натиск на «Виснаження 2» відкриває вибір рівня 1–6. Натиск на інші власні стани нічого не робить, знімає «×». ⚑ лише читання, натиск показує раунд і нотатку</div></div>
 <div class="b st"><div class="row lab"><span>Характеристики (статичний)</span><span class="tag">заблок.</span></div>
 <div class="g3"><div class="cell">СИЛ +2<br><span class="s">15</span></div><div class="cell">СПР +3<br><span class="s">16</span></div><div class="cell">СТА +1<br><span class="s">13</span></div><div class="cell">ІНТ 0<br><span class="s">10</span></div><div class="cell">МУД +1<br><span class="s">12</span></div><div class="cell">ХАР +2<br><span class="s">14</span></div></div></div>
 <div class="b"><div class="lab">Слоти заклять (динамічний)</div>1 рів. ● ● ○ ○ &nbsp; 2 рів. ● ○ ○</div>
 <div class="b st"><div class="row lab"><span>Особисті нотатки</span><span class="tag">прихов. від майстра</span></div><div class="line" style="width:70%"></div></div>
 </div>
-<figcaption>1. Лист гравця, режим «Гра» (0.1). v4: КЗ, ініціатива й пас. уваж. плитками під ХП. Смерть-рятунки лише при ХП = 0. Власні й накладені стани в одному блоці, накладені залиті й з ⚑ (з 0.2). <span class="new">v10</span> ТІЛ замінено на СТА. Новий персонаж із нулями: схема 31</figcaption>
+<figcaption>1. Лист гравця, режим «Гра» (0.1). v4: КЗ, ініціатива й пас. уваж. плитками під ХП. Смерть-рятунки лише при ХП = 0. Власні й накладені стани в одному блоці, накладені залиті й з ⚑ (з 0.2). <span class="new">v10</span> ТІЛ замінено на СТА. Новий персонаж із нулями: схема 31. <span class="new">v11</span> «Стани» — системний блок (не видаляється, не приховується, завжди динамічний). Власний стан зі списку або свій (до 30 символів, «П'яний»), без повторів, до 20 станів. Виснаження з рівнем. Описів і тривалості у власних станів немає. Порожній блок: схема 31</figcaption>
 </figure>
 
 <figure>
@@ -88,24 +88,25 @@ figcaption{font-size:13px;color:#555;margin-top:8px}
 <div class="top"><div><div class="t">≡ Ім'я персонажа</div><div class="s">Мінімальний набір блоків</div></div><span class="seg"><b>Гра</b><b class="on">Збірка</b></span></div>
 <div class="tabs"><span class="on">Бій</span><span>Навички</span><span style="border:1px dashed #999">+</span></div>
 <div class="b"><div class="row"><span><span class="grip">⠿</span> <b>ХП</b> <span class="s">ресурс ±</span></span><span class="s">розблок. ⚙ ✕</span></div><div class="g2" style="margin-top:6px"><div class="cell">макс.: 31</div><div class="cell">поточні: 24</div></div></div>
+<div class="b"><div class="row"><span><span class="grip">⠿</span> <b>Стани</b> <span class="s">системний</span> <span class="new">v11</span></span><span class="s">⚙</span></div><div class="s">Стани · + стан</div></div>
 <div class="b"><div class="row"><span><span class="grip">⠿</span> <b>Характеристики</b> <span class="s">сітка</span></span><span class="s">заблок. ⚙ ✕</span></div></div>
 <div class="b"><div class="row"><span><span class="grip">⠿</span> <b>Особисті нотатки</b></span><span class="s">прихов. ⚙ ✕</span></div></div>
 <div class="b st"><div class="lab"><b>+ Додати блок</b></div><span class="chip">Число</span><span class="chip">Ресурс ±</span><span class="chip">Слоти</span><span class="chip">Сітка</span><span class="chip">Текст</span><span class="chip">Список</span><span class="chip" style="border-style:dashed">Список записів <span class="new">v2 · 0.5</span></span></div>
 <div class="btn p" style="display:block;text-align:center">Заблокувати статичні дані й перейти до гри</div>
 </div>
-<figcaption>2. Лист гравця, режим «Збірка». Формул немає. <span class="new">v9</span> Палітра додавання блоків входить у 0.1</figcaption>
+<figcaption>2. Лист гравця, режим «Збірка». Формул немає. <span class="new">v9</span> Палітра додавання блоків входить у 0.1. <span class="new">v11</span> Блок «Стани» системний: ручка й ⚙ (лише показ), без ✕ і замка; у палітрі його немає</figcaption>
 </figure>
 
 <figure>
 <div class="ph">
 <div class="top"><div><div class="t">≡ Загублені копальні</div><div class="s">4 гравці, 3 онлайн</div></div><span class="s">⚙</span></div>
-<div class="card"><div class="row"><span><b>Арін</b> <span class="s">Паладин 3</span></span><span class="ic">●</span></div><div class="bar"><i style="width:77%"></i></div><div class="row s"><span>ХП 24 / 31</span><span>КЗ 16 · Пас. уваж. 13</span></div><div class="s" style="margin-top:3px">⚑ Засліплений</div></div>
-<div class="card hl"><div class="row"><span><b>Лія</b> <span class="s">Чарівниця 3</span></span><span class="ic">●</span></div><div class="bar"><i style="width:28%"></i></div><div class="row s"><span>ХП 9 / 32 · щойно змінилось</span><span>КЗ 14 · Пас. уваж. 12</span></div><div class="s" style="margin-top:3px">⚑ Отруєна</div></div>
+<div class="card"><div class="row"><span><b>Арін</b> <span class="s">Паладин 3</span></span><span class="ic">●</span></div><div class="bar"><i style="width:77%"></i></div><div class="row s"><span>ХП 24 / 31</span><span>КЗ 16 · Пас. уваж. 13</span></div><div class="s" style="margin-top:3px">⚑ Осліплений</div></div>
+<div class="card hl"><div class="row"><span><b>Лія</b> <span class="s">Чарівниця 3</span></span><span class="ic">●</span></div><div class="bar"><i style="width:28%"></i></div><div class="row s"><span>ХП 9 / 32 · щойно змінилось</span><span>КЗ 14 · Пас. уваж. 12</span></div><div class="s" style="margin-top:3px">⚑ Отруєний</div></div>
 <div class="card"><div class="row"><span><b>Борін</b> <span class="s">Воїн 3</span></span><span class="ic">●</span></div><div class="bar"><i style="width:100%"></i></div><div class="row s"><span>ХП 38 / 38</span><span>КЗ 18 · Пас. уваж. 11</span></div></div>
 <div class="card off"><div class="row"><span><b>Тарн</b> <span class="s">Жрець 3</span></span><span class="ic off">○ <span class="s">20:41</span></span></div><div class="bar"><i style="width:60%"></i></div><div class="row s"><span>ХП 21 / 35 · останній стан</span><span>КЗ 17 · Пас. уваж. 14</span></div></div>
 <div class="nav"><span>Гравці</span><span class="off">Нотатки</span><span>Кампанія</span><span class="off">Бій</span><span class="off">Бестіарій</span></div>
 </div>
-<figcaption>3. Дашборд майстра (0.1). Картка відкриває повний лист для читання (схема 26). <span class="new">v9</span> У 0.1 неактивні «Нотатки» (з 0.4), «Бій» (з 0.2) і «Бестіарій» (з 0.4). v2: з 0.2 рядок ⚑ з накладеними станами на картці. v4: на телефоні онлайн лише зелений круг, офлайн сірий порожній із часом і сіра картка; на планшеті й десктопі іконка й текст</figcaption>
+<figcaption>3. Дашборд майстра (0.1). <span class="new">v11</span> «Осліплений», «Отруєний» (назви за Книгою гравця). Картка відкриває повний лист для читання (схема 26). <span class="new">v9</span> У 0.1 неактивні «Нотатки» (з 0.4), «Бій» (з 0.2) і «Бестіарій» (з 0.4). v2: з 0.2 рядок ⚑ з накладеними станами на картці. v4: на телефоні онлайн лише зелений круг, офлайн сірий порожній із часом і сіра картка; на планшеті й десктопі іконка й текст</figcaption>
 </figure>
 
 <figure>
@@ -114,18 +115,18 @@ figcaption{font-size:13px;color:#555;margin-top:8px}
 <div class="b st"><div class="lab">Загальне</div><div class="row"><span>Назва</span><span class="s">Загублені копальні</span></div><div class="row"><span>Гравці</span><span class="s">4 ›</span></div></div>
 <div class="b st"><div class="lab">Одиниці виміру</div><div class="row"><span>Відстань</span><span class="seg"><b class="on">метри</b><b>фути</b></span></div><div class="row" style="margin-top:4px"><span>Вага</span><span class="seg"><b class="on">кг</b><b>фунти</b></span></div></div>
 <div class="b st"><div class="lab">Назви характеристик <span class="tag">з 0.3</span></div><div class="g2"><div class="cell">Сила ✎</div><div class="cell">Спритність ✎</div><div class="cell">Статура ✎</div><div class="cell" style="border-style:dashed">+ Додати</div></div></div>
-<div class="b st"><div class="lab">Стани (для бою) <span class="tag">з 0.2</span></div><span class="chip">Отруєний</span><span class="chip">Засліплений</span><span class="chip">Паралізований</span><span class="chip add">+ свій</span></div>
+<div class="b st"><div class="lab">Стани (для бою) <span class="tag">з 0.2</span></div><span class="chip">Отруєний</span><span class="chip">Осліплений</span><span class="chip">Паралізований</span><span class="chip add">+ свій</span></div>
 <div class="b st"><div class="lab">Небезпечна зона</div><span class="btn">Видалити кампанію</span></div>
 </div>
-<figcaption>4. Налаштування кампанії. <span class="new">v10</span> Коду запрошення й блоків за замовчуванням немає: персонажів додає майстер за кодом персонажа (рядок «Гравці», схема 10). У 0.1 активні назва, одиниці, «Гравці» й «Небезпечна зона». Одиниці виміру змінюють підпис одразу в усіх листах кампанії, бо підпис береться з кампанії. Назви характеристик і стани не змінюють наявні листи. v2: одиниці (кг/фунти, м/фути) змінюють лише підпис, без перерахунку й без попередження</figcaption>
+<figcaption>4. Налаштування кампанії. <span class="new">v11</span> «Осліплений», «Отруєний» (назви за Книгою гравця). <span class="new">v10</span> Коду запрошення й блоків за замовчуванням немає: персонажів додає майстер за кодом персонажа (рядок «Гравці», схема 10). У 0.1 активні назва, одиниці, «Гравці» й «Небезпечна зона». Одиниці виміру змінюють підпис одразу в усіх листах кампанії, бо підпис береться з кампанії. Назви характеристик і стани не змінюють наявні листи. v2: одиниці (кг/фунти, м/фути) змінюють лише підпис, без перерахунку й без попередження</figcaption>
 </figure>
 
 <figure>
 <div class="ph">
 <div class="top"><div class="t">≡ Бій · раунд 2</div><span class="s">Майстер</span></div>
 <div style="margin-bottom:8px"><span class="btn">Сортувати</span> <span class="btn">+ НПС</span> <span class="btn">Бестіарій</span> <span class="btn p">Наступний хід</span></div>
-<div class="card cur"><div class="row"><span class="grip">⠿</span><span class="num">19</span><div class="fl"><div class="row"><b>Арін <span class="s">гравець</span></b><span class="s">КЗ 16</span></div><div class="bar"><i style="width:77%"></i></div><div class="s">24 / 31 · хід зараз · ⚑ Засліплений</div></div></div></div>
-<div class="card hl"><div class="row"><span class="grip">⠿</span><span class="num">15</span><div class="fl"><div class="row"><b>Лія <span class="s">гравець</span></b><span class="s">КЗ 14</span></div><div class="bar"><i style="width:28%"></i></div><div class="s">9 / 32 · щойно змінилось · ⚑ Отруєна</div></div></div></div>
+<div class="card cur"><div class="row"><span class="grip">⠿</span><span class="num">19</span><div class="fl"><div class="row"><b>Арін <span class="s">гравець</span></b><span class="s">КЗ 16</span></div><div class="bar"><i style="width:77%"></i></div><div class="s">24 / 31 · хід зараз · ⚑ Осліплений</div></div></div></div>
+<div class="card hl"><div class="row"><span class="grip">⠿</span><span class="num">15</span><div class="fl"><div class="row"><b>Лія <span class="s">гравець</span></b><span class="s">КЗ 14</span></div><div class="bar"><i style="width:28%"></i></div><div class="s">9 / 32 · щойно змінилось · ⚑ Отруєний</div></div></div></div>
 <div class="card" style="border-style:dashed"><div class="row"><span class="grip">⠿</span><span class="num">12</span><div class="fl"><div class="row"><b>Гоблін 1 <span class="s">НПС</span></b><span class="s">КЗ 15</span></div><div class="row"><span class="btn">−</span><b>5 / 7</b><span class="btn">+</span></div></div></div></div>
 <div class="card" style="border-style:dashed"><div class="row"><span class="grip">⠿</span><span class="num">8</span><div class="fl"><div class="row"><b>Огр <span class="s">з бестіарію</span></b><span class="s">КЗ 11</span></div><div class="row"><span class="btn">−</span><b>59 / 59</b><span class="btn">+</span></div></div></div></div>
 </div>
@@ -188,19 +189,19 @@ figcaption{font-size:13px;color:#555;margin-top:8px}
 <div class="top"><div class="t">← Накладені стани</div><span class="s">Майстер</span></div>
 <div class="s" style="margin-bottom:8px">Шар кампанії. Стани лишаються після бою, знімає лише майстер</div>
 <div class="card"><div class="row"><span><b>Арін</b> <span class="s">Паладин 3</span></span><span class="ic">●</span></div>
-<div class="row" style="margin-top:6px"><span class="chip">⚑ Засліплений</span><span class="btn">Зняти</span></div>
+<div class="row" style="margin-top:6px"><span class="chip">⚑ Осліплений</span><span class="btn">Зняти</span></div>
 <div class="s">раунд 2 · наклав майстер · 20:41 · «до кінця бою»</div></div>
 <div class="card"><div class="row"><span><b>Лія</b> <span class="s">Чарівниця 3</span></span><span class="ic">●</span></div>
-<div class="row" style="margin-top:6px"><span class="chip">⚑ Отруєна</span><span class="btn">Зняти</span></div>
+<div class="row" style="margin-top:6px"><span class="chip">⚑ Отруєний</span><span class="btn">Зняти</span></div>
 <div class="s">ще 3 раунди · наклав майстер · 20:44</div></div>
 <div class="card" style="border:2px solid #1b1b1b"><div class="row"><span><b>Борін</b> <span class="s">Воїн 3</span></span><span class="ic">●</span></div>
 <div class="lab" style="margin-top:6px">Накласти стан</div>
-<span class="chip">Отруєний</span><span class="chip">Засліплений</span><span class="chip on">Паралізований</span><span class="chip add">+ свій</span>
+<span class="chip">Отруєний</span><span class="chip">Осліплений</span><span class="chip on">Паралізований</span><span class="chip add">+ свій</span>
 <div class="g2" style="margin-top:4px"><div class="cell">Раундів: <span class="s">необов'язково</span></div><div class="cell">Нотатка: <span class="s">необов'язково</span></div></div>
 <div class="btn p" style="display:block;text-align:center;margin-top:8px">Накласти</div></div>
 <div class="card off"><div class="row"><span><b>Тарн</b> <span class="s">Жрець 3</span></span><span class="ic off">○ <span class="s">20:41</span></span></div><div class="s">Станів немає. Накладений стан побачить при вході</div></div>
 </div>
-<figcaption>9. Екран «Накладені стани» (майстер) <span class="new">v2 · 0.2</span> Відкривається з картки гравця на дашборді або з менеджера бою. Гравці цей екран не бачать, лише блок на листі (схема 1)</figcaption>
+<figcaption>9. Екран «Накладені стани» (майстер) <span class="new">v11</span> «Осліплений», «Отруєний» (назви за Книгою гравця). <span class="new">v2 · 0.2</span> Відкривається з картки гравця на дашборді або з менеджера бою. Гравці цей екран не бачать, лише блок на листі (схема 1)</figcaption>
 </figure>
 
 <figure>
@@ -402,7 +403,7 @@ figcaption{font-size:13px;color:#555;margin-top:8px}
 <div class="tabs"><span class="on">Бій</span><span>Навички</span><span>Закляття</span></div>
 <div class="b"><div class="lab">ХП</div><div class="big">9 / 32</div><div class="bar"><i style="width:28%"></i></div></div>
 <div class="g3"><div class="b" style="text-align:center"><div class="lab">КЗ</div><div class="t">14</div></div><div class="b" style="text-align:center"><div class="lab">Ініціатива</div><div class="t">+2</div></div><div class="b" style="text-align:center"><div class="lab">Пас. уваж.</div><div class="t">12</div></div></div>
-<div class="b"><div class="lab">Стани</div><span class="chip on">⚑ Отруєна</span></div>
+<div class="b"><div class="lab">Стани <span class="new">v11</span></div><span class="chip">Виснаження 1</span><span class="chip on">⚑ Отруєний</span><div class="s">Власні стани без ×, виснаження без вибору рівня. Без станів: рядок «Стани · немає»</div></div>
 <div class="b st"><div class="s">Без перемикача Гра/Збірка, без кнопок змін. Приховані блоки й вкладки не показуються (вкладки «Нотатки» тут немає). Значення оновлюються наживо</div></div>
 </div><figcaption>26. Лист для читання (майстер) <span class="new">v8 · 0.1</span> Відкривається з картки на дашборді (схема 3). Стрілка веде назад на дашборд</figcaption></figure>
 
@@ -424,11 +425,11 @@ figcaption{font-size:13px;color:#555;margin-top:8px}
 <figure><div class="ph">
 <div class="top"><div class="t">← Стани кампанії</div><span class="tag">з 0.2</span></div>
 <div class="card"><div class="row"><span>Отруєний</span><span class="s">✎ ✕</span></div></div>
-<div class="card"><div class="row"><span>Засліплений</span><span class="s">✎ ✕</span></div></div>
+<div class="card"><div class="row"><span>Осліплений</span><span class="s">✎ ✕</span></div></div>
 <div class="card" style="border-style:dashed"><div class="row"><span class="s">+ свій стан</span></div></div>
 <div class="b st"><div class="s">Видалення зі списку не знімає стан з тих, на кого його вже накладено (0.2): він лишається до зняття майстром</div></div>
 <div class="b st"><div class="lab">Той самий шаблон</div><div class="s"><b>Назви характеристик (з 0.3):</b> ✎ перейменувати, + додати.<br>Обидва списки не змінюють наявні листи</div></div>
-</div><figcaption>29. Редагування списків налаштувань <span class="new">v8</span> Відкривається з рядків «Стани» й «Назви характеристик» на схемі 4. <span class="new">v10</span> Блоків за замовчуванням немає, тому в 0.1 схема не використовується: стани з 0.2, назви характеристик з 0.3</figcaption></figure>
+</div><figcaption>29. Редагування списків налаштувань <span class="new">v11</span> «Осліплений», «Отруєний» (назви за Книгою гравця). <span class="new">v8</span> Відкривається з рядків «Стани» й «Назви характеристик» на схемі 4. <span class="new">v10</span> Блоків за замовчуванням немає, тому в 0.1 схема не використовується: стани з 0.2, назви характеристик з 0.3</figcaption></figure>
 
 <figure><div class="ph" style="overflow:hidden">
 <div class="top"><div class="t">✕ Додати персонажа</div><span class="s">Майстер</span></div>
@@ -450,8 +451,9 @@ figcaption{font-size:13px;color:#555;margin-top:8px}
 <div class="row"><span class="btn">−</span><div><div class="big">0 / 0</div><div class="s" style="text-align:center">тимчасові ХП: 0</div></div><span class="btn">+</span></div><div class="bar"><i style="width:0%"></i></div></div>
 <div class="g3"><div class="b" style="text-align:center"><div class="lab">КЗ</div><div class="t">0</div></div><div class="b" style="text-align:center"><div class="lab">Ініціатива</div><div class="t">+0</div></div><div class="b" style="text-align:center"><div class="lab">Пас. уваж.</div><div class="t">0</div></div></div>
 <div class="b"><div class="row lab"><span>Смерть-рятунки</span><span class="tag">ХП = 0</span></div><div class="row"><span>Успіхи ○ ○ ○</span><span>Провали ○ ○ ○</span></div></div>
+<div class="b"><div class="row"><span class="lab" style="margin:0">Стани <span class="new">v11</span></span><span class="chip add" style="margin:0">+ стан</span></div></div>
 <div class="b st"><div class="s">Введіть ХП, КЗ, пас. уваж. і бонус ініціативи (режим «Збірка» або кнопки ±). Щойно ХП стануть більшими за 0, блок смерть-рятунків зникне, а відмітки обнуляться</div></div>
-</div><figcaption>31. Новий персонаж у режимі «Гра» <span class="new">v10 · 0.1</span> Системні блоки стартують з 0. Окремого правила для нового персонажа немає: смерть-рятунки видно за загальним правилом ХП = 0. Так новий гравець бачить, як блоки з'являються й зникають. На дашборді майстра такий персонаж показується «при смерті», це очікувано</figcaption></figure>
+</div><figcaption>31. Новий персонаж у режимі «Гра» <span class="new">v10 · 0.1</span> Системні блоки стартують з 0. Окремого правила для нового персонажа немає: смерть-рятунки видно за загальним правилом ХП = 0. Так новий гравець бачить, як блоки з'являються й зникають. На дашборді майстра такий персонаж показується «при смерті», це очікувано. <span class="new">v11</span> Блок «Стани» без станів згорнутий до одного рядка; з першим станом розгортається</figcaption></figure>
 
 </div>
 </body>
