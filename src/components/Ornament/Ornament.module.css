@@ -1,0 +1,28 @@
+/* Ornament «Кам'яна брама»: quiet, frame colours only, amber only in the keystone. */
+.ornament {
+  display: block;
+  flex: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.line {
+  stroke: var(--line);
+}
+
+.lineStrong {
+  stroke: var(--line-strong);
+}
+
+.keystone {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.divider {
+  width: 100%;
+}
+
+.rotated {
+  transform: rotate(180deg);
+}

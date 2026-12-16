@@ -110,3 +110,67 @@
   height: 1px;
   background: var(--line);
 }
+
+/* ---- Ornament «Кам'яна брама» on the sign-in screen (spec розд. 20, v26) ---- */
+.page {
+  position: relative;
+  min-height: 100dvh;
+}
+
+/* Wall: full screen width at the bottom, behind everything, never takes taps. */
+.wall {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+}
+
+.onOrnament {
+  position: relative;
+  z-index: 1;
+}
+
+/* Text never sits on bare ornament lines: it keeps the page background. */
+.onOrnament .appName,
+.onOrnament .tagline,
+.onOrnament .hint,
+.onOrnament .divider span {
+  background: var(--bg);
+  padding-inline: var(--space-1);
+}
+
+.onOrnament .hint {
+  align-self: center;
+}
+
+/* Vault 140 × 120 behind the logo: its top 26 px above the logo box. */
+.vault {
+  position: relative;
+  width: 140px;
+  height: 120px;
+}
+
+.vaultArch {
+  position: absolute;
+  inset: 0;
+}
+
+.logoBox {
+  position: absolute;
+  top: 26px;
+  left: 28px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--bg);
+}
+
+/*
+ * Google's button lives in an iframe. The page is `color-scheme: dark`, the
+ * iframe document is light; when the schemes differ the browser paints the
+ * iframe with an opaque white canvas (the white frame, spec розд. 17, v26).
+ */
+.googleSlot,
+.googleSlot iframe {
+  color-scheme: light;
+}

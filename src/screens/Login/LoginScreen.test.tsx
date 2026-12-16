@@ -186,3 +186,37 @@ describe('LoginScreen (14, 15A–15E)', () => {
     expect(screen.queryByText('Входимо…')).not.toBeInTheDocument();
   });
 });
+
+describe('LoginScreen ornament «Кам\'яна брама» (spec розд. 20, v26)', () => {
+  it('OR-1: vault and wall are shown, hidden from screen readers', () => {
+    renderApp(signedOut, ['/login']);
+    for (const id of ['ornament-vault', 'ornament-wall']) {
+      const el = screen.getByTestId(id);
+      expect(el).toHaveAttribute('aria-hidden', 'true');
+      expect(el).toHaveAttribute('focusable', 'false');
+    }
+  });
+
+  it('OR-2: offline the ornament stays and does not hide the offline state', () => {
+    setOnline(false);
+    renderApp(signedOut, ['/login']);
+    expect(screen.getByTestId('ornament-vault')).toBeInTheDocument();
+    expect(screen.getByTestId('ornament-wall')).toBeInTheDocument();
+    expect(screen.getByText('Вхід потребує інтернету. Підключіться й спробуйте ще раз')).toBeInTheDocument();
+    expect(screen.getByTestId('google-note')).toBeInTheDocument();
+  });
+
+  it('OR-3: the app name is read once (logo next to it is decorative)', () => {
+    renderApp(signedOut, ['/login']);
+    expect(screen.getAllByText('Поклик Підземелля')).toHaveLength(1);
+    expect(screen.queryByRole('img', { name: 'Поклик Підземелля' })).not.toBeInTheDocument();
+  });
+
+  it('OR-4: wall ids are unique per render (no clashes with other SVGs)', () => {
+    renderApp(signedOut, ['/login']);
+    const wall = screen.getByTestId('ornament-wall');
+    const ids = Array.from(wall.querySelectorAll('[id]')).map((n) => n.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.every((id) => !id.includes(':'))).toBe(true);
+  });
+});
