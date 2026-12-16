@@ -7,16 +7,12 @@ type Props = {
   decorative?: boolean;
 };
 
-/**
- * Logo «Брама». Placeholder artwork until the approved SVG from the
- * «Логотип 0.1» canvas replaces public/icons/brama-placeholder.svg
- * (spec розд. 9, питання 28).
- */
+/** Logo «Брама» from the «Логотип 0.1» canvas (DESIGN_SYSTEM розд. 11). */
 export function Logo({ size = 72, decorative = false }: Props) {
   return (
     <img
       className={styles.logo}
-      src="/icons/brama-placeholder.svg"
+      src="/icons/brama.svg"
       width={size}
       height={size}
       alt={decorative ? '' : 'Поклик Підземелля'}

@@ -4,6 +4,11 @@ test('SMOKE-1: app opens (login for a new device) with manifest and fonts', asyn
   await page.goto('/');
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Поклик Підземелля' })).toBeVisible();
+
+  // Logo «Брама» is served by the app (not a broken image).
+  const logo = page.locator('img[src="/icons/brama.svg"]');
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   await expect(page).toHaveTitle('Поклик Підземелля');
 
   const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href');
