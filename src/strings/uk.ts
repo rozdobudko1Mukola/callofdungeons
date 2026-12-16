@@ -23,7 +23,7 @@ export const uk = {
     players: 'Гравці кампанії',
     addCharacter: 'Додати персонажа',
     profile: 'Профіль',
-    // Not in the spec: shown for an unknown address.
+    // DESIGN_SYSTEM_v10 розд. 9, PROJECT_SPEC_v25 розд. 16.
     notFound: 'Сторінку не знайдено',
   },
   notFound: {

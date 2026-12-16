@@ -1,9 +1,0 @@
-<!-- PLACEHOLDER of the «Брама» mark (DESIGN_SYSTEM розд. 11). Replace with the
-     approved SVG from the «Логотип 0.1» canvas, then run `npm run icons`. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="#e6a94e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M18 84 V46 A32 32 0 0 1 82 46 V84"/>
-  <path d="M32 84 V50 A18 18 0 0 1 68 50 V84"/>
-  <path d="M45 10 H55 L53 20 H47 Z" fill="#e6a94e"/>
-  <path d="M38 64 H62 M41 72 H59 M44 80 H56"/>
-  <path d="M8 84 H92"/>
-</svg>
