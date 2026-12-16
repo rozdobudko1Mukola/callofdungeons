@@ -247,6 +247,19 @@ export default function LoginScreen() {
   const errorBanner = actionError && <Banner kind="danger">{actionError}</Banner>;
 
   // ---- Views ----
+  // Signed in, but the profile cannot be read (e.g. the database refused):
+  // say so instead of waiting forever.
+  if (session.status === 'signedIn' && google !== 'signingIn' && session.profile.status === 'error') {
+    return (
+      <main className={styles.screen}>
+        <Banner kind="danger">{uk.session.error}</Banner>
+        <Button variant="secondary" block onClick={() => window.location.reload()}>
+          {uk.session.retry}
+        </Button>
+      </main>
+    );
+  }
+
   if (view === 'completing' || (session.status === 'signedIn' && google !== 'signingIn')) {
     return (
       <main className={styles.screen}>

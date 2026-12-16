@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { auth, fbError, gis } from '../../test/mocks';
-import { renderApp, setOnline, signedOut } from '../../test/session';
+import { renderApp, setOnline, signedIn, signedOut } from '../../test/session';
 import { GOOGLE_RETURN_GRACE_MS } from './LoginScreen';
 
 const SEND = 'Надіслати посилання для входу';
@@ -177,5 +177,12 @@ describe('LoginScreen (14, 15A–15E)', () => {
     await user.type(emailField(), 'name@example.com');
     await user.click(screen.getByRole('button', { name: SEND }));
     expect(auth.sendSignInLink).toHaveBeenCalledWith('name@example.com');
+  });
+
+  it('AU-15: signed in but the profile cannot be read: error with «Ще раз», not endless «Входимо…»', () => {
+    renderApp(signedIn({ status: 'error' }), ['/login']);
+    expect(screen.getByRole('alert')).toHaveTextContent('Не вдалося завантажити профіль');
+    expect(screen.getByRole('button', { name: 'Ще раз' })).toBeEnabled();
+    expect(screen.queryByText('Входимо…')).not.toBeInTheDocument();
   });
 });
