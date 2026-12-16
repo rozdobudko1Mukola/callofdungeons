@@ -1,0 +1,112 @@
+/* Shared by the sign-in screens (14, 15A–15E) and «Як вас звати?» (15C). */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: var(--service-col-max);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  justify-content: center;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+  margin-bottom: var(--space-2);
+}
+
+.appName,
+.title {
+  font: var(--text-title-xl);
+  color: var(--ink);
+}
+
+.tagline,
+.hint {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.hint {
+  text-align: center;
+}
+
+.text {
+  font: var(--text-body);
+  color: var(--ink);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.googleArea {
+  display: flex;
+  justify-content: center;
+  min-height: var(--tap-min);
+}
+
+.googleSlot {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.googleSlot[hidden] {
+  display: none;
+}
+
+.googlePlaceholder {
+  width: 100%;
+  height: var(--tap-min);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.googleNote {
+  width: 100%;
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.googleProgress {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.progressTitle {
+  font: var(--text-button);
+  color: var(--ink);
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}

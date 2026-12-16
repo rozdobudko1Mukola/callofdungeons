@@ -1,18 +1,9 @@
-import { render, screen } from '@testing-library/react';
-import { RouterProvider, createMemoryRouter } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { routes } from './routes';
+import { renderApp, signedIn, signedOut } from '../test/session';
 
-function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
-  return router;
-}
-
-describe('routes of 0.1 screens', () => {
+describe('routes of 0.1 screens (signed in)', () => {
   it.each([
-    ['/login', 'Вхід'],
-    ['/login/name', 'Як вас звати?'],
     ['/campaigns', 'Кампанії'],
     ['/characters', 'Персонажі'],
     ['/campaigns/new', 'Нова кампанія'],
@@ -26,19 +17,56 @@ describe('routes of 0.1 screens', () => {
     ['/campaigns/k1/players/add', 'Додати персонажа'],
     ['/profile', 'Профіль'],
   ])('ROUTE: %s shows «%s»', (path, title) => {
-    renderAt(path);
+    renderApp(signedIn(), [path]);
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
   });
 
   it('ROUTE-HOME: / redirects to /characters («Персонажі» is the first tab)', () => {
-    const router = renderAt('/');
+    const { router } = renderApp(signedIn(), ['/']);
     expect(router.state.location.pathname).toBe('/characters');
     expect(screen.getByRole('heading', { level: 1, name: 'Персонажі' })).toBeInTheDocument();
   });
 
   it('ROUTE-404: unknown address shows not-found with a link home', () => {
-    renderAt('/nope');
+    renderApp(signedOut, ['/nope']);
     expect(screen.getByRole('heading', { level: 1, name: 'Сторінку не знайдено' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'На головний екран' })).toHaveAttribute('href', '/');
+  });
+});
+
+describe('session guard', () => {
+  it('AU-11: without sign-in a deep link goes to /login', () => {
+    const { router } = renderApp(signedOut, ['/characters/x']);
+    expect(router.state.location.pathname).toBe('/login');
+    expect(screen.getByRole('heading', { level: 1, name: 'Поклик Підземелля' })).toBeInTheDocument();
+  });
+
+  it('AU-11a: after sign-in the user returns to the requested address', () => {
+    const { router, setSession } = renderApp(signedOut, ['/campaigns/k1']);
+    expect(router.state.location.pathname).toBe('/login');
+    setSession(signedIn());
+    expect(router.state.location.pathname).toBe('/campaigns/k1');
+  });
+
+  it('AU-4a: signed in without a profile goes to «Як вас звати?»', () => {
+    const { router } = renderApp(signedIn({ status: 'missing' }), ['/characters']);
+    expect(router.state.location.pathname).toBe('/login/name');
+    expect(screen.getByRole('heading', { level: 1, name: 'Як вас звати?' })).toBeInTheDocument();
+  });
+
+  it('AU-10a: profile not cached and no server answer (offline) lets the user in', () => {
+    renderApp(signedIn({ status: 'unknown' }), ['/characters']);
+    expect(screen.getByRole('heading', { level: 1, name: 'Персонажі' })).toBeInTheDocument();
+  });
+
+  it('SES-1: while the session loads a skeleton is shown, not the login screen', () => {
+    const { router } = renderApp({ status: 'loading' }, ['/characters']);
+    expect(router.state.location.pathname).toBe('/characters');
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('SES-2: signed-in user opening /login goes home', () => {
+    const { router } = renderApp(signedIn(), ['/login']);
+    expect(router.state.location.pathname).toBe('/characters');
   });
 });

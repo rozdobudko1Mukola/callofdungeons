@@ -1,0 +1,30 @@
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.danger {
+  border-color: var(--danger);
+}
+
+.icon {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+  color: var(--ink-muted);
+}
+
+.danger .icon {
+  color: var(--danger);
+}
+
+.text {
+  font: var(--text-body);
+  color: var(--ink);
+}

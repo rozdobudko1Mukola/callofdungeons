@@ -1,0 +1,13 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: var(--service-col-max);
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.text {
+  font: var(--text-body);
+  color: var(--ink);
+}

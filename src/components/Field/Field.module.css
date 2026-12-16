@@ -1,0 +1,71 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.label {
+  font: var(--text-label);
+  letter-spacing: var(--label-letter-spacing);
+  color: var(--ink-muted);
+}
+
+.required {
+  color: var(--accent);
+}
+
+/* 48 px high, text 16 px so phones do not zoom (DESIGN_SYSTEM розд. 6). */
+.input {
+  height: 48px;
+  padding: 0 var(--space-3);
+  background: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.input::placeholder {
+  color: var(--ink-muted);
+}
+
+.invalid {
+  border: 2px solid var(--danger);
+  padding: 0 calc(var(--space-3) - 1px);
+}
+
+.input:disabled {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink-faint);
+}
+
+.below {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--icon-gap);
+  font: var(--text-caption);
+  color: var(--danger);
+}
+
+/* Aligned to the first line of a two-line error. */
+.errorIcon {
+  flex: none;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  margin-top: 1px;
+  stroke-width: var(--icon-stroke);
+}
+
+.counter {
+  flex: none;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}

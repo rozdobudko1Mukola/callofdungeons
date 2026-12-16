@@ -1,0 +1,24 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.card {
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* No pulsing with reduced motion (DESIGN_SYSTEM розд. 7). */
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}
