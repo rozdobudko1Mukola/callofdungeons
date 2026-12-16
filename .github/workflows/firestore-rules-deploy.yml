@@ -1,0 +1,43 @@
+# Publishes firestore.rules to the live project after a merge to main.
+# Rules are tested on the emulator first; a failing test stops the deploy.
+# The service account needs the role «Firebase Rules Admin» (roles/firebaserules.admin).
+name: Публікація правил Firestore
+on:
+  push:
+    branches: [main]
+    paths: ['firestore.rules', 'firebase.json', '.github/workflows/firestore-rules-deploy.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: firestore-rules-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      # 68 rules tests on the emulator: never publish rules that fail them.
+      - run: npm test
+      - name: Publish rules
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CALLOFDUNGEONS }}
+        run: |
+          key="$RUNNER_TEMP/service-account.json"
+          printf '%s' "$SERVICE_ACCOUNT" > "$key"
+          export GOOGLE_APPLICATION_CREDENTIALS="$key"
+          npx firebase deploy --only firestore:rules --project callofdungeons --non-interactive
+          rm -f "$key"
