@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Поклик Підземелля: вайрфрейми v10</title>
+<style>
+body{font:14px/1.5 system-ui,sans-serif;margin:0;padding:24px;background:#f3f3f1;color:#1b1b1b}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+.note{color:#666;max-width:70ch;margin:0 0 24px}
+.grid{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+figure{margin:0;width:340px;max-width:100%}
+figcaption{font-size:13px;color:#555;margin-top:8px}
+.ph{background:#fff;border:1px solid #bbb;border-radius:14px;padding:10px;font-size:13px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.t{font-weight:500;font-size:15px}
+.s{color:#666;font-size:12px}
+.seg{display:inline-flex;border:1px solid #999;border-radius:8px;overflow:hidden;font-size:12px}
+.seg b{padding:5px 10px;font-weight:400;color:#666}
+.seg b.on{background:#1b1b1b;color:#fff}
+.tabs{display:flex;gap:6px;border-bottom:1px solid #ddd;padding-bottom:6px;margin-bottom:8px;font-size:12px}
+.tabs span{padding:4px 9px;border-radius:8px;color:#666}
+.tabs .on{background:#e8e8e5;color:#1b1b1b}
+.b{border:1px solid #1b1b1b;border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.b.st{border:1px dashed #888}
+.lab{font-size:11px;color:#666;margin-bottom:4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:1px solid #999;border-radius:8px;padding:6px 10px;font-size:12px;display:inline-block}
+.btn.p{background:#1b1b1b;color:#fff;border-color:#1b1b1b}
+.btn.off{color:#aaa;border-color:#ddd}
+.bar{height:7px;border:1px solid #999;border-radius:4px;margin:4px 0}
+.bar i{display:block;height:100%;background:#888}
+.big{font-size:26px;font-weight:500;text-align:center;line-height:1.1}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cell{border:1px solid #bbb;border-radius:8px;padding:5px;text-align:center;font-size:12px}
+.hl{background:#fff4d6}
+.cur{border:2px solid #1b1b1b}
+.nav{display:flex;justify-content:space-around;border-top:1px solid #ddd;padding-top:8px;font-size:11px}
+.nav .off{color:#aaa}
+.chip{border:1px solid #999;border-radius:8px;padding:3px 8px;font-size:12px;display:inline-block;margin:0 4px 4px 0}
+.chip.add{border-style:dashed;color:#666}
+.tag{font-size:11px;color:#666;border:1px solid #ccc;border-radius:6px;padding:1px 6px}
+.card{border:1px solid #bbb;border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.card.off{border-style:dashed;color:#777}
+.num{width:32px;height:32px;border:1px solid #999;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:500;flex:none;background:#fff}
+.fl{flex:1;min-width:0}
+.grip{color:#999}
+.line{height:7px;background:#e4e4e1;border-radius:4px;margin:5px 0}
+.new{display:inline-block;font-size:10px;border:1px solid #1b1b1b;border-radius:5px;padding:0 5px;margin-left:4px;vertical-align:middle}
+.dim{opacity:.3}
+.sheet{border:1px solid #1b1b1b;border-radius:14px 14px 0 0;padding:10px;margin:8px -10px -10px;background:#fff;box-shadow:0 -4px 0 #e4e4e1}
+.handle{width:36px;height:4px;background:#bbb;border-radius:2px;margin:0 auto 8px}
+.chip.on{background:#1b1b1b;color:#fff;border-color:#1b1b1b}
+.ln{padding:6px 0;border-top:1px solid #eee}
+.ln:first-of-type{border-top:0}
+.ic{font-size:15px;color:#2e7d32}
+.ic.off{color:#999}
+.mini{border:1px solid #bbb;border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:12px}
+.mini .lab{margin-bottom:2px}
+.mini.ph2{color:#999}
+</style>
+</head>
+<body>
+<h1>Поклик Підземелля: вайрфрейми v10</h1>
+<p class="note">Чорно-білі схеми мобільної версії, схеми 1–31 в одному файлі. Суцільна рамка означає динамічний або активний блок, пунктирна означає статичний, заблокований, неактивний або довідковий. Жовта підсвітка означає, що гравець щойно змінив значення. Зелений круг означає онлайн, сірий порожній офлайн. Позначки «v2»–«v10» показують, у якій версії вайрфреймів схему додано чи змінено. Версія v10 (15.12.2026): персонажа в кампанію додає майстер за кодом персонажа; код запрошення й приєднання гравцем прибрано (схеми 18–19 вилучено, нова схема 30); новий персонаж з нулями й смерть-рятунками (нова схема 31); глосарій СИЛ, СПР, СТА, ІНТ, МУД, ХАР. Змінено схеми 1, 4, 10, 13, 16, 17, 20, 21, 23, 27, 29 (позначено «v10»). Див. PROJECT_SPEC_v11.md, DATA_MODEL_v5.md, wireflow_v4.html.</p>
+
+<div class="grid">
+
+<figure>
+<div class="ph">
+<div class="top"><div><div class="t">≡ Ім'я персонажа</div><div class="s">Клас, рівень, раса</div></div><span class="seg"><b class="on">Гра</b><b>Збірка</b></span></div>
+<div class="tabs"><span class="on">Бій</span><span>Навички</span><span>Закляття</span><span>Нотатки</span></div>
+<div class="b"><div class="row lab"><span>ХП (динамічний)</span><span>видно майстру</span></div>
+<div class="row"><span class="btn">−</span><div><div class="big">24 / 31</div><div class="s" style="text-align:center">тимчасові ХП: 0</div></div><span class="btn">+</span></div><div class="bar"><i style="width:77%"></i></div></div>
+<div class="g3"><div class="b" style="text-align:center"><div class="lab">КЗ</div><div class="t">16</div></div><div class="b" style="text-align:center"><div class="lab">Ініціатива</div><div class="t">+3</div></div><div class="b" style="text-align:center"><div class="lab">Пас. уваж.</div><div class="t">13</div></div></div><div class="b st"><div class="row lab"><span>Смерть-рятунки <span class="new">v4</span></span><span class="tag">лише при ХП = 0</span></div></div>
+<div class="b"><div class="row lab"><span>Стани <span class="new">v4</span></span><span class="s">⚑ від майстра, з 0.2</span></div><span class="chip">Отруєний ×</span><span class="chip on">⚑ Засліплений</span><span class="chip add">+ стан</span><div class="s">⚑ лише читання, натиск показує раунд і нотатку</div></div>
+<div class="b st"><div class="row lab"><span>Характеристики (статичний)</span><span class="tag">заблок.</span></div>
+<div class="g3"><div class="cell">СИЛ +2<br><span class="s">15</span></div><div class="cell">СПР +3<br><span class="s">16</span></div><div class="cell">СТА +1<br><span class="s">13</span></div><div class="cell">ІНТ 0<br><span class="s">10</span></div><div class="cell">МУД +1<br><span class="s">12</span></div><div class="cell">ХАР +2<br><span class="s">14</span></div></div></div>
+<div class="b"><div class="lab">Слоти заклять (динамічний)</div>1 рів. ● ● ○ ○ &nbsp; 2 рів. ● ○ ○</div>
+<div class="b st"><div class="row lab"><span>Особисті нотатки</span><span class="tag">прихов. від майстра</span></div><div class="line" style="width:70%"></div></div>
+</div>
+<figcaption>1. Лист гравця, режим «Гра» (0.1). v4: КЗ, ініціатива й пас. уваж. плитками під ХП. Смерть-рятунки лише при ХП = 0. Власні й накладені стани в одному блоці, накладені залиті й з ⚑ (з 0.2). <span class="new">v10</span> ТІЛ замінено на СТА. Новий персонаж із нулями: схема 31</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="top"><div><div class="t">≡ Ім'я персонажа</div><div class="s">Мінімальний набір блоків</div></div><span class="seg"><b>Гра</b><b class="on">Збірка</b></span></div>
+<div class="tabs"><span class="on">Бій</span><span>Навички</span><span style="border:1px dashed #999">+</span></div>
+<div class="b"><div class="row"><span><span class="grip">⠿</span> <b>ХП</b> <span class="s">ресурс ±</span></span><span class="s">розблок. ⚙ ✕</span></div><div class="g2" style="margin-top:6px"><div class="cell">макс.: 31</div><div class="cell">поточні: 24</div></div></div>
+<div class="b"><div class="row"><span><span class="grip">⠿</span> <b>Характеристики</b> <span class="s">сітка</span></span><span class="s">заблок. ⚙ ✕</span></div></div>
+<div class="b"><div class="row"><span><span class="grip">⠿</span> <b>Особисті нотатки</b></span><span class="s">прихов. ⚙ ✕</span></div></div>
+<div class="b st"><div class="lab"><b>+ Додати блок</b></div><span class="chip">Число</span><span class="chip">Ресурс ±</span><span class="chip">Слоти</span><span class="chip">Сітка</span><span class="chip">Текст</span><span class="chip">Список</span><span class="chip" style="border-style:dashed">Список записів <span class="new">v2 · 0.5</span></span></div>
+<div class="btn p" style="display:block;text-align:center">Заблокувати статичні дані й перейти до гри</div>
+</div>
+<figcaption>2. Лист гравця, режим «Збірка». Формул немає. <span class="new">v9</span> Палітра додавання блоків входить у 0.1</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="top"><div><div class="t">≡ Загублені копальні</div><div class="s">4 гравці, 3 онлайн</div></div><span class="s">⚙</span></div>
+<div class="card"><div class="row"><span><b>Арін</b> <span class="s">Паладин 3</span></span><span class="ic">●</span></div><div class="bar"><i style="width:77%"></i></div><div class="row s"><span>ХП 24 / 31</span><span>КЗ 16 · Пас. уваж. 13</span></div><div class="s" style="margin-top:3px">⚑ Засліплений</div></div>
+<div class="card hl"><div class="row"><span><b>Лія</b> <span class="s">Чарівниця 3</span></span><span class="ic">●</span></div><div class="bar"><i style="width:28%"></i></div><div class="row s"><span>ХП 9 / 32 · щойно змінилось</span><span>КЗ 14 · Пас. уваж. 12</span></div><div class="s" style="margin-top:3px">⚑ Отруєна</div></div>
+<div class="card"><div class="row"><span><b>Борін</b> <span class="s">Воїн 3</span></span><span class="ic">●</span></div><div class="bar"><i style="width:100%"></i></div><div class="row s"><span>ХП 38 / 38</span><span>КЗ 18 · Пас. уваж. 11</span></div></div>
+<div class="card off"><div class="row"><span><b>Тарн</b> <span class="s">Жрець 3</span></span><span class="ic off">○ <span class="s">20:41</span></span></div><div class="bar"><i style="width:60%"></i></div><div class="row s"><span>ХП 21 / 35 · останній стан</span><span>КЗ 17 · Пас. уваж. 14</span></div></div>
+<div class="nav"><span>Гравці</span><span class="off">Нотатки</span><span>Кампанія</span><span class="off">Бій</span><span class="off">Бестіарій</span></div>
+</div>
+<figcaption>3. Дашборд майстра (0.1). Картка відкриває повний лист для читання (схема 26). <span class="new">v9</span> У 0.1 неактивні «Нотатки» (з 0.4), «Бій» (з 0.2) і «Бестіарій» (з 0.4). v2: з 0.2 рядок ⚑ з накладеними станами на картці. v4: на телефоні онлайн лише зелений круг, офлайн сірий порожній із часом і сіра картка; на планшеті й десктопі іконка й текст</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="top"><div class="t">← Налаштування кампанії</div><span class="s">Майстер</span></div>
+<div class="b st"><div class="lab">Загальне</div><div class="row"><span>Назва</span><span class="s">Загублені копальні</span></div><div class="row"><span>Гравці</span><span class="s">4 ›</span></div></div>
+<div class="b st"><div class="lab">Одиниці виміру</div><div class="row"><span>Відстань</span><span class="seg"><b class="on">метри</b><b>фути</b></span></div><div class="row" style="margin-top:4px"><span>Вага</span><span class="seg"><b class="on">кг</b><b>фунти</b></span></div></div>
+<div class="b st"><div class="lab">Назви характеристик <span class="tag">з 0.3</span></div><div class="g2"><div class="cell">Сила ✎</div><div class="cell">Спритність ✎</div><div class="cell">Статура ✎</div><div class="cell" style="border-style:dashed">+ Додати</div></div></div>
+<div class="b st"><div class="lab">Стани (для бою) <span class="tag">з 0.2</span></div><span class="chip">Отруєний</span><span class="chip">Засліплений</span><span class="chip">Паралізований</span><span class="chip add">+ свій</span></div>
+<div class="b st"><div class="lab">Небезпечна зона</div><span class="btn">Видалити кампанію</span></div>
+</div>
+<figcaption>4. Налаштування кампанії. <span class="new">v10</span> Коду запрошення й блоків за замовчуванням немає: персонажів додає майстер за кодом персонажа (рядок «Гравці», схема 10). У 0.1 активні назва, одиниці, «Гравці» й «Небезпечна зона». Одиниці виміру змінюють підпис одразу в усіх листах кампанії, бо підпис береться з кампанії. Назви характеристик і стани не змінюють наявні листи. v2: одиниці (кг/фунти, м/фути) змінюють лише підпис, без перерахунку й без попередження</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="top"><div class="t">≡ Бій · раунд 2</div><span class="s">Майстер</span></div>
+<div style="margin-bottom:8px"><span class="btn">Сортувати</span> <span class="btn">+ НПС</span> <span class="btn">Бестіарій</span> <span class="btn p">Наступний хід</span></div>
+<div class="card cur"><div class="row"><span class="grip">⠿</span><span class="num">19</span><div class="fl"><div class="row"><b>Арін <span class="s">гравець</span></b><span class="s">КЗ 16</span></div><div class="bar"><i style="width:77%"></i></div><div class="s">24 / 31 · хід зараз · ⚑ Засліплений</div></div></div></div>
+<div class="card hl"><div class="row"><span class="grip">⠿</span><span class="num">15</span><div class="fl"><div class="row"><b>Лія <span class="s">гравець</span></b><span class="s">КЗ 14</span></div><div class="bar"><i style="width:28%"></i></div><div class="s">9 / 32 · щойно змінилось · ⚑ Отруєна</div></div></div></div>
+<div class="card" style="border-style:dashed"><div class="row"><span class="grip">⠿</span><span class="num">12</span><div class="fl"><div class="row"><b>Гоблін 1 <span class="s">НПС</span></b><span class="s">КЗ 15</span></div><div class="row"><span class="btn">−</span><b>5 / 7</b><span class="btn">+</span></div></div></div></div>
+<div class="card" style="border-style:dashed"><div class="row"><span class="grip">⠿</span><span class="num">8</span><div class="fl"><div class="row"><b>Огр <span class="s">з бестіарію</span></b><span class="s">КЗ 11</span></div><div class="row"><span class="btn">−</span><b>59 / 59</b><span class="btn">+</span></div></div></div></div>
+</div>
+<figcaption>5. Менеджер бою (тільки 0.2). Стан бою зберігається на сервері. v2: ⚑ означає накладений стан із шару кампанії, він переживає бій. <span class="new">v9</span> Нічию в ініціативі вирішує майстер: однакові значення підсвічуються, порядок він змінює сам</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="top"><div><div class="t">≡ Ім'я персонажа</div><div class="s">Клас, рівень, раса</div></div><span class="seg"><b class="on">Гра</b><b>Збірка</b></span></div>
+<div class="tabs" style="flex-wrap:wrap"><span class="on">Бій</span><span>Навички</span><span>Закляття</span><span>Інвентар</span><span>Нотатки</span></div>
+<div class="b"><div class="row lab"><span>Закріплені закляття</span><span class="tag">проєкція</span></div>
+<div class="row ln"><span>📌 Вогняна куля</span><span class="s">8к6 вогонь, 18 м ›</span></div>
+<div class="row ln"><span>📌 Лікування ран</span><span class="s">1к8+3, дотик ›</span></div>
+<div class="row ln"><span>📌 Щит</span><span class="s">КЗ +5, до ходу ›</span></div></div>
+<div class="b"><div class="row lab"><span>Закріплені предмети</span><span class="tag">проєкція</span></div>
+<div class="row ln"><span>📌 Довгий меч</span><span class="s">1к8 +4 ›</span></div>
+<div class="row ln"><span>📌 Зілля лікування ×2</span><span class="s">2к4+2 ›</span></div></div>
+<div class="b st"><div class="lab">Нове закріплення тільки вручну: у вкладці запису кнопка 📌. Автододавання немає</div></div>
+</div>
+<figcaption>6. Головний екран гравця із закріпленим <span class="new">v2 · 0.5</span> Єдине джерело даних лишається у вкладках «Закляття» й «Інвентар»</figcaption>
+</figure>
+
+<figure>
+<div class="ph" style="overflow:hidden">
+<div class="dim">
+<div class="tabs" style="flex-wrap:wrap"><span class="on">Бій</span><span>Навички</span><span>Закляття</span><span>Інвентар</span><span>Нотатки</span></div>
+<div class="b"><div class="lab">Закріплені закляття</div>
+<div class="row ln"><span>📌 Вогняна куля</span><span class="s">8к6 вогонь, 18 м ›</span></div>
+<div class="row ln"><span>📌 Лікування ран</span><span class="s">1к8+3, дотик ›</span></div></div>
+<div class="b" style="height:40px"></div>
+</div>
+<div class="sheet">
+<div class="handle"></div>
+<div class="row"><div><div class="t">Вогняна куля</div><div class="s">Закляття · 3 рів.</div></div><span class="s">✕</span></div>
+<div class="b st" style="margin-top:8px"><div class="lab">Ключова характеристика</div><b>8к6 вогонь, 18 м</b></div>
+<div class="lab">Опис</div>
+<div class="line"></div><div class="line"></div><div class="line"></div><div class="line" style="width:60%"></div>
+<div class="row" style="margin-top:10px"><span class="btn">Відкрити у вкладці</span><span class="btn p">📌 Закріплено</span></div>
+</div>
+</div>
+<figcaption>7. Шторка запису <span class="new">v2 · 0.5</span> Відкривається по натиску на закріплений запис, гравець лишається на екрані. Для предметів у шторці ще кількість, вага й перемикач «не враховувати у вазі» <span class="new">v3</span></figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="top"><div><div class="t">≡ Ім'я персонажа</div><div class="s">Інвентар</div></div><span class="seg"><b class="on">Гра</b><b>Збірка</b></span></div>
+<div class="tabs" style="flex-wrap:wrap"><span>Бій</span><span>Навички</span><span>Закляття</span><span class="on">Інвентар</span><span>Нотатки</span></div>
+<div class="card"><div class="row"><span>📌 <b>Довгий меч</b></span><span class="s">×1 · 1,5 кг</span></div><div class="s">1к8 +4</div></div>
+<div class="card"><div class="row"><span>📌 <b>Зілля лікування</b></span><span class="s">×2 · 0,5 кг</span></div><div class="s">2к4+2</div></div>
+<div class="card"><div class="row"><span>☆ <b>Мотузка</b></span><span class="s">×1 · 5 кг</span></div><div class="s">15 м · ⊘ не враховується у вазі</div></div>
+<div class="card"><div class="row"><span>☆ <b>Рюкзак</b></span><span class="s">×1 · 2 кг</span></div><div class="s">—</div></div>
+<div class="b"><div class="row"><span>Сумарна вага</span><b>4,5 кг</b></div><div class="s">вага × кількість без записів з прапорцем ⊘. Одиниця лише підпис з налаштувань кампанії</div></div>
+<div class="btn p" style="display:block;text-align:center">+ Додати запис</div>
+</div>
+<figcaption>8. Вкладка «Інвентар» <span class="new">v2 · 0.5</span><span class="new">v3</span> 📌 закріплено на головному, ☆ ні. ⊘ означає «не враховувати у вазі» (мотузка в обозі)</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="top"><div class="t">← Накладені стани</div><span class="s">Майстер</span></div>
+<div class="s" style="margin-bottom:8px">Шар кампанії. Стани лишаються після бою, знімає лише майстер</div>
+<div class="card"><div class="row"><span><b>Арін</b> <span class="s">Паладин 3</span></span><span class="ic">●</span></div>
+<div class="row" style="margin-top:6px"><span class="chip">⚑ Засліплений</span><span class="btn">Зняти</span></div>
+<div class="s">раунд 2 · наклав майстер · 20:41 · «до кінця бою»</div></div>
+<div class="card"><div class="row"><span><b>Лія</b> <span class="s">Чарівниця 3</span></span><span class="ic">●</span></div>
+<div class="row" style="margin-top:6px"><span class="chip">⚑ Отруєна</span><span class="btn">Зняти</span></div>
+<div class="s">ще 3 раунди · наклав майстер · 20:44</div></div>
+<div class="card" style="border:2px solid #1b1b1b"><div class="row"><span><b>Борін</b> <span class="s">Воїн 3</span></span><span class="ic">●</span></div>
+<div class="lab" style="margin-top:6px">Накласти стан</div>
+<span class="chip">Отруєний</span><span class="chip">Засліплений</span><span class="chip on">Паралізований</span><span class="chip add">+ свій</span>
+<div class="g2" style="margin-top:4px"><div class="cell">Раундів: <span class="s">необов'язково</span></div><div class="cell">Нотатка: <span class="s">необов'язково</span></div></div>
+<div class="btn p" style="display:block;text-align:center;margin-top:8px">Накласти</div></div>
+<div class="card off"><div class="row"><span><b>Тарн</b> <span class="s">Жрець 3</span></span><span class="ic off">○ <span class="s">20:41</span></span></div><div class="s">Станів немає. Накладений стан побачить при вході</div></div>
+</div>
+<figcaption>9. Екран «Накладені стани» (майстер) <span class="new">v2 · 0.2</span> Відкривається з картки гравця на дашборді або з менеджера бою. Гравці цей екран не бачать, лише блок на листі (схема 1)</figcaption>
+</figure>
+
+<figure>
+<div class="ph" style="overflow:hidden">
+<div class="dim">
+<div class="top"><div class="t">← Гравці кампанії</div><span class="s">Майстер</span></div>
+<div class="btn p" style="display:block;text-align:center;margin-bottom:8px">+ Додати персонажа за кодом</div>
+<div class="card"><div class="row"><span><b>Арін</b> <span class="s">Паладин 3 · гравець Олег</span></span><span class="btn">Прибрати</span></div></div>
+<div class="card"><div class="row"><span><b>Лія</b> <span class="s">Чарівниця 3 · гравець Марта</span></span><span class="btn">Прибрати</span></div></div>
+<div class="card off"><div class="row"><span><b>Тарн</b> <span class="s">Жрець 3 · гравець Ігор</span></span><span class="btn">Прибрати</span></div></div>
+</div>
+<div class="sheet">
+<div class="handle"></div>
+<div class="t">Прибрати Тарна з кампанії?</div>
+<div class="s" style="margin:6px 0 10px">Персонаж лишиться в гравця, ви його більше не бачитимете. Накладені стани буде скинуто.</div>
+<div class="row"><span class="btn">Скасувати</span><span class="btn p">Прибрати</span></div>
+</div>
+</div>
+<figcaption>10. Екран «Гравці кампанії» (майстер) <span class="new">v4</span> Прибирання лише через попередження. <span class="new">v10</span> Коду запрошення немає. Кнопка «+ Додати персонажа за кодом» відкриває схему 30. У рядку ім'я персонажа, клас і ім'я гравця</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="top"><div class="t">✕ Новий запис</div><span class="btn p">Зберегти</span></div>
+<div style="margin-bottom:8px"><span class="chip on">Закляття</span><span class="chip">Зброя</span><span class="chip">Обладунок</span><span class="chip">Предмет</span></div>
+<div class="b"><div class="lab">Назва *</div><div class="t">Вогняна куля</div></div>
+<div class="b"><div class="lab">Ключова характеристика <span class="s">(видно на головному)</span></div>8к6 вогонь, 18 м</div>
+<div class="b"><div class="lab">Опис</div><div class="line"></div><div class="line" style="width:70%"></div></div>
+<div class="b st"><div class="lab"><b>Докладніше ▾</b></div>
+<div class="g2"><div class="cell">Рівень: 3</div><div class="cell">Школа: Втілення</div><div class="cell">Час: 1 дія</div><div class="cell">Дистанція: 150 фт</div></div>
+<div style="margin:6px 0"><span class="chip on">В</span><span class="chip on">С</span><span class="chip on">М</span> <span class="s">Матеріал: сірка</span></div>
+<div class="g2"><div class="cell">Тривалість: миттєво</div><div class="cell">☐ Концентрація</div></div>
+<div class="cell" style="margin-top:6px;text-align:left">На вищих рівнях: …</div></div>
+</div>
+<figcaption>11. Форма запису: закляття <span class="new">v4 · 0.5</span> Обов'язкова лише назва, решта необов'язкова й без розрахунків</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="top"><div class="t">✕ Новий запис</div><span class="btn p">Зберегти</span></div>
+<div style="margin-bottom:8px"><span class="chip">Закляття</span><span class="chip on">Зброя</span><span class="chip">Обладунок</span><span class="chip">Предмет</span></div>
+<div class="b"><div class="lab">Назва *</div><div class="t">Довгий меч</div></div>
+<div class="b"><div class="lab">Ключова характеристика</div>1к8 +4</div>
+<div class="b"><div class="lab">Опис</div><div class="line"></div></div>
+<div class="b st"><div class="lab"><b>Докладніше ▾</b></div>
+<div class="g2"><div class="cell">Кількість: 1</div><div class="cell">Вага: 1,5 кг</div><div class="cell">Ціна: 15 зм</div><div class="cell">Ушкодження: 1к8 рубаних</div></div>
+<div class="cell" style="margin-top:6px;text-align:left">Властивості: універсальна (1к10)</div>
+<div style="margin-top:6px" class="s">☐ Не враховувати у вазі &nbsp; ☑ Закріпити</div></div>
+<div class="s">Обладунок: тип, КЗ текстом, Сила, скритність, ціна, вага. Предмет: кількість, вага, ціна</div>
+</div>
+<figcaption>12. Форма запису: зброя <span class="new">v4 · 0.5</span> Набір полів залежить від виду. Прапорці вмикають вагу й закріплення. <span class="new">v9</span> Єдиний термін КЗ</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="top"><div class="t">✕ Нова істота</div><span class="btn p">Зберегти</span></div>
+<div class="g3"><div class="b"><div class="lab">Назва *</div>Гоблін</div><div class="b"><div class="lab">КЗ</div>15</div><div class="b"><div class="lab">ХП</div>7</div></div>
+<div class="b st"><div class="lab"><b>Докладніше ▾</b></div>
+<div class="g3"><div class="cell">Розмір: мал.</div><div class="cell">Тип: гуманоїд</div><div class="cell">Світогляд: злий</div></div>
+<div class="cell" style="margin:6px 0;text-align:left">Швидкість: 9 м</div>
+<div class="g3"><div class="cell">СИЛ<br><span class="s">8 (−1)</span></div><div class="cell">СПР<br><span class="s">14 (+2)</span></div><div class="cell">СТА<br><span class="s">10 (0)</span></div><div class="cell">ІНТ<br><span class="s">10 (0)</span></div><div class="cell">МУД<br><span class="s">8 (−1)</span></div><div class="cell">ХАР<br><span class="s">8 (−1)</span></div></div>
+<div class="cell" style="margin:6px 0;text-align:left">Небезпечність: 1/4</div>
+<div class="chip add">+ Особливість</div><div class="chip add">+ Вчинок</div></div>
+<div class="b st"><div class="row lab"><span>Нотатки майстра</span><span class="tag">не діляться</span></div><div class="line"></div></div>
+</div>
+<figcaption>13. Форма істоти (майстер) <span class="new">v4 · 0.4</span> Швидка форма: назва, КЗ, ХП, цього вистачає для бою. Решта в «Докладніше». <span class="new">v9</span> КО замінено на КЗ. <span class="new">v10</span> ТІЛ замінено на СТА</figcaption>
+</figure>
+
+
+<figure>
+<div class="ph">
+<div style="text-align:center;padding:26px 0 14px"><div class="cell" style="width:64px;height:64px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;border-style:dashed">логотип</div><div class="t" style="font-size:18px">Поклик Підземелля</div><div class="s">Лист персонажа й дашборд майстра</div></div>
+<div class="btn p" style="display:block;text-align:center;margin-bottom:10px">G &nbsp;Увійти через Google</div>
+<div class="s" style="text-align:center;margin-bottom:10px">або</div>
+<div class="b"><div class="lab">Пошта</div>name@example.com</div>
+<div class="btn" style="display:block;text-align:center">Надіслати посилання для входу</div>
+<div class="s" style="text-align:center;margin-top:10px">Паролів немає: вхід за посиланням з листа</div>
+</div>
+<figcaption>14. Вхід <span class="new">v5 · 0.1</span> Google основний, пошта з посиланням запасна. Хто вже входив, при запуску одразу потрапляє на головний екран (з кешу, навіть без мережі), цей екран не бачить</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="b st"><div class="lab">A. Посилання надіслано</div>
+<div class="t">Перевірте пошту</div>
+<div class="s" style="margin:4px 0 8px">Ми надіслали посилання на name@example.com. Відкрийте його на цьому пристрої</div>
+<div class="row"><span class="btn off">Надіслати ще раз · 0:42</span><span class="btn">Змінити пошту</span></div></div>
+<div class="b st"><div class="lab">B. Немає мережі (перший вхід)</div>
+<div class="card off" style="margin-bottom:8px">Вхід потребує інтернету. Підключіться й спробуйте ще раз</div>
+<div class="btn off" style="display:block;text-align:center;margin-bottom:6px">G &nbsp;Увійти через Google</div>
+<div class="btn off" style="display:block;text-align:center">Надіслати посилання для входу</div></div>
+<div class="b st"><div class="lab">C. Перший вхід через пошту</div>
+<div class="b"><div class="lab">Як вас звати? <span class="s">(бачитимуть інші)</span></div>Мукола</div>
+<div class="btn p" style="display:block;text-align:center">Далі</div></div>
+</div>
+<figcaption>15. Вхід: стани <span class="new">v5 · 0.1</span> A: після надсилання листа. B: кнопки неактивні без мережі. C: через Google ім'я беремо з акаунта, через пошту питаємо один раз (поле displayName у моделі даних)</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="top"><div class="t">Кампанії</div><span class="s">◯ профіль</span></div>
+<div class="card"><div class="row"><b>Загублені копальні</b><span class="tag">Майстер</span></div><div class="row s"><span>4 гравці</span><span><span class="ic">●</span> 3 онлайн</span></div></div>
+<div class="card"><div class="row"><b>Тіні Ейрдейлу</b><span class="tag">Гравець</span></div><div class="row s"><span>Ваш персонаж: Арін, Паладин 3</span><span>›</span></div></div>
+<div class="card"><div class="row"><b>Ваншот: Ярмарок</b><span class="tag">Гравець</span></div><div class="row s"><span>Ваш персонаж: Нір, Розбійниця 1</span><span>›</span></div></div>
+<div class="btn p" style="display:block;text-align:center;margin:10px 0">+ Створити кампанію</div>
+<div class="b st"><div class="s">Порожній стан: «У вас ще немає кампаній. Створіть свою або дайте майстру код персонажа (меню листа ≡)»</div></div>
+<div class="nav"><span><b>Кампанії</b></span><span>Персонажі</span></div>
+</div>
+<figcaption>16. Головний екран: вкладка «Кампанії» <span class="new">v5 · 0.1</span> Майстер: натиск відкриває дашборд (схема 3). Гравець: відкриває лист його персонажа (схема 1). Позначка ролі на кожній картці. Нижнє меню з двох пунктів, профіль угорі (ім'я, вийти). <span class="new">v10</span> Кнопки «Приєднатися за кодом» немає: кампанія з'являється, коли майстер додасть персонажа</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="top"><div class="t">Персонажі</div><span class="s">◯ профіль</span></div>
+<div class="card"><div class="row"><span><b>Арін</b> <span class="s">Паладин 3 · людина</span></span><span class="s">›</span></div><div class="s">Тіні Ейрдейлу</div></div>
+<div class="card"><div class="row"><span><b>Нір</b> <span class="s">Розбійниця 1 · напіврослик</span></span><span class="s">›</span></div><div class="s">Ваншот: Ярмарок</div></div>
+<div class="card off"><div class="row"><span><b>Торвін</b> <span class="s">Воїн 2 · дварф</span></span><span class="s">›</span></div><div class="s">без кампанії</div></div>
+<div class="btn p" style="display:block;text-align:center;margin:10px 0">+ Створити персонажа</div>
+<div class="b st"><div class="s">Натиск відкриває лист у режимі «Гра». Персонаж без кампанії відкривається так само, лише майстер його не бачить. <span class="new">v10</span> Щоб потрапити в кампанію, скажіть майстру код персонажа з меню листа ≡ (схема 23)</div></div>
+<div class="nav"><span>Кампанії</span><span><b>Персонажі</b></span></div>
+</div>
+<figcaption>17. Головний екран: вкладка «Персонажі» <span class="new">v5 · 0.1</span> Усі персонажі людини, у якій кампанії кожен або «без кампанії» (сіра картка, пунктир). <span class="new">v10</span> Персонажа завжди створюють тут, поза кампанією</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="b st"><div class="lab">Схеми 18–19 вилучено <span class="new">v10</span></div><div class="s">«Приєднання: введення коду» (18) і «Приєднання: вибір персонажа» (19) більше не потрібні. Гравець не приєднується до кампанії сам: майстер додає персонажа за кодом персонажа (схема 30). Номери 18 і 19 не використовуються повторно</div></div>
+</div>
+<figcaption>18–19. Вилучено у v10</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="top"><div class="t">✕ Нова кампанія</div></div>
+<div class="b"><div class="lab">Назва *</div><div class="t">Загублені копальні</div></div>
+<div class="b st"><div class="s">Одиниці виміру можна змінити пізніше в налаштуваннях кампанії (стани з 0.2, назви характеристик з 0.3)</div></div>
+<div class="btn p" style="display:block;text-align:center;margin-bottom:12px">Створити кампанію</div>
+<div class="b st"><div class="lab">A. Немає мережі</div><div class="s">Створення кампанії потребує інтернету. Кнопка неактивна</div><div class="btn off" style="display:block;text-align:center;margin-top:6px">Створити кампанію</div></div>
+<div class="b st"><div class="lab">B. Після створення: дашборд без гравців</div>
+<div class="row"><span class="t">Загублені копальні</span><span class="s">0 гравців</span></div>
+<div class="s" style="margin:6px 0">Гравців ще немає. Попросіть у гравців коди персонажів</div>
+<div class="btn p" style="display:block;text-align:center">+ Додати персонажа</div></div>
+</div>
+<figcaption>20. Форма «Створити кампанію» <span class="new">v6 · 0.1</span> Одне обов'язкове поле: назва. Одиниці за замовчуванням: метри, кг (змінюються в налаштуваннях). <span class="new">v10</span> Коду запрошення немає. Порожній дашборд веде до додавання персонажа за кодом (схема 30)</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+<div class="top"><div class="t">✕ Новий персонаж</div></div>
+<div class="b"><div class="lab">Ім'я *</div><div class="t">Арін</div></div>
+<div class="g2"><div class="b"><div class="lab">Клас</div>Паладин</div><div class="b"><div class="lab">Рівень</div>1</div></div>
+<div class="b"><div class="lab">Раса</div>Людина</div>
+<div class="b st"><div class="s">Лист створиться з мінімальним набором блоків: ХП, КЗ, пас. уваж., бонус ініціативи, усі зі значенням 0. Відкриється в режимі «Збірка». Код персонажа створиться сам (меню листа ≡)</div></div>
+<div class="btn p" style="display:block;text-align:center">Створити персонажа</div>
+</div>
+<figcaption>21. Форма «Створити персонажа» <span class="new">v6 · 0.1</span> Обов'язкове лише ім'я; клас, рівень (за замовчуванням 1) і раса потрібні для картки на головному екрані й дашборді майстра. <span class="new">v10</span> Відкривається лише з вкладки «Персонажі», персонаж без кампанії. Системні блоки стартують з 0</figcaption>
+</figure>
+
+
+<figure><div class="ph">
+<div class="top"><div class="t">← Профіль</div></div>
+<div class="b"><div class="lab">Ім'я <span class="s">(бачать інші)</span></div><div class="row"><span class="t">Мукола</span><span class="s">✎</span></div></div>
+<div class="b st"><div class="lab">Пошта з акаунта</div><div class="s">name@example.com</div></div>
+<div class="btn" style="display:block;text-align:center">Вийти</div>
+<div class="b st" style="margin-top:10px"><div class="lab">Вихід без мережі</div><div class="s">Є зміни, які ще не синхронізовано. Вони можуть втратитись. Дочекайтесь мережі.</div><div class="row" style="margin-top:6px"><span class="btn">Скасувати</span><span class="btn p">Все одно вийти</span></div></div>
+</div><figcaption>22. Профіль <span class="new">v8 · 0.1</span> Відкривається з ◯ на схемах 16–17. Зміна імені оновлює копію в членствах кампаній і довіднику кодів персонажів. Без мережі ім'я не змінюється</figcaption></figure>
+
+<figure><div class="ph" style="overflow:hidden">
+<div class="dim"><div class="top"><div><div class="t">≡ Нір</div><div class="s">Розбійниця 1</div></div><span class="seg"><b class="on">Гра</b><b>Збірка</b></span></div><div class="b"><div class="lab">ХП</div><div class="big">8 / 9</div></div></div>
+<div class="sheet"><div class="handle"></div>
+<div class="ln"><div class="row"><span><b>Код персонажа</b> <span class="new">v10</span></span><span class="btn">Копіювати</span></div><div class="t" style="letter-spacing:2px">N4RX-K7QM</div><div class="s">Скажіть код майстру, щоб він додав персонажа в кампанію</div></div>
+<div class="ln"><b>Зберегти копію</b> <span class="s">файл JSON</span></div>
+<div class="ln"><b>Відновити з файлу</b></div>
+<div class="ln">Видалити персонажа <span class="s">лише без кампанії</span></div>
+</div></div><figcaption>23. Меню листа (≡) <span class="new">v8 · 0.1</span> Єдина точка входу для копії файлом. Виходу з кампанії немає: гравця прибирає лише майстер (принцип «живе спілкування»). <span class="new">v10</span> Код персонажа з кнопкою «Копіювати»; у копію файлом код не входить</figcaption></figure>
+
+<figure><div class="ph">
+<div class="top"><div class="t">✕ Відновити з файлу</div></div>
+<div class="b st"><div class="lab">A. Вибір файлу</div><div class="btn" style="display:block;text-align:center">Обрати файл .json</div></div>
+<div class="b st"><div class="lab">B. Файл не підходить</div><div class="card off" style="margin-bottom:0">Файл пошкоджено або створено не цим застосунком. Лист не змінено</div></div>
+<div class="b st"><div class="lab">C. Новіша версія формату</div><div class="card off" style="margin-bottom:0">Копію створено новішою версією застосунку. Оновіть застосунок</div></div>
+<div class="b"><div class="lab">D. Підтвердження</div><div class="s" style="margin-bottom:6px">Замінити поточний лист значеннями з копії від 12.12.2026? Накладені стани не змінюються</div><div class="row"><span class="btn">Скасувати</span><span class="btn p">Замінити</span></div></div>
+</div><figcaption>24. Відновлення з файлу <span class="new">v8 · 0.1</span> Файл перевіряється перед заміною, йому не довіряють наосліп (розд. 10)</figcaption></figure>
+
+<figure><div class="ph" style="overflow:hidden">
+<div class="dim"><div class="tabs"><span class="on">Бій</span><span>Нотатки</span></div></div>
+<div class="sheet"><div class="handle"></div>
+<div class="row"><div class="t">Блок «Особисті нотатки»</div><span class="s">✕</span></div>
+<div class="b st" style="margin-top:6px"><div class="row"><span>Режим</span><span class="seg"><b class="on">Статичний</b><b>Динамічний</b></span></div></div>
+<div class="row ln"><span>Замок</span><span class="seg"><b class="on">Увімк.</b><b>Вимк.</b></span></div>
+<div class="row ln"><span>Видно майстру</span><span class="seg"><b>Так</b><b class="on">Ні</b></span></div>
+<div class="s">Блок стане приватним. Вкладка, де всі блоки приховані, майстру не видна</div>
+<div class="btn" style="display:block;text-align:center;margin-top:8px">Видалити блок</div>
+<div class="b st" style="margin-top:10px"><div class="lab">Системний блок «ХП»</div><div class="row s"><span>Видно майстру</span><span class="tag">завжди</span></div><div class="row s"><span>Назва, видалення</span><span class="tag">заблок.</span></div></div>
+</div></div><figcaption>25. Налаштування блока ⚙ <span class="new">v8 · 0.1</span> Відкривається в режимі «Збірка». Внизу відмінність системного блока (ХП, КЗ, пас. уваж., бонус ініціативи): приховати, перейменувати, видалити не можна</figcaption></figure>
+
+<figure><div class="ph">
+<div class="top"><div><div class="t">← Лія</div><div class="s">Чарівниця 3 · <span class="ic">●</span> онлайн</div></div><span class="tag">лише читання</span></div>
+<div class="tabs"><span class="on">Бій</span><span>Навички</span><span>Закляття</span></div>
+<div class="b"><div class="lab">ХП</div><div class="big">9 / 32</div><div class="bar"><i style="width:28%"></i></div></div>
+<div class="g3"><div class="b" style="text-align:center"><div class="lab">КЗ</div><div class="t">14</div></div><div class="b" style="text-align:center"><div class="lab">Ініціатива</div><div class="t">+2</div></div><div class="b" style="text-align:center"><div class="lab">Пас. уваж.</div><div class="t">12</div></div></div>
+<div class="b"><div class="lab">Стани</div><span class="chip on">⚑ Отруєна</span></div>
+<div class="b st"><div class="s">Без перемикача Гра/Збірка, без кнопок змін. Приховані блоки й вкладки не показуються (вкладки «Нотатки» тут немає). Значення оновлюються наживо</div></div>
+</div><figcaption>26. Лист для читання (майстер) <span class="new">v8 · 0.1</span> Відкривається з картки на дашборді (схема 3). Стрілка веде назад на дашборд</figcaption></figure>
+
+<figure><div class="ph">
+<div class="b st"><div class="lab">A. Гравця прибрано, лист відкритий</div>
+<div class="card" style="margin-bottom:0"><div class="t">Вас прибрано з кампанії «Загублені копальні»</div><div class="s" style="margin:4px 0 8px">Персонаж лишився у вас без кампанії. Накладені стани скинуто</div><div class="btn p" style="display:block;text-align:center">Гаразд</div></div></div>
+<div class="b st"><div class="lab">B. Після «Гаразд»</div><div class="s">Перехід на вкладку «Персонажі» (схема 17): персонаж із сірою карткою «без кампанії». У списку «Кампанії» вона зникає</div></div>
+<div class="b st"><div class="lab">C. Гравець був офлайн</div><div class="s">Лист працює як звичайно. Повідомлення A, D або E показується, коли повернеться мережа. До цього зміни майстер не бачить</div></div>
+<div class="b st"><div class="lab">D. Майстер видалив кампанію <span class="new">v9</span></div><div class="card" style="margin-bottom:0"><div class="t">Кампанію «Загублені копальні» видалено</div><div class="s" style="margin:4px 0 8px">Персонаж лишився у вас без кампанії</div><div class="btn p" style="display:block;text-align:center">Гаразд</div></div></div>
+<div class="b st"><div class="lab">E. Майстер замінив персонажа <span class="new">v10</span></div><div class="card" style="margin-bottom:0"><div class="t">Персонажа замінено в кампанії «Загублені копальні»</div><div class="s" style="margin:4px 0 8px">Торвін лишився у вас без кампанії, тепер у кампанії Нір. Накладені стани Торвіна скинуто</div><div class="btn p" style="display:block;text-align:center">Гаразд</div></div></div>
+</div><figcaption>27. Персонажа відв'язано <span class="new">v8 · 0.1</span> Гравець сам з кампанії не виходить, тому повідомлення завжди про дію майстра. <span class="new">v9</span> D: окремий текст, якщо кампанію видалено (поле unlinkReason у моделі даних). <span class="new">v10</span> E: заміна персонажа (unlinkReason: replaced)</figcaption></figure>
+
+<figure><div class="ph" style="overflow:hidden">
+<div class="b"><div class="lab">A. Персонаж у кампанії</div><div class="t">Видалити «Нір» поки що не можна</div><div class="s" style="margin:4px 0 6px">Персонаж у кампанії «Загублені копальні». Попросіть майстра прибрати вас з кампанії, тоді його можна видалити</div><div class="row"><span class="btn p">Зрозуміло</span></div></div>
+<div class="b"><div class="lab">B. Видалити персонажа (без кампанії)</div><div class="t">Видалити «Нір»?</div><div class="s" style="margin:4px 0 6px">Лист зникне назавжди. Збережіть копію файлом, якщо треба</div><div class="row"><span class="btn">Скасувати</span><span class="btn p">Видалити</span></div></div>
+<div class="b"><div class="lab">C. Видалити кампанію (майстер, внизу налаштувань)</div><div class="t">Видалити «Загублені копальні»?</div><div class="s" style="margin:4px 0 6px">Гравці лишаться з персонажами без кампанії. Нотатки, стани й бій зникнуть. Бестіарій лишається. Введіть назву для підтвердження</div><div class="cell" style="text-align:left;margin-bottom:6px">Загублені копальні</div><div class="row"><span class="btn">Скасувати</span><span class="btn off">Видалити</span></div><div class="s">Без мережі кнопка неактивна</div></div>
+</div><figcaption>28. Підтвердження видалень <span class="new">v8 · 0.1</span> A: персонаж у кампанії, видалення недоступне. B: персонаж без кампанії, з меню листа (23) або з картки на схемі 17. C: підсхема налаштувань кампанії (схема 4), блок «Небезпечна зона»</figcaption></figure>
+
+<figure><div class="ph">
+<div class="top"><div class="t">← Стани кампанії</div><span class="tag">з 0.2</span></div>
+<div class="card"><div class="row"><span>Отруєний</span><span class="s">✎ ✕</span></div></div>
+<div class="card"><div class="row"><span>Засліплений</span><span class="s">✎ ✕</span></div></div>
+<div class="card" style="border-style:dashed"><div class="row"><span class="s">+ свій стан</span></div></div>
+<div class="b st"><div class="s">Видалення зі списку не знімає стан з тих, на кого його вже накладено (0.2): він лишається до зняття майстром</div></div>
+<div class="b st"><div class="lab">Той самий шаблон</div><div class="s"><b>Назви характеристик (з 0.3):</b> ✎ перейменувати, + додати.<br>Обидва списки не змінюють наявні листи</div></div>
+</div><figcaption>29. Редагування списків налаштувань <span class="new">v8</span> Відкривається з рядків «Стани» й «Назви характеристик» на схемі 4. <span class="new">v10</span> Блоків за замовчуванням немає, тому в 0.1 схема не використовується: стани з 0.2, назви характеристик з 0.3</figcaption></figure>
+
+<figure><div class="ph" style="overflow:hidden">
+<div class="top"><div class="t">✕ Додати персонажа</div><span class="s">Майстер</span></div>
+<div class="b"><div class="lab">Код персонажа</div><div class="t" style="letter-spacing:2px">N4RX-K7QM</div></div>
+<div class="card cur"><div class="row"><span><b>Нір</b> <span class="s">Розбійниця 1</span></span><span class="s">вільний</span></div><div class="s">гравець Олег</div></div>
+<div class="btn p" style="display:block;text-align:center;margin-bottom:10px">Додати в кампанію</div>
+<div class="b st"><div class="lab">Помилки</div><div class="s">«Код не знайдено. Перевірте код у гравця»<br>«Персонаж уже в іншій кампанії»<br>«Це ваш персонаж: майстер не грає у своїй кампанії»<br>Без мережі: «Додавання потребує інтернету», кнопка неактивна</div></div>
+<div class="sheet"><div class="handle"></div>
+<div class="t">Замінити персонажа Олега?</div>
+<div class="s" style="margin:6px 0 10px">У цій кампанії вже є його персонаж Торвін. Торвіна буде відв'язано (лишиться в Олега без кампанії), накладені стани скинуто. Замість нього буде Нір</div>
+<div class="row"><span class="btn">Скасувати</span><span class="btn p">Замінити</span></div>
+</div>
+</div><figcaption>30. Додати персонажа за кодом (майстер) <span class="new">v10 · 0.1</span> Відкривається зі схеми 10 або з порожнього дашборду (схема 20B). Гравець каже код голосом. Після введення коду показується коротка картка (персонаж, клас, рівень, гравець). Шторка внизу: лише якщо в цього гравця вже є персонаж у кампанії</figcaption></figure>
+
+<figure><div class="ph">
+<div class="top"><div><div class="t">≡ Нір</div><div class="s">Розбійниця 1 · новий персонаж</div></div><span class="seg"><b class="on">Гра</b><b>Збірка</b></span></div>
+<div class="tabs"><span class="on">Бій</span><span>Нотатки</span></div>
+<div class="b"><div class="row lab"><span>ХП</span><span>видно майстру</span></div>
+<div class="row"><span class="btn">−</span><div><div class="big">0 / 0</div><div class="s" style="text-align:center">тимчасові ХП: 0</div></div><span class="btn">+</span></div><div class="bar"><i style="width:0%"></i></div></div>
+<div class="g3"><div class="b" style="text-align:center"><div class="lab">КЗ</div><div class="t">0</div></div><div class="b" style="text-align:center"><div class="lab">Ініціатива</div><div class="t">+0</div></div><div class="b" style="text-align:center"><div class="lab">Пас. уваж.</div><div class="t">0</div></div></div>
+<div class="b"><div class="row lab"><span>Смерть-рятунки</span><span class="tag">ХП = 0</span></div><div class="row"><span>Успіхи ○ ○ ○</span><span>Провали ○ ○ ○</span></div></div>
+<div class="b st"><div class="s">Введіть ХП, КЗ, пас. уваж. і бонус ініціативи (режим «Збірка» або кнопки ±). Щойно ХП стануть більшими за 0, блок смерть-рятунків зникне, а відмітки обнуляться</div></div>
+</div><figcaption>31. Новий персонаж у режимі «Гра» <span class="new">v10 · 0.1</span> Системні блоки стартують з 0. Окремого правила для нового персонажа немає: смерть-рятунки видно за загальним правилом ХП = 0. Так новий гравець бачить, як блоки з'являються й зникають. На дашборді майстра такий персонаж показується «при смерті», це очікувано</figcaption></figure>
+
+</div>
+</body>
+</html>
