@@ -50,7 +50,7 @@ npm run build       # tsc -b + vite build → dist/ (not committed)
 npm run typecheck   # tsc -b
 npm test            # starts Firestore emulator (project demo-callofdungeons) and runs rules tests (vitest.config.js)
 npm run test:unit   # Vitest + Testing Library, src/**/*.test.tsx (vite.config.ts)
-npm run test:e2e    # Playwright, e2e/, against the production build (vite preview)
+npm run test:e2e    # starts Auth + Firestore emulators, Playwright e2e/ against the production build (vite preview)
 npm run icons       # renders PWA PNG icons from public/icons/brama-placeholder.svg
 ```
 

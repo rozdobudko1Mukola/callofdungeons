@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-test('SMOKE-1: app opens on «Персонажі» with manifest and fonts', async ({ page }) => {
+test('SMOKE-1: app opens (login for a new device) with manifest and fonts', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveURL(/\/characters$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Персонажі' })).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Поклик Підземелля' })).toBeVisible();
   await expect(page).toHaveTitle('Поклик Підземелля');
 
   const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href');
@@ -27,7 +27,7 @@ test('SMOKE-1: app opens on «Персонажі» with manifest and fonts', asy
   expect(loaded).toEqual(expect.arrayContaining(['Alegreya', 'Manrope']));
 });
 
-test('SMOKE-2: deep link to a screen works (SPA fallback)', async ({ page }) => {
-  await page.goto('/campaigns/abc/players/add');
-  await expect(page.getByRole('heading', { level: 1, name: 'Додати персонажа' })).toBeVisible();
+test('SMOKE-2: unknown deep link is served by the app (SPA fallback)', async ({ page }) => {
+  await page.goto('/no/such/page');
+  await expect(page.getByRole('heading', { level: 1, name: 'Сторінку не знайдено' })).toBeVisible();
 });

@@ -1,8 +1,13 @@
 import { RouterProvider, createBrowserRouter } from 'react-router';
+import { SessionProvider } from '../data/SessionProvider';
 import { routes } from './routes';
 
 const router = createBrowserRouter(routes);
 
 export default function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <SessionProvider>
+      <RouterProvider router={router} />
+    </SessionProvider>
+  );
 }

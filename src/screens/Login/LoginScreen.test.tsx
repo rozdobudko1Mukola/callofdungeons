@@ -1,0 +1,188 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { auth, fbError, gis } from '../../test/mocks';
+import { renderApp, setOnline, signedIn, signedOut } from '../../test/session';
+import { GOOGLE_RETURN_GRACE_MS } from './LoginScreen';
+
+const SEND = 'Надіслати посилання для входу';
+
+function emailField() {
+  return screen.getByLabelText('Пошта');
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('LoginScreen (14, 15A–15E)', () => {
+  it('AU-1: offline first sign-in: banner, both buttons off, email field on', async () => {
+    setOnline(false);
+    renderApp(signedOut, ['/login']);
+    expect(screen.getByText('Вхід потребує інтернету. Підключіться й спробуйте ще раз')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: SEND })).toBeDisabled();
+    expect(emailField()).toBeEnabled();
+    expect(screen.getByTestId('google-note')).toHaveTextContent('Вхід через Google потребує мережі');
+    expect(screen.queryByRole('button', { name: 'Google' })).not.toBeInTheDocument();
+    expect(gis.load).not.toHaveBeenCalled();
+  });
+
+  it('AU-1a: network returns: Google button loads, send button enabled', async () => {
+    setOnline(false);
+    renderApp(signedOut, ['/login']);
+    act(() => setOnline(true));
+    expect(await screen.findByRole('button', { name: 'Google' })).toBeVisible();
+    expect(screen.getByRole('button', { name: SEND })).toBeEnabled();
+    expect(screen.queryByText(/Вхід потребує інтернету/)).not.toBeInTheDocument();
+  });
+
+  it('AU-2: email without @: error under the field, focus, nothing sent', async () => {
+    const user = userEvent.setup();
+    renderApp(signedOut, ['/login']);
+    await user.type(emailField(), 'name.example.com');
+    await user.click(screen.getByRole('button', { name: SEND }));
+    expect(screen.getByText('Перевірте адресу: бракує знака @')).toBeInTheDocument();
+    expect(emailField()).toHaveAttribute('aria-invalid', 'true');
+    expect(emailField()).toHaveFocus();
+    expect(auth.sendSignInLink).not.toHaveBeenCalled();
+  });
+
+  it('AU-2a: empty email: «Введіть пошту», button stays enabled', async () => {
+    const user = userEvent.setup();
+    renderApp(signedOut, ['/login']);
+    await user.click(screen.getByRole('button', { name: SEND }));
+    expect(screen.getByText('Введіть пошту')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: SEND })).toBeEnabled();
+  });
+
+  it('AU-3: link sent: 15A with 60 s timer, then resend; «Змінити пошту» keeps the email', async () => {
+    vi.useFakeTimers({
+      toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'Date'],
+      shouldAdvanceTime: true,
+    });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp(signedOut, ['/login']);
+    await user.type(emailField(), ' name@example.com ');
+    await user.click(screen.getByRole('button', { name: SEND }));
+
+    expect(auth.sendSignInLink).toHaveBeenCalledWith('name@example.com');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Перевірте пошту' })).toBeInTheDocument();
+    expect(screen.getByText(/Ми надіслали посилання на name@example.com/)).toBeInTheDocument();
+    expect(screen.getByText(/Спам/)).toBeInTheDocument();
+    const resend = screen.getByRole('button', { name: /Надіслати ще раз/ });
+    expect(resend).toBeDisabled();
+    expect(resend).toHaveTextContent('Надіслати ще раз · 1:00');
+
+    act(() => vi.advanceTimersByTime(18_000));
+    expect(resend).toHaveTextContent('Надіслати ще раз · 0:42');
+    act(() => vi.advanceTimersByTime(42_000));
+    expect(screen.getByRole('button', { name: 'Надіслати ще раз' })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Надіслати ще раз' }));
+    expect(auth.sendSignInLink).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: /Надіслати ще раз · 1:00/ })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Змінити пошту' }));
+    expect(emailField()).toHaveValue('name@example.com');
+  });
+
+  it('AU-3a: send fails: error strip, email kept', async () => {
+    auth.sendSignInLink.mockRejectedValue(fbError('auth/quota-exceeded'));
+    const user = userEvent.setup();
+    renderApp(signedOut, ['/login']);
+    await user.type(emailField(), 'name@example.com');
+    await user.click(screen.getByRole('button', { name: SEND }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не вдалося надіслати посилання');
+    expect(emailField()).toHaveValue('name@example.com');
+  });
+
+  it('AU-4: link opened on the same device completes with the stored email', async () => {
+    auth.isSignInLink.mockReturnValue(true);
+    auth.storedSignInEmail.mockReturnValue('name@example.com');
+    renderApp(signedOut, ['/login']);
+    await waitFor(() => expect(auth.completeLinkSignIn).toHaveBeenCalledTimes(1));
+    expect(auth.completeLinkSignIn.mock.calls[0]?.[1]).toBe('name@example.com');
+    expect(auth.completeLinkSignIn.mock.calls[0]?.[2]).toBe(false);
+    expect(screen.getByRole('status')).toHaveTextContent('Входимо…');
+  });
+
+  it('AU-6: link on another device (15E): wrong email shows an error and does not sign in', async () => {
+    auth.isSignInLink.mockReturnValue(true);
+    auth.completeLinkSignIn.mockRejectedValue(fbError('app/email-mismatch'));
+    const user = userEvent.setup();
+    renderApp(signedOut, ['/login']);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Підтвердьте пошту' })).toBeInTheDocument();
+    await user.type(emailField(), 'other@example.com');
+    await user.click(screen.getByRole('button', { name: 'Увійти' }));
+    expect(auth.completeLinkSignIn.mock.calls[0]?.[1]).toBe('other@example.com');
+    expect(auth.completeLinkSignIn.mock.calls[0]?.[2]).toBe(true);
+    expect(await screen.findByText('Ця пошта не збігається з тією, на яку надіслано посилання')).toBeInTheDocument();
+    expect(emailField()).toHaveFocus();
+    expect(emailField()).toHaveValue('other@example.com');
+  });
+
+  it('AU-7: expired or used link (15D) → back to login, a new link can be sent', async () => {
+    auth.isSignInLink.mockReturnValue(true);
+    auth.storedSignInEmail.mockReturnValue('name@example.com');
+    auth.completeLinkSignIn.mockRejectedValue(fbError('auth/invalid-action-code'));
+    const user = userEvent.setup();
+    const { router } = renderApp(signedOut, ['/login?mode=signIn&oobCode=x']);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Посилання не спрацювало' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Повернутися до входу' }));
+    expect(router.state.location.search).toBe('');
+    await user.type(emailField(), 'name@example.com');
+    await user.click(screen.getByRole('button', { name: SEND }));
+    expect(auth.sendSignInLink).toHaveBeenCalledWith('name@example.com');
+  });
+
+  it('AU-8: Google window closed without signing in → Google error, email kept', async () => {
+    renderApp(signedOut, ['/login']);
+    fireEvent.change(emailField(), { target: { value: 'name@example.com' } });
+    const google = await screen.findByRole('button', { name: 'Google' });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+    fireEvent.click(google);
+    expect(screen.getByText('Входимо…')).toBeInTheDocument();
+    expect(screen.getByText('Завершіть вхід у вікні Google')).toBeInTheDocument();
+    expect(emailField()).toBeDisabled();
+    expect(screen.getByRole('button', { name: SEND })).toBeDisabled();
+
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+      vi.advanceTimersByTime(GOOGLE_RETURN_GRACE_MS);
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Не вдалося увійти через Google. Спробуйте ще раз або увійдіть поштою',
+    );
+    expect(emailField()).toBeEnabled();
+    expect(emailField()).toHaveValue('name@example.com');
+  });
+
+  it('AU-8a: Google credential goes to Firebase; a failure shows the Google error', async () => {
+    auth.signInWithGoogleIdToken.mockRejectedValue(fbError('auth/invalid-credential'));
+    renderApp(signedOut, ['/login']);
+    fireEvent.click(await screen.findByRole('button', { name: 'Google' }));
+    act(() => gis.credential?.('id-token'));
+    expect(auth.signInWithGoogleIdToken).toHaveBeenCalledWith('id-token');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не вдалося увійти через Google');
+  });
+
+  it('AU-9: Google library failed to load: note, email sign-in still works', async () => {
+    gis.load.mockRejectedValue(new Error('blocked'));
+    const user = userEvent.setup();
+    renderApp(signedOut, ['/login']);
+    expect(await screen.findByTestId('google-note')).toHaveTextContent(
+      'Вхід через Google зараз недоступний. Увійдіть поштою',
+    );
+    await user.type(emailField(), 'name@example.com');
+    await user.click(screen.getByRole('button', { name: SEND }));
+    expect(auth.sendSignInLink).toHaveBeenCalledWith('name@example.com');
+  });
+
+  it('AU-15: signed in but the profile cannot be read: error with «Ще раз», not endless «Входимо…»', () => {
+    renderApp(signedIn({ status: 'error' }), ['/login']);
+    expect(screen.getByRole('alert')).toHaveTextContent('Не вдалося завантажити профіль');
+    expect(screen.getByRole('button', { name: 'Ще раз' })).toBeEnabled();
+    expect(screen.queryByText('Входимо…')).not.toBeInTheDocument();
+  });
+});

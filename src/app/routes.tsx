@@ -1,6 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { paths } from './paths';
 import AppLayout from './AppLayout';
+import RequireSession from './RequireSession';
 import LoginScreen from '../screens/Login/LoginScreen';
 import LoginNameScreen from '../screens/LoginName/LoginNameScreen';
 import CampaignsScreen from '../screens/Campaigns/CampaignsScreen';
@@ -23,22 +24,27 @@ export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     children: [
-      // Home screen opens on «Персонажі» (owner's decision, 16.12.2026).
-      { path: paths.home, element: <Navigate to={paths.characters} replace /> },
       { path: paths.login, element: <LoginScreen /> },
       { path: paths.loginName, element: <LoginNameScreen /> },
-      { path: paths.campaigns, element: <CampaignsScreen /> },
-      { path: paths.characters, element: <CharactersScreen /> },
-      { path: paths.newCampaign, element: <NewCampaignScreen /> },
-      { path: paths.newCharacter, element: <NewCharacterScreen /> },
-      { path: paths.restore, element: <RestoreScreen /> },
-      { path: paths.sheet, element: <SheetScreen /> },
-      { path: paths.dashboard, element: <DashboardScreen /> },
-      { path: paths.readSheet, element: <ReadSheetScreen /> },
-      { path: paths.campaignSettings, element: <CampaignSettingsScreen /> },
-      { path: paths.players, element: <PlayersScreen /> },
-      { path: paths.addCharacter, element: <AddCharacterScreen /> },
-      { path: paths.profile, element: <ProfileScreen /> },
+      {
+        element: <RequireSession />,
+        children: [
+          // Home screen opens on «Персонажі» (owner's decision, 16.12.2026).
+          { path: paths.home, element: <Navigate to={paths.characters} replace /> },
+          { path: paths.campaigns, element: <CampaignsScreen /> },
+          { path: paths.characters, element: <CharactersScreen /> },
+          { path: paths.newCampaign, element: <NewCampaignScreen /> },
+          { path: paths.newCharacter, element: <NewCharacterScreen /> },
+          { path: paths.restore, element: <RestoreScreen /> },
+          { path: paths.sheet, element: <SheetScreen /> },
+          { path: paths.dashboard, element: <DashboardScreen /> },
+          { path: paths.readSheet, element: <ReadSheetScreen /> },
+          { path: paths.campaignSettings, element: <CampaignSettingsScreen /> },
+          { path: paths.players, element: <PlayersScreen /> },
+          { path: paths.addCharacter, element: <AddCharacterScreen /> },
+          { path: paths.profile, element: <ProfileScreen /> },
+        ],
+      },
       { path: '*', element: <NotFoundScreen /> },
     ],
   },

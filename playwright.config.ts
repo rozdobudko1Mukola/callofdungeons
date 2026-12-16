@@ -13,9 +13,10 @@ export default defineConfig({
     trace: 'off',
   },
   projects: [{ name: 'phone', use: { ...devices['Pixel 7'] } }],
-  // Tests run against the production build (service worker, manifest).
+  // Tests run against the production build (service worker, manifest),
+  // talking to the Auth and Firestore emulators (`npm run test:e2e` starts them).
   webServer: {
-    command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,
+    command: `VITE_FIREBASE_EMULATORS=1 npm run build && npm run preview -- --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
