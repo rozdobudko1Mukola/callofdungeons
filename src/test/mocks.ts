@@ -25,6 +25,8 @@ export const data = {
   campaigns: {} as Record<string, Any>,
   members: {} as Record<string, Any>,
   characters: {} as Record<string, Any>,
+  publicSheets: {} as Record<string, Any>,
+  privateSheets: {} as Record<string, Any>,
 };
 
 export const ready = <T,>(value: T, meta: Partial<{ fromCache: boolean; pending: boolean }> = {}) => ({
@@ -38,6 +40,11 @@ export const ready = <T,>(value: T, meta: Partial<{ fromCache: boolean; pending:
 export const actions = {
   createCampaign: vi.fn(),
   createCharacter: vi.fn(),
+  changeHp: vi.fn(),
+  changeSystemValue: vi.fn(),
+  changeDeathSaves: vi.fn(),
+  changeConditions: vi.fn(),
+  changeBlockData: vi.fn(),
 };
 
 export function resetMocks() {
@@ -46,8 +53,12 @@ export function resetMocks() {
   data.campaigns = {};
   data.members = {};
   data.characters = {};
-  actions.createCampaign.mockReset();
-  actions.createCharacter.mockReset();
+  data.publicSheets = {};
+  data.privateSheets = {};
+  for (const fn of Object.values(actions)) fn.mockReset();
+  for (const key of ['changeHp', 'changeSystemValue', 'changeDeathSaves', 'changeConditions', 'changeBlockData'] as const) {
+    actions[key].mockResolvedValue(undefined);
+  }
   auth.sendSignInLink.mockReset().mockResolvedValue();
   auth.isSignInLink.mockReset().mockReturnValue(false);
   auth.completeLinkSignIn.mockReset().mockResolvedValue();

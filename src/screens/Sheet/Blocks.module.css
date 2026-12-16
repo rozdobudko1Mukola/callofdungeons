@@ -1,0 +1,595 @@
+/* Blocks of the player sheet (DESIGN_SYSTEM розд. 6: Block, HitPoints,
+   StatTiles, Conditions, DeathSaves, Abilities, SpellSlots, BuildBlock). */
+
+.block {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+}
+
+.dashed {
+  border-style: dashed;
+}
+
+.danger {
+  border-color: var(--danger);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 20px;
+  margin-bottom: var(--space-2);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--icon-gap);
+  min-width: 0;
+  font: var(--text-label);
+  letter-spacing: var(--label-letter-spacing);
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.head .label {
+  flex: 1;
+}
+
+.labelText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.danger .label {
+  color: var(--danger);
+}
+
+.label svg {
+  flex: none;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  stroke-width: var(--icon-stroke);
+}
+
+.tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--icon-gap);
+  padding: 2px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font: var(--text-label);
+  font-weight: 600;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.tag svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  stroke-width: var(--icon-stroke);
+}
+
+.note,
+.caption {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.note {
+  margin-top: var(--space-2);
+}
+
+.numXl {
+  font: var(--text-num-xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.numMd {
+  font: var(--text-num-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.iconButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.iconButton:disabled {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.iconButton svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
+/* ХП */
+.hpRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hpValue {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.hpNumber {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  cursor: pointer;
+}
+
+.hpMax {
+  font: var(--text-num-md);
+  color: var(--ink-muted);
+}
+
+.hpTemp {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.hpExact {
+  max-width: 160px;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.resourceValue {
+  flex: 1;
+  text-align: center;
+}
+
+.bar {
+  height: var(--bar-h);
+  margin-top: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+}
+
+.bar > i {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--hp-ok);
+}
+
+.mid > i {
+  background: var(--hp-mid);
+}
+
+.low > i {
+  background: var(--hp-low);
+}
+
+/* Tiles */
+.tiles {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  min-height: 72px;
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  text-align: center;
+}
+
+.tile .label {
+  justify-content: center;
+}
+
+/* Conditions */
+.collapsed {
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+.collapsedRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  max-width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.chipName {
+  padding-left: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.chipMain {
+  align-self: stretch;
+  padding: 0 0 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chipX {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.chipX svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  stroke-width: var(--icon-stroke);
+}
+
+.chipSlot {
+  display: inline-flex;
+}
+
+.chipAdd {
+  gap: 6px;
+  padding: 0 var(--space-3);
+  border-style: dashed;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.chipAdd svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  stroke-width: var(--icon-stroke);
+}
+
+/* Collapsed: a quiet button «+ стан» on the right. */
+.addQuiet {
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.chipAdd:disabled {
+  border-color: var(--line);
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.pickList {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.pickList li + li {
+  border-top: 1px solid var(--line);
+}
+
+.pickRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pickRow:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.pickHas {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--icon-gap);
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.pickHas svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  stroke-width: var(--icon-stroke);
+  color: var(--online);
+}
+
+.customForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Death saves */
+.dsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.pips {
+  display: flex;
+}
+
+.pip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.pip i {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+}
+
+.ok.on i {
+  border-color: var(--online);
+  background: var(--online);
+}
+
+.fail.on i {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+
+/* Grid (abilities) */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grid li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  text-align: center;
+}
+
+/* Spell slots */
+.slotsRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.slotsRow + .slotsRow {
+  border-top: 1px solid var(--line);
+}
+
+.slotsLvl {
+  flex: none;
+  width: 52px;
+  font: var(--text-caption);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.slotsPips {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+}
+
+.slotsCount {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.slot i {
+  width: 18px;
+  height: 18px;
+  transform: rotate(45deg);
+  border: 2px solid var(--accent);
+  border-radius: 3px;
+}
+
+.slot.used i {
+  border-color: var(--line-strong);
+  background: var(--surface-raised);
+}
+
+/* Text and list */
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.textarea,
+.listInput {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  font-size: 16px; /* no zoom on phones */
+  resize: vertical;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap-min);
+  overflow-wrap: anywhere;
+}
+
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.listAdd {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* «Збірка» */
+.buildHead {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  margin: -4px 0 var(--space-2);
+}
+
+.buildName {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font: var(--text-heading);
+}
+
+.buildName b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.buildType {
+  flex: none;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.fields3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.field {
+  display: block;
+  min-height: var(--tap-min);
+  padding: 4px var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  cursor: text;
+}
+
+.field small {
+  display: block;
+  font: var(--text-label);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.fieldInput {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.fieldInput:focus-visible {
+  outline: none;
+}
+
+.field:focus-within {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: var(--focus-ring-offset);
+}

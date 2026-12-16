@@ -70,9 +70,9 @@ export function useCampaignCharacters(campaignId: string | null): ListState<Char
   );
 }
 
-export function useCharacter(characterId: string | null): DocState<Character> {
+export function useCharacter(characterId: string | null, attempt = 0): DocState<Character> {
   return useDocSnapshot(
-    characterId && `characters/${characterId}`,
+    characterId && `characters/${characterId}#${attempt}`,
     () => doc(db, 'characters', characterId as string),
     parseCharacter,
   );
@@ -87,18 +87,18 @@ export function useCharacterCode(code: string | null): DocState<CharacterCodeDoc
 }
 
 /** Owner and the campaign's master read it. */
-export function usePublicSheet(characterId: string | null): DocState<PublicSheet> {
+export function usePublicSheet(characterId: string | null, attempt = 0): DocState<PublicSheet> {
   return useDocSnapshot(
-    characterId && `characters/${characterId}/sheet/public`,
+    characterId && `characters/${characterId}/sheet/public#${attempt}`,
     () => doc(db, 'characters', characterId as string, 'sheet', 'public'),
     (_id, data) => parsePublicSheet(data),
   );
 }
 
 /** Owner only. Never subscribe to it on the master's screens. */
-export function usePrivateSheet(characterId: string | null): DocState<PrivateSheet> {
+export function usePrivateSheet(characterId: string | null, attempt = 0): DocState<PrivateSheet> {
   return useDocSnapshot(
-    characterId && `characters/${characterId}/sheet/private`,
+    characterId && `characters/${characterId}/sheet/private#${attempt}`,
     () => doc(db, 'characters', characterId as string, 'sheet', 'private'),
     (_id, data) => parsePrivateSheet(data),
   );

@@ -162,6 +162,86 @@ export const uk = {
     characterTitle: (name: string) => `Персонажа «${name}» не вдалося зберегти на сервері`,
     characterText: 'і його прибрано з пристрою. Увійдіть ще раз і створіть його знову',
   },
+  // Player sheet (spec розд. 3, schemes 1, 2, 31; canvas «Лист гравця 0.1»).
+  sheet: {
+    title: 'Лист персонажа',
+    back: 'На головний екран',
+    modeLabel: 'Режим листа',
+    play: 'Гра',
+    build: 'Збірка',
+    tabsLabel: 'Вкладки листа',
+    buildSub: 'збираєте лист',
+    loading: 'Завантаження з пристрою, потім з мережі',
+    errorTitle: 'Не вдалося відкрити лист',
+    errorText: "Лист ще не збережено на цьому пристрої, а мережі немає. Підключіться й спробуйте ще раз",
+    retry: 'Ще раз',
+    toHome: 'На головний екран',
+    goneTitle: 'Цього персонажа вже немає', // not in spec
+    goneText: 'Його видалено, можливо, з іншого пристрою', // not in spec
+    offlineLead: 'Без мережі.',
+    offlineText: 'Зміни зберігаються на пристрої, майстер побачить їх пізніше',
+    serverLead: 'Сервер не відповідає.',
+    serverText: 'Показано збережене на пристрої',
+    synced: 'Синхронізовано',
+    writeFailedLead: 'Не вдалося зберегти зміну.', // not in spec
+    writeFailedText: 'Сервер її не прийняв, на листі попереднє значення', // not in spec
+    close: 'Закрити',
+    emptyTabTitle: (tab: string) => `У вкладці «${tab}» ще порожньо`,
+    emptyTabText: 'Додайте блоки в режимі «Збірка»',
+    toBuild: 'Перейти в «Збірку»',
+    emptyTabBuild: 'Додайте блок',
+    systemNote: 'Системний блок: видно майстру завжди, назву й видалення заблоковано',
+    hpFields: { current: 'поточні', max: 'макс.', temp: 'тимчасові' },
+    tileFields: { ac: 'КЗ', initiativeBonus: 'бонус ініц.', passivePerception: 'пас. уваж.' },
+    typeNames: { hp: 'ресурс ±', tiles: 'числа' },
+    // Block tags (DESIGN_SYSTEM Block).
+    tagVisible: 'видно майстру',
+    tagStatic: 'статичний',
+    tagPrivate: 'приховано від майстра',
+    // ХП (HitPoints).
+    hp: 'ХП',
+    hpMinus: 'Мінус 1 ХП', // screen reader only, not in spec
+    hpPlus: 'Плюс 1 ХП', // screen reader only, not in spec
+    hpValue: (cur: number, max: number) => `ХП ${cur} з ${max}. Ввести точне значення`, // screen reader only
+    hpExact: 'Поточні ХП', // not in spec
+    hpTemp: (n: number) => `тимчасові ХП: ${n}`,
+    // Tiles.
+    ac: 'КЗ',
+    initiative: 'Ініціатива',
+    passive: 'Пас. уваж.',
+    // Death saves.
+    deathSaves: 'Смерть-рятунки',
+    deathTag: 'ХП = 0',
+    successes: 'Успіхи',
+    failures: 'Провали',
+    pip: (row: string, n: number) => `${row}: ${n}`, // screen reader only
+    // Conditions (spec розд. 3 «Блок «Стани»», DESIGN_SYSTEM Conditions).
+    conditions: 'Стани',
+    addCondition: '+ стан',
+    addConditionLabel: 'Додати стан', // screen reader name of «+ стан»
+    conditionsLimit: 'Не більше 20 станів',
+    removeCondition: (name: string) => `Зняти стан «${name}»`,
+    exhaustion: (n: number) => `Виснаження ${n}`,
+    exhaustionLabel: (n: number) => `Виснаження ${n}. Змінити рівень`, // screen reader only
+    addSheetTitle: 'Додати стан',
+    alreadyHave: 'вже є',
+    customCondition: 'Свій стан',
+    customPlaceholder: "Наприклад, П'яний", // not in spec
+    add: 'Додати',
+    errConditionEmpty: 'Введіть назву стану', // not in spec
+    errConditionRepeat: 'Такий стан уже є', // not in spec
+    exhaustionTitle: 'Рівень виснаження', // not in spec
+    // Regular blocks.
+    slotLevel: (lvl: string) => `${lvl} рів.`,
+    slotsLeft: (left: number, total: number) => `${left}/${total}`,
+    slotsLeftLabel: (lvl: string, left: number, total: number) => `${lvl} рівень: доступно ${left} з ${total}`, // screen reader
+    slot: (lvl: string, i: number, used: boolean) => `${lvl} рівень, слот ${i}: ${used ? 'витрачено' : 'доступний'}`,
+    minus: (title: string) => `${title}: мінус 1`, // screen reader only
+    plus: (title: string) => `${title}: плюс 1`, // screen reader only
+    removeItem: (item: string) => `Прибрати «${item}»`, // screen reader only
+    addItem: 'Додати', // not in spec
+    newItem: 'Новий рядок', // not in spec
+  },
   session: {
     loading: 'Завантаження', // screen reader only, not in spec
     error: 'Не вдалося завантажити профіль', // not in spec

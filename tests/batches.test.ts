@@ -17,6 +17,7 @@ import { createCampaign, deleteCampaign, updateCampaign } from '../src/data/batc
 import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from '../src/data/batches/character';
 import { addCondition } from '../src/domain/conditions';
 import { changeDisplayName } from '../src/data/batches/profile';
+import { changeBlockData, changeDeathSaves, changeSystemValue } from '../src/data/batches/sheet';
 import { newPublicSheet } from '../src/domain/sheet';
 import { parseCharacterCode } from '../src/domain/parse';
 import { isValidCode } from '../src/domain/code';
@@ -197,6 +198,51 @@ describe('edit character', () => {
     });
     await changeConditions(as('bob'), c.id, { items: [], exhaustion: 0 });
     await assertFails(changeConditions(as('alice'), c.id, { items: ['Отруєний'], exhaustion: 0 }));
+  });
+
+  it('B-SYS-01 / new character of bob / КЗ 16, бонус ініціативи −1 / sheet and summary in one batch; alice refused', async () => {
+    const c = await newCharacter('bob');
+    await changeSystemValue(as('bob'), c.id, 'ac', 16);
+    await changeSystemValue(as('bob'), c.id, 'initiativeBonus', -1);
+    const sheet = await read(`characters/${c.id}/sheet/public`);
+    expect([sheet?.system.ac.data.value, sheet?.system.initiativeBonus.data.value]).toEqual([16, -1]);
+    const ch = await read(`characters/${c.id}`);
+    expect([ch?.summary.ac, ch?.summary.initiativeBonus]).toEqual([16, -1]);
+    await assertFails(changeSystemValue(as('alice'), c.id, 'ac', 20));
+  });
+
+  it('B-DS-01 / bob at 0 HP / death saves 1 and 2 accepted; at HP 5 a mark is refused, changeHp resets them', async () => {
+    const c = await newCharacter('bob');
+    await changeDeathSaves(as('bob'), c.id, { successes: 1, failures: 2 });
+    const hp = (await read(`characters/${c.id}/sheet/public`))?.system.hp.data;
+    expect(hp.deathSaves).toEqual({ successes: 1, failures: 2 });
+    await changeHp(as('bob'), c.id, hp, { current: 5 });
+    expect((await read(`characters/${c.id}/sheet/public`))?.system.hp.data.deathSaves).toEqual({ successes: 0, failures: 0 });
+    await assertFails(changeDeathSaves(as('bob'), c.id, { successes: 1, failures: 0 }));
+  });
+
+  it('B-BLK-01 / bob, block in public and private sheet / changeBlockData writes only the data of that block', async () => {
+    const pub = newPublicSheet();
+    pub.tabs.combat!.blocks = {
+      s1: { type: 'slots', title: 'Слоти заклять', order: 5, mode: 'dynamic', locked: false, data: { '1': { total: 4, used: 0 } } },
+    };
+    const c = createCharacter(as('bob'), {
+      uid: 'bob',
+      ownerDisplayName: 'Боб',
+      meta: meta('Арін'),
+      publicSheet: pub,
+      privateSheet: {
+        schemaVersion: 1,
+        tabs: { notes: { title: 'Нотатки', order: 1, blocks: { p1: { type: 'text', title: 'Особисті', order: 0, mode: 'dynamic', locked: false, data: { text: '' } } } } },
+      },
+    });
+    await c.committed;
+    await changeBlockData(as('bob'), c.id, { sheet: 'public', tabId: 'combat', blockId: 's1' }, { '1': { total: 4, used: 3 } });
+    await changeBlockData(as('bob'), c.id, { sheet: 'private', tabId: 'notes', blockId: 'p1' }, { text: 'Борг Кайлу' });
+    const s1 = (await read(`characters/${c.id}/sheet/public`))?.tabs.combat.blocks.s1;
+    expect(s1).toMatchObject({ title: 'Слоти заклять', mode: 'dynamic', data: { '1': { total: 4, used: 3 } } });
+    expect((await read(`characters/${c.id}/sheet/private`))?.tabs.notes.blocks.p1.data).toEqual({ text: 'Борг Кайлу' });
+    await assertFails(changeBlockData(as('alice'), c.id, { sheet: 'public', tabId: 'combat', blockId: 's1' }, {}));
   });
 
   it('B-DEL-01 / character of bob without campaign / delete / both sheets, character, code gone', async () => {
