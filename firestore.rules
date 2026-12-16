@@ -1,9 +1,362 @@
 rules_version = '2';
 
+// Поклик Підземелля — правила доступу Firestore, версія 0.1
+// Джерела: DATA_MODEL_v8 (розд. 2–5, 3a), PROJECT_SPEC_v22. Рішення 16.12.2026:
+//  - системні блоки лежать у розділі `system` відкритого листа (hp, ac, passivePerception, initiativeBonus);
+//  - unlinkReason пише лише майстер; повідомлення на новому пристрої не показується.
+// Усе, чого немає в 0.1 (стани, бій, нотатки, журнал, бестіарій), заборонено.
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    // ---------- загальні помічники ----------
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function campaignDoc(cid) { return /databases/$(database)/documents/campaigns/$(cid); }
+    function memberDoc(cid, uid) { return /databases/$(database)/documents/memberships/$(cid + '_' + uid); }
+    function charDoc(id) { return /databases/$(database)/documents/characters/$(id); }
+    function codeDoc(c) { return /databases/$(database)/documents/characterCodes/$(c); }
+    function publicSheetDoc(id) { return /databases/$(database)/documents/characters/$(id)/sheet/public; }
+
+    function newData() { return request.resource.data; }
+    function oldData() { return resource.data; }
+    function changed() { return newData().diff(oldData()).affectedKeys(); }
+
+    // Рядок без пробілів на краях, довжина min..max (розд. 3a).
+    function validText(s, min, max) {
+      return s is string
+        && s.size() >= min && s.size() <= max
+        && (s.size() == 0 || s.matches('^\\S(.*\\S)?$'));
     }
+    function validLevel(n) { return n is int && n >= 1 && n <= 20; }
+    function orNull(data, key) { return data.get(key, null); }
+
+    // Код персонажа: 8 символів без O/0, I/1, L.
+    function validCode(c) { return c is string && c.matches('^[A-HJKMNP-Z2-9]{8}$'); }
+
+    function campaignMaster(cid) {
+      return get(campaignDoc(cid)).data.masterUid;
+    }
+    function isMasterOf(cid) {
+      return cid != null && campaignMaster(cid) == me();
+    }
+    function isMemberOf(cid) {
+      return exists(memberDoc(cid, me()));
+    }
+
+    // ---------- users ----------
+
+    match /users/{uid} {
+      allow read: if signedIn() && me() == uid;
+      allow create: if signedIn() && me() == uid
+        && newData().keys().hasOnly(['displayName', 'email', 'createdAt', 'schemaVersion'])
+        && validText(newData().displayName, 1, 40)
+        && newData().email == request.auth.token.email;
+      allow update: if signedIn() && me() == uid
+        && changed().hasOnly(['displayName'])
+        && validText(newData().displayName, 1, 40);
+      allow delete: if false;
+
+      // Бестіарій (0.4) — ще не відкрито.
+      match /bestiary/{creatureId} { allow read, write: if false; }
+    }
+
+    // ---------- campaigns ----------
+
+    function validSettings(s, old) {
+      return s.keys().hasAll(['distanceUnit', 'weightUnit', 'abilityNames', 'conditions'])
+        && s.distanceUnit in ['m', 'ft']
+        && s.weightUnit in ['kg', 'lb']
+        && s.abilityNames is list && s.abilityNames.size() == 6
+        && s.conditions is list
+        // Назви характеристик (0.3) і стани (0.2) у 0.1 не редагуються.
+        && (old == null || (s.abilityNames == old.abilityNames && s.conditions == old.conditions));
+    }
+
+    match /campaigns/{cid} {
+      allow read: if signedIn() && (oldData().masterUid == me() || isMemberOf(cid));
+
+      // Створюється одним пакетом із членством майстра (сценарій 2).
+      allow create: if signedIn()
+        && newData().keys().hasOnly(['name', 'masterUid', 'settings', 'createdAt', 'schemaVersion'])
+        && newData().masterUid == me()
+        && validText(newData().name, 1, 60)
+        && validSettings(newData().settings, null)
+        && newData().createdAt is timestamp
+        && getAfter(memberDoc(cid, me())).data.role == 'master';
+
+      allow update: if signedIn() && oldData().masterUid == me()
+        && changed().hasOnly(['name', 'settings'])
+        && validText(newData().name, 1, 60)
+        && validSettings(newData().settings, oldData().settings);
+
+      allow delete: if signedIn() && oldData().masterUid == me();
+
+      // 0.2–0.4 — ще не відкрито.
+      match /appliedStates/{id} { allow read, write: if false; }
+      match /combat/{id} { allow read, write: if false; }
+      match /notes/{id} { allow read, write: if false; }
+      match /log/{id} { allow read, write: if false; }
+    }
+
+    // ---------- memberships ----------
+
+    match /memberships/{mid} {
+      // Своє членство або всі членства своєї кампанії (запит майстра — з фільтром campaignId).
+      allow read: if signedIn()
+        && (oldData().uid == me() || isMasterOf(oldData().campaignId));
+
+      allow create: if signedIn()
+        && mid == newData().campaignId + '_' + newData().uid
+        && newData().keys().hasOnly(['campaignId', 'uid', 'role', 'displayName', 'characterId', 'joinedAt', 'lastSeenAt'])
+        && validText(newData().displayName, 1, 40)
+        && (masterMembershipCreate() || playerMembershipCreate());
+
+      // Членство майстра — разом зі створенням кампанії.
+      function masterMembershipCreate() {
+        return newData().role == 'master'
+          && newData().uid == me()
+          && orNull(newData(), 'characterId') == null
+          && getAfter(campaignDoc(newData().campaignId)).data.masterUid == me();
+      }
+
+      // Членство гравця створює майстер, коли додає персонажа (сценарій 3).
+      function playerMembershipCreate() {
+        let ch = getAfter(charDoc(newData().characterId)).data;
+        return newData().role == 'player'
+          && newData().uid != me()
+          && isMasterOf(newData().campaignId)
+          && newData().characterId is string
+          && ch.ownerUid == newData().uid
+          && ch.campaignId == newData().campaignId
+          && newData().joinedAt is timestamp;
+      }
+
+      allow update: if signedIn() && (selfUpdate() || masterReplace());
+
+      // Сам собі: лише ім'я й «онлайн».
+      function selfUpdate() {
+        return oldData().uid == me()
+          && changed().hasOnly(['displayName', 'lastSeenAt'])
+          && validText(newData().displayName, 1, 40)
+          && (!('lastSeenAt' in changed()) || newData().lastSeenAt is timestamp);
+      }
+
+      // Майстер замінює персонажа гравця (сценарій 3a).
+      function masterReplace() {
+        let ch = getAfter(charDoc(newData().characterId)).data;
+        return oldData().role == 'player'
+          && isMasterOf(oldData().campaignId)
+          && changed().hasOnly(['characterId', 'joinedAt'])
+          && ch.ownerUid == oldData().uid
+          && ch.campaignId == oldData().campaignId
+          // Старий персонаж відв'язується тим самим пакетом: двох у кампанії не буває.
+          && orNull(getAfter(charDoc(oldData().characterId)).data, 'campaignId') == null;
+      }
+
+      // Видаляє лише майстер кампанії (прибрати гравця, видалити кампанію).
+      allow delete: if signedIn()
+        && (isMasterOf(oldData().campaignId)
+            || (oldData().uid == me() && oldData().role == 'master'));
+    }
+
+    // ---------- characterCodes ----------
+
+    match /characterCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+
+      function previewMatches(ch) {
+        return newData().preview.name == ch.name
+          && newData().preview.className == ch.className
+          && newData().preview.level == ch.level;
+      }
+      function validCodeDoc() {
+        return newData().keys().hasOnly(['characterId', 'ownerUid', 'ownerDisplayName', 'preview', 'campaignId'])
+          && validText(newData().ownerDisplayName, 1, 40)
+          && validText(newData().preview.name, 1, 40)
+          && validText(newData().preview.className, 0, 40)
+          && validLevel(newData().preview.level);
+      }
+
+      allow create: if signedIn()
+        && validCode(code)
+        && validCodeDoc()
+        && newData().ownerUid == me()
+        && orNull(newData(), 'campaignId') == null
+        && getAfter(charDoc(newData().characterId)).data.ownerUid == me()
+        && getAfter(charDoc(newData().characterId)).data.characterCode == code
+        && previewMatches(getAfter(charDoc(newData().characterId)).data);
+
+      allow update: if signedIn() && validCodeDoc()
+        && newData().characterId == oldData().characterId
+        && newData().ownerUid == oldData().ownerUid
+        && (ownerCodeUpdate() || masterCodeUpdate());
+
+      function ownerCodeUpdate() {
+        return oldData().ownerUid == me()
+          && changed().hasOnly(['ownerDisplayName', 'preview'])
+          && previewMatches(getAfter(charDoc(oldData().characterId)).data);
+      }
+
+      // Майстер міняє лише campaignId: порожньо → своя кампанія або своя → порожньо.
+      function masterCodeUpdate() {
+        let before = orNull(oldData(), 'campaignId');
+        let after = orNull(newData(), 'campaignId');
+        return oldData().ownerUid != me()
+          && changed().hasOnly(['campaignId'])
+          && ((before == null && isMasterOf(after)) || (after == null && isMasterOf(before)))
+          && orNull(getAfter(charDoc(oldData().characterId)).data, 'campaignId') == after;
+      }
+
+      allow delete: if signedIn()
+        && oldData().ownerUid == me()
+        && orNull(oldData(), 'campaignId') == null;
+    }
+
+    // ---------- characters ----------
+
+    function validSummary(s) {
+      return s.keys().hasAll(['hp', 'hpMax', 'ac', 'passivePerception', 'initiativeBonus'])
+        && s.hp is number && s.hpMax is number && s.ac is number
+        && s.passivePerception is number && s.initiativeBonus is number;
+    }
+    function validCharacterMeta(d) {
+      return d.keys().hasOnly(['ownerUid', 'characterCode', 'campaignId', 'unlinkReason', 'name', 'className',
+                               'level', 'race', 'summary', 'lastChangedAt', 'createdAt', 'schemaVersion'])
+        && d.keys().hasAll(['ownerUid', 'characterCode', 'campaignId', 'unlinkReason', 'name', 'className', 'level', 'race', 'summary'])
+        && validText(d.name, 1, 40)
+        && validText(d.className, 0, 40)
+        && validText(d.race, 0, 30)
+        && validLevel(d.level)
+        && validSummary(d.summary);
+    }
+
+    match /characters/{chid} {
+      allow read: if signedIn()
+        && (oldData().ownerUid == me() || isMasterOf(oldData().campaignId));
+
+      // Новий або відновлений з файлу персонаж: завжди без кампанії, разом з кодом і відкритим листом.
+      allow create: if signedIn()
+        && validCharacterMeta(newData())
+        && newData().ownerUid == me()
+        && newData().campaignId == null
+        && newData().unlinkReason == null
+        && validCode(newData().characterCode)
+        && getAfter(codeDoc(newData().characterCode)).data.characterId == chid
+        && existsAfter(publicSheetDoc(chid));
+
+      allow update: if signedIn() && validCharacterMeta(newData())
+        && newData().ownerUid == oldData().ownerUid
+        && newData().characterCode == oldData().characterCode
+        && (ownerCharUpdate() || masterAdd() || masterUnlink());
+
+      // Власник змінює все, крім кампанії й причини відв'язки; копії в коді — тим самим пакетом.
+      function ownerCharUpdate() {
+        let code = getAfter(codeDoc(oldData().characterCode)).data;
+        return oldData().ownerUid == me()
+          && !changed().hasAny(['campaignId', 'unlinkReason'])
+          && code.preview.name == newData().name
+          && code.preview.className == newData().className
+          && code.preview.level == newData().level;
+      }
+
+      // Майстер додає вільного чужого персонажа у свою кампанію (сценарії 3, 3a).
+      function masterAdd() {
+        let cid = orNull(newData(), 'campaignId');
+        let m = getAfter(memberDoc(cid, oldData().ownerUid)).data;
+        return oldData().ownerUid != me()
+          && changed().hasOnly(['campaignId', 'unlinkReason'])
+          && orNull(oldData(), 'campaignId') == null
+          && isMasterOf(cid)
+          && orNull(newData(), 'unlinkReason') == null
+          && m.role == 'player' && m.characterId == chid
+          && getAfter(codeDoc(oldData().characterCode)).data.campaignId == cid;
+      }
+
+      // Майстер відв'язує персонажа від своєї кампанії (сценарії 3a, 5, 6).
+      function masterUnlink() {
+        let cid = orNull(oldData(), 'campaignId');
+        let mPath = memberDoc(cid, oldData().ownerUid);
+        return oldData().ownerUid != me()
+          && changed().hasOnly(['campaignId', 'unlinkReason'])
+          && isMasterOf(cid)
+          && orNull(newData(), 'campaignId') == null
+          && newData().unlinkReason in ['removed', 'campaignDeleted', 'replaced']
+          && (!existsAfter(mPath) || getAfter(mPath).data.characterId != chid)
+          && orNull(getAfter(codeDoc(oldData().characterCode)).data, 'campaignId') == null;
+      }
+
+      // Видалити можна лише персонажа без кампанії (сценарій 11).
+      allow delete: if signedIn()
+        && oldData().ownerUid == me()
+        && orNull(oldData(), 'campaignId') == null;
+
+      // ---------- листи ----------
+
+      function charBefore() { return get(charDoc(chid)).data; }
+      function charAfter() { return getAfter(charDoc(chid)).data; }
+
+      function validDeathSaves(ds) {
+        return ds.successes is int && ds.successes >= 0 && ds.successes <= 3
+          && ds.failures is int && ds.failures >= 0 && ds.failures <= 3;
+      }
+      // Замок можливий лише на статичному блоці.
+      function lockOk(b) {
+        return !(b.get('locked', false) == true && b.mode != 'static');
+      }
+      function validSystem(s) {
+        let hp = s.hp.data;
+        return s.keys().hasOnly(['hp', 'ac', 'passivePerception', 'initiativeBonus'])
+          && s.keys().hasAll(['hp', 'ac', 'passivePerception', 'initiativeBonus'])
+          && hp.current is number && hp.max is number && hp.temp is number
+          && validDeathSaves(hp.deathSaves)
+          // ХП > 0 → смерть-рятунки обнулені (сценарій 7).
+          && (hp.current <= 0 || (hp.deathSaves.successes == 0 && hp.deathSaves.failures == 0))
+          && s.ac.data.value is number
+          && s.passivePerception.data.value is number
+          && s.initiativeBonus.data.value is number
+          && lockOk(s.hp) && lockOk(s.ac) && lockOk(s.passivePerception) && lockOk(s.initiativeBonus);
+      }
+      // Режим системного блока не змінюється.
+      function systemModesKept(s, old) {
+        return s.hp.mode == old.hp.mode && s.ac.mode == old.ac.mode
+          && s.passivePerception.mode == old.passivePerception.mode
+          && s.initiativeBonus.mode == old.initiativeBonus.mode;
+      }
+
+      match /sheet/{sheetId} {
+        allow read: if signedIn() && sheetId in ['public', 'private']
+          && (charBefore().ownerUid == me()
+              || (sheetId == 'public' && isMasterOf(orNull(charBefore(), 'campaignId'))));
+
+        allow create: if signedIn() && sheetId in ['public', 'private']
+          && charAfter().ownerUid == me()
+          && sheetShapeOk(null);
+
+        allow update: if signedIn() && sheetId in ['public', 'private']
+          && charBefore().ownerUid == me()
+          && sheetShapeOk(oldData());
+
+        function sheetShapeOk(old) {
+          return newData().keys().hasOnly(['schemaVersion', 'tabs', 'system'])
+            && newData().schemaVersion is int
+            && newData().get('tabs', {}) is map
+            && (sheetId == 'public'
+                  ? (validSystem(newData().system)
+                     && (old == null || systemModesKept(newData().system, old.system)))
+                  : !('system' in newData()));
+        }
+
+        // Лист видаляється лише разом з персонажем без кампанії (сценарій 11).
+        allow delete: if signedIn() && sheetId in ['public', 'private']
+          && charBefore().ownerUid == me()
+          && orNull(charBefore(), 'campaignId') == null
+          && !existsAfter(charDoc(chid));
+      }
+    }
+
+    // Усе інше заборонено (match без шаблону нижче не потрібен: за замовчуванням — відмова).
   }
 }
