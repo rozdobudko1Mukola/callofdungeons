@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Перший вхід: порожнє ім'я</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/7d56c1604367f3b3ad0a7e8a6ae95245">
+<link rel="stylesheet" href="/_blob/c0db8d4e9bb03ddb98452103bd807724">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14110e}
+.pp-input{display:block;width:100%;min-height:48px;padding:0 12px;border-radius:10px;border:1px solid #7a6a56;background:#28221c;color:#f2eadf;font:inherit;font-size:16px}
+.pp-input::placeholder{color:#b9ad9c}
+.pp-input[disabled]{background:#1d1915;border-color:#3e362d;color:#8c8172}
+.pp-input.is-error{border-color:#ef6b55;border-width:2px}
+</style>
+</helmet>
+<div class="pp" style="width:390px;height:844px;overflow:hidden;position:relative;display:flex;flex-direction:column">
+<div style="height:64px"></div><main style="flex:1;display:flex;flex-direction:column;gap:16px;padding:72px 16px 40px"><h1 class="title-xl" style="margin:0">Як вас звати?</h1><p class="muted" style="margin:0">Це ім'я бачитимуть майстер і гравці. Змінити можна в профілі</p><div><label for="nm" class="pp-label" style="display:block;margin-bottom:6px">Ім'я</label><input id="nm" type="text" class="pp-input is-error" autocomplete="name" maxlength="40" aria-invalid="true" aria-describedby="nm-err"><p id="nm-err" class="caption" style="margin:6px 0 0;color:#ef6b55;display:flex;gap:6px;align-items:center"><svg class="ico ico--s" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Введіть ім'я</p></div><button class="pp-btn pp-btn--primary pp-btn--block" style="margin-top:auto">Далі</button></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

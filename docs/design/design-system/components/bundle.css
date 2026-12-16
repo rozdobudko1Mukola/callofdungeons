@@ -1,0 +1,127 @@
+/* Поклик Підземелля — компоненти. Значення лише через токени з tokens.css. */
+.pp { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 500; -webkit-font-smoothing: antialiased; }
+.pp *, .pp *::before, .pp *::after { box-sizing: border-box; }
+:where(.pp) button { font: inherit; color: inherit; }
+.pp :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pp .num { font-variant-numeric: tabular-nums; }
+.pp .ico { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.pp .ico--s { width: 16px; height: 16px; }
+.pp .muted { color: var(--ink-muted); }
+.pp .faint { color: var(--ink-faint); }
+
+/* Кнопки */
+.pp-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--tap-min); padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--ink); font-weight: 700; font-size: 15px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.pp-btn:active { background: var(--line); }
+.pp-btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.pp-btn--primary:active { background: var(--accent-pressed); border-color: var(--accent-pressed); }
+.pp-btn--ghost { background: transparent; border-color: transparent; color: var(--ink-muted); }
+.pp-btn--danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+.pp-btn--danger-solid { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
+.pp-btn--icon { width: var(--tap-min); padding: 0; }
+.pp-btn--block { display: flex; width: 100%; }
+.pp-btn[disabled], .pp-btn.is-disabled { background: var(--surface); border-color: var(--line); color: var(--ink-faint); cursor: not-allowed; }
+
+/* Перемикач Гра/Збірка */
+.pp-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--radius-md); background: var(--surface-raised); border: 1px solid var(--line-strong); }
+.pp-seg button { min-height: 40px; min-width: 64px; padding: 0 var(--space-3); border: 0; border-radius: 8px; background: transparent; color: var(--ink-muted); font-weight: 700; cursor: pointer; }
+.pp-seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+
+/* Шапка листа */
+.pp-appbar { display: flex; align-items: center; gap: var(--space-2); min-height: 64px; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-1); }
+.pp-appbar__who { flex: 1; min-width: 0; }
+.pp-appbar__who .title-xl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-appbar__sub { font-size: 13px; line-height: 18px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Вкладки */
+.pp-tabs { display: flex; gap: var(--space-1); padding: 0 var(--space-4); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.pp-tab { min-height: var(--tap-min); padding: 0 var(--space-3); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--ink-muted); font-weight: 700; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.pp-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.pp-tab--add { color: var(--ink-muted); }
+.pp-tab--add span { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); }
+
+/* Блок листа */
+.pp-block { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); padding: var(--space-3); }
+.pp-block--static { border-style: dashed; }
+.pp-block__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 20px; margin-bottom: var(--space-2); }
+.pp-label { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--ink-muted); }
+.pp-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 2px 6px; white-space: nowrap; }
+.pp-stack { display: flex; flex-direction: column; gap: var(--space-2); }
+
+/* ХП */
+.pp-hp__row { display: flex; align-items: center; gap: var(--space-2); }
+.pp-hp__val { flex: 1; text-align: center; }
+.pp-hp__val .num-xl { font-variant-numeric: tabular-nums; }
+.pp-hp__val .num-xl small { font-size: 22px; color: var(--ink-muted); font-weight: 700; }
+.pp-hp__temp { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.pp-bar { height: var(--bar-h); border-radius: var(--radius-pill); background: var(--surface-raised); overflow: hidden; margin-top: var(--space-2); }
+.pp-bar > i { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--hp-ok); }
+.pp-bar--mid > i { background: var(--hp-mid); }
+.pp-bar--low > i { background: var(--hp-low); }
+
+/* Плитки КЗ · Ініціатива · Пас. уваж. */
+.pp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.pp-tile { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-md); padding: var(--space-2) var(--space-1); text-align: center; min-height: 72px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.pp-tile .num-md { font-variant-numeric: tabular-nums; }
+
+/* Стани */
+.pp-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pp-chip { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap-min); padding: 0 var(--space-3); border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font-weight: 600; font-size: 14px; cursor: pointer; }
+.pp-chip__x { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: var(--tap-min); margin: 0 calc(-1 * var(--space-3)) 0 -4px; color: var(--ink-muted); background: none; border: 0; cursor: pointer; }
+.pp-chip--imposed { background: var(--imposed); border-color: var(--imposed); color: var(--ink); }
+.pp-chip--add { border-style: dashed; color: var(--ink-muted); }
+
+/* Смерть-рятунки */
+.pp-ds__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.pp-ds__pips { display: flex; }
+.pp-pip { width: var(--tap-min); height: var(--tap-min); border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.pp-pip i { width: 22px; height: 22px; border-radius: var(--radius-pill); border: 2px solid var(--line-strong); }
+.pp-pip--ok.is-on i { background: var(--online); border-color: var(--online); }
+.pp-pip--fail.is-on i { background: var(--danger); border-color: var(--danger); }
+
+/* Характеристики */
+.pp-abil { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.pp-abil > div { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 6px 4px; text-align: center; background: var(--bg); }
+.pp-abil .pp-label { display: block; }
+.pp-abil .num-md { display: block; font-variant-numeric: tabular-nums; }
+.pp-abil .cap { font-size: 13px; color: var(--ink-muted); }
+
+/* Слоти */
+.pp-slots__row { display: flex; align-items: center; gap: var(--space-2); }
+.pp-slots__row + .pp-slots__row { border-top: 1px solid var(--line); }
+.pp-slots__lvl { width: 52px; font-size: 13px; color: var(--ink-muted); font-weight: 600; }
+.pp-slot { width: var(--tap-min); height: var(--tap-min); border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.pp-slot i { width: 18px; height: 18px; transform: rotate(45deg); border: 2px solid var(--accent); border-radius: 3px; }
+.pp-slot.is-used i { border-color: var(--line-strong); background: var(--surface-raised); }
+
+/* Режим «Збірка» */
+.pp-build { display: flex; align-items: center; gap: 0; margin: -4px -4px var(--space-2) -8px; }
+.pp-build__grip { width: 36px; height: var(--tap-min); display: inline-flex; align-items: center; justify-content: center; color: var(--ink-faint); cursor: grab; }
+.pp-build__name { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; }
+.pp-build__name b { font-size: 16px; }
+.pp-build__type { font-size: 13px; color: var(--ink-muted); }
+.pp-build .pp-btn--icon { color: var(--ink-muted); }
+.pp-field { display: block; background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: var(--radius-md); min-height: var(--tap-min); padding: 4px var(--space-3); }
+.pp-field small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-muted); font-weight: 600; }
+.pp-field b { font-variant-numeric: tabular-nums; }
+.pp-palette { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pp-palette .pp-chip { min-height: 40px; }
+.pp-palette .pp-chip.is-later { border-style: dashed; color: var(--ink-faint); }
+
+/* Стани екрана */
+.pp-banner { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-raised); border: 1px solid var(--line-strong); font-size: 13px; line-height: 18px; }
+.pp-banner--error { border-color: var(--danger); }
+.pp-banner--error .ico { color: var(--danger); }
+.pp-banner--sync .ico { color: var(--online); }
+.pp-empty { text-align: center; padding: var(--space-6) var(--space-4); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.pp-empty .ico { width: 32px; height: 32px; color: var(--ink-muted); }
+.pp-skel { background: var(--surface-raised); border-radius: var(--radius-sm); animation: pp-pulse 1.4s ease-in-out infinite; }
+@keyframes pp-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .pp-skel { animation: none; } }
+
+/* Нижня шторка */
+.pp-scrim { background: var(--scrim); }
+.pp-sheet { background: var(--surface); border-top: 1px solid var(--line-strong); border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: var(--space-2) var(--space-4) var(--space-6); }
+.pp-sheet__handle { width: 40px; height: 4px; border-radius: var(--radius-pill); background: var(--line-strong); margin: 0 auto var(--space-3); }
+.pp-row { display: flex; align-items: center; gap: var(--space-3); min-height: 52px; border-top: 1px solid var(--line); }
+.pp-row:first-of-type { border-top: 0; }
+.pp-row__main { flex: 1; min-width: 0; }

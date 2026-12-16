@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Лист для читання</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/7d56c1604367f3b3ad0a7e8a6ae95245">
+<link rel="stylesheet" href="/_blob/c0db8d4e9bb03ddb98452103bd807724">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14110e}
+.pp-input{display:block;width:100%;box-sizing:border-box;min-height:48px;padding:0 12px;border-radius:10px;border:1px solid #7a6a56;background:#28221c;color:#f2eadf;font:inherit;font-size:16px}
+.pp-input::placeholder{color:#b9ad9c}
+.pp-input[disabled]{background:#1d1915;border-color:#3e362d;color:#8c8172}
+.pp-input.is-error{border-color:#ef6b55;border-width:2px}
+.hd{display:flex;align-items:center;gap:8px;min-height:64px;padding:8px 8px 8px 16px;box-sizing:border-box}
+.hd h1{flex:1;margin:0;font-family:Alegreya,serif;font-weight:700;font-size:24px;line-height:28px;color:#f2eadf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:0;background:transparent;color:#f2eadf;padding:0}
+.ib svg,.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ava{width:36px;height:36px;border-radius:999px;background:#28221c;border:1px solid #7a6a56;display:inline-flex;align-items:center;justify-content:center;font:700 15px Manrope,sans-serif;color:#f2eadf}
+.list{flex:1;display:flex;flex-direction:column;gap:8px;padding:4px 16px 16px;overflow:hidden}
+.card{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:76px;padding:12px 12px 12px 16px;border-radius:16px;border:1px solid #3e362d;background:#1d1915;color:#f2eadf;text-align:left;font:inherit;text-decoration:none}
+.card.off{border:1px dashed #7a6a56;background:transparent}
+.card .bd{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.card .nm{font:700 16px/22px Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .mt{font:500 13px/18px Manrope,sans-serif;color:#b9ad9c;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .chev{color:#b9ad9c;flex:none}
+.row1{display:flex;align-items:center;gap:8px;min-width:0}
+.tag{flex:none;font:700 12px/16px Manrope,sans-serif;letter-spacing:.6px;text-transform:uppercase;padding:3px 8px;border-radius:6px;border:1px solid #7a6a56;color:#b9ad9c}
+.tag.gm{border-color:#e6a94e;color:#e6a94e}
+.dot{width:8px;height:8px;border-radius:99px;background:#5fc46e;flex:none}
+.dot.offd{background:transparent;border:1.5px solid #8c8172;box-sizing:border-box}
+.pin{padding:8px 16px 12px}
+.nav{display:flex;border-top:1px solid #3e362d;background:#1d1915;height:72px;padding-bottom:8px;box-sizing:border-box}
+.nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 12px/16px Manrope,sans-serif;color:#b9ad9c;text-decoration:none;position:relative}
+.nav a.on{color:#e6a94e}
+.nav a.on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:#e6a94e}
+.sk{background:#28221c;border-radius:16px;height:76px}
+.skl{background:#28221c;border-radius:6px;height:12px}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:0 32px}
+.empty h2{margin:0;font-family:Alegreya,serif;font-weight:700;font-size:20px;line-height:26px;color:#f2eadf}
+.empty p{margin:0;font:500 15px/22px Manrope,sans-serif;color:#b9ad9c}
+.err{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:10px;border:1px solid #ef6b55;background:#1d1915;color:#f2eadf;font:500 15px/22px Manrope,sans-serif}
+.err svg{color:#ef6b55;flex:none}
+.info{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:16px;border:1px dashed #7a6a56;color:#b9ad9c;font:500 13px/18px Manrope,sans-serif}
+.info svg{flex:none;width:20px;height:20px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.req{color:#e6a94e}
+.hint{margin:0;font:500 13px/18px Manrope,sans-serif;color:#b9ad9c}
+.ferr{margin:0;font:500 13px/18px Manrope,sans-serif;color:#ef6b55;display:flex;gap:6px;align-items:center}
+.ferr svg{width:16px;height:16px}
+
+.nav a.dis{color:#8c8172}
+.nav a.dis .ic{opacity:.8}
+.pcl{flex:1;display:flex;flex-direction:column;gap:8px;padding:4px 16px 16px;overflow:hidden}
+.pcard{display:flex;flex-direction:column;gap:8px;padding:12px 14px 12px 16px;border-radius:16px;border:1px solid #3e362d;background:#1d1915;color:#f2eadf;text-decoration:none;min-height:96px;box-sizing:border-box}
+.pcard.hl{border:2px solid #e6a94e;background:#3a2d12;padding:11px 13px 11px 15px}
+.pcard.off{background:transparent;border:1px dashed #7a6a56}
+.pcard.off .nm,.pcard.off .v{color:#b9ad9c}
+.pcard .pp-bar{margin-top:0}
+.pcard.off .pp-bar>i{background:#8c8172}
+.pc-top{display:flex;align-items:center;gap:8px;min-width:0}
+.pc-top .nm{font:700 16px/22px Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pc-top .cl{font:500 13px/18px Manrope,sans-serif;color:#b9ad9c;white-space:nowrap;flex:none}
+.pc-top .st{margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex:none;font:600 13px/18px Manrope,sans-serif;color:#b9ad9c}
+.pc-bot{display:flex;justify-content:space-between;align-items:center;gap:8px;font:500 13px/18px Manrope,sans-serif;color:#b9ad9c;white-space:nowrap}
+.pc-bot .v{font-weight:800;color:#f2eadf;font-variant-numeric:tabular-nums}
+.chg{font:700 12px/16px Manrope,sans-serif;color:#e6a94e}
+.dying{font:700 12px/16px Manrope,sans-serif;color:#ef6b55;display:inline-flex;align-items:center;gap:4px}
+.dot.lg{width:10px;height:10px}
+.ro{display:inline-flex;align-items:center;gap:4px;font:600 12px/16px Manrope,sans-serif;color:#b9ad9c;border:1px solid #7a6a56;border-radius:6px;padding:2px 6px;white-space:nowrap;flex:none}
+.sh-main{flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:8px}
+.pp-block.hlb{border:2px solid #e6a94e;background:#3a2d12;padding:11px}
+.who-st{display:flex;align-items:center;gap:6px;font:500 13px/18px Manrope,sans-serif;color:#b9ad9c;white-space:nowrap;overflow:hidden}
+.dsv{border-color:#ef6b55}
+.pip{width:22px;height:22px;border-radius:99px;border:2px solid #7a6a56;box-sizing:border-box;display:inline-block}
+.pip.ok{background:#5fc46e;border-color:#5fc46e}
+.pip.fail{background:#ef6b55;border-color:#ef6b55}
+.pips{display:flex;gap:12px;align-items:center}
+.slotr{display:flex;align-items:center;gap:14px;min-height:36px}
+.slotr+.slotr{border-top:1px solid #3e362d}
+.dia{width:16px;height:16px;transform:rotate(45deg);border:2px solid #e6a94e;border-radius:3px;box-sizing:border-box;display:inline-block}
+.dia.u{border-color:#7a6a56;background:#28221c}
+.bn{padding:0 16px 8px}
+</style>
+</helmet>
+<div class="pp" style="width:390px;height:844px;overflow:hidden;position:relative;display:flex;flex-direction:column;background:#14110e">
+<header class="hd" style="padding-left:8px"><button class="ib" aria-label="До дашборду"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button><div style="flex:1;min-width:0"><h1 style="display:block">Лія</h1><div class="who-st">Чарівниця 3 · <span class="dot"></span>онлайн</div></div><span class="ro" style="margin-right:8px"><svg class="ico ico--s" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>лише читання</span></header><nav class="pp-tabs" role="tablist"><button class="pp-tab" role="tab" aria-selected="true">Бій</button><button class="pp-tab" role="tab" aria-selected="false">Навички</button><button class="pp-tab" role="tab" aria-selected="false">Закляття</button></nav><main class="sh-main"><section class="pp-block hlb"><div class="pp-block__head"><span class="pp-label">ХП</span><span class="chg">щойно змінилось</span></div><div class="pp-hp__val"><div class="num-xl num">9 <small>/ 32</small></div><div class="pp-hp__temp">тимчасові ХП: 0</div></div><div class="pp-bar pp-bar--mid" role="img" aria-label="ХП 28%"><i style="width:28%"></i></div></section><div class="pp-tiles"><div class="pp-tile"><span class="pp-label" style="display:inline-flex;align-items:center;justify-content:center;gap:4px"><svg class="ico ico--s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"/><path d="M12 3v18"/></svg>КЗ</span><span class="num-md">14</span></div><div class="pp-tile"><span class="pp-label">Ініціатива</span><span class="num-md">+2</span></div><div class="pp-tile"><span class="pp-label">Пас. уваж.</span><span class="num-md">12</span></div></div><section class="pp-block"><div class="pp-block__head"><span class="pp-label">Стани</span></div><div class="pp-chips"><span class="pp-chip" style="cursor:default">Отруєна</span></div></section><section class="pp-block pp-block--static"><div class="pp-block__head"><span class="pp-label">Характеристики</span></div><div class="pp-abil"><div><span class="pp-label">СИЛ</span><span class="num-md">−1</span><span class="cap num">8</span></div><div><span class="pp-label">СПР</span><span class="num-md">+2</span><span class="cap num">14</span></div><div><span class="pp-label">СТА</span><span class="num-md">+1</span><span class="cap num">13</span></div><div><span class="pp-label">ІНТ</span><span class="num-md">+3</span><span class="cap num">17</span></div><div><span class="pp-label">МУД</span><span class="num-md">+1</span><span class="cap num">12</span></div><div><span class="pp-label">ХАР</span><span class="num-md">0</span><span class="cap num">10</span></div></div></section><section class="pp-block" aria-label="Слоти заклять: 1 рівень 1 з 4, 2 рівень 2 з 2"><div class="pp-block__head"><span class="pp-label" style="display:inline-flex;align-items:center;gap:4px"><svg class="ico ico--s" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>Слоти заклять</span></div><div class="slotr"><span class="pp-slots__lvl">1 рів.</span><span class="dia u"></span><span class="dia u"></span><span class="dia u"></span><span class="dia"></span><span class="caption muted" style="margin-left:auto">1/4</span></div><div class="slotr"><span class="pp-slots__lvl">2 рів.</span><span class="dia"></span><span class="dia"></span><span class="caption muted" style="margin-left:auto">2/2</span></div></section></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
