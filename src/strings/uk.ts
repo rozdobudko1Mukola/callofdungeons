@@ -79,6 +79,14 @@ export const uk = {
     errEmpty: "Введіть ім'я",
     errSave: "Не вдалося зберегти ім'я. Спробуйте ще раз", // not in spec
   },
+  // 20C: a creation refused by the server (spec розд. 16, «Екрани 0.1» CampaignSyncFail).
+  syncFailed: {
+    campaignTitle: (name: string) => `Кампанію «${name}» не вдалося зберегти на сервері`,
+    campaignText: 'і її прибрано з пристрою. Увійдіть ще раз і створіть її знову',
+    // Same wording for a character (created or restored offline): not in spec.
+    characterTitle: (name: string) => `Персонажа «${name}» не вдалося зберегти на сервері`,
+    characterText: 'і його прибрано з пристрою. Увійдіть ще раз і створіть його знову',
+  },
   session: {
     loading: 'Завантаження', // screen reader only, not in spec
     error: 'Не вдалося завантажити профіль', // not in spec

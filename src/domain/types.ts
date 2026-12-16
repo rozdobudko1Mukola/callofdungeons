@@ -1,0 +1,124 @@
+// Document shapes of 0.1 (DATA_MODEL_v8 розд. 3). Pure types, no Firebase.
+
+export type DistanceUnit = 'm' | 'ft';
+export type WeightUnit = 'kg' | 'lb';
+export type UnlinkReason = 'removed' | 'campaignDeleted' | 'replaced';
+export type Role = 'master' | 'player';
+
+/** Server timestamps become `Date` when read; null while a write is pending. */
+export type Time = Date | null;
+
+export type CampaignSettings = {
+  distanceUnit: DistanceUnit;
+  weightUnit: WeightUnit;
+  abilityNames: string[];
+  conditions: string[];
+};
+
+export type Campaign = {
+  id: string;
+  name: string;
+  masterUid: string;
+  settings: CampaignSettings;
+  createdAt: Time;
+};
+
+export type Membership = {
+  id: string;
+  campaignId: string;
+  uid: string;
+  role: Role;
+  displayName: string;
+  characterId: string | null;
+  joinedAt: Time;
+  lastSeenAt: Time;
+};
+
+export type CharacterSummary = {
+  hp: number;
+  hpMax: number;
+  ac: number;
+  passivePerception: number;
+  initiativeBonus: number;
+};
+
+export type Character = {
+  id: string;
+  ownerUid: string;
+  characterCode: string;
+  campaignId: string | null;
+  unlinkReason: UnlinkReason | null;
+  name: string;
+  className: string;
+  level: number;
+  race: string;
+  summary: CharacterSummary;
+  lastChangedAt: Time;
+  createdAt: Time;
+};
+
+export type CharacterCodeDoc = {
+  code: string;
+  characterId: string;
+  ownerUid: string;
+  ownerDisplayName: string;
+  preview: { name: string; className: string; level: number };
+  campaignId: string | null;
+};
+
+// ---------- sheet ----------
+
+export type BlockType = 'number' | 'resource' | 'slots' | 'grid' | 'text' | 'list';
+export type BlockMode = 'static' | 'dynamic';
+export type SystemRole = 'hp' | 'ac' | 'passivePerception' | 'initiativeBonus';
+
+export type Block = {
+  type: BlockType;
+  title: string;
+  order: number;
+  mode: BlockMode;
+  locked: boolean;
+  data: Record<string, unknown>;
+};
+
+export type HpData = {
+  current: number;
+  max: number;
+  temp: number;
+  deathSaves: { successes: number; failures: number };
+};
+
+export type SystemBlock<D> = {
+  type: BlockType;
+  title: string;
+  mode: BlockMode;
+  locked: boolean;
+  systemRole: SystemRole;
+  tabId: string;
+  order: number;
+  data: D;
+};
+
+export type SystemBlocks = {
+  hp: SystemBlock<HpData>;
+  ac: SystemBlock<{ value: number }>;
+  passivePerception: SystemBlock<{ value: number }>;
+  initiativeBonus: SystemBlock<{ value: number }>;
+};
+
+export type Tab = {
+  title: string;
+  order: number;
+  blocks: Record<string, Block>;
+};
+
+export type PublicSheet = {
+  schemaVersion: number;
+  system: SystemBlocks;
+  tabs: Record<string, Tab>;
+};
+
+export type PrivateSheet = {
+  schemaVersion: number;
+  tabs: Record<string, Tab>;
+};

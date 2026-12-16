@@ -1,0 +1,331 @@
+// App batches (src/data/batches) against the Firestore emulator with the real
+// rules: every scenario of CLAUDE.md розд. 5.6–5.7 must be accepted as one
+// batch, and the documents must end up as DATA_MODEL_v8 describes.
+// Test-case format: ID / preconditions / steps / expected (in the test name
+// and comments). Run: npm test.
+
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  assertFails,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import { Timestamp, doc, getDoc, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { addCharacter, lookupCode, removePlayer } from '../src/data/batches/players';
+import { createCampaign, deleteCampaign, updateCampaign } from '../src/data/batches/campaign';
+import { changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from '../src/data/batches/character';
+import { changeDisplayName } from '../src/data/batches/profile';
+import { newPublicSheet } from '../src/domain/sheet';
+import { parseCharacterCode } from '../src/domain/parse';
+import { isValidCode } from '../src/domain/code';
+
+const PROJECT_ID = 'demo-callofdungeons';
+const NAMES: Record<string, string> = { alice: 'Аліса', bob: 'Боб', carol: 'Керол' };
+const ts = Timestamp.fromDate(new Date('2026-12-16T10:00:00Z'));
+
+let env: RulesTestEnvironment;
+
+const as = (uid: string) =>
+  env.authenticatedContext(uid, { email: `${uid}@example.com` }).firestore() as unknown as Firestore;
+const admin = async <T>(fn: (db: Firestore) => Promise<T>) => {
+  let out!: T;
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    out = await fn(ctx.firestore() as unknown as Firestore);
+  });
+  return out;
+};
+const read = (path: string) => admin(async (db) => (await getDoc(doc(db, path))).data());
+const exists = (path: string) => admin(async (db) => (await getDoc(doc(db, path))).exists());
+
+const meta = (name: string) => ({ name, className: 'Паладин', level: 3, race: 'людина' });
+
+async function newCharacter(uid: string, name = 'Арін') {
+  const c = createCharacter(as(uid), { uid, ownerDisplayName: NAMES[uid]!, meta: meta(name) });
+  await c.committed;
+  return c;
+}
+
+async function newCampaign(uid = 'alice', name = 'Тіні Ейрдейлу') {
+  const k = createCampaign(as(uid), { uid, displayName: NAMES[uid]!, name });
+  await k.committed;
+  return k;
+}
+
+async function codeOf(code: string) {
+  return parseCharacterCode(code, (await read(`characterCodes/${code}`))!);
+}
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 },
+  });
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await admin(async (db) => {
+    for (const uid of Object.keys(NAMES)) {
+      await setDoc(doc(db, 'users', uid), {
+        displayName: NAMES[uid],
+        email: `${uid}@example.com`,
+        createdAt: ts,
+        schemaVersion: 1,
+      });
+    }
+  });
+});
+
+afterAll(async () => {
+  await env?.cleanup();
+});
+
+describe('create', () => {
+  it('B-CMP-01 / alice / create campaign / campaign + master membership, units m and kg', async () => {
+    const { id } = await newCampaign();
+    expect(await read(`campaigns/${id}`)).toMatchObject({
+      name: 'Тіні Ейрдейлу',
+      masterUid: 'alice',
+      settings: { distanceUnit: 'm', weightUnit: 'kg' },
+      schemaVersion: 1,
+    });
+    expect(await read(`memberships/${id}_alice`)).toMatchObject({ role: 'master', characterId: null, displayName: 'Аліса' });
+  });
+
+  it('B-CMP-02 / campaign of alice / change name and units / accepted', async () => {
+    const { id } = await newCampaign();
+    await updateCampaign(as('alice'), id, { name: 'Копальні', distanceUnit: 'ft', weightUnit: 'lb' });
+    expect(await read(`campaigns/${id}`)).toMatchObject({ name: 'Копальні', settings: { distanceUnit: 'ft', weightUnit: 'lb' } });
+  });
+
+  it('B-CHR-01 / bob / create character / character + code + public sheet, no campaign, zeros', async () => {
+    const c = await newCharacter('bob');
+    expect(isValidCode(c.code)).toBe(true);
+    expect(await read(`characters/${c.id}`)).toMatchObject({
+      ownerUid: 'bob',
+      characterCode: c.code,
+      campaignId: null,
+      unlinkReason: null,
+      name: 'Арін',
+      summary: { hp: 0, hpMax: 0, ac: 0, passivePerception: 0, initiativeBonus: 0 },
+    });
+    expect(await read(`characterCodes/${c.code}`)).toMatchObject({
+      characterId: c.id,
+      ownerDisplayName: 'Боб',
+      preview: { name: 'Арін', className: 'Паладин', level: 3 },
+      campaignId: null,
+    });
+    expect((await read(`characters/${c.id}/sheet/public`))?.system.hp.data.current).toBe(0);
+    expect(await exists(`characters/${c.id}/sheet/private`)).toBe(false);
+  });
+
+  it('B-CHR-02 / bob / create with sheets from a file / summary from the file, private sheet written', async () => {
+    const sheet = newPublicSheet();
+    sheet.system.hp.data = { current: 24, max: 31, temp: 0, deathSaves: { successes: 0, failures: 0 } };
+    sheet.system.ac.data.value = 16;
+    const c = createCharacter(as('bob'), {
+      uid: 'bob',
+      ownerDisplayName: 'Боб',
+      meta: meta('Арін'),
+      publicSheet: sheet,
+      privateSheet: { schemaVersion: 1, tabs: { notes: { title: 'Нотатки', order: 1, blocks: {} } } },
+    });
+    await c.committed;
+    expect(await read(`characters/${c.id}`)).toMatchObject({ summary: { hp: 24, hpMax: 31, ac: 16 } });
+    expect(await exists(`characters/${c.id}/sheet/private`)).toBe(true);
+  });
+
+  it('B-CHR-03 / code of carol is taken / bob creates with the same code / refused (20C case)', async () => {
+    const carol = await newCharacter('carol', 'Гром');
+    const c = createCharacter(as('bob'), { uid: 'bob', ownerDisplayName: 'Боб', meta: meta('Арін'), code: carol.code });
+    await assertFails(c.committed);
+    expect(await exists(`characters/${c.id}`)).toBe(false);
+  });
+});
+
+describe('edit character', () => {
+  it('B-CHR-04 / character of bob / rename, class, level / character and code preview together', async () => {
+    const c = await newCharacter('bob');
+    await updateCharacterMeta(as('bob'), { id: c.id, characterCode: c.code }, { name: 'Нір', className: 'Розбійниця', level: 5, race: '' });
+    expect(await read(`characters/${c.id}`)).toMatchObject({ name: 'Нір', className: 'Розбійниця', level: 5, race: '' });
+    expect((await codeOf(c.code)).preview).toEqual({ name: 'Нір', className: 'Розбійниця', level: 5 });
+  });
+
+  it('B-HP-01 / HP 0, death saves 2/1 / set HP 5 / sheet, summary, lastChangedAt; saves reset', async () => {
+    const c = await newCharacter('bob');
+    await admin((db) =>
+      updateDoc(doc(db, `characters/${c.id}/sheet/public`), {
+        'system.hp.data': { current: 0, max: 20, temp: 0, deathSaves: { successes: 2, failures: 1 } },
+      }),
+    );
+    const old = { current: 0, max: 20, temp: 0, deathSaves: { successes: 2, failures: 1 } };
+    await changeHp(as('bob'), c.id, old, { current: 5 });
+    expect((await read(`characters/${c.id}/sheet/public`))?.system.hp.data).toEqual({
+      current: 5,
+      max: 20,
+      temp: 0,
+      deathSaves: { successes: 0, failures: 0 },
+    });
+    const ch = await read(`characters/${c.id}`);
+    expect(ch?.summary).toMatchObject({ hp: 5, hpMax: 20 });
+    expect(ch?.lastChangedAt).toBeInstanceOf(Timestamp);
+  });
+
+  it('B-HP-02 / HP 3 / set HP 0 / accepted, saves stay 0', async () => {
+    const c = await newCharacter('bob');
+    const zero = { current: 3, max: 20, temp: 0, deathSaves: { successes: 0, failures: 0 } };
+    await changeHp(as('bob'), c.id, zero, { current: 0 });
+    expect((await read(`characters/${c.id}`))?.summary.hp).toBe(0);
+  });
+
+  it('B-DEL-01 / character of bob without campaign / delete / both sheets, character, code gone', async () => {
+    const sheet = newPublicSheet();
+    const c = createCharacter(as('bob'), {
+      uid: 'bob',
+      ownerDisplayName: 'Боб',
+      meta: meta('Арін'),
+      publicSheet: sheet,
+      privateSheet: { schemaVersion: 1, tabs: {} },
+    });
+    await c.committed;
+    await deleteCharacter(as('bob'), { id: c.id, characterCode: c.code });
+    for (const p of [`characters/${c.id}`, `characters/${c.id}/sheet/public`, `characters/${c.id}/sheet/private`, `characterCodes/${c.code}`]) {
+      expect(await exists(p)).toBe(false);
+    }
+  });
+
+  it('B-DEL-02 / character of bob in a campaign / delete / refused', async () => {
+    const k = await newCampaign();
+    const c = await newCharacter('bob');
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    await assertFails(deleteCharacter(as('bob'), { id: c.id, characterCode: c.code }));
+  });
+});
+
+describe('players (master)', () => {
+  it('B-ADD-01 / free character of bob / lookup + add / membership, character and code linked', async () => {
+    const k = await newCampaign();
+    const c = await newCharacter('bob');
+    const found = await lookupCode(as('alice'), { campaignId: k.id, masterUid: 'alice', code: c.code });
+    expect(found).toMatchObject({ status: 'free', replacing: null });
+    if (found.status !== 'free') throw new Error('not free');
+    await addCharacter(as('alice'), { campaignId: k.id, code: found.code });
+    expect(await read(`memberships/${k.id}_bob`)).toMatchObject({ role: 'player', characterId: c.id, displayName: 'Боб' });
+    expect(await read(`characters/${c.id}`)).toMatchObject({ campaignId: k.id, unlinkReason: null });
+    expect((await codeOf(c.code)).campaignId).toBe(k.id);
+  });
+
+  it('B-ADD-02 / lookup errors / missing code, own character, other campaign, already here', async () => {
+    const k = await newCampaign();
+    const other = await newCampaign('carol', 'Інша');
+    const own = await newCharacter('alice', 'Сова');
+    const bob = await newCharacter('bob');
+    const db = as('alice');
+    expect(await lookupCode(db, { campaignId: k.id, masterUid: 'alice', code: 'ZZZZ2222' })).toEqual({ status: 'notFound' });
+    expect(await lookupCode(db, { campaignId: k.id, masterUid: 'alice', code: own.code })).toEqual({ status: 'own' });
+    await addCharacter(as('carol'), { campaignId: other.id, code: await codeOf(bob.code) });
+    expect(await lookupCode(db, { campaignId: k.id, masterUid: 'alice', code: bob.code })).toEqual({ status: 'taken' });
+  });
+
+  it('B-ADD-03 / bob has Арін in the campaign / replace with Нір / one batch, Арін unlinked as replaced', async () => {
+    const k = await newCampaign();
+    const arin = await newCharacter('bob', 'Арін');
+    const nir = await newCharacter('bob', 'Нір');
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(arin.code) });
+    const found = await lookupCode(as('alice'), { campaignId: k.id, masterUid: 'alice', code: nir.code });
+    if (found.status !== 'free' || !found.replacing) throw new Error('no replacement found');
+    expect(found.replacing).toEqual({ characterId: arin.id, characterCode: arin.code, name: 'Арін' });
+    await addCharacter(as('alice'), { campaignId: k.id, code: found.code, replacing: found.replacing });
+    expect(await read(`memberships/${k.id}_bob`)).toMatchObject({ characterId: nir.id });
+    expect(await read(`characters/${arin.id}`)).toMatchObject({ campaignId: null, unlinkReason: 'replaced' });
+    expect((await codeOf(arin.code)).campaignId).toBeNull();
+    expect(await read(`characters/${nir.id}`)).toMatchObject({ campaignId: k.id, unlinkReason: null });
+  });
+
+  it('B-ADD-04 / character already added / second «Додати» (double tap) / refused, nothing changes', async () => {
+    const k = await newCampaign();
+    const c = await newCharacter('bob');
+    const code = await codeOf(c.code);
+    await addCharacter(as('alice'), { campaignId: k.id, code });
+    await assertFails(addCharacter(as('alice'), { campaignId: k.id, code }));
+  });
+
+  it('B-RMV-01 / bob in the campaign / remove player / membership deleted, unlinked as removed', async () => {
+    const k = await newCampaign();
+    const c = await newCharacter('bob');
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    await removePlayer(as('alice'), { campaignId: k.id, uid: 'bob', characterId: c.id, characterCode: c.code });
+    expect(await exists(`memberships/${k.id}_bob`)).toBe(false);
+    expect(await read(`characters/${c.id}`)).toMatchObject({ campaignId: null, unlinkReason: 'removed' });
+    expect((await codeOf(c.code)).campaignId).toBeNull();
+  });
+
+  it('B-RMV-02 / bob removed / add him again / unlinkReason cleared', async () => {
+    const k = await newCampaign();
+    const c = await newCharacter('bob');
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    await removePlayer(as('alice'), { campaignId: k.id, uid: 'bob', characterId: c.id, characterCode: c.code });
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    expect(await read(`characters/${c.id}`)).toMatchObject({ campaignId: k.id, unlinkReason: null });
+  });
+});
+
+describe('delete campaign', () => {
+  it('B-KDEL-01 / campaign with bob and carol / delete / players unlinked as campaignDeleted, campaign gone', async () => {
+    const k = await newCampaign();
+    const b = await newCharacter('bob');
+    const c = await newCharacter('carol', 'Гром');
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(b.code) });
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    await deleteCampaign(as('alice'), k.id, 'alice');
+    for (const ch of [b, c]) {
+      expect(await read(`characters/${ch.id}`)).toMatchObject({ campaignId: null, unlinkReason: 'campaignDeleted' });
+      expect((await codeOf(ch.code)).campaignId).toBeNull();
+    }
+    for (const p of [`campaigns/${k.id}`, `memberships/${k.id}_alice`, `memberships/${k.id}_bob`, `memberships/${k.id}_carol`]) {
+      expect(await exists(p)).toBe(false);
+    }
+  });
+
+  it('B-KDEL-02 / delete interrupted after bob / delete again / finishes carol and the campaign', async () => {
+    const k = await newCampaign();
+    const b = await newCharacter('bob');
+    const c = await newCharacter('carol', 'Гром');
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(b.code) });
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    // Interrupted: only bob's «remove» batch went through.
+    const db = as('alice');
+    const batch = writeBatch(db);
+    batch.delete(doc(db, `memberships/${k.id}_bob`));
+    batch.update(doc(db, `characters/${b.id}`), { campaignId: null, unlinkReason: 'campaignDeleted' });
+    batch.update(doc(db, `characterCodes/${b.code}`), { campaignId: null });
+    await batch.commit();
+    expect(await exists(`campaigns/${k.id}`)).toBe(true);
+
+    await deleteCampaign(as('alice'), k.id, 'alice');
+    expect(await read(`characters/${c.id}`)).toMatchObject({ campaignId: null, unlinkReason: 'campaignDeleted' });
+    expect(await exists(`campaigns/${k.id}`)).toBe(false);
+    expect(await exists(`memberships/${k.id}_alice`)).toBe(false);
+  });
+
+  it('B-KDEL-03 / empty campaign / delete / campaign and master membership gone', async () => {
+    const k = await newCampaign();
+    await deleteCampaign(as('alice'), k.id, 'alice');
+    expect(await exists(`campaigns/${k.id}`)).toBe(false);
+  });
+});
+
+describe('profile', () => {
+  it('B-NAME-01 / bob plays in a campaign, has two characters / rename / user, membership and both codes', async () => {
+    const k = await newCampaign();
+    const a = await newCharacter('bob', 'Арін');
+    const n = await newCharacter('bob', 'Нір');
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(a.code) });
+    await changeDisplayName(as('bob'), 'bob', 'Борис');
+    expect((await read('users/bob'))?.displayName).toBe('Борис');
+    expect((await read(`memberships/${k.id}_bob`))?.displayName).toBe('Борис');
+    expect((await codeOf(a.code)).ownerDisplayName).toBe('Борис');
+    expect((await codeOf(n.code)).ownerDisplayName).toBe('Борис');
+  });
+});

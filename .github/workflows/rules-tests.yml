@@ -1,10 +1,10 @@
-name: Тести правил Firestore
+name: Тести правил Firestore і пакетів записів
 on:
   push:
     branches: [main]
-    paths: ['firestore.rules', 'tests/**', 'package.json', 'package-lock.json', '.github/workflows/rules-tests.yml']
+    paths: ['firestore.rules', 'tests/**', 'src/data/batches/**', 'src/domain/**', 'vitest.config.js', 'package.json', 'package-lock.json', '.github/workflows/rules-tests.yml']
   pull_request:
-    paths: ['firestore.rules', 'tests/**', 'package.json', 'package-lock.json', '.github/workflows/rules-tests.yml']
+    paths: ['firestore.rules', 'tests/**', 'src/data/batches/**', 'src/domain/**', 'vitest.config.js', 'package.json', 'package-lock.json', '.github/workflows/rules-tests.yml']
   workflow_dispatch:
 permissions:
   contents: read
