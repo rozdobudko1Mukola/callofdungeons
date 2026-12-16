@@ -8,7 +8,8 @@ export const paths = {
   newCampaign: '/campaigns/new', // 20
   newCharacter: '/characters/new', // 21
   restore: '/characters/restore', // 24
-  sheet: '/characters/:characterId', // 1, 2 (modes «Гра» / «Збірка»)
+  // 1, 2. Modes «Гра» / «Збірка» are screen state, not routes (owner's decision).
+  sheet: '/characters/:characterId',
   dashboard: '/campaigns/:campaignId', // 3, 20B
   readSheet: '/campaigns/:campaignId/characters/:characterId', // 26
   campaignSettings: '/campaigns/:campaignId/settings', // 4
