@@ -1,0 +1,69 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { data, ready } from '../../test/mocks';
+import { renderApp, signedIn } from '../../test/session';
+
+const character = (over: object) => ({
+  id: 'c1',
+  ownerUid: 'u1',
+  characterCode: 'N4RXK7QM',
+  campaignId: null,
+  unlinkReason: null,
+  name: 'Арін',
+  className: 'Паладин',
+  level: 3,
+  race: 'людина',
+  summary: {},
+  lastChangedAt: null,
+  createdAt: new Date('2026-12-16'),
+  ...over,
+});
+
+describe('17 «Персонажі»', () => {
+  it('CHARS-1: cards with class, level, race and campaign; free one dashed with hint', () => {
+    data.myCharacters = ready([
+      character({ id: 'c1', campaignId: 'k2' }),
+      character({ id: 'c3', name: 'Торвін', className: 'Воїн', level: 2, race: 'дварф', createdAt: new Date('2026-12-01') }),
+    ]);
+    data.campaigns.k2 = ready({ id: 'k2', name: 'Тіні Ейрдейлу', settings: {} });
+    renderApp(signedIn(), ['/characters']);
+    const arin = screen.getByRole('link', { name: 'Арін, Паладин 3 · людина, Тіні Ейрдейлу' });
+    expect(arin).toHaveAttribute('href', '/characters/c1');
+    const torvin = screen.getByRole('link', { name: 'Торвін, Воїн 2 · дварф, Без кампанії' });
+    expect(torvin.className).toContain('free');
+    expect(screen.getByText('Щоб потрапити в кампанію, скажіть майстру код персонажа з меню листа ≡')).toBeInTheDocument();
+    expect(within(torvin).getByText('Без кампанії')).toBeInTheDocument();
+  });
+
+  it('CHARS-2: without class and race the card still reads well', () => {
+    data.myCharacters = ready([character({ className: '', race: '', level: 1 })]);
+    renderApp(signedIn(), ['/characters']);
+    expect(screen.getByRole('link', { name: 'Арін, Рівень 1, Без кампанії' })).toBeInTheDocument();
+  });
+
+  it('CHARS-3: empty list: both actions in the empty state', () => {
+    data.myCharacters = ready([]);
+    renderApp(signedIn(), ['/characters']);
+    expect(screen.getByRole('heading', { name: 'Персонажів ще немає' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Створити персонажа' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Відновити з файлу' })).toBeEnabled();
+  });
+
+  it('CHARS-4: pinned actions open the form and restore', async () => {
+    data.myCharacters = ready([character({})]);
+    const { router } = renderApp(signedIn(), ['/characters']);
+    await userEvent.click(screen.getByRole('button', { name: 'Відновити з файлу' }));
+    expect(router.state.location.pathname).toBe('/characters/restore');
+  });
+
+  it('CHARS-5: bottom menu marks the current tab and switches tabs', async () => {
+    data.myCharacters = ready([]);
+    data.myMemberships = ready([]);
+    const { router } = renderApp(signedIn(), ['/characters']);
+    const nav = screen.getByRole('navigation', { name: 'Головне меню' });
+    expect(within(nav).getByRole('link', { name: 'Персонажі' })).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(within(nav).getByRole('link', { name: 'Кампанії' }));
+    expect(router.state.location.pathname).toBe('/campaigns');
+  });
+});

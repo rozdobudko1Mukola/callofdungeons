@@ -28,3 +28,12 @@
   font: var(--text-body);
   color: var(--ink);
 }
+
+.text {
+  flex: 1;
+}
+
+.action {
+  flex: none;
+  align-self: center;
+}

@@ -1,0 +1,5 @@
+.hint {
+  padding: var(--space-1) var(--space-1) 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}

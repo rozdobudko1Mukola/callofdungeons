@@ -1,0 +1,49 @@
+.frame {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: center;
+}
+
+/* Corners sit 10 px inside the frame, as on the «Логотип 0.1» canvas. */
+.cornerStart,
+.cornerEnd {
+  position: absolute;
+}
+
+.cornerStart {
+  left: calc(var(--space-2) + 2px);
+  top: calc(var(--space-2) + 2px);
+}
+
+.cornerEnd {
+  right: calc(var(--space-2) + 2px);
+  bottom: calc(var(--space-2) + 2px);
+}
+
+.title {
+  font: var(--text-title-md);
+  color: var(--ink);
+}
+
+.text {
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.actions {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-self: stretch;
+  margin-top: var(--space-2);
+}

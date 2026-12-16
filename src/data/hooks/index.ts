@@ -24,19 +24,21 @@ import { useDocSnapshot, useQuerySnapshot, type DocState, type ListState } from 
 
 export type { DocState, ListState } from './snapshot';
 
+// `attempt` re-subscribes after «Ще раз» on a full-screen error.
+
 /** Home «Кампанії»: own memberships (master and player). */
-export function useMyMemberships(uid: string | null): ListState<Membership> {
+export function useMyMemberships(uid: string | null, attempt = 0): ListState<Membership> {
   return useQuerySnapshot(
-    uid && `memberships?uid=${uid}`,
+    uid && `memberships?uid=${uid}#${attempt}`,
     () => query(collection(db, 'memberships'), where('uid', '==', uid)),
     parseMembership,
   );
 }
 
 /** Home «Персонажі»: own characters. */
-export function useMyCharacters(uid: string | null): ListState<Character> {
+export function useMyCharacters(uid: string | null, attempt = 0): ListState<Character> {
   return useQuerySnapshot(
-    uid && `characters?ownerUid=${uid}`,
+    uid && `characters?ownerUid=${uid}#${attempt}`,
     () => query(collection(db, 'characters'), where('ownerUid', '==', uid)),
     parseCharacter,
   );

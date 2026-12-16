@@ -87,20 +87,32 @@ export function useSyncFailures(kind: CreatedKind): SyncFailure[] {
 
 /**
  * Track a creation: remembered until the server accepts it. A refusal removes
- * it and reports 20C. Errors that are not a refusal (e.g. the app is closing)
- * keep the entry for the watcher to settle after the next start.
+ * it and reports 20C. With `heldByForm` the form that made it is still open
+ * and shows a refusal itself, until it calls `release()` (it moves on to
+ * another screen). Errors that are not a refusal keep the entry for the
+ * watcher to settle after the next start.
  */
-export function trackCreate(entry: PendingCreate, committed: Promise<void>): void {
+export function trackCreate(
+  entry: PendingCreate,
+  committed: Promise<void>,
+  options: { heldByForm?: boolean } = {},
+): { release: () => void } {
+  let held = options.heldByForm ?? false;
   addPending(entry);
   committed.then(
     () => removePending(entry.path),
     (error: unknown) => {
       if (isRefusal(error)) {
         removePending(entry.path);
-        reportFailure(entry.kind, entry.name);
+        if (!held) reportFailure(entry.kind, entry.name);
       }
     },
   );
+  return {
+    release: () => {
+      held = false;
+    },
+  };
 }
 
 /** Server-side refusals of a write (rules, a taken code, a lost session). */

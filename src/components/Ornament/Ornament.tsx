@@ -111,3 +111,33 @@ export function CornerOrnament({ position = 'start', className }: { position?: '
     </svg>
   );
 }
+
+/**
+ * EmptyVault (DESIGN_SYSTEM розд. 6): vault with steps down and the amber
+ * keystone over the title of an empty state, 140 × 96. No icon inside.
+ * SVG from docs/design/logo-0.1/OrnScreens.dc.html.
+ */
+export function EmptyVault({ className }: { className?: string }) {
+  return (
+    <svg
+      className={[styles.ornament, className].filter(Boolean).join(' ')}
+      width="140"
+      height="96"
+      viewBox="0 0 140 96"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      data-testid="ornament-empty-vault"
+    >
+      <g className={styles.line} strokeWidth="1.5">
+        <path d="M10 96V70a60 60 0 0 1 120 0v26" />
+        <path d="M26 96V70a44 44 0 0 1 88 0v26" />
+        <path d="M10 70h16M114 70h16M20 40l13 9M120 40l-13 9M44 18l8 13M96 18l-8 13M70 10v16" />
+      </g>
+      <g className={styles.lineStrong} strokeWidth="2" strokeLinecap="round">
+        <path d="M44 90h52M52 80h36M60 71h20" />
+      </g>
+      <path className={styles.keystone} d="M66 3h8l-1.5 9h-5z" />
+    </svg>
+  );
+}

@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { resetMocks } from './mocks';
+import { resetFailuresForTests } from '../data/syncFailures';
 
 // Unit tests never load the Firebase SDK or Google's script: the modules that
 // talk to them are replaced by the fakes in ./mocks.
@@ -30,6 +31,27 @@ vi.mock('../data/googleIdentity', async () => {
   };
 });
 
+vi.mock('../data/hooks', async () => {
+  const m = await import('./mocks');
+  const loading = { status: 'loading' };
+  return {
+    useMyMemberships: () => m.data.myMemberships,
+    useMyCharacters: () => m.data.myCharacters,
+    useCampaign: (id: string | null) => (id ? (m.data.campaigns[id] ?? loading) : loading),
+    useCampaignMembers: (id: string | null) => (id ? (m.data.members[id] ?? loading) : loading),
+    useCharacter: (id: string | null) => (id ? (m.data.characters[id] ?? loading) : loading),
+    useCampaignCharacters: () => loading,
+    useCharacterCode: () => loading,
+    usePublicSheet: () => loading,
+    usePrivateSheet: () => loading,
+  };
+});
+
+vi.mock('../data/actions', async () => {
+  const m = await import('./mocks');
+  return { actions: m.actions };
+});
+
 vi.mock('../data/config', () => ({
   googleClientId: 'test-client-id',
   useEmulators: false,
@@ -43,5 +65,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetFailuresForTests();
   localStorage.clear();
 });

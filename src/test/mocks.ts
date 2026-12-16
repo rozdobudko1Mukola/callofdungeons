@@ -16,7 +16,38 @@ export const gis = {
   credential: null as null | ((token: string) => void),
 };
 
+type Any = any; // eslint-free test fakes
+
+/** Fake data hooks: tests set the state each hook returns. */
+export const data = {
+  myMemberships: { status: 'loading' } as Any,
+  myCharacters: { status: 'loading' } as Any,
+  campaigns: {} as Record<string, Any>,
+  members: {} as Record<string, Any>,
+  characters: {} as Record<string, Any>,
+};
+
+export const ready = <T,>(value: T, meta: Partial<{ fromCache: boolean; pending: boolean }> = {}) => ({
+  status: 'ready' as const,
+  data: value,
+  fromCache: false,
+  pending: false,
+  ...meta,
+});
+
+export const actions = {
+  createCampaign: vi.fn(),
+  createCharacter: vi.fn(),
+};
+
 export function resetMocks() {
+  data.myMemberships = { status: 'loading' };
+  data.myCharacters = { status: 'loading' };
+  data.campaigns = {};
+  data.members = {};
+  data.characters = {};
+  actions.createCampaign.mockReset();
+  actions.createCharacter.mockReset();
   auth.sendSignInLink.mockReset().mockResolvedValue();
   auth.isSignInLink.mockReset().mockReturnValue(false);
   auth.completeLinkSignIn.mockReset().mockResolvedValue();
