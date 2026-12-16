@@ -1,0 +1,65 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-15T19:35:00Z"
+ },
+ "title": "Логотип 0.1",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 880,
+   "h": 560,
+   "title": "Логотип: Брама"
+  },
+  "OrnKladkaB.dc.html": {
+   "x": 960,
+   "y": 0,
+   "w": 880,
+   "h": 600,
+   "title": "Орнамент: Кам'яна брама"
+  },
+  "OrnScreens.dc.html": {
+   "x": 0,
+   "y": 900,
+   "w": 2040,
+   "h": 1060,
+   "title": "Орнамент на екранах"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "OrnKladkaB.dc.html",
+  "OrnScreens.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Логотип і орнамент 0.1 · затверджено",
+   "kind": "title1",
+   "maxW": 1840
+  },
+  "t2": {
+   "x": 0,
+   "y": 640,
+   "text": "Орнамент на екранах · затверджено",
+   "kind": "title1",
+   "maxW": 2040
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Поклик Підземелля",
+   "namespace": "pokluk",
+   "artifact": "https://claude.ai/artifact/FPTj9eXNVWNuWSyF5atv3M",
+   "version": null,
+   "copiedAt": "2026-12-15T19:35:00Z"
+  }
+ ]
+}

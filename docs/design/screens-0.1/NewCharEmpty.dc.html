@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Новий персонаж: порожнє ім'я</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/7d56c1604367f3b3ad0a7e8a6ae95245">
+<link rel="stylesheet" href="/_blob/c0db8d4e9bb03ddb98452103bd807724">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14110e}
+.pp-input{display:block;width:100%;box-sizing:border-box;min-height:48px;padding:0 12px;border-radius:10px;border:1px solid #7a6a56;background:#28221c;color:#f2eadf;font:inherit;font-size:16px}
+.pp-input::placeholder{color:#b9ad9c}
+.pp-input[disabled]{background:#1d1915;border-color:#3e362d;color:#8c8172}
+.pp-input.is-error{border-color:#ef6b55;border-width:2px}
+.hd{display:flex;align-items:center;gap:8px;min-height:64px;padding:8px 8px 8px 16px;box-sizing:border-box}
+.hd h1{flex:1;margin:0;font-family:Alegreya,serif;font-weight:700;font-size:24px;line-height:28px;color:#f2eadf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:0;background:transparent;color:#f2eadf;padding:0}
+.ib svg,.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ava{width:36px;height:36px;border-radius:999px;background:#28221c;border:1px solid #7a6a56;display:inline-flex;align-items:center;justify-content:center;font:700 15px Manrope,sans-serif;color:#f2eadf}
+.list{flex:1;display:flex;flex-direction:column;gap:8px;padding:4px 16px 16px;overflow:hidden}
+.card{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:76px;padding:12px 12px 12px 16px;border-radius:16px;border:1px solid #3e362d;background:#1d1915;color:#f2eadf;text-align:left;font:inherit;text-decoration:none}
+.card.off{border:1px dashed #7a6a56;background:transparent}
+.card .bd{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.card .nm{font:700 16px/22px Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .mt{font:500 13px/18px Manrope,sans-serif;color:#b9ad9c;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .chev{color:#b9ad9c;flex:none}
+.row1{display:flex;align-items:center;gap:8px;min-width:0}
+.tag{flex:none;font:700 12px/16px Manrope,sans-serif;letter-spacing:.6px;text-transform:uppercase;padding:3px 8px;border-radius:6px;border:1px solid #7a6a56;color:#b9ad9c}
+.tag.gm{border-color:#e6a94e;color:#e6a94e}
+.dot{width:8px;height:8px;border-radius:99px;background:#5fc46e;flex:none}
+.dot.offd{background:transparent;border:1.5px solid #8c8172;box-sizing:border-box}
+.pin{padding:8px 16px 12px}
+.nav{display:flex;border-top:1px solid #3e362d;background:#1d1915;height:72px;padding-bottom:8px;box-sizing:border-box}
+.nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 12px/16px Manrope,sans-serif;color:#b9ad9c;text-decoration:none;position:relative}
+.nav a.on{color:#e6a94e}
+.nav a.on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:#e6a94e}
+.sk{background:#28221c;border-radius:16px;height:76px}
+.skl{background:#28221c;border-radius:6px;height:12px}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:0 32px}
+.empty h2{margin:0;font-family:Alegreya,serif;font-weight:700;font-size:20px;line-height:26px;color:#f2eadf}
+.empty p{margin:0;font:500 15px/22px Manrope,sans-serif;color:#b9ad9c}
+.err{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:10px;border:1px solid #ef6b55;background:#1d1915;color:#f2eadf;font:500 15px/22px Manrope,sans-serif}
+.err svg{color:#ef6b55;flex:none}
+.info{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:16px;border:1px dashed #7a6a56;color:#b9ad9c;font:500 13px/18px Manrope,sans-serif}
+.info svg{flex:none;width:20px;height:20px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.req{color:#e6a94e}
+.hint{margin:0;font:500 13px/18px Manrope,sans-serif;color:#b9ad9c}
+.ferr{margin:0;font:500 13px/18px Manrope,sans-serif;color:#ef6b55;display:flex;gap:6px;align-items:center}
+.ferr svg{width:16px;height:16px}
+</style>
+</helmet>
+<div class="pp" style="width:390px;height:844px;overflow:hidden;position:relative;display:flex;flex-direction:column;background:#14110e">
+<header class="hd" style="padding-left:8px"><button class="ib" aria-label="Закрити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button><h1 style="font-size:20px;line-height:26px">Новий персонаж</h1></header><main style="flex:1;display:flex;flex-direction:column;gap:16px;padding:8px 16px 40px"><div class="fld"><label for="pn" class="pp-label">Ім'я <span class="req" aria-hidden="true">*</span></label><input id="pn" type="text" class="pp-input is-error" placeholder="Ім'я персонажа" required maxlength="40" aria-invalid="true" aria-describedby="pn-e"><p id="pn-e" class="ferr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Введіть ім'я персонажа</p></div><div style="display:grid;grid-template-columns:1fr 104px;gap:12px;align-items:start"><div class="fld"><label for="pc" class="pp-label">Клас</label><input id="pc" type="text" class="pp-input" value="Паладин" placeholder="Необов'язково" maxlength="40"></div><div class="fld"><label for="pl" class="pp-label">Рівень</label><input id="pl" type="number" class="pp-input" value="1" placeholder="" inputmode="numeric" min="1" max="20"></div></div><div class="fld"><label for="pr" class="pp-label">Раса</label><input id="pr" type="text" class="pp-input" value="Людина" placeholder="Необов'язково" maxlength="30"></div><p class="hint">Клас, рівень і раса видно на картці персонажа й на дашборді майстра</p><div class="info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Лист створиться з ХП, КЗ, пас. уваж. і бонусом ініціативи, усі зі значенням 0. Відкриється в режимі «Збірка». Код персонажа з'явиться в меню листа ≡</span></div><button class="pp-btn pp-btn--primary pp-btn--block" style="margin-top:auto">Створити персонажа</button></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

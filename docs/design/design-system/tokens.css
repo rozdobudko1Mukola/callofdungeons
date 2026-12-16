@@ -1,0 +1,47 @@
+/* Поклик Підземелля — generated from tokens.json */
+:root, [data-theme="dark"] {
+  --bg: #14110e;
+  --surface: #1d1915;
+  --surface-raised: #28221c;
+  --line: #3e362d;
+  --line-strong: #7a6a56;
+  --ink: #f2eadf;
+  --ink-muted: #b9ad9c;
+  --ink-faint: #8c8172;
+  --accent: #e6a94e;
+  --accent-pressed: #c98f37;
+  --on-accent: #1a1208;
+  --accent-soft: #3a2d12;
+  --imposed: #5b4589;
+  --online: #5fc46e;
+  --danger: #ef6b55;
+  --on-danger: #1a0d0a;
+  --hp-ok: #7fbf6a;
+  --hp-mid: var(--accent);
+  --hp-low: var(--danger);
+  --focus: #f5cf7a;
+  --scrim: rgba(8, 6, 4, 0.72);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --tap-min: 44px;
+  --bar-h: 8px;
+  --font-display: Alegreya, Georgia, serif;
+  --font-sans: Manrope, system-ui, sans-serif;
+}
+.title-xl { font-family: var(--font-display); font-size: 24px; line-height: 28px; font-weight: 700; }
+.title-md { font-family: var(--font-display); font-size: 20px; line-height: 26px; font-weight: 700; }
+.num-xl { font-family: var(--font-sans); font-size: 36px; line-height: 40px; font-weight: 800; letter-spacing: -0.5px; }
+.num-md { font-family: var(--font-sans); font-size: 22px; line-height: 26px; font-weight: 800; }
+.heading { font-family: var(--font-sans); font-size: 16px; line-height: 22px; font-weight: 700; }
+.body { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 500; }
+.caption { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; }
+.label { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0.6px; }
