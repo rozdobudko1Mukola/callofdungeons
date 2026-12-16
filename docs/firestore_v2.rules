@@ -1,10 +1,11 @@
 rules_version = '2';
 
 // Поклик Підземелля — правила доступу Firestore, версія 0.1
-// Джерела: DATA_MODEL_v8 (розд. 2–5, 3a), PROJECT_SPEC_v22. Рішення 16.12.2026:
-//  - системні блоки лежать у розділі `system` відкритого листа (hp, ac, passivePerception, initiativeBonus);
+// Версія файлу: v2 (16.12.2026). Джерела: DATA_MODEL_v9 (розд. 2–5, 3a), PROJECT_SPEC_v28. Рішення 16.12.2026:
+//  - системні блоки лежать у розділі `system` відкритого листа (hp, ac, passivePerception, initiativeBonus,
+//    (v2) conditions — блок «Стани» з власними станами гравця);
 //  - unlinkReason пише лише майстер; повідомлення на новому пристрої не показується.
-// Усе, чого немає в 0.1 (стани, бій, нотатки, журнал, бестіарій), заборонено.
+// Усе, чого немає в 0.1 (накладені стани, бій, нотатки, журнал, бестіарій), заборонено.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -308,8 +309,8 @@ service cloud.firestore {
       }
       function validSystem(s) {
         let hp = s.hp.data;
-        return s.keys().hasOnly(['hp', 'ac', 'passivePerception', 'initiativeBonus'])
-          && s.keys().hasAll(['hp', 'ac', 'passivePerception', 'initiativeBonus'])
+        return s.keys().hasOnly(['hp', 'ac', 'passivePerception', 'initiativeBonus', 'conditions'])
+          && s.keys().hasAll(['hp', 'ac', 'passivePerception', 'initiativeBonus', 'conditions'])
           && hp.current is number && hp.max is number && hp.temp is number
           && validDeathSaves(hp.deathSaves)
           // ХП > 0 → смерть-рятунки обнулені (сценарій 7).
@@ -317,13 +318,28 @@ service cloud.firestore {
           && s.ac.data.value is number
           && s.passivePerception.data.value is number
           && s.initiativeBonus.data.value is number
-          && lockOk(s.hp) && lockOk(s.ac) && lockOk(s.passivePerception) && lockOk(s.initiativeBonus);
+          && lockOk(s.hp) && lockOk(s.ac) && lockOk(s.passivePerception) && lockOk(s.initiativeBonus)
+          && validConditions(s.conditions);
+      }
+      // (v2) Блок «Стани»: завжди динамічний, без замка; до 20 назв без точних повторів,
+      // виснаження 0–6 (0 = немає). Довжину кожної назви (1–30) і повтори без різниці
+      // в регістрі перевіряє застосунок: правила не перебирають елементи списку.
+      function validConditions(c) {
+        let d = c.data;
+        return c.mode == 'dynamic'
+          && c.get('locked', false) == false
+          && d.keys().hasOnly(['items', 'exhaustion'])
+          && d.keys().hasAll(['items', 'exhaustion'])
+          && d.items is list && d.items.size() <= 20
+          && d.items.toSet().size() == d.items.size()
+          && d.exhaustion is int && d.exhaustion >= 0 && d.exhaustion <= 6;
       }
       // Режим системного блока не змінюється.
       function systemModesKept(s, old) {
         return s.hp.mode == old.hp.mode && s.ac.mode == old.ac.mode
           && s.passivePerception.mode == old.passivePerception.mode
-          && s.initiativeBonus.mode == old.initiativeBonus.mode;
+          && s.initiativeBonus.mode == old.initiativeBonus.mode
+          && s.conditions.mode == old.conditions.mode;
       }
 
       match /sheet/{sheetId} {
