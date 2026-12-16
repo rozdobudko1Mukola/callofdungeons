@@ -1,6 +1,6 @@
 # CLAUDE.md — Поклик Підземелля (callofdungeons)
 
-CLAUDE.md v1, 16.12.2026. Based on `PROJECT_SPEC_v23`, `DATA_MODEL_v8`, `DESIGN_SYSTEM_v9`, `RULES_TESTS_v2`, `firestore_v1.rules`.
+CLAUDE.md v2, 16.12.2026. Based on `PROJECT_SPEC_v25`, `DATA_MODEL_v8`, `DESIGN_SYSTEM_v10`, `RULES_TESTS_v2`, `firestore_v1.rules`.
 
 ## 1. What this is
 
@@ -136,3 +136,10 @@ Code identifiers, file names, Firestore fields and code comments: **English**. U
 - No hiding via UI only. No formulas. No unit conversion.
 - No editing `docs/`. No direct commits to `main`.
 - No second client cache over Firestore. No hardcoded design values.
+
+## 10. Changelog
+
+| Version | Date | Changes |
+| --- | --- | --- |
+| v1 | 16.12.2026 | First version: stack, layout, data rules, UI rules, workflow, tests, don'ts |
+| v2 | 16.12.2026 | App scaffolded (PR #4): full command list; hosting workflows build before deploy, `dist/` ignored; unit and e2e jobs in `app-tests.yml`. Based on `PROJECT_SPEC_v25`, `DESIGN_SYSTEM_v10` |
