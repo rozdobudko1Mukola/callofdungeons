@@ -80,7 +80,10 @@ export function renderGoogleButton(
       if (response.credential) handlers.onCredential(response.credential);
     },
   });
-  const width = Math.min(400, Math.max(200, Math.floor(parent.clientWidth || 320)));
+  // `parent` may still be hidden (width 0) while the button is drawn: measure
+  // the visible area around it.
+  const available = parent.clientWidth || parent.parentElement?.clientWidth || 320;
+  const width = Math.min(400, Math.max(200, Math.floor(available)));
   parent.replaceChildren();
   gis.renderButton(parent, {
     type: 'standard',
