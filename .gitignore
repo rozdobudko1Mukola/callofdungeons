@@ -67,3 +67,12 @@ node_modules/
 
 # dataconnect generated files
 .dataconnect
+
+# Build output (built in CI, never committed)
+dist/
+dev-dist/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/

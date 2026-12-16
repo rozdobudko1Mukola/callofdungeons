@@ -1,0 +1,18 @@
+// Route paths of the 0.1 screens. Scheme numbers: wireframes / «Екрани 0.1».
+export const paths = {
+  home: '/',
+  login: '/login', // 14, 15A–15E
+  loginName: '/login/name', // 15C
+  campaigns: '/campaigns', // 16
+  characters: '/characters', // 17
+  newCampaign: '/campaigns/new', // 20
+  newCharacter: '/characters/new', // 21
+  restore: '/characters/restore', // 24
+  sheet: '/characters/:characterId', // 1, 2 (modes «Гра» / «Збірка»)
+  dashboard: '/campaigns/:campaignId', // 3, 20B
+  readSheet: '/campaigns/:campaignId/characters/:characterId', // 26
+  campaignSettings: '/campaigns/:campaignId/settings', // 4
+  players: '/campaigns/:campaignId/players', // 10
+  addCharacter: '/campaigns/:campaignId/players/add', // 30
+  profile: '/profile', // 22
+} as const;

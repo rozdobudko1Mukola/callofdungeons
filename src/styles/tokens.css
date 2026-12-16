@@ -1,0 +1,87 @@
+/*
+ * Design tokens, theme «Таверна» (dark only).
+ * Source: docs/DESIGN_SYSTEM_v9.md, sections 3–5. Do not edit values here:
+ * change the design system document first, then copy the new values.
+ */
+:root {
+  color-scheme: dark;
+
+  /* 3. Colors */
+  --bg: #14110e;
+  --surface: #1d1915;
+  --surface-raised: #28221c;
+  --line: #3e362d;
+  --line-strong: #7a6a56;
+  --ink: #f2eadf;
+  --ink-muted: #b9ad9c;
+  --ink-faint: #8c8172;
+  --accent: #e6a94e;
+  --accent-pressed: #c98f37;
+  --on-accent: #1a1208;
+  --accent-soft: #3a2d12;
+  --imposed: #5b4589;
+  --online: #5fc46e;
+  --danger: #ef6b55;
+  --on-danger: #1a0d0a;
+  --hp-ok: #7fbf6a;
+  --hp-mid: var(--accent);
+  --hp-low: var(--danger);
+  --focus: #f5cf7a;
+  --scrim: rgba(8, 6, 4, 0.72);
+
+  /* 4. Fonts */
+  --font-display: 'Alegreya', Georgia, serif;
+  --font-sans: 'Manrope', system-ui, sans-serif;
+
+  /* font: <weight> <size>/<line-height> <family> */
+  --text-title-xl: 700 24px / 28px var(--font-display);
+  --text-title-md: 700 20px / 26px var(--font-display);
+  --text-num-xl: 800 36px / 40px var(--font-sans);
+  --text-num-md: 800 22px / 26px var(--font-sans);
+  --text-heading: 700 16px / 22px var(--font-sans);
+  --text-body: 500 15px / 22px var(--font-sans);
+  --text-button: 700 15px / 22px var(--font-sans);
+  --text-caption: 500 13px / 18px var(--font-sans);
+  --text-label: 700 12px / 16px var(--font-sans);
+  --label-letter-spacing: 0.6px;
+  --code-letter-spacing: 3px;
+
+  /* 5. Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+
+  /* 5. Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* 5. Sizes */
+  --tap-min: 44px;
+  --bar-h: 8px;
+  --header-h: 64px;
+  --bottom-nav-h: 72px;
+  --card-min-h: 76px;
+  --player-card-min-h: 96px;
+  --settings-row-min-h: 56px;
+  --settings-row-later-h: 44px;
+  --player-row-min-h: 76px;
+  --sheet-menu-row-min-h: 60px;
+  --avatar-lg: 72px;
+  --toast-offset: 24px;
+  --icon-md: 24px;
+  --icon-sm: 20px;
+  --icon-xs: 16px;
+  --icon-gap: 4px;
+  --icon-stroke: 1.75;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* 1, 8. Layout: tablet left column, service screens column */
+  --tablet-left-col: 380px;
+  --tablet-portrait-left-col: 320px;
+  --service-col-max: 560px;
+}

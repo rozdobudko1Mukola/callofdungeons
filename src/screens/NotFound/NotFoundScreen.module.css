@@ -1,0 +1,21 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  max-width: var(--service-col-max);
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.title {
+  font: var(--text-title-xl);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font: var(--text-button);
+  color: var(--accent);
+}
