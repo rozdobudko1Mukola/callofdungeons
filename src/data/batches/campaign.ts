@@ -1,0 +1,112 @@
+// Campaign batches (DATA_MODEL розд. 5, сценарії 2, 6; CLAUDE.md розд. 5.6–5.7).
+// Every function takes the Firestore instance, so the same code runs in the
+// app and in the emulator tests (tests/batches.test.ts).
+
+import {
+  collection,
+  doc,
+  getDocFromServer,
+  getDocsFromServer,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
+  writeBatch,
+  type Firestore,
+} from 'firebase/firestore';
+import type { DistanceUnit, WeightUnit } from '../../domain/types';
+import { CAMPAIGN_SCHEMA_VERSION, DEFAULT_ABILITY_NAMES, DEFAULT_CONDITIONS } from '../../domain/sheet';
+import { membershipId } from './ids';
+import { removePlayerBatch } from './players';
+
+export type Created = {
+  id: string;
+  /** Resolves when the server accepts the batch; rejects when it refuses. */
+  committed: Promise<void>;
+};
+
+/**
+ * Scenario 2: campaign + master membership in one batch. Works offline: the
+ * id is made on the device and the campaign is in the local cache at once.
+ */
+export function createCampaign(
+  db: Firestore,
+  input: { uid: string; displayName: string; name: string },
+): Created {
+  const ref = doc(collection(db, 'campaigns'));
+  const batch = writeBatch(db);
+  batch.set(ref, {
+    name: input.name,
+    masterUid: input.uid,
+    settings: {
+      distanceUnit: 'm',
+      weightUnit: 'kg',
+      abilityNames: DEFAULT_ABILITY_NAMES,
+      conditions: DEFAULT_CONDITIONS,
+    },
+    createdAt: serverTimestamp(),
+    schemaVersion: CAMPAIGN_SCHEMA_VERSION,
+  });
+  batch.set(doc(db, 'memberships', membershipId(ref.id, input.uid)), {
+    campaignId: ref.id,
+    uid: input.uid,
+    role: 'master',
+    displayName: input.displayName,
+    characterId: null,
+    joinedAt: serverTimestamp(),
+    lastSeenAt: serverTimestamp(),
+  });
+  return { id: ref.id, committed: batch.commit() };
+}
+
+/** Campaign settings (screen 4): name and units. Works offline. */
+export function updateCampaign(
+  db: Firestore,
+  campaignId: string,
+  change: Partial<{ name: string; distanceUnit: DistanceUnit; weightUnit: WeightUnit }>,
+): Promise<void> {
+  const data: Record<string, unknown> = {};
+  if (change.name !== undefined) data.name = change.name;
+  if (change.distanceUnit) data['settings.distanceUnit'] = change.distanceUnit;
+  if (change.weightUnit) data['settings.weightUnit'] = change.weightUnit;
+  return updateDoc(doc(db, 'campaigns', campaignId), data);
+}
+
+/**
+ * Scenario 6: each player is removed by its own batch with
+ * `unlinkReason: campaignDeleted`, then the master membership and the campaign
+ * go in one batch. Reads from the server (needs the network). A repeated call
+ * finishes an interrupted delete: players already removed are not listed.
+ */
+export async function deleteCampaign(db: Firestore, campaignId: string, masterUid: string): Promise<void> {
+  const members = await getDocsFromServer(
+    query(collection(db, 'memberships'), where('campaignId', '==', campaignId)),
+  );
+  for (const m of members.docs) {
+    const data = m.data();
+    if (data.role !== 'player') continue;
+    const characterId = typeof data.characterId === 'string' ? data.characterId : null;
+    let characterCode: string | null = null;
+    if (characterId) {
+      const ch = await getDocFromServer(doc(db, 'characters', characterId));
+      if (ch.exists() && ch.data().campaignId === campaignId) characterCode = String(ch.data().characterCode);
+    }
+    const batch = writeBatch(db);
+    if (characterId && characterCode) {
+      removePlayerBatch(db, batch, {
+        campaignId,
+        uid: String(data.uid),
+        characterId,
+        characterCode,
+        reason: 'campaignDeleted',
+      });
+    } else {
+      batch.delete(m.ref);
+    }
+    await batch.commit();
+  }
+  const last = writeBatch(db);
+  last.delete(doc(db, 'memberships', membershipId(campaignId, masterUid)));
+  last.delete(doc(db, 'campaigns', campaignId));
+  await last.commit();
+}

@@ -1,0 +1,120 @@
+// Firestore data → domain types. Values are read defensively: a document
+// written by an older app version must not crash a screen.
+
+import type {
+  Campaign,
+  Character,
+  CharacterCodeDoc,
+  Membership,
+  PrivateSheet,
+  PublicSheet,
+  Tab,
+  Time,
+  UnlinkReason,
+} from './types';
+import { DEFAULT_ABILITY_NAMES, DEFAULT_CONDITIONS } from './sheet';
+
+type Data = Record<string, unknown>;
+
+const str = (v: unknown, d = ''): string => (typeof v === 'string' ? v : d);
+const num = (v: unknown, d = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+const strOrNull = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
+const obj = (v: unknown): Data => (v && typeof v === 'object' ? (v as Data) : {});
+
+/** Firestore Timestamp (has toDate) or Date → Date; anything else → null. */
+export function toTime(v: unknown): Time {
+  if (v instanceof Date) return v;
+  if (v && typeof (v as { toDate?: unknown }).toDate === 'function') {
+    return (v as { toDate: () => Date }).toDate();
+  }
+  return null;
+}
+
+export function parseCampaign(id: string, d: Data): Campaign {
+  const s = obj(d.settings);
+  return {
+    id,
+    name: str(d.name),
+    masterUid: str(d.masterUid),
+    settings: {
+      distanceUnit: s.distanceUnit === 'ft' ? 'ft' : 'm',
+      weightUnit: s.weightUnit === 'lb' ? 'lb' : 'kg',
+      abilityNames: Array.isArray(s.abilityNames) ? s.abilityNames.map((x) => str(x)) : DEFAULT_ABILITY_NAMES,
+      conditions: Array.isArray(s.conditions) ? s.conditions.map((x) => str(x)) : DEFAULT_CONDITIONS,
+    },
+    createdAt: toTime(d.createdAt),
+  };
+}
+
+export function parseMembership(id: string, d: Data): Membership {
+  return {
+    id,
+    campaignId: str(d.campaignId),
+    uid: str(d.uid),
+    role: d.role === 'master' ? 'master' : 'player',
+    displayName: str(d.displayName),
+    characterId: strOrNull(d.characterId),
+    joinedAt: toTime(d.joinedAt),
+    lastSeenAt: toTime(d.lastSeenAt),
+  };
+}
+
+const REASONS: UnlinkReason[] = ['removed', 'campaignDeleted', 'replaced'];
+
+export function parseCharacter(id: string, d: Data): Character {
+  const s = obj(d.summary);
+  return {
+    id,
+    ownerUid: str(d.ownerUid),
+    characterCode: str(d.characterCode),
+    campaignId: strOrNull(d.campaignId),
+    unlinkReason: REASONS.includes(d.unlinkReason as UnlinkReason) ? (d.unlinkReason as UnlinkReason) : null,
+    name: str(d.name),
+    className: str(d.className),
+    level: num(d.level, 1),
+    race: str(d.race),
+    summary: {
+      hp: num(s.hp),
+      hpMax: num(s.hpMax),
+      ac: num(s.ac),
+      passivePerception: num(s.passivePerception),
+      initiativeBonus: num(s.initiativeBonus),
+    },
+    lastChangedAt: toTime(d.lastChangedAt),
+    createdAt: toTime(d.createdAt),
+  };
+}
+
+export function parseCharacterCode(code: string, d: Data): CharacterCodeDoc {
+  const p = obj(d.preview);
+  return {
+    code,
+    characterId: str(d.characterId),
+    ownerUid: str(d.ownerUid),
+    ownerDisplayName: str(d.ownerDisplayName),
+    preview: { name: str(p.name), className: str(p.className), level: num(p.level, 1) },
+    campaignId: strOrNull(d.campaignId),
+  };
+}
+
+function parseTabs(v: unknown): Record<string, Tab> {
+  const out: Record<string, Tab> = {};
+  for (const [id, raw] of Object.entries(obj(v))) {
+    const t = obj(raw);
+    out[id] = { title: str(t.title), order: num(t.order), blocks: obj(t.blocks) as Tab['blocks'] };
+  }
+  return out;
+}
+
+/** Public sheet as stored; the four system blocks are required by the rules. */
+export function parsePublicSheet(d: Data): PublicSheet {
+  return {
+    schemaVersion: num(d.schemaVersion, 1),
+    system: obj(d.system) as unknown as PublicSheet['system'],
+    tabs: parseTabs(d.tabs),
+  };
+}
+
+export function parsePrivateSheet(d: Data): PrivateSheet {
+  return { schemaVersion: num(d.schemaVersion, 1), tabs: parseTabs(d.tabs) };
+}

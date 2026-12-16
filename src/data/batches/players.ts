@@ -1,0 +1,122 @@
+// Master's batches for the campaign's players (DATA_MODEL розд. 5,
+// сценарії 3, 3a, 5). They need the network: the app disables them offline.
+
+import {
+  collection,
+  doc,
+  getDocFromServer,
+  getDocsFromServer,
+  query,
+  serverTimestamp,
+  where,
+  writeBatch,
+  type Firestore,
+  type WriteBatch,
+} from 'firebase/firestore';
+import { parseCharacterCode } from '../../domain/parse';
+import type { CharacterCodeDoc, UnlinkReason } from '../../domain/types';
+import { membershipId } from './ids';
+
+type Unlink = {
+  campaignId: string;
+  uid: string;
+  characterId: string;
+  characterCode: string;
+  reason: UnlinkReason;
+};
+
+/** Scenario 5 into `batch`: delete membership, unlink character and code. */
+export function removePlayerBatch(db: Firestore, batch: WriteBatch, u: Unlink): void {
+  batch.delete(doc(db, 'memberships', membershipId(u.campaignId, u.uid)));
+  batch.update(doc(db, 'characters', u.characterId), { campaignId: null, unlinkReason: u.reason });
+  batch.update(doc(db, 'characterCodes', u.characterCode), { campaignId: null });
+}
+
+/** Scenario 5: «прибрати гравця». */
+export function removePlayer(
+  db: Firestore,
+  p: { campaignId: string; uid: string; characterId: string; characterCode: string },
+): Promise<void> {
+  const batch = writeBatch(db);
+  removePlayerBatch(db, batch, { ...p, reason: 'removed' });
+  return batch.commit();
+}
+
+/**
+ * Scenarios 3 and 3a: add the character behind `code` to the campaign. With
+ * `replacing` (the player already has a character here) the old one is
+ * unlinked with `unlinkReason: replaced` in the same batch.
+ */
+export function addCharacter(
+  db: Firestore,
+  p: {
+    campaignId: string;
+    code: CharacterCodeDoc;
+    replacing?: { characterId: string; characterCode: string };
+  },
+): Promise<void> {
+  const { campaignId, code, replacing } = p;
+  const batch = writeBatch(db);
+  const memberRef = doc(db, 'memberships', membershipId(campaignId, code.ownerUid));
+  if (replacing) {
+    batch.update(doc(db, 'characters', replacing.characterId), { campaignId: null, unlinkReason: 'replaced' });
+    batch.update(doc(db, 'characterCodes', replacing.characterCode), { campaignId: null });
+    batch.update(memberRef, { characterId: code.characterId, joinedAt: serverTimestamp() });
+  } else {
+    batch.set(memberRef, {
+      campaignId,
+      uid: code.ownerUid,
+      role: 'player',
+      displayName: code.ownerDisplayName,
+      characterId: code.characterId,
+      joinedAt: serverTimestamp(),
+      lastSeenAt: null,
+    });
+  }
+  batch.update(doc(db, 'characters', code.characterId), { campaignId, unlinkReason: null });
+  batch.update(doc(db, 'characterCodes', code.code), { campaignId });
+  return batch.commit();
+}
+
+export type CodeLookup =
+  | { status: 'notFound' }
+  | { status: 'own' }
+  | { status: 'taken' }
+  /** Already in this campaign: nothing to add. */
+  | { status: 'alreadyHere'; code: CharacterCodeDoc }
+  | { status: 'free'; code: CharacterCodeDoc; replacing: null | { characterId: string; characterCode: string; name: string } };
+
+/**
+ * Checks before adding by code (scenario 3): the code exists, it is not the
+ * master's own character, the character has no campaign. Finds the player's
+ * current character in this campaign for a replacement (3a). Reads from the
+ * server only; the membership is found by the master's campaign query
+ * (reading a missing membership by id is refused by the rules).
+ */
+export async function lookupCode(
+  db: Firestore,
+  p: { campaignId: string; masterUid: string; code: string },
+): Promise<CodeLookup> {
+  const snap = await getDocFromServer(doc(db, 'characterCodes', p.code));
+  if (!snap.exists()) return { status: 'notFound' };
+  const code = parseCharacterCode(p.code, snap.data());
+  if (code.ownerUid === p.masterUid) return { status: 'own' };
+  if (code.campaignId === p.campaignId) return { status: 'alreadyHere', code };
+  if (code.campaignId !== null) return { status: 'taken' };
+  const members = await getDocsFromServer(
+    query(collection(db, 'memberships'), where('campaignId', '==', p.campaignId)),
+  );
+  const current = members.docs.map((d) => d.data()).find((m) => m.uid === code.ownerUid && m.role === 'player');
+  if (!current || typeof current.characterId !== 'string') return { status: 'free', code, replacing: null };
+  const old = await getDocFromServer(doc(db, 'characters', current.characterId));
+  if (!old.exists()) return { status: 'free', code, replacing: null };
+  return {
+    status: 'free',
+    code,
+    replacing: {
+      characterId: old.id,
+      characterCode: String(old.data().characterCode),
+      name: String(old.data().name),
+    },
+  };
+}
