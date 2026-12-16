@@ -1,6 +1,6 @@
 # CLAUDE.md — Поклик Підземелля (callofdungeons)
 
-CLAUDE.md v4, 16.12.2026. Based on `PROJECT_SPEC_v28`, `DATA_MODEL_v9`, `DESIGN_SYSTEM_v11`, `RULES_TESTS_v3`, `firestore_v2.rules`.
+CLAUDE.md v5, 16.12.2026. Based on `PROJECT_SPEC_v29`, `DATA_MODEL_v9`, `DESIGN_SYSTEM_v11`, `RULES_TESTS_v3`, `firestore_v2.rules`.
 
 ## 1. What this is
 
@@ -105,7 +105,7 @@ Code identifiers, file names, Firestore fields and code comments: **English**. U
 10. **Hiding is done by rules, not UI:** private blocks go to `sheet/private`, which the master cannot read. Never fetch hidden data and filter it in the UI.
 11. Field limits (UI and rules count the same way, by characters): campaign name 1–60, person/character name 1–40, class 0–40, race 0–30, level integer 1–20. Trim edge spaces before writing; empty after trim = empty.
 12. **Offline from day one:** Firestore persistent cache on. Creating a character/campaign and restoring from file work offline. Adding by code, removing a player, renaming the profile, deleting a campaign, and sign-in need the network — disable with an explanation. A write rejected on sync must remove the item and show a message (scheme 20C), never fail silently.
-13. **No formulas in the sheet.** Exceptions only: total inventory weight (0.5) and death-save reset.
+13. **No formulas in the sheet.** Exceptions only: total inventory weight (0.5) and death-save reset. **Temp HP in 0.1:** the HP ± buttons change only current HP; the player types temp HP by hand; the app never subtracts, clears or compares temp HP. Death saves appear at current HP = 0 even if temp HP > 0 (expected in 0.1). D&D temp-HP automation is an open question for 0.2 (spec розд. 3, розд. 9 question 34).
 14. Every document has `schemaVersion`. Backup JSON has a format version and is validated on restore (all five system blocks present and public, limits respected; a backup without `conditions`: spec розд. 9, question 33). Restore always creates a **new** character (new id, new code, no campaign).
 
 ## 6. UI rules
@@ -154,3 +154,4 @@ Code identifiers, file names, Firestore fields and code comments: **English**. U
 | v2 | 16.12.2026 | App scaffolded (PR #4): full command list; hosting workflows build before deploy, `dist/` ignored; unit and e2e jobs in `app-tests.yml`. Based on `PROJECT_SPEC_v25`, `DESIGN_SYSTEM_v10` |
 | v3 | 16.12.2026 | Mockups in `docs/design/` and how to use them (розд. 2); `docs/` updated by Claude from the project chat via PRs; Claude Code merges its own PR when checks are green (розд. 7); project skills: six Firebase skills only (розд. 7); logo and ornament are in code, GIS slot `color-scheme: light`, own Google button before 1.0 (розд. 3, 6). Based on `PROJECT_SPEC_v26` |
 | v4 | 16.12.2026 | Block «Стани» is the fifth system block `conditions` (розд. 5.1, 5.8, 5.14); `docs/firestore_v2.rules` and tests R-SHT-13–20 (appendix of `RULES_TESTS_v3`) go into code in one PR with the app changes (spec розд. 15, plan item 1a). Based on `PROJECT_SPEC_v28` |
+| v5 | 16.12.2026 | Temp HP in 0.1 are manual: ± change only current HP, no automation (розд. 5.13). Based on `PROJECT_SPEC_v29` |
