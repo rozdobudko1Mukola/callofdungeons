@@ -41,14 +41,20 @@ Only the **highest version number** of each document is current; older ones are 
 - **Tests:** Vitest + Testing Library (logic, components); Playwright against the emulator (offline, batches, interrupted operations); rules tests in `tests/rules.test.js`.
 - **No Cloud Functions, no Cloud Storage** (paid plan). Backup is a JSON file on the device.
 
-Commands (existing):
+Commands:
 
 ```
 npm ci
-npm test            # starts Firestore emulator (project demo-callofdungeons) and runs Vitest
+npm run dev         # Vite dev server
+npm run build       # tsc -b + vite build → dist/ (not committed)
+npm run typecheck   # tsc -b
+npm test            # starts Firestore emulator (project demo-callofdungeons) and runs rules tests (vitest.config.js)
+npm run test:unit   # Vitest + Testing Library, src/**/*.test.tsx (vite.config.ts)
+npm run test:e2e    # Playwright, e2e/, against the production build (vite preview)
+npm run icons       # renders PWA PNG icons from public/icons/brama-placeholder.svg
 ```
 
-Add `dev`, `build`, `test:unit`, `test:e2e` scripts when the app is scaffolded. Emulators: Firestore 8080, Auth 9099 (`firebase.json`). Real Firebase project ID: `callofdungeons` (`callofdungeons.web.app`).
+Emulators: Firestore 8080, Auth 9099 (`firebase.json`). Real Firebase project ID: `callofdungeons` (`callofdungeons.web.app`).
 
 ## 4. Repository layout (target)
 
@@ -112,8 +118,8 @@ Code identifiers, file names, Firestore fields and code comments: **English**. U
 ## 7. Workflow
 
 - Never commit to `main`. Branch → PR → GitHub Actions → owner merges.
-- Merge to `main` deploys to Firebase Hosting (`firebase-hosting-merge.yml`); PRs get a preview channel (`firebase-hosting-pull-request.yml`). **Known gap:** these workflows deploy `dist/` without building. When the app is scaffolded, add `npm ci && npm run build` before deploy in both, and stop committing `dist/`.
-- Rules tests run on changes to rules, tests or dependencies (`rules-tests.yml`). Add app unit and e2e jobs to CI when they exist.
+- Merge to `main` deploys to Firebase Hosting (`firebase-hosting-merge.yml`); PRs get a preview channel (`firebase-hosting-pull-request.yml`). Both run `npm ci && npm run build` before deploy; `dist/` is git-ignored.
+- Rules tests run on changes to rules, tests or dependencies (`rules-tests.yml`). App unit and e2e tests run as separate jobs in `app-tests.yml` on every PR.
 - Small PRs, one feature or screen group each. PR description: what changed, which spec sections, acceptance criteria covered, open questions.
 - Secrets (service accounts, `.env`) are never committed. Firebase web config is public by design and may live in code.
 

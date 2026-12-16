@@ -1,0 +1,33 @@
+import { expect, test } from '@playwright/test';
+
+test('SMOKE-1: app opens on «Персонажі» with manifest and fonts', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/characters$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Персонажі' })).toBeVisible();
+  await expect(page).toHaveTitle('Поклик Підземелля');
+
+  const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href');
+  expect(manifestHref).toBeTruthy();
+  const manifest = await (await page.request.get(manifestHref!)).json();
+  expect(manifest.name).toBe('Поклик Підземелля');
+  expect(manifest.lang).toBe('uk');
+
+  // Background comes from token `bg`.
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(bg).toBe('rgb(20, 17, 14)');
+
+  // Bundled Cyrillic fonts load from the app itself, not from Google Fonts.
+  const loaded = await page.evaluate(async () => {
+    const faces = [
+      ...(await document.fonts.load('700 20px Alegreya', 'Ґанок')),
+      ...(await document.fonts.load('500 15px Manrope', 'Ґанок')),
+    ];
+    return faces.filter((f) => f.status === 'loaded').map((f) => f.family);
+  });
+  expect(loaded).toEqual(expect.arrayContaining(['Alegreya', 'Manrope']));
+});
+
+test('SMOKE-2: deep link to a screen works (SPA fallback)', async ({ page }) => {
+  await page.goto('/campaigns/abc/players/add');
+  await expect(page.getByRole('heading', { level: 1, name: 'Додати персонажа' })).toBeVisible();
+});
