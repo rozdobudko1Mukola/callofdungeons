@@ -23,8 +23,8 @@ export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     children: [
-      // Home screen opens on «Кампанії» (open question in the PR).
-      { path: paths.home, element: <Navigate to={paths.campaigns} replace /> },
+      // Home screen opens on «Персонажі» (owner's decision, 16.12.2026).
+      { path: paths.home, element: <Navigate to={paths.characters} replace /> },
       { path: paths.login, element: <LoginScreen /> },
       { path: paths.loginName, element: <LoginNameScreen /> },
       { path: paths.campaigns, element: <CampaignsScreen /> },

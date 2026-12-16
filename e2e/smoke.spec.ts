@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-test('SMOKE-1: app opens on «Кампанії» with manifest and fonts', async ({ page }) => {
+test('SMOKE-1: app opens on «Персонажі» with manifest and fonts', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveURL(/\/campaigns$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Кампанії' })).toBeVisible();
+  await expect(page).toHaveURL(/\/characters$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Персонажі' })).toBeVisible();
   await expect(page).toHaveTitle('Поклик Підземелля');
 
   const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href');

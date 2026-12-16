@@ -30,10 +30,10 @@ describe('routes of 0.1 screens', () => {
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
   });
 
-  it('ROUTE-HOME: / redirects to /campaigns', () => {
+  it('ROUTE-HOME: / redirects to /characters («Персонажі» is the first tab)', () => {
     const router = renderAt('/');
-    expect(router.state.location.pathname).toBe('/campaigns');
-    expect(screen.getByRole('heading', { level: 1, name: 'Кампанії' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/characters');
+    expect(screen.getByRole('heading', { level: 1, name: 'Персонажі' })).toBeInTheDocument();
   });
 
   it('ROUTE-404: unknown address shows not-found with a link home', () => {
