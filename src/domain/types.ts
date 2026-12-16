@@ -70,7 +70,7 @@ export type CharacterCodeDoc = {
 
 export type BlockType = 'number' | 'resource' | 'slots' | 'grid' | 'text' | 'list';
 export type BlockMode = 'static' | 'dynamic';
-export type SystemRole = 'hp' | 'ac' | 'passivePerception' | 'initiativeBonus';
+export type SystemRole = 'hp' | 'ac' | 'passivePerception' | 'initiativeBonus' | 'conditions';
 
 export type Block = {
   type: BlockType;
@@ -88,6 +88,9 @@ export type HpData = {
   deathSaves: { successes: number; failures: number };
 };
 
+/** Own conditions (spec розд. 3 «Блок «Стани»», DATA_MODEL_v9): names, exhaustion 0–6. */
+export type ConditionsData = { items: string[]; exhaustion: number };
+
 export type SystemBlock<D> = {
   type: BlockType;
   title: string;
@@ -104,6 +107,7 @@ export type SystemBlocks = {
   ac: SystemBlock<{ value: number }>;
   passivePerception: SystemBlock<{ value: number }>;
   initiativeBonus: SystemBlock<{ value: number }>;
+  conditions: SystemBlock<ConditionsData>;
 };
 
 export type Tab = {

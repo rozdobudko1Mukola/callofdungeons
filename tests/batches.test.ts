@@ -14,7 +14,8 @@ import {
 import { Timestamp, doc, getDoc, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { addCharacter, lookupCode, removePlayer } from '../src/data/batches/players';
 import { createCampaign, deleteCampaign, updateCampaign } from '../src/data/batches/campaign';
-import { changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from '../src/data/batches/character';
+import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from '../src/data/batches/character';
+import { addCondition } from '../src/domain/conditions';
 import { changeDisplayName } from '../src/data/batches/profile';
 import { newPublicSheet } from '../src/domain/sheet';
 import { parseCharacterCode } from '../src/domain/parse';
@@ -116,7 +117,9 @@ describe('create', () => {
       preview: { name: 'Арін', className: 'Паладин', level: 3 },
       campaignId: null,
     });
-    expect((await read(`characters/${c.id}/sheet/public`))?.system.hp.data.current).toBe(0);
+    const sheet = await read(`characters/${c.id}/sheet/public`);
+    expect(sheet?.system.hp.data.current).toBe(0);
+    expect(sheet?.system.conditions).toMatchObject({ mode: 'dynamic', locked: false, data: { items: [], exhaustion: 0 } });
     expect(await exists(`characters/${c.id}/sheet/private`)).toBe(false);
   });
 
@@ -177,6 +180,23 @@ describe('edit character', () => {
     const zero = { current: 3, max: 20, temp: 0, deathSaves: { successes: 0, failures: 0 } };
     await changeHp(as('bob'), c.id, zero, { current: 0 });
     expect((await read(`characters/${c.id}`))?.summary.hp).toBe(0);
+  });
+
+  it('B-COND-01 / new character of bob / add «Отруєний», own «П\'яний», exhaustion 2, then clear / accepted', async () => {
+    const c = await newCharacter('bob');
+    let data = { items: [] as string[], exhaustion: 0 };
+    for (const name of ['Отруєний', "П'яний", 'Виснаження']) {
+      const r = addCondition(data, name);
+      if (!r.ok) throw new Error(r.reason);
+      data = r.value;
+    }
+    await changeConditions(as('bob'), c.id, { ...data, exhaustion: 2 });
+    expect((await read(`characters/${c.id}/sheet/public`))?.system.conditions.data).toEqual({
+      items: ['Отруєний', "П'яний"],
+      exhaustion: 2,
+    });
+    await changeConditions(as('bob'), c.id, { items: [], exhaustion: 0 });
+    await assertFails(changeConditions(as('alice'), c.id, { items: ['Отруєний'], exhaustion: 0 }));
   });
 
   it('B-DEL-01 / character of bob without campaign / delete / both sheets, character, code gone', async () => {

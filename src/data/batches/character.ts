@@ -6,13 +6,14 @@ import {
   collection,
   doc,
   serverTimestamp,
+  updateDoc,
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
 import { generateCode } from '../../domain/code';
 import type { CharacterMetaInput } from '../../domain/fields';
 import { CHARACTER_SCHEMA_VERSION, newPublicSheet, nextHp, summaryFromSystem } from '../../domain/sheet';
-import type { HpData, PrivateSheet, PublicSheet } from '../../domain/types';
+import type { ConditionsData, HpData, PrivateSheet, PublicSheet } from '../../domain/types';
 import type { Created } from './campaign';
 
 export type CreatedCharacter = Created & { code: string };
@@ -120,4 +121,12 @@ export function deleteCharacter(
   batch.delete(charRef);
   batch.delete(doc(db, 'characterCodes', character.characterCode));
   return batch.commit();
+}
+
+/**
+ * Scenario 17: add or remove own conditions. One write to the public sheet;
+ * the summary does not change. Check the value with domain/conditions first.
+ */
+export function changeConditions(db: Firestore, characterId: string, data: ConditionsData): Promise<void> {
+  return updateDoc(doc(db, 'characters', characterId, 'sheet', 'public'), { 'system.conditions.data': data });
 }

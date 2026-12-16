@@ -1,5 +1,5 @@
 // Поклик Підземелля — тести правил доступу Firestore 0.1.
-// Тест-кейси: docs/RULES_TESTS_v1.md (68 шт., ID збігаються з назвами тестів).
+// Тест-кейси: docs/RULES_TESTS_v3.md (76 шт., ID збігаються з назвами тестів).
 // Запуск: npm test (піднімає емулятор Firestore, потрібні Node.js 20+ і Java 11+).
 
 import { readFileSync } from 'node:fs';
@@ -83,6 +83,7 @@ const publicSheet = () => ({
     ac: { mode: 'static', tabId: 't1', order: 1, data: { value: 15 } },
     passivePerception: { mode: 'static', tabId: 't1', order: 2, data: { value: 12 } },
     initiativeBonus: { mode: 'static', tabId: 't1', order: 3, data: { value: 2 } },
+    conditions: { mode: 'dynamic', tabId: 't1', order: 4, data: { items: [], exhaustion: 0 } },
   },
 });
 
@@ -502,6 +503,50 @@ describe('Листи', () => {
 
   it('R-SHT-11: відкритий лист не видалити без персонажа', async () => {
     await assertFails(deleteDoc(pub(as('bob'), 'ch_bob2')));
+  });
+
+  it('R-SHT-13: власні стани зі списку й свої, виснаження з рівнем', async () => {
+    const ref = pub(as('bob'));
+    await assertSucceeds(updateDoc(ref, { 'system.conditions.data.items': ['Отруєний', "П'яний"] }));
+    await assertSucceeds(updateDoc(ref, { 'system.conditions.data.exhaustion': 2 }));
+    await assertSucceeds(updateDoc(ref, { 'system.conditions.data.items': [], 'system.conditions.data.exhaustion': 0 }));
+  });
+
+  it('R-SHT-14: блок «Стани» не прибрати', async () => {
+    await assertFails(updateDoc(pub(as('bob')), { 'system.conditions': deleteField() }));
+  });
+
+  it('R-SHT-15: не більше 20 станів', async () => {
+    const ref = pub(as('bob'));
+    const names = (n) => Array.from({ length: n }, (_, i) => `Стан ${i + 1}`);
+    await assertSucceeds(updateDoc(ref, { 'system.conditions.data.items': names(20) }));
+    await assertFails(updateDoc(ref, { 'system.conditions.data.items': names(21) }));
+  });
+
+  it('R-SHT-16: без точних повторів', async () => {
+    await assertFails(updateDoc(pub(as('bob')), { 'system.conditions.data.items': ['Отруєний', 'Отруєний'] }));
+  });
+
+  it('R-SHT-17: виснаження ціле 0–6', async () => {
+    const ref = pub(as('bob'));
+    await assertSucceeds(updateDoc(ref, { 'system.conditions.data.exhaustion': 6 }));
+    for (const bad of [7, -1, 2.5, '2']) {
+      await assertFails(updateDoc(ref, { 'system.conditions.data.exhaustion': bad }));
+    }
+  });
+
+  it('R-SHT-18: блок «Стани» завжди динамічний і без замка', async () => {
+    const ref = pub(as('bob'));
+    await assertFails(updateDoc(ref, { 'system.conditions.mode': 'static' }));
+    await assertFails(updateDoc(ref, { 'system.conditions.locked': true }));
+  });
+
+  it('R-SHT-19: зайве поле в даних станів відхилено', async () => {
+    await assertFails(updateDoc(pub(as('bob')), { 'system.conditions.data.rounds': 3 }));
+  });
+
+  it('R-SHT-20: майстер не змінює власні стани гравця', async () => {
+    await assertFails(updateDoc(pub(as('alice')), { 'system.conditions.data.items': ['Отруєний'] }));
   });
 
   it('R-SHT-12: блок переноситься з приватного у відкритий одним пакетом', async () => {
