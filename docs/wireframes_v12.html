@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Поклик Підземелля: вайрфрейми v11</title>
+<title>Поклик Підземелля: вайрфрейми v12</title>
 <style>
 body{font:14px/1.5 system-ui,sans-serif;margin:0;padding:24px;background:#f3f3f1;color:#1b1b1b}
 h1{font-size:22px;font-weight:500;margin:0 0 4px}
@@ -62,8 +62,8 @@ figcaption{font-size:13px;color:#555;margin-top:8px}
 </style>
 </head>
 <body>
-<h1>Поклик Підземелля: вайрфрейми v11</h1>
-<p class="note">Чорно-білі схеми мобільної версії, схеми 1–31 в одному файлі. Суцільна рамка означає динамічний або активний блок, пунктирна означає статичний, заблокований, неактивний або довідковий. Жовта підсвітка означає, що гравець щойно змінив значення. Зелений круг означає онлайн, сірий порожній офлайн. Позначки «v2»–«v11» показують, у якій версії вайрфреймів схему додано чи змінено. Версія v10 (15.12.2026): персонажа в кампанію додає майстер за кодом персонажа; код запрошення й приєднання гравцем прибрано (схеми 18–19 вилучено, нова схема 30); новий персонаж з нулями й смерть-рятунками (нова схема 31); глосарій СИЛ, СПР, СТА, ІНТ, МУД, ХАР. Змінено схеми 1, 4, 10, 13, 16, 17, 20, 21, 23, 27, 29 (позначено «v10»). Див. PROJECT_SPEC_v11.md, DATA_MODEL_v5.md, wireflow_v4.html. <b>Версія v11 (16.12.2026):</b> блок «Стани» став п'ятим системним блоком; без станів він згорнутий до рядка «Стани · + стан»; виснаження плашкою з рівнем; назви станів за Книгою гравця («Засліплений» → «Осліплений», плашки в чоловічому роді, розд. 9 специфікації, питання 31). Змінено схеми 1, 2, 3, 4, 9, 26, 29, 31 (позначено «v11»). Див. PROJECT_SPEC_v28.md, DATA_MODEL_v9.md.</p>
+<h1>Поклик Підземелля: вайрфрейми v12</h1>
+<p class="note">Чорно-білі схеми мобільної версії, схеми 1–32 в одному файлі. Суцільна рамка означає динамічний або активний блок, пунктирна означає статичний, заблокований, неактивний або довідковий. Жовта підсвітка означає, що гравець щойно змінив значення. Зелений круг означає онлайн, сірий порожній офлайн. Позначки «v2»–«v12» показують, у якій версії вайрфреймів схему додано чи змінено. Версія v10 (15.12.2026): персонажа в кампанію додає майстер за кодом персонажа; код запрошення й приєднання гравцем прибрано (схеми 18–19 вилучено, нова схема 30); новий персонаж з нулями й смерть-рятунками (нова схема 31); глосарій СИЛ, СПР, СТА, ІНТ, МУД, ХАР. Змінено схеми 1, 4, 10, 13, 16, 17, 20, 21, 23, 27, 29 (позначено «v10»). Див. PROJECT_SPEC_v11.md, DATA_MODEL_v5.md, wireflow_v4.html. <b>Версія v11 (16.12.2026):</b> блок «Стани» став п'ятим системним блоком; без станів він згорнутий до рядка «Стани · + стан»; виснаження плашкою з рівнем; назви станів за Книгою гравця («Засліплений» → «Осліплений», плашки в чоловічому роді, розд. 9 специфікації, питання 31). Змінено схеми 1, 2, 3, 4, 9, 26, 29, 31 (позначено «v11»). Див. PROJECT_SPEC_v28.md, DATA_MODEL_v9.md. <b>Версія v12 (16.12.2026):</b> мінімальний набір блоків нового персонажа: вкладки «Бій», «Навички», «Нотатки», порожні «Характеристики» в «Бої» й «Навички» у своїй вкладці; у «Списку» рядки «позначка ○ / ● / ◆ + назва + число» і заголовки груп. Змінено схеми 2, 21, 31, нова схема 32 (позначено «v12»). Див. PROJECT_SPEC_v30.md, DATA_MODEL_v10.md.</p>
 
 <div class="grid">
 
@@ -94,7 +94,7 @@ figcaption{font-size:13px;color:#555;margin-top:8px}
 <div class="b st"><div class="lab"><b>+ Додати блок</b></div><span class="chip">Число</span><span class="chip">Ресурс ±</span><span class="chip">Слоти</span><span class="chip">Сітка</span><span class="chip">Текст</span><span class="chip">Список</span><span class="chip" style="border-style:dashed">Список записів <span class="new">v2 · 0.5</span></span></div>
 <div class="btn p" style="display:block;text-align:center">Заблокувати статичні дані й перейти до гри</div>
 </div>
-<figcaption>2. Лист гравця, режим «Збірка». Формул немає. <span class="new">v9</span> Палітра додавання блоків входить у 0.1. <span class="new">v11</span> Блок «Стани» системний: ручка й ⚙ (лише показ), без ✕ і замка; у палітрі його немає</figcaption>
+<figcaption>2. Лист гравця, режим «Збірка». Формул немає. <span class="new">v9</span> Палітра додавання блоків входить у 0.1. <span class="new">v11</span> Блок «Стани» системний: ручка й ⚙ (лише показ), без ✕ і замка; у палітрі його немає. <span class="new">v12</span> Мінімальний набір: у «Бої» системні блоки й «Характеристики», у вкладці «Навички» блок «Навички» («Список» з позначками й заголовками, схема 32), вкладка «Нотатки» порожня. «Характеристики» й «Навички» звичайні: їх можна видалити, перейменувати, приховати</figcaption>
 </figure>
 
 <figure>
@@ -354,7 +354,7 @@ figcaption{font-size:13px;color:#555;margin-top:8px}
 <div class="b"><div class="lab">Ім'я *</div><div class="t">Арін</div></div>
 <div class="g2"><div class="b"><div class="lab">Клас</div>Паладин</div><div class="b"><div class="lab">Рівень</div>1</div></div>
 <div class="b"><div class="lab">Раса</div>Людина</div>
-<div class="b st"><div class="s">Лист створиться з мінімальним набором блоків: ХП, КЗ, пас. уваж., бонус ініціативи, усі зі значенням 0. Відкриється в режимі «Збірка». Код персонажа створиться сам (меню листа ≡)</div></div>
+<div class="b st"><div class="s">Лист створиться з мінімальним набором блоків: ХП, КЗ, пас. уваж., бонус ініціативи (усі зі значенням 0), «Стани», порожні «Характеристики» й «Навички» (18 назв без чисел). <span class="new">v12</span> Відкриється в режимі «Збірка». Код персонажа створиться сам (меню листа ≡)</div></div>
 <div class="btn p" style="display:block;text-align:center">Створити персонажа</div>
 </div>
 <figcaption>21. Форма «Створити персонажа» <span class="new">v6 · 0.1</span> Обов'язкове лише ім'я; клас, рівень (за замовчуванням 1) і раса потрібні для картки на головному екрані й дашборді майстра. <span class="new">v10</span> Відкривається лише з вкладки «Персонажі», персонаж без кампанії. Системні блоки стартують з 0</figcaption>
@@ -446,14 +446,23 @@ figcaption{font-size:13px;color:#555;margin-top:8px}
 
 <figure><div class="ph">
 <div class="top"><div><div class="t">≡ Нір</div><div class="s">Розбійниця 1 · новий персонаж</div></div><span class="seg"><b class="on">Гра</b><b>Збірка</b></span></div>
-<div class="tabs"><span class="on">Бій</span><span>Нотатки</span></div>
+<div class="tabs"><span class="on">Бій</span><span>Навички <span class="new">v12</span></span><span>Нотатки</span></div>
 <div class="b"><div class="row lab"><span>ХП</span><span>видно майстру</span></div>
 <div class="row"><span class="btn">−</span><div><div class="big">0 / 0</div><div class="s" style="text-align:center">тимчасові ХП: 0</div></div><span class="btn">+</span></div><div class="bar"><i style="width:0%"></i></div></div>
 <div class="g3"><div class="b" style="text-align:center"><div class="lab">КЗ</div><div class="t">0</div></div><div class="b" style="text-align:center"><div class="lab">Ініціатива</div><div class="t">+0</div></div><div class="b" style="text-align:center"><div class="lab">Пас. уваж.</div><div class="t">0</div></div></div>
 <div class="b"><div class="row lab"><span>Смерть-рятунки</span><span class="tag">ХП = 0</span></div><div class="row"><span>Успіхи ○ ○ ○</span><span>Провали ○ ○ ○</span></div></div>
 <div class="b"><div class="row"><span class="lab" style="margin:0">Стани <span class="new">v11</span></span><span class="chip add" style="margin:0">+ стан</span></div></div>
-<div class="b st"><div class="s">Введіть ХП, КЗ, пас. уваж. і бонус ініціативи (режим «Збірка» або кнопки ±). Щойно ХП стануть більшими за 0, блок смерть-рятунків зникне, а відмітки обнуляться</div></div>
-</div><figcaption>31. Новий персонаж у режимі «Гра» <span class="new">v10 · 0.1</span> Системні блоки стартують з 0. Окремого правила для нового персонажа немає: смерть-рятунки видно за загальним правилом ХП = 0. Так новий гравець бачить, як блоки з'являються й зникають. На дашборді майстра такий персонаж показується «при смерті», це очікувано. <span class="new">v11</span> Блок «Стани» без станів згорнутий до одного рядка; з першим станом розгортається</figcaption></figure>
+<div class="b st"><div class="row lab"><span>Характеристики (статичний) <span class="new">v12</span></span><span class="tag">розблок.</span></div>
+<div class="g3"><div class="cell">СИЛ —<br><span class="s">—</span></div><div class="cell">СПР —<br><span class="s">—</span></div><div class="cell">СТА —<br><span class="s">—</span></div><div class="cell">ІНТ —<br><span class="s">—</span></div><div class="cell">МУД —<br><span class="s">—</span></div><div class="cell">ХАР —<br><span class="s">—</span></div></div></div>
+<div class="b st"><div class="s">Введіть ХП, КЗ, пас. уваж., бонус ініціативи й характеристики (режим «Збірка» або кнопки ±). Щойно ХП стануть більшими за 0, блок смерть-рятунків зникне, а відмітки обнуляться</div></div>
+</div><figcaption>31. Новий персонаж у режимі «Гра» <span class="new">v10 · 0.1</span> Системні блоки стартують з 0. Окремого правила для нового персонажа немає: смерть-рятунки видно за загальним правилом ХП = 0. Так новий гравець бачить, як блоки з'являються й зникають. На дашборді майстра такий персонаж показується «при смерті», це очікувано. <span class="new">v11</span> Блок «Стани» без станів згорнутий до одного рядка; з першим станом розгортається. <span class="new">v12</span> Після «Станів» порожні «Характеристики» (риски); вкладка «Навички» з блоком «Навички» (схема 32)</figcaption></figure>
+
+<figure><div class="ph">
+<div class="top"><div><div class="t">≡ Нір</div><div class="s">Розбійниця 1 · напіврослик</div></div><span class="seg"><b class="on">Гра</b><b>Збірка</b></span></div>
+<div class="tabs"><span>Бій</span><span class="on">Навички</span><span>Нотатки</span></div>
+<div class="b st"><div class="row lab"><span>Навички (статичний)</span><span class="tag">заблок.</span></div>
+<div class="lab" style="margin:8px 0 2px"><b>СИЛ</b></div><div class="row ln"><span>○ Атлетика</span><b>−1</b></div><div class="lab" style="margin:8px 0 2px"><b>СПР</b></div><div class="row ln"><span>● Акробатика</span><b>+5</b></div><div class="row ln"><span>◆ Скритність</span><b>+7</b></div><div class="row ln"><span>◆ Спритність рук</span><b>+7</b></div><div class="lab" style="margin:8px 0 2px"><b>ІНТ</b></div><div class="row ln"><span>● Аналіз</span><b>+3</b></div><div class="row ln"><span>○ Історія</span><b>+1</b></div><div class="row ln"><span>○ Магія</span><b>+1</b></div><div class="row ln"><span>○ Природа</span><b>+1</b></div><div class="row ln"><span>○ Релігія</span><b>+1</b></div><div class="lab" style="margin:8px 0 2px"><b>МУД</b></div><div class="row ln"><span>○ Виживання</span><b>0</b></div><div class="row ln"><span>○ Догляд за тваринами</span><b>0</b></div><div class="row ln"><span>○ Медицина</span><b>0</b></div><div class="row ln"><span>○ Проникливість</span><b>0</b></div><div class="row ln"><span>● Уважність</span><b>+2</b></div><div class="lab" style="margin:8px 0 2px"><b>ХАР</b></div><div class="row ln"><span>○ Виступ</span><b>+2</b></div><div class="row ln"><span>○ Залякування</span><b>+2</b></div><div class="row ln"><span>● Обман</span><b>+4</b></div><div class="row ln"><span>○ Переконання</span><b>—</b></div><div class="s" style="margin-top:6px">○ без володіння · ● володіння · ◆ експертиза. Числа гравець вводить сам</div></div>
+</div><figcaption>32. Вкладка «Навички» <span class="new">v12 · 0.1</span> Блок мінімального набору («Список»), тут заповнений приклад; у нового персонажа всі ○ і числа порожні. Групи за характеристиками з заголовками, усередині абеткою; характеристики в дужках біля назв немає. Натиск на позначку перемикає ○ → ● → ◆ → ○ (у статичному блоці лише в «Збірці»). Порожнє число показується рискою. Вигляд «Збірки» для рядків: питання 35 специфікації</figcaption></figure>
 
 </div>
 </body>
