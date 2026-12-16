@@ -9,10 +9,10 @@ export const useEmulators = import.meta.env.VITE_FIREBASE_EMULATORS === '1';
 
 // Project «callofdungeons»: Firebase console → Project settings → Your apps → Web app.
 const productionConfig: FirebaseOptions = {
-  apiKey: '',
+  apiKey: 'AIzaSyBT4OOFCh0rpjIkcfWoYH-QpQRBBllO9D4',
   authDomain: 'callofdungeons.firebaseapp.com',
   projectId: 'callofdungeons',
-  appId: '',
+  appId: '1:987406764230:web:82dd7e2570bc1da9cfefc7',
 };
 
 // Demo project for the emulators (same ID as in `npm test`).
