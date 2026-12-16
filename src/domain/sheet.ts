@@ -12,37 +12,37 @@ export const CAMPAIGN_SCHEMA_VERSION = 1;
 export const COMBAT_TAB = 'combat';
 export const NOTES_TAB = 'notes';
 
-export const SYSTEM_KEYS = ['hp', 'ac', 'passivePerception', 'initiativeBonus'] as const;
+export const SYSTEM_KEYS = ['hp', 'ac', 'passivePerception', 'initiativeBonus', 'conditions'] as const;
 
 /** Default ability names (spec розд. 3, 19). Not editable in 0.1. */
 export const DEFAULT_ABILITY_NAMES = ['СИЛ', 'СПР', 'СТА', 'ІНТ', 'МУД', 'ХАР'];
 
 /**
- * Standard D&D 5e conditions (spec розд. 3, 4). Not editable in 0.1.
- * Ukrainian names are a proposal (not in the spec), listed in the PR.
+ * Standard D&D 5e conditions (spec розд. 3, v28: names from Appendix A of the
+ * Player's Handbook, alphabetical). Not editable in 0.1.
  */
 export const DEFAULT_CONDITIONS = [
-  'Осліплений',
-  'Зачарований',
-  'Оглушений',
-  'Наляканий',
-  'Схоплений',
-  'Недієздатний',
-  'Невидимий',
-  'Паралізований',
-  "Скам'янілий",
-  'Отруєний',
-  'Збитий з ніг',
-  'Обплутаний',
-  'Приголомшений',
-  'Непритомний',
+  'Без свідомості',
   'Виснаження',
+  'Долілиць',
+  'Невидимий',
+  'Недієздатний',
+  'Оглушений',
+  'Окований',
+  'Осліплений',
+  'Отруєний',
+  'Паралізований',
+  'Переляканий',
+  'Приголомшений',
+  'Причарований',
+  "Скам'янілий",
+  'Схоплений',
 ];
 
 /**
- * Starting sheet (spec розд. 3, схема 31): tabs «Бій» and «Нотатки»; the four
- * system blocks in «Бій» with value 0 (ХП first, then КЗ · Ініціатива ·
- * Пас. уваж.), unlocked, because a new sheet opens in «Збірка».
+ * Starting sheet (spec розд. 3, схема 31): tabs «Бій» and «Нотатки»; the five
+ * system blocks in «Бій» (ХП, КЗ · Ініціатива · Пас. уваж. at 0, then «Стани»
+ * empty), unlocked, because a new sheet opens in «Збірка».
  */
 export function newPublicSheet(): PublicSheet {
   const system: SystemBlocks = {
@@ -59,6 +59,17 @@ export function newPublicSheet(): PublicSheet {
     ac: systemNumber('ac', 'КЗ', 1),
     initiativeBonus: systemNumber('initiativeBonus', 'Бонус ініціативи', 2),
     passivePerception: systemNumber('passivePerception', 'Пас. уваж.', 3),
+    // Always dynamic, never locked (rules check it).
+    conditions: {
+      type: 'list',
+      title: 'Стани',
+      mode: 'dynamic',
+      locked: false,
+      systemRole: 'conditions',
+      tabId: COMBAT_TAB,
+      order: 4,
+      data: { items: [], exhaustion: 0 },
+    },
   };
   return {
     schemaVersion: SHEET_SCHEMA_VERSION,

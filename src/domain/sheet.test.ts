@@ -3,13 +3,16 @@ import { COMBAT_TAB, SYSTEM_KEYS, newPublicSheet, nextHp, summaryFromSystem } fr
 import type { HpData } from './types';
 
 describe('starting sheet (spec розд. 3, схема 31)', () => {
-  it('SHEET-1: exactly the four system blocks, all 0, in «Бій»', () => {
+  it('SHEET-1: exactly the five system blocks, numbers 0, no conditions, in «Бій»', () => {
     const s = newPublicSheet();
     expect(Object.keys(s.system).sort()).toEqual([...SYSTEM_KEYS].sort());
     expect(s.system.hp.data).toEqual({ current: 0, max: 0, temp: 0, deathSaves: { successes: 0, failures: 0 } });
     expect(s.system.ac.data.value).toBe(0);
     expect(s.system.passivePerception.data.value).toBe(0);
     expect(s.system.initiativeBonus.data.value).toBe(0);
+    expect(s.system.conditions.data).toEqual({ items: [], exhaustion: 0 });
+    expect(s.system.conditions.mode).toBe('dynamic');
+    expect(s.system.conditions.title).toBe('Стани');
     for (const k of SYSTEM_KEYS) {
       expect(s.system[k].tabId).toBe(COMBAT_TAB);
       expect(s.system[k].systemRole).toBe(k);
@@ -18,11 +21,11 @@ describe('starting sheet (spec розд. 3, схема 31)', () => {
     expect(s.tabs[COMBAT_TAB]?.title).toBe('Бій');
   });
 
-  it('SHEET-2: order ХП, КЗ, Ініціатива, Пас. уваж.; ХП dynamic, the rest static', () => {
+  it('SHEET-2: order ХП, КЗ, Ініціатива, Пас. уваж., Стани; ХП dynamic, the rest static', () => {
     const { system } = newPublicSheet();
-    expect([system.hp, system.ac, system.initiativeBonus, system.passivePerception].map((b) => b.order)).toEqual([
-      0, 1, 2, 3,
-    ]);
+    expect(
+      [system.hp, system.ac, system.initiativeBonus, system.passivePerception, system.conditions].map((b) => b.order),
+    ).toEqual([0, 1, 2, 3, 4]);
     expect(system.hp.mode).toBe('dynamic');
     expect(system.ac.mode).toBe('static');
   });
