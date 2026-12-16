@@ -1,0 +1,632 @@
+// Поклик Підземелля — тести правил доступу Firestore 0.1.
+// Тест-кейси: docs/RULES_TESTS_v1.md (68 шт., ID збігаються з назвами тестів).
+// Запуск: npm test (піднімає емулятор Firestore, потрібні Node.js 20+ і Java 11+).
+
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  Timestamp,
+  collection,
+  deleteDoc,
+  deleteField,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+
+const PROJECT_ID = 'demo-callofdungeons';
+const ts = Timestamp.fromDate(new Date('2026-12-16T10:00:00Z'));
+
+// ---------- тестові дані ----------
+
+const EMAIL = (uid) => `${uid}@example.com`;
+const NAMES = { alice: 'Аліса', bob: 'Боб', carol: 'Керол', dave: 'Дейв', eve: 'Єва' };
+const CODES = { ch_bob: 'BBBB2222', ch_bob2: 'BBBB3333', ch_carol: 'CCCC2222', ch_alice: 'AAAA2222' };
+
+const settings = () => ({
+  distanceUnit: 'm',
+  weightUnit: 'kg',
+  abilityNames: ['СИЛ', 'СПР', 'СТА', 'ІНТ', 'МУД', 'ХАР'],
+  conditions: ['Осліплений', 'Зачарований', 'Оглушений'],
+});
+
+const campaign = (masterUid, name = 'Копальні Фанделвера') => ({
+  name, masterUid, settings: settings(), createdAt: ts, schemaVersion: 1,
+});
+
+const membership = (cid, uid, role, characterId = null) => ({
+  campaignId: cid, uid, role, displayName: NAMES[uid], characterId, joinedAt: ts, lastSeenAt: ts,
+});
+
+const summary = () => ({ hp: 10, hpMax: 10, ac: 15, passivePerception: 12, initiativeBonus: 2 });
+
+const character = (owner, code, campaignId, over = {}) => ({
+  ownerUid: owner,
+  characterCode: code,
+  campaignId,
+  unlinkReason: null,
+  name: 'Тарн',
+  className: 'Воїн',
+  level: 3,
+  race: 'Людина',
+  summary: summary(),
+  lastChangedAt: ts,
+  createdAt: ts,
+  schemaVersion: 1,
+  ...over,
+});
+
+const codeDoc = (chid, owner, ch, campaignId = null) => ({
+  characterId: chid,
+  ownerUid: owner,
+  ownerDisplayName: NAMES[owner],
+  preview: { name: ch.name, className: ch.className, level: ch.level },
+  campaignId,
+});
+
+const publicSheet = () => ({
+  schemaVersion: 1,
+  tabs: { t1: { name: 'Бій', order: 0, blocks: {} } },
+  system: {
+    hp: { mode: 'dynamic', tabId: 't1', order: 0,
+          data: { current: 10, max: 10, temp: 0, deathSaves: { successes: 0, failures: 0 } } },
+    ac: { mode: 'static', tabId: 't1', order: 1, data: { value: 15 } },
+    passivePerception: { mode: 'static', tabId: 't1', order: 2, data: { value: 12 } },
+    initiativeBonus: { mode: 'static', tabId: 't1', order: 3, data: { value: 2 } },
+  },
+});
+
+const privateSheet = () => ({
+  schemaVersion: 1,
+  tabs: {
+    t2: { name: 'Нотатки', order: 1,
+          blocks: { b1: { type: 'text', mode: 'dynamic', order: 0, data: { text: 'Таємниця' } } } },
+  },
+});
+
+let env;
+
+async function seed() {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    for (const uid of Object.keys(NAMES)) {
+      await setDoc(doc(db, 'users', uid),
+        { displayName: NAMES[uid], email: EMAIL(uid), createdAt: ts, schemaVersion: 1 });
+    }
+    await setDoc(doc(db, 'campaigns/c1'), campaign('alice'));
+    await setDoc(doc(db, 'campaigns/c2'), campaign('dave', 'Прокляття Страда'));
+    await setDoc(doc(db, 'memberships/c1_alice'), membership('c1', 'alice', 'master'));
+    await setDoc(doc(db, 'memberships/c1_bob'), membership('c1', 'bob', 'player', 'ch_bob'));
+    await setDoc(doc(db, 'memberships/c2_dave'), membership('c2', 'dave', 'master'));
+
+    const chars = {
+      ch_bob: character('bob', CODES.ch_bob, 'c1'),
+      ch_bob2: character('bob', CODES.ch_bob2, null, { name: 'Ліра', className: 'Бард' }),
+      ch_carol: character('carol', CODES.ch_carol, null, { name: 'Гром', className: 'Варвар' }),
+      ch_alice: character('alice', CODES.ch_alice, null, { name: 'Сова', className: 'Жрець' }),
+    };
+    for (const [id, ch] of Object.entries(chars)) {
+      await setDoc(doc(db, 'characters', id), ch);
+      await setDoc(doc(db, 'characterCodes', ch.characterCode), codeDoc(id, ch.ownerUid, ch, ch.campaignId));
+      await setDoc(doc(db, `characters/${id}/sheet/public`), publicSheet());
+      await setDoc(doc(db, `characters/${id}/sheet/private`), privateSheet());
+    }
+  });
+}
+
+// Стан «bob прибраний з c1» (для R-RMV-05, R-RMV-06).
+async function seedBobRemoved() {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await deleteDoc(doc(db, 'memberships/c1_bob'));
+    await updateDoc(doc(db, 'characters/ch_bob'), { campaignId: null, unlinkReason: 'removed' });
+    await updateDoc(doc(db, `characterCodes/${CODES.ch_bob}`), { campaignId: null });
+  });
+}
+
+const as = (uid) => env.authenticatedContext(uid, { email: EMAIL(uid) }).firestore();
+const anon = () => env.unauthenticatedContext().firestore();
+
+beforeAll(async () => {
+  const hostPort = process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080';
+  const [host, port] = hostPort.split(':');
+  env = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host, port: Number(port) },
+  });
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await seed();
+});
+
+afterAll(async () => {
+  await env?.cleanup();
+});
+
+// ---------- помічники пакетів ----------
+
+// Новий персонаж carol: персонаж + код + відкритий лист (сценарій «створити персонажа»).
+function newCharBatch(db, { id = 'ch_new', code = 'CCCC3333', over = {}, campaignId = null, withSheet = true } = {}) {
+  const ch = character('carol', code, campaignId, { name: 'Нова', ...over });
+  const b = writeBatch(db);
+  b.set(doc(db, 'characters', id), ch);
+  b.set(doc(db, 'characterCodes', code), codeDoc(id, 'carol', ch));
+  if (withSheet) b.set(doc(db, `characters/${id}/sheet/public`), publicSheet());
+  return b;
+}
+
+// Майстер додає персонажа за кодом: членство + campaignId персонажа + campaignId коду.
+function addBatch(db, { cid, uid, chid, code, role = 'player', withMembership = true, withCode = true }) {
+  const b = writeBatch(db);
+  if (withMembership) b.set(doc(db, 'memberships', `${cid}_${uid}`), membership(cid, uid, role, chid));
+  b.update(doc(db, 'characters', chid), { campaignId: cid, unlinkReason: null });
+  if (withCode) b.update(doc(db, 'characterCodes', code), { campaignId: cid });
+  return b;
+}
+
+// Майстер прибирає bob з c1: видалити членство + відв'язати персонажа + код.
+function removeBobBatch(db, { reason = 'removed', withMembershipDelete = true } = {}) {
+  const b = writeBatch(db);
+  if (withMembershipDelete) b.delete(doc(db, 'memberships/c1_bob'));
+  b.update(doc(db, 'characters/ch_bob'), { campaignId: null, unlinkReason: reason });
+  b.update(doc(db, `characterCodes/${CODES.ch_bob}`), { campaignId: null });
+  return b;
+}
+
+// Гравець видаляє персонажа без кампанії: обидва листи + персонаж + код.
+function deleteCharBatch(db, chid) {
+  const b = writeBatch(db);
+  b.delete(doc(db, `characters/${chid}/sheet/public`));
+  b.delete(doc(db, `characters/${chid}/sheet/private`));
+  b.delete(doc(db, 'characters', chid));
+  b.delete(doc(db, 'characterCodes', CODES[chid]));
+  return b;
+}
+
+const str = (n, ch = 'а') => ch.repeat(n);
+
+// ==================================================================
+
+describe('Доступ без входу й сторонніх', () => {
+  it('R-ANON-01: без входу нічого не читається', async () => {
+    const db = anon();
+    await assertFails(getDoc(doc(db, 'campaigns/c1')));
+    await assertFails(getDoc(doc(db, 'characters/ch_bob')));
+    await assertFails(getDoc(doc(db, `characterCodes/${CODES.ch_bob}`)));
+    await assertFails(getDoc(doc(db, 'users/bob')));
+  });
+
+  it('R-EXT-01: стороння eve нічого не бачить', async () => {
+    const db = as('eve');
+    await assertFails(getDoc(doc(db, 'campaigns/c1')));
+    await assertFails(getDoc(doc(db, 'characters/ch_bob')));
+    await assertFails(getDoc(doc(db, 'characters/ch_bob/sheet/public')));
+    await assertFails(getDoc(doc(db, 'memberships/c1_bob')));
+    await assertFails(getDocs(query(collection(db, 'memberships'), where('campaignId', '==', 'c1'))));
+  });
+});
+
+describe('Профіль', () => {
+  it('R-USR-01: свій профіль читається й змінюється', async () => {
+    const db = as('bob');
+    await assertSucceeds(getDoc(doc(db, 'users/bob')));
+    await assertSucceeds(updateDoc(doc(db, 'users/bob'), { displayName: 'Боб Сміливий' }));
+  });
+
+  it('R-USR-02: чужий профіль закрито', async () => {
+    const db = as('alice');
+    await assertFails(getDoc(doc(db, 'users/bob')));
+    await assertFails(updateDoc(doc(db, 'users/bob'), { displayName: 'Злам' }));
+  });
+
+  it('R-USR-03: ім\'я 1–40 без пробілів на краях', async () => {
+    const ref = doc(as('bob'), 'users/bob');
+    await assertFails(updateDoc(ref, { displayName: str(41, 'ж') }));
+    await assertFails(updateDoc(ref, { displayName: '' }));
+    await assertFails(updateDoc(ref, { displayName: ' Боб' }));
+    await assertFails(updateDoc(ref, { displayName: 'Боб ' }));
+    await assertFails(updateDoc(ref, { displayName: '   ' }));
+    await assertSucceeds(updateDoc(ref, { displayName: str(40, 'ж') }));
+  });
+
+  it('R-USR-04: створити профіль лише зі своєю поштою', async () => {
+    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), 'users/bob')));
+    const ref = doc(as('bob'), 'users/bob');
+    await assertFails(setDoc(ref, { displayName: 'Боб', email: 'other@example.com', createdAt: ts, schemaVersion: 1 }));
+    await assertSucceeds(setDoc(ref, { displayName: 'Боб', email: EMAIL('bob'), createdAt: ts, schemaVersion: 1 }));
+  });
+});
+
+describe('Кампанії', () => {
+  const newCampaignBatch = (db, { masterUid = 'carol', withMembership = true } = {}) => {
+    const b = writeBatch(db);
+    b.set(doc(db, 'campaigns/c9'), campaign(masterUid, 'Нова кампанія'));
+    if (withMembership) b.set(doc(db, 'memberships/c9_carol'), membership('c9', 'carol', 'master'));
+    return b;
+  };
+
+  it('R-CMP-01: кампанія + членство майстра одним пакетом', async () => {
+    await assertSucceeds(newCampaignBatch(as('carol')).commit());
+  });
+
+  it('R-CMP-02: кампанія без членства відхилена', async () => {
+    await assertFails(newCampaignBatch(as('carol'), { withMembership: false }).commit());
+  });
+
+  it('R-CMP-03: не можна створити кампанію від імені іншого майстра', async () => {
+    await assertFails(newCampaignBatch(as('carol'), { masterUid: 'alice' }).commit());
+  });
+
+  it('R-CMP-04: назва 1–60 без пробілів на краях', async () => {
+    const ref = doc(as('alice'), 'campaigns/c1');
+    await assertFails(updateDoc(ref, { name: str(61, 'к') }));
+    await assertFails(updateDoc(ref, { name: '' }));
+    await assertFails(updateDoc(ref, { name: ' Копальні' }));
+    await assertSucceeds(updateDoc(ref, { name: 'К' }));
+    await assertSucceeds(updateDoc(ref, { name: str(60, 'к') }));
+  });
+
+  it('R-CMP-05: кампанію читають учасники, сторонні ні', async () => {
+    await assertSucceeds(getDoc(doc(as('bob'), 'campaigns/c1')));
+    await assertFails(getDoc(doc(as('carol'), 'campaigns/c1')));
+  });
+
+  it('R-CMP-06: гравець не змінює й не видаляє кампанію', async () => {
+    const ref = doc(as('bob'), 'campaigns/c1');
+    await assertFails(updateDoc(ref, { name: 'Моя кампанія' }));
+    await assertFails(deleteDoc(ref));
+  });
+
+  it('R-CMP-07: одиниці лише m/ft і kg/lb, назви й стани в 0.1 не змінюються', async () => {
+    const ref = doc(as('alice'), 'campaigns/c1');
+    await assertFails(updateDoc(ref, { 'settings.distanceUnit': 'mile' }));
+    await assertFails(updateDoc(ref, { 'settings.abilityNames': ['A', 'B', 'C', 'D', 'E', 'F'] }));
+    await assertFails(updateDoc(ref, { 'settings.conditions': [] }));
+    await assertSucceeds(updateDoc(ref, { 'settings.distanceUnit': 'ft', 'settings.weightUnit': 'lb' }));
+  });
+
+  it('R-CMP-08: кампанію видаляє лише її майстер', async () => {
+    await assertFails(deleteDoc(doc(as('dave'), 'campaigns/c1')));
+    await assertSucceeds(deleteDoc(doc(as('alice'), 'campaigns/c1')));
+  });
+});
+
+describe('Членства', () => {
+  it('R-MEM-01: гравець оновлює «онлайн» і ім\'я у своєму членстві', async () => {
+    const ref = doc(as('bob'), 'memberships/c1_bob');
+    await assertSucceeds(updateDoc(ref, { lastSeenAt: Timestamp.now() }));
+    await assertSucceeds(updateDoc(ref, { displayName: 'Бобчик' }));
+  });
+
+  it('R-MEM-02: гравець не змінює роль і персонажа', async () => {
+    const ref = doc(as('bob'), 'memberships/c1_bob');
+    await assertFails(updateDoc(ref, { role: 'master' }));
+    await assertFails(updateDoc(ref, { characterId: 'ch_bob2' }));
+  });
+
+  it('R-MEM-03: гравець сам не виходить з кампанії', async () => {
+    await assertFails(deleteDoc(doc(as('bob'), 'memberships/c1_bob')));
+  });
+
+  it('R-MEM-04: гравець не бачить чужих членств', async () => {
+    const db = as('bob');
+    await assertFails(getDoc(doc(db, 'memberships/c1_alice')));
+    await assertFails(getDocs(query(collection(db, 'memberships'), where('campaignId', '==', 'c1'))));
+  });
+
+  it('R-MEM-05: членства кампанії запитує лише її майстер', async () => {
+    const q = (db) => getDocs(query(collection(db, 'memberships'), where('campaignId', '==', 'c1')));
+    await assertSucceeds(q(as('alice')));
+    await assertFails(q(as('dave')));
+  });
+
+  it('R-MEM-06: запит членств лише за своїм uid', async () => {
+    const db = as('bob');
+    await assertSucceeds(getDocs(query(collection(db, 'memberships'), where('uid', '==', 'bob'))));
+    await assertFails(getDocs(query(collection(db, 'memberships'), where('uid', '==', 'alice'))));
+  });
+
+  it('R-MEM-07: собі членство в чужій кампанії не створити', async () => {
+    const ref = doc(as('bob'), 'memberships/c2_bob');
+    await assertFails(setDoc(ref, membership('c2', 'bob', 'player', 'ch_bob2')));
+    await assertFails(setDoc(ref, membership('c2', 'bob', 'master')));
+  });
+});
+
+describe('Коди', () => {
+  it('R-COD-01: будь-хто з входом читає код за значенням', async () => {
+    await assertSucceeds(getDoc(doc(as('dave'), `characterCodes/${CODES.ch_bob}`)));
+  });
+
+  it('R-COD-02: перелік і запити кодів заборонено', async () => {
+    await assertFails(getDocs(collection(as('dave'), 'characterCodes')));
+    await assertFails(getDocs(query(collection(as('bob'), 'characterCodes'), where('ownerUid', '==', 'bob'))));
+  });
+
+  it('R-COD-03: майстер не змінює ім\'я гравця в коді', async () => {
+    await assertFails(updateDoc(doc(as('alice'), `characterCodes/${CODES.ch_bob}`), { ownerDisplayName: 'Інший' }));
+  });
+
+  it('R-COD-04: власник не пише campaignId у свій код', async () => {
+    await assertFails(updateDoc(doc(as('carol'), `characterCodes/${CODES.ch_carol}`), { campaignId: 'c1' }));
+  });
+});
+
+describe('Персонажі', () => {
+  it('R-CHR-01: персонаж + код + відкритий лист одним пакетом', async () => {
+    await assertSucceeds(newCharBatch(as('carol')).commit());
+  });
+
+  it('R-CHR-02: новий персонаж не може бути одразу в кампанії', async () => {
+    await assertFails(newCharBatch(as('carol'), { campaignId: 'c1' }).commit());
+  });
+
+  it('R-CHR-03: без відкритого листа відхилено', async () => {
+    await assertFails(newCharBatch(as('carol'), { withSheet: false }).commit());
+  });
+
+  it('R-CHR-04: код лише з дозволених 8 символів', async () => {
+    await assertFails(newCharBatch(as('carol'), { code: 'CCCCO1O1' }).commit());
+    await assertFails(newCharBatch(as('carol'), { code: 'CCCC333' }).commit());
+  });
+
+  it('R-CHR-05: межі рівня, імені, класу й раси', async () => {
+    const db = as('carol');
+    const bad = [
+      { level: 0 }, { level: 21 }, { level: 2.5 }, { level: '5' },
+      { name: str(41, 'і') }, { name: '' }, { className: str(41, 'к') }, { race: str(31, 'р') },
+    ];
+    for (const over of bad) {
+      await assertFails(newCharBatch(db, { over }).commit());
+    }
+    await assertSucceeds(newCharBatch(db, {
+      over: { level: 20, name: str(40, 'і'), className: str(40, 'к'), race: str(30, 'р') },
+    }).commit());
+  });
+
+  it('R-CHR-06: гравець сам не відв\'язує персонажа від кампанії', async () => {
+    await assertFails(updateDoc(doc(as('bob'), 'characters/ch_bob'), { campaignId: null }));
+  });
+
+  it('R-CHR-07: unlinkReason пише лише майстер', async () => {
+    const ref = doc(as('bob'), 'characters/ch_bob2');
+    await assertFails(updateDoc(ref, { unlinkReason: 'replaced' }));
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore(), 'characters/ch_bob2'), { unlinkReason: 'removed' }));
+    await assertFails(updateDoc(ref, { unlinkReason: null }));
+  });
+
+  it('R-CHR-08: перейменування лише разом з кодом', async () => {
+    const db = as('bob');
+    await assertFails(updateDoc(doc(db, 'characters/ch_bob'), { name: 'Тарн Хоробрий' }));
+    const b = writeBatch(db);
+    b.update(doc(db, 'characters/ch_bob'), { name: 'Тарн Хоробрий' });
+    b.update(doc(db, `characterCodes/${CODES.ch_bob}`), { 'preview.name': 'Тарн Хоробрий' });
+    await assertSucceeds(b.commit());
+  });
+
+  it('R-CHR-09: ХП у зрізі й у листі одним пакетом', async () => {
+    const db = as('bob');
+    const b = writeBatch(db);
+    b.update(doc(db, 'characters/ch_bob'), { 'summary.hp': 5 });
+    b.update(doc(db, 'characters/ch_bob/sheet/public'), { 'system.hp.data.current': 5 });
+    await assertSucceeds(b.commit());
+  });
+
+  it('R-CHR-10: персонажа в кампанії не видалити', async () => {
+    await assertFails(deleteDoc(doc(as('bob'), 'characters/ch_bob')));
+  });
+
+  it('R-CHR-11: вільного персонажа видалено з листами й кодом', async () => {
+    await assertSucceeds(deleteCharBatch(as('bob'), 'ch_bob2').commit());
+  });
+
+  it('R-CHR-12: майстер бачить лише персонажів своєї кампанії', async () => {
+    const alice = as('alice');
+    await assertSucceeds(getDoc(doc(alice, 'characters/ch_bob')));
+    await assertSucceeds(getDocs(query(collection(alice, 'characters'), where('campaignId', '==', 'c1'))));
+    await assertFails(getDoc(doc(as('dave'), 'characters/ch_bob')));
+    await assertFails(getDoc(doc(alice, 'characters/ch_carol')));
+  });
+
+  it('R-CHR-13: майстер не редагує персонажа', async () => {
+    const ref = doc(as('alice'), 'characters/ch_bob');
+    await assertFails(updateDoc(ref, { 'summary.hp': 1 }));
+    await assertFails(updateDoc(ref, { name: 'Інший' }));
+  });
+});
+
+describe('Листи', () => {
+  const pub = (db, chid = 'ch_bob') => doc(db, `characters/${chid}/sheet/public`);
+  const priv = (db, chid = 'ch_bob') => doc(db, `characters/${chid}/sheet/private`);
+
+  it('R-SHT-01: майстер читає відкритий лист', async () => {
+    await assertSucceeds(getDoc(pub(as('alice'))));
+  });
+
+  it('R-SHT-02: майстер не читає приватний лист', async () => {
+    await assertFails(getDoc(priv(as('alice'))));
+  });
+
+  it('R-SHT-03: майстер не змінює лист', async () => {
+    await assertFails(updateDoc(pub(as('alice')), { 'system.hp.data.current': 1 }));
+  });
+
+  it('R-SHT-04: інший майстер і сторонні не читають лист', async () => {
+    await assertFails(getDoc(pub(as('dave'))));
+    await assertFails(getDoc(pub(as('eve'))));
+  });
+
+  it('R-SHT-05: системний блок ХП не прибрати', async () => {
+    await assertFails(updateDoc(pub(as('bob')), { 'system.hp': deleteField() }));
+  });
+
+  it('R-SHT-06: system у приватному листі заборонено', async () => {
+    await assertFails(updateDoc(priv(as('bob')), { system: publicSheet().system }));
+  });
+
+  it('R-SHT-07: смерть-рятунки лише при ХП ≤ 0', async () => {
+    const ref = pub(as('bob'));
+    await assertFails(updateDoc(ref, { 'system.hp.data.current': 5, 'system.hp.data.deathSaves.failures': 2 }));
+    await assertSucceeds(updateDoc(ref, { 'system.hp.data.current': 0, 'system.hp.data.deathSaves.failures': 2 }));
+    await assertSucceeds(updateDoc(ref, { 'system.hp.data.current': 5, 'system.hp.data.deathSaves.failures': 0 }));
+  });
+
+  it('R-SHT-08: не більше 3 успіхів смерть-рятунків', async () => {
+    await assertFails(updateDoc(pub(as('bob')), {
+      'system.hp.data.current': 0, 'system.hp.data.deathSaves.successes': 4,
+    }));
+  });
+
+  it('R-SHT-09: замок лише на статичному блоці', async () => {
+    const ref = pub(as('bob'));
+    await assertFails(updateDoc(ref, { 'system.hp.locked': true }));
+    await assertSucceeds(updateDoc(ref, { 'system.ac.locked': true }));
+  });
+
+  it('R-SHT-10: режим системного блока не змінюється', async () => {
+    await assertFails(updateDoc(pub(as('bob')), { 'system.ac.mode': 'dynamic' }));
+  });
+
+  it('R-SHT-11: відкритий лист не видалити без персонажа', async () => {
+    await assertFails(deleteDoc(pub(as('bob'), 'ch_bob2')));
+  });
+
+  it('R-SHT-12: блок переноситься з приватного у відкритий одним пакетом', async () => {
+    const db = as('bob');
+    const block = privateSheet().tabs.t2.blocks.b1;
+    const b = writeBatch(db);
+    b.update(priv(db), { 'tabs.t2.blocks.b1': deleteField() });
+    b.update(pub(db), { 'tabs.t1.blocks.b1': block });
+    await assertSucceeds(b.commit());
+  });
+});
+
+describe('Додавання за кодом', () => {
+  const carol = { cid: 'c1', uid: 'carol', chid: 'ch_carol', code: CODES.ch_carol };
+
+  it('R-ADD-01: майстер додає вільного персонажа carol', async () => {
+    await assertSucceeds(addBatch(as('alice'), carol).commit());
+  });
+
+  it('R-ADD-02: майстер не додає власного персонажа', async () => {
+    await assertFails(addBatch(as('alice'),
+      { cid: 'c1', uid: 'alice', chid: 'ch_alice', code: CODES.ch_alice }).commit());
+  });
+
+  it('R-ADD-03: персонажа з іншої кампанії не додати', async () => {
+    await assertFails(addBatch(as('dave'),
+      { cid: 'c2', uid: 'bob', chid: 'ch_bob', code: CODES.ch_bob }).commit());
+  });
+
+  it('R-ADD-04: без членства відхилено', async () => {
+    await assertFails(addBatch(as('alice'), { ...carol, withMembership: false }).commit());
+  });
+
+  it('R-ADD-05: членство з роллю master відхилено', async () => {
+    await assertFails(addBatch(as('alice'), { ...carol, role: 'master' }).commit());
+  });
+
+  it('R-ADD-06: членство на іншу людину відхилено', async () => {
+    const db = as('alice');
+    const b = writeBatch(db);
+    b.set(doc(db, 'memberships/c1_eve'), { ...membership('c1', 'eve', 'player', 'ch_carol') });
+    b.update(doc(db, 'characters/ch_carol'), { campaignId: 'c1' });
+    b.update(doc(db, `characterCodes/${CODES.ch_carol}`), { campaignId: 'c1' });
+    await assertFails(b.commit());
+  });
+
+  it('R-ADD-07: без оновлення коду відхилено', async () => {
+    await assertFails(addBatch(as('alice'), { ...carol, withCode: false }).commit());
+  });
+
+  it('R-ADD-08: гравець сам себе не додає', async () => {
+    await assertFails(addBatch(as('carol'), carol).commit());
+  });
+});
+
+describe('Заміна, прибирання, видалення кампанії', () => {
+  function replaceBatch(db, { withUnlink = true } = {}) {
+    const b = writeBatch(db);
+    if (withUnlink) {
+      b.update(doc(db, 'characters/ch_bob'), { campaignId: null, unlinkReason: 'replaced' });
+      b.update(doc(db, `characterCodes/${CODES.ch_bob}`), { campaignId: null });
+    }
+    b.update(doc(db, 'memberships/c1_bob'), { characterId: 'ch_bob2', joinedAt: Timestamp.now() });
+    b.update(doc(db, 'characters/ch_bob2'), { campaignId: 'c1', unlinkReason: null });
+    b.update(doc(db, `characterCodes/${CODES.ch_bob2}`), { campaignId: 'c1' });
+    return b;
+  }
+
+  it('R-REP-01: повна заміна ch_bob → ch_bob2', async () => {
+    await assertSucceeds(replaceBatch(as('alice')).commit());
+  });
+
+  it('R-REP-02: заміна без відв\'язки старого відхилена', async () => {
+    await assertFails(replaceBatch(as('alice'), { withUnlink: false }).commit());
+  });
+
+  it('R-RMV-01: майстер прибирає bob', async () => {
+    await assertSucceeds(removeBobBatch(as('alice')).commit());
+  });
+
+  it('R-RMV-02: відв\'язка без видалення членства відхилена', async () => {
+    await assertFails(removeBobBatch(as('alice'), { withMembershipDelete: false }).commit());
+  });
+
+  it('R-RMV-03: невідома причина відв\'язки відхилена', async () => {
+    await assertFails(removeBobBatch(as('alice'), { reason: 'kicked' }).commit());
+  });
+
+  it('R-RMV-04: чужий майстер не прибирає гравця', async () => {
+    await assertFails(removeBobBatch(as('dave')).commit());
+  });
+
+  it('R-RMV-05: майстер повертає прибраного bob тим самим кодом', async () => {
+    await seedBobRemoved();
+    await assertSucceeds(addBatch(as('alice'),
+      { cid: 'c1', uid: 'bob', chid: 'ch_bob', code: CODES.ch_bob }).commit());
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const snap = await getDoc(doc(ctx.firestore(), 'characters/ch_bob'));
+      expect(snap.data().campaignId).toBe('c1');
+      expect(snap.data().unlinkReason).toBeNull();
+    });
+  });
+
+  it('R-RMV-06: прибраний bob видаляє персонажа з листами й кодом', async () => {
+    await seedBobRemoved();
+    await assertSucceeds(deleteCharBatch(as('bob'), 'ch_bob').commit());
+  });
+
+  it('R-DEL-01: видалення кампанії: прибрати гравців, потім членство майстра й кампанію', async () => {
+    const db = as('alice');
+    await assertSucceeds(removeBobBatch(db, { reason: 'campaignDeleted' }).commit());
+    const b = writeBatch(db);
+    b.delete(doc(db, 'memberships/c1_alice'));
+    b.delete(doc(db, 'campaigns/c1'));
+    await assertSucceeds(b.commit());
+  });
+});
+
+describe('Пізніші версії', () => {
+  it('R-FUT-01: стани, бій, нотатки, журнал і бестіарій закриті', async () => {
+    const db = as('alice');
+    await assertFails(setDoc(doc(db, 'campaigns/c1/appliedStates/s1'), { characterId: 'ch_bob', name: 'Осліплений' }));
+    await assertFails(setDoc(doc(db, 'campaigns/c1/combat/current'), { round: 1 }));
+    await assertFails(setDoc(doc(db, 'campaigns/c1/notes/n1'), { text: 'Нотатка' }));
+    await assertFails(setDoc(doc(db, 'campaigns/c1/log/l1'), { text: 'Запис' }));
+    await assertFails(setDoc(doc(db, 'users/alice/bestiary/b1'), { name: 'Гоблін' }));
+  });
+});
