@@ -84,3 +84,24 @@ describe('20C: creations refused by the server', () => {
     expect(isRefusal(null)).toBe(false);
   });
 });
+
+describe('20C while the form is open', () => {
+  beforeEach(() => resetFailuresForTests());
+
+  it('SYNC-7: refusal while held by the form: no home message', async () => {
+    render(<SyncFailures kind="campaign" />);
+    const d = deferred();
+    trackCreate(entry('campaigns/a'), d.promise, { heldByForm: true });
+    await act(async () => d.reject(fbError('permission-denied')));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(readPending()).toHaveLength(0);
+  });
+
+  it('SYNC-8: refusal after the form released it: home message', async () => {
+    render(<SyncFailures kind="campaign" />);
+    const d = deferred();
+    trackCreate(entry('campaigns/a'), d.promise, { heldByForm: true }).release();
+    await act(async () => d.reject(fbError('permission-denied')));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+});

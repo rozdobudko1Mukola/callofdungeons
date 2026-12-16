@@ -22,3 +22,26 @@ export async function signInLink(request: APIRequestContext, baseURL: string, em
   }
   throw new Error(`No sign-in link for ${email}`);
 }
+
+const FIRESTORE = 'http://localhost:8080/v1/projects/demo-callofdungeons/databases/(default)/documents';
+
+/** New account through the email link and «Як вас звати?»; ends on «Персонажі». */
+export async function signUp(page: import('@playwright/test').Page, request: APIRequestContext, baseURL: string, name: string) {
+  const email = uniqueEmail('user');
+  await page.goto('/login');
+  await page.getByLabel('Пошта').fill(email);
+  await page.getByRole('button', { name: 'Надіслати посилання для входу' }).click();
+  await page.getByRole('heading', { level: 1, name: 'Перевірте пошту' }).waitFor();
+  await page.goto(await signInLink(request, baseURL, email));
+  await page.getByRole('textbox', { name: 'Як вас звати?' }).fill(name);
+  await page.getByRole('button', { name: 'Далі' }).click();
+  await page.waitForURL(/\/characters$/);
+  return email;
+}
+
+/** Reads a document on the emulator as admin (bypasses rules); null if missing. */
+export async function readDoc(request: APIRequestContext, path: string) {
+  const res = await request.get(`${FIRESTORE}/${path}`, { headers: { Authorization: 'Bearer owner' } });
+  if (res.status() === 404) return null;
+  return (await res.json()) as { fields: Record<string, unknown> };
+}

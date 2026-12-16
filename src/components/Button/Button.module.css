@@ -48,3 +48,10 @@
   background: transparent;
   border-color: transparent;
 }
+
+.button svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
