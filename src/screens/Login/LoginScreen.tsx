@@ -5,6 +5,7 @@ import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
 import { Logo } from '../../components/Logo/Logo';
+import { BrickWall, VaultArch } from '../../components/Ornament/Ornament';
 import {
   RESEND_SECONDS,
   completeLinkSignIn,
@@ -342,47 +343,55 @@ export default function LoginScreen() {
 
   const googleBusy = google !== 'idle';
   return (
-    <main className={styles.screen}>
-      <header className={styles.brand}>
-        <Logo size={72} decorative />
-        <h1 className={styles.appName}>{uk.appName}</h1>
-        <p className={styles.tagline}>{t.tagline}</p>
-      </header>
+    <div className={styles.page}>
+      <BrickWall className={styles.wall} />
+      <main className={`${styles.screen} ${styles.onOrnament}`}>
+        <header className={styles.brand}>
+          <div className={styles.vault}>
+            <VaultArch className={styles.vaultArch} />
+            <div className={styles.logoBox}>
+              <Logo size={72} decorative />
+            </div>
+          </div>
+          <h1 className={styles.appName}>{uk.appName}</h1>
+          <p className={styles.tagline}>{t.tagline}</p>
+        </header>
 
-      {offlineBanner}
-      {googleError && <Banner kind="danger">{t.googleError}</Banner>}
-      {errorBanner}
+        {offlineBanner}
+        {googleError && <Banner kind="danger">{t.googleError}</Banner>}
+        {errorBanner}
 
-      <GoogleSignIn online={online} onClick={onGoogleClick} onCredential={onGoogleCredential} />
-      {googleBusy && (
-        <div className={styles.googleProgress} role="status">
-          <p className={styles.progressTitle}>{t.googleSigningIn}</p>
-          <p className={styles.hint}>{t.googleHint}</p>
+        <GoogleSignIn online={online} onClick={onGoogleClick} onCredential={onGoogleCredential} />
+        {googleBusy && (
+          <div className={styles.googleProgress} role="status">
+            <p className={styles.progressTitle}>{t.googleSigningIn}</p>
+            <p className={styles.hint}>{t.googleHint}</p>
+          </div>
+        )}
+
+        <div className={styles.divider} aria-hidden="true">
+          <span>{t.or}</span>
         </div>
-      )}
 
-      <div className={styles.divider} aria-hidden="true">
-        <span>{t.or}</span>
-      </div>
-
-      <form className={styles.form} noValidate onSubmit={onSend}>
-        <Field
-          ref={emailRef}
-          label={t.emailLabel}
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          placeholder={t.emailPlaceholder}
-          value={email}
-          onValueChange={setEmail}
-          error={fieldError}
-          disabled={googleBusy}
-        />
-        <Button type="submit" block disabled={busy || googleBusy || !online}>
-          {busy ? t.sending : t.sendLink}
-        </Button>
-      </form>
-      <p className={styles.hint}>{t.noPasswords}</p>
-    </main>
+        <form className={styles.form} noValidate onSubmit={onSend}>
+          <Field
+            ref={emailRef}
+            label={t.emailLabel}
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder={t.emailPlaceholder}
+            value={email}
+            onValueChange={setEmail}
+            error={fieldError}
+            disabled={googleBusy}
+          />
+          <Button type="submit" block disabled={busy || googleBusy || !online}>
+            {busy ? t.sending : t.sendLink}
+          </Button>
+        </form>
+        <p className={styles.hint}>{t.noPasswords}</p>
+      </main>
+    </div>
   );
 }
