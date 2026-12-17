@@ -1,8 +1,7 @@
 # Поклик Підземелля: Firestore access rules 0.1 — test cases
 
-Version: **v4**, 17.12.2026. Based on `DATA_MODEL_v13.md` and `PROJECT_SPEC_v33.md`. In the Claude project the rules are `firestore_v2.rules`, this file is `RULES_TESTS_v4.md`. Change history: `CHANGELOG.md`.
-v4 is an English translation of v3; test cases and results are unchanged.
-Status: **`firestore_v2.rules` passed on the emulator: 76 of 76** (68 earlier tests and 8 new ones, R-SHT-13–20, for the «Стани» block). In the repository `firestore.rules` matches `firestore_v2.rules` and `tests/rules.test.js` contains all 76 tests (plan item 1a, spec розд. 15).
+Test cases for the access rules (`firestore.rules`): ID / preconditions / steps / expected.
+Status: **`firestore.rules` passed on the emulator: 76 of 76** (68 earlier tests and 8 new ones, R-SHT-13–20, for the «Стани» block). `tests/rules.test.js` contains all 76 tests.
 
 UI names and glossary terms stay in Ukrainian in quotes («Стани», «Виснаження», «Отруєний»).
 
@@ -10,7 +9,7 @@ UI names and glossary terms stay in Ukrainian in quotes («Стани», «Ви�
 
 | File | What it is |
 | --- | --- |
-| `firestore.rules` | access rules (same text as `firestore_v2.rules`) |
+| `firestore.rules` | access rules (same text as `firestore.rules`) |
 | `tests/rules.test.js` | 76 automated tests (Vitest + `@firebase/rules-unit-testing`); each test name starts with its test-case ID |
 | `package.json`, `package-lock.json`, `vitest.config.js` | dependencies and test settings |
 | `firebase.json` | emulator settings (Firestore port 8080) |
@@ -23,7 +22,7 @@ UI names and glossary terms stay in Ukrainian in quotes («Стани», «Ви�
 
 ## Run results (16.12.2026)
 
-- **All tests pass** (68 of 68 for `firestore_v1.rules`, then 76 of 76 for `firestore_v2.rules`), locally in Claude's environment and in GitHub Actions.
+- **All tests pass** (68 of 68 for `firestore.rules`, then 76 of 76 for `firestore.rules`), locally in Claude's environment and in GitHub Actions.
 - **Test control:** with "allow everything for signed-in users" rules, 52 tests fail (all the deny checks) and 16 allow checks pass. So the tests do catch extra permissions.
 - **R-MEM-05, R-CHR-12:** the master's query by `campaignId` passes even though the rule reads the campaign via `get()`. A copy of `masterUid` in memberships and characters is not needed (spec question 27 closed).
 - **R-USR-03, R-CHR-05:** Cyrillic string length is counted in characters: 40 letters pass, 41 fail. The UI must count the same way (risk 16 in `DATA_MODEL`).
