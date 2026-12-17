@@ -13,13 +13,17 @@ type Props = {
   closeLabel?: string;
   /** Confirmations (28B) have no ✕: «Скасувати» closes them. */
   closeButton?: boolean;
+  /** Notices (27): no ✕, the scrim and Esc do nothing; only the button inside closes. */
+  modal?: boolean;
+  /** Icon above the title (27). */
+  icon?: ReactNode;
 };
 
 /**
  * Bottom sheet (DESIGN_SYSTEM BottomSheet): scrim, handle, title and ✕.
  * Closes with ✕, a tap on the scrim and Esc; focus returns to the opener.
  */
-export function BottomSheet({ title, onClose, children, initialFocus, closeLabel, closeButton = true }: Props) {
+export function BottomSheet({ title, onClose, children, initialFocus, closeLabel, closeButton = true, modal = false, icon }: Props) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -33,7 +37,7 @@ export function BottomSheet({ title, onClose, children, initialFocus, closeLabel
       panel.current;
     target?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close.current();
+      if (e.key === 'Escape' && !modal) close.current();
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -45,14 +49,26 @@ export function BottomSheet({ title, onClose, children, initialFocus, closeLabel
 
   return (
     <div className={styles.layer}>
-      <div className={styles.scrim} onClick={() => close.current()} aria-hidden="true" />
-      <div ref={panel} className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+      <div className={styles.scrim} onClick={() => !modal && close.current()} aria-hidden="true" />
+      <div
+        ref={panel}
+        className={styles.sheet}
+        role={modal ? 'alertdialog' : 'dialog'}
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+      >
         <div className={styles.handle} aria-hidden="true" />
+        {icon && (
+          <div className={styles.icon} aria-hidden="true">
+            {icon}
+          </div>
+        )}
         <div className={styles.head}>
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
-          {closeButton && (
+          {closeButton && !modal && (
             <button
               type="button"
               className={styles.close}

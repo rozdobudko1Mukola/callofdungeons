@@ -38,8 +38,14 @@ vi.mock('../data/hooks', async () => {
   const loading = { status: 'loading' };
   const useLive = () => useSyncExternalStore(m.live.subscribe, m.live.version);
   return {
-    useMyMemberships: () => m.data.myMemberships,
-    useMyCharacters: () => m.data.myCharacters,
+    useMyMemberships: () => {
+      useLive();
+      return m.data.myMemberships;
+    },
+    useMyCharacters: () => {
+      useLive();
+      return m.data.myCharacters;
+    },
     useCampaign: (id: string | null) => {
       useLive();
       return id ? (m.data.campaigns[id] ?? loading) : loading;
