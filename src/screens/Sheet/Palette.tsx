@@ -10,15 +10,16 @@ const t = uk.sheet;
 /**
  * «Додати блок» at the end of the tab in «Збірка» (spec розд. 3, artboard
  * «Збірка»): six types; «Список записів» shows as a later version (0.5),
- * grey and not a button.
+ * grey and not a button. On a tablet two tabs are open at once (left column
+ * and right part), so the title names the tab (artboard «Збірка на планшеті»).
  */
-export function Palette({ onAdd }: { onAdd: (type: BlockType) => void }) {
+export function Palette({ tabTitle, onAdd }: { tabTitle?: string; onAdd: (type: BlockType) => void }) {
   const id = useId();
   return (
     <section className={`${styles.block} ${styles.dashed} ${styles.paletteBlock}`} aria-labelledby={id}>
       <div className={styles.head}>
         <h2 id={id} className={styles.label}>
-          <span className={styles.labelText}>{t.addBlockTitle}</span>
+          <span className={styles.labelText}>{tabTitle ? t.addBlockTo(tabTitle) : t.addBlockTitle}</span>
         </h2>
       </div>
       <ul className={styles.palette}>
@@ -27,7 +28,7 @@ export function Palette({ onAdd }: { onAdd: (type: BlockType) => void }) {
             <button
               type="button"
               className={styles.chip}
-              aria-label={t.addBlockLabel(t.paletteChips[type])}
+              aria-label={t.addBlockLabel(t.paletteChips[type], tabTitle)}
               onClick={() => onAdd(type)}
             >
               <Plus aria-hidden="true" />

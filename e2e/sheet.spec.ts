@@ -279,3 +279,44 @@ test('SHEET-E6 (план 3c, частина 2): grip ⠿ moves «Характе�
   await page.getByRole('button', { name: 'Гра' }).click();
   await expect(page.getByRole('button', { name: /стан/ }).first()).toBeVisible();
 });
+
+test('SHEET-E7 (план 3d, розд. 3 «Планшет»): «Бій» in the left column, other tabs on the right; turning to portrait keeps the columns', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await signUp(page, request, baseURL!, 'Олег');
+  const id = await newCharacter(page, 'Нір');
+  const pubPath = `characters/${id}/sheet/public`;
+  const left = page.getByRole('region', { name: 'Колонка «Бій»' });
+
+  // «Збірка»: the left column is editable (fields, grips, its own palette).
+  await expect(left.getByText('Колонка «Бій»')).toBeVisible();
+  await left.getByRole('textbox', { name: 'макс.' }).fill('20');
+  await left.getByRole('textbox', { name: 'макс.' }).press('Enter');
+  await expect(page.getByRole('region', { name: 'Додати блок у «Навички»' })).toBeVisible();
+  await left.getByRole('button', { name: 'Додати блок «Число» у «Бій»' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Закрити' }).click();
+  await expect(left.getByRole('button', { name: 'Перемістити блок «Число»' })).toBeVisible();
+
+  // «Гра»: «Бій» stays visible while the right part switches tabs.
+  await page.getByRole('button', { name: 'Заблокувати статичні дані й перейти до гри' }).click();
+  expect(await page.getByRole('tab').allTextContents()).toEqual(['Навички', 'Нотатки']);
+  const hp = left.getByRole('region', { name: 'ХП' });
+  await hp.getByRole('button', { name: 'Плюс 1 ХП' }).click();
+  await page.getByRole('tab', { name: 'Нотатки' }).click();
+  await expect(hp.getByRole('button', { name: /^ХП 1 з 20/ })).toBeVisible();
+  const [leftBox, panelBox] = [await left.boundingBox(), await page.getByRole('tabpanel').boundingBox()];
+  expect(leftBox!.width).toBe(380);
+  expect(panelBox!.x).toBeGreaterThanOrEqual(380);
+
+  // Portrait tablet: left column 320 px, still no «Бій» tab.
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect.poll(async () => (await left.boundingBox())?.width).toBe(320);
+  expect(await page.getByRole('tab').allTextContents()).toEqual(['Навички', 'Нотатки']);
+
+  await expect
+    .poll(async () => field(await readDoc(request, pubPath), ['system', 'hp', 'data', 'current']))
+    .toEqual({ integerValue: '1' });
+});

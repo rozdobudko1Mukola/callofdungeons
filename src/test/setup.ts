@@ -3,6 +3,7 @@ import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { resetMocks } from './mocks';
 import { resetFailuresForTests } from '../data/syncFailures';
+import { installViewport } from './session';
 
 // Unit tests never load the Firebase SDK or Google's script: the modules that
 // talk to them are replaced by the fakes in ./mocks.
@@ -60,6 +61,7 @@ vi.mock('../data/config', () => ({
 
 beforeEach(() => {
   resetMocks();
+  installViewport();
   Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => true });
 });
 

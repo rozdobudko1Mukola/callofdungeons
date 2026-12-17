@@ -26,6 +26,37 @@ export function renderApp(session: Session, entries: InitialEntry[] = ['/']) {
   return { router, setSession, ...view };
 }
 
+let viewportWidth = 390;
+const viewportListeners = new Set<() => void>();
+
+/**
+ * Screen width for `matchMedia` (jsdom answers media queries for a 1024 px
+ * window). Unit tests start on a 390 px phone; a tablet test sets 1180 or 820.
+ */
+export function setViewport(width: number) {
+  viewportWidth = width;
+  for (const l of viewportListeners) l();
+}
+
+export function installViewport() {
+  viewportWidth = 390;
+  window.matchMedia = (query: string) => {
+    const min = /min-width:\s*(\d+)px/.exec(query);
+    return {
+      media: query,
+      get matches() {
+        return min ? viewportWidth >= Number(min[1]) : false;
+      },
+      onchange: null,
+      addEventListener: (_: string, l: () => void) => viewportListeners.add(l),
+      removeEventListener: (_: string, l: () => void) => viewportListeners.delete(l),
+      addListener: (l: () => void) => viewportListeners.add(l),
+      removeListener: (l: () => void) => viewportListeners.delete(l),
+      dispatchEvent: () => true,
+    } as unknown as MediaQueryList;
+  };
+}
+
 export function setOnline(value: boolean) {
   Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => value });
   window.dispatchEvent(new Event(value ? 'online' : 'offline'));

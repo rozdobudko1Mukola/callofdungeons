@@ -2,6 +2,7 @@ import { ArrowLeft, Check, RefreshCw, Trash2, TriangleAlert } from 'lucide-react
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { paths } from '../../app/paths';
+import { useLayout } from '../../app/useLayout';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
@@ -30,7 +31,7 @@ import {
   type TabView,
   unlockedStatic,
 } from '../../domain/blocks';
-import { newBlockId } from '../../domain/sheet';
+import { COMBAT_TAB, newBlockId } from '../../domain/sheet';
 import type { Block, BlockType, Character, PrivateSheet, PublicSheet, SystemBlocks } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import { BlockSettingsSheet, SystemSettingsSheet } from './BlockSettings';
@@ -187,8 +188,14 @@ type LoadedProps = {
 
 function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBack, onRetry }: LoadedProps) {
   const tabs = useMemo(() => sheetTabs(pub, priv), [pub, priv]);
+  // Tablet and desktop: «Бій» always in the left column, the other tabs on
+  // the right (spec розд. 3, DESIGN_SYSTEM розд. 8).
+  const layout = useLayout();
+  const tablet = layout !== 'phone';
+  const combat = tablet ? (tabs.find((x) => x.id === COMBAT_TAB) ?? tabs[0]) : undefined;
+  const switchable = combat ? tabs.filter((x) => x !== combat) : tabs;
   const [tabId, setTabId] = useState(tabs[0]?.id ?? '');
-  const tab = tabs.find((x) => x.id === tabId) ?? tabs[0];
+  const tab = switchable.find((x) => x.id === tabId) ?? switchable[0];
   const campaign = useCampaign(character.campaignId);
   const [failed, setFailed] = useState(false);
   const showSynced = useSyncedStrip(synced);
@@ -211,8 +218,7 @@ function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBac
   );
   // Palette: the new block goes to the end of the open tab, visible to the
   // master, and ⚙ opens at once to give it a name (owner's decision 17.12.2026).
-  const addBlock = (type: BlockType) => {
-    if (!tab) return;
+  const addBlock = (tab: TabView, type: BlockType) => {
     const blockId = newBlockId();
     const block = newBlock(type, t.newBlockTitles[type], endOrder(tab));
     track(actions.addBlock(character.id, { sheet: 'public', tabId: tab.id, blockId }, { title: tab.title, order: tab.order }, block));
@@ -237,7 +243,7 @@ function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBac
 
   return (
     <SheetContext.Provider value={context}>
-      <div className={styles.screen}>
+      <div className={tablet ? `${styles.screen} ${styles.tabletScreen}` : styles.screen}>
         <header className={styles.header}>
           <BackButton onBack={onBack} />
           <div className={styles.who}>
@@ -287,34 +293,52 @@ function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBac
             )}
           </div>
         )}
-        <nav className={styles.tabs} aria-label={t.tabsLabel}>
-          <div role="tablist" className={styles.tabList}>
-            {tabs.map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                role="tab"
-                id={`tab-${x.id}`}
-                aria-selected={x.id === tab?.id}
-                aria-controls="sheet-tabpanel"
-                className={styles.tab}
-                onClick={() => setTabId(x.id)}
+        {tablet ? (
+          <div className={`${styles.columns} ${styles[layout]}`}>
+            {combat && (
+              <section className={styles.left} aria-label={t.combatColumn(combat.title)}>
+                {mode === 'build' && (
+                  <p className={styles.columnLabel} aria-hidden="true">
+                    {t.combatColumn(combat.title)}
+                  </p>
+                )}
+                <TabBlocks tab={combat} system={pub.system} onBuild={() => setMode('build')} />
+                {mode === 'build' && <Palette tabTitle={combat.title} onAdd={(type) => addBlock(combat, type)} />}
+              </section>
+            )}
+            <div className={styles.right}>
+              {switchable.length > 0 && <TabList tabs={switchable} selected={tab} onSelect={setTabId} />}
+              <main
+                className={styles.rightMain}
+                id="sheet-tabpanel"
+                role={tab ? 'tabpanel' : undefined}
+                aria-labelledby={tab ? `tab-${tab.id}` : undefined}
               >
-                {x.title}
-              </button>
-            ))}
+                {tab && <TabBlocks tab={tab} system={pub.system} grid onBuild={() => setMode('build')} />}
+                {tab && mode === 'build' && <Palette tabTitle={tab.title} onAdd={(type) => addBlock(tab, type)} />}
+              </main>
+              {mode === 'build' && (
+                <div className={styles.pinnedRight}>
+                  <Button onClick={lockAndPlay}>{t.lockAll}</Button>
+                </div>
+              )}
+            </div>
           </div>
-        </nav>
-        <main className={styles.main} id="sheet-tabpanel" role="tabpanel" aria-labelledby={tab ? `tab-${tab.id}` : undefined}>
-          {tab && <TabBlocks tab={tab} system={pub.system} onBuild={() => setMode('build')} />}
-          {tab && mode === 'build' && <Palette onAdd={addBlock} />}
-        </main>
-        {mode === 'build' && (
-          <div className={styles.pinned}>
-            <Button block onClick={lockAndPlay}>
-              {t.lockAll}
-            </Button>
-          </div>
+        ) : (
+          <>
+            <TabList tabs={switchable} selected={tab} onSelect={setTabId} />
+            <main className={styles.main} id="sheet-tabpanel" role="tabpanel" aria-labelledby={tab ? `tab-${tab.id}` : undefined}>
+              {tab && <TabBlocks tab={tab} system={pub.system} onBuild={() => setMode('build')} />}
+              {tab && mode === 'build' && <Palette onAdd={(type) => addBlock(tab, type)} />}
+            </main>
+            {mode === 'build' && (
+              <div className={styles.pinned}>
+                <Button block onClick={lockAndPlay}>
+                  {t.lockAll}
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
       {mode === 'build' && settings && (
@@ -527,7 +551,39 @@ function useSyncedStrip(synced: boolean): boolean {
   return show;
 }
 
-function TabBlocks({ tab, system, onBuild }: { tab: TabView; system: SystemBlocks; onBuild: () => void }) {
+/** Tabs of the sheet: all of them on a phone, all but «Бій» on a tablet. */
+function TabList({ tabs, selected, onSelect }: { tabs: TabView[]; selected?: TabView; onSelect: (id: string) => void }) {
+  return (
+    <nav className={styles.tabs} aria-label={t.tabsLabel}>
+      <div role="tablist" className={styles.tabList}>
+        {tabs.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            role="tab"
+            id={`tab-${x.id}`}
+            aria-selected={x.id === selected?.id}
+            aria-controls="sheet-tabpanel"
+            className={styles.tab}
+            onClick={() => onSelect(x.id)}
+          >
+            {x.title}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+type TabBlocksProps = {
+  tab: TabView;
+  system: SystemBlocks;
+  /** Right part of a tablet: blocks in columns (two in landscape, one in portrait). */
+  grid?: boolean;
+  onBuild: () => void;
+};
+
+function TabBlocks({ tab, system, grid = false, onBuild }: TabBlocksProps) {
   const { mode } = useSheet();
   const rows = groupTiles(tab.items);
   const hp = system.hp?.data;
@@ -544,7 +600,7 @@ function TabBlocks({ tab, system, onBuild }: { tab: TabView; system: SystemBlock
   }
 
   return (
-    <div className={styles.stack}>
+    <div className={grid ? styles.grid : styles.stack}>
       {rows.map((row, i) => {
         let node;
         if (row.kind === 'tiles') node = <StatTiles keys={row.keys} system={system} />;

@@ -319,9 +319,11 @@ export const uk = {
     listLimit: 'Не більше 50 рядків',
     // Palette «Додати блок» (spec розд. 3; owner's decision 17.12.2026: the title is the type name).
     addBlockTitle: 'Додати блок',
+    addBlockTo: (tab: string) => `Додати блок у «${tab}»`, // tablet: two palettes at once
+    combatColumn: (tab: string) => `Колонка «${tab}»`, // tablet: left column
     paletteChips: { number: 'Число', resource: 'Ресурс ±', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список' },
     newBlockTitles: { number: 'Число', resource: 'Ресурс', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список' },
-    addBlockLabel: (type: string) => `Додати блок «${type}»`, // screen reader only
+    addBlockLabel: (type: string, tab?: string) => `Додати блок «${type}»${tab ? ` у «${tab}»` : ''}`, // screen reader only
     recordsLater: 'Список записів · з 0.5',
     // Locks (spec розд. 3; DESIGN_SYSTEM BuildBlock: lock / lock-open).
     lockBlock: (title: string) => `Заблокувати «${title}»`, // screen reader only

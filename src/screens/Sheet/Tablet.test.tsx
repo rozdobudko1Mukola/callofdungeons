@@ -1,0 +1,139 @@
+// Plan 0.1, п. 3d: the player sheet on a tablet (spec розд. 3 «Планшет і
+// десктоп», DESIGN_SYSTEM розд. 8; artboards «A. Уся вкладка «Бій» ліворуч»,
+// «Збірка на планшеті», «Вертикально: колонки»).
+// Test-case format: ID / preconditions / steps / expected.
+import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { newPublicSheet } from '../../domain/sheet';
+import type { PrivateSheet, PublicSheet } from '../../domain/types';
+import { actions, data, ready } from '../../test/mocks';
+import { renderApp, setOnline, setViewport, signedIn } from '../../test/session';
+
+const character = {
+  id: 'c1',
+  ownerUid: 'u1',
+  characterCode: 'N4RXK7QM',
+  campaignId: null,
+  unlinkReason: null,
+  name: 'Нір',
+  className: 'Розбійниця',
+  level: 1,
+  race: 'напіврослик',
+  summary: {},
+  lastChangedAt: null,
+  createdAt: null,
+};
+
+function sheet() {
+  const ids = ['abil', 'skills'];
+  let n = 0;
+  return newPublicSheet(() => ids[n++]!);
+}
+
+function open(width: number, mode: 'build' | 'play' = 'play', pub: PublicSheet = sheet(), priv: PrivateSheet | null = null) {
+  setViewport(width);
+  data.characters.c1 = ready(character);
+  data.publicSheets.c1 = ready(pub);
+  data.privateSheets.c1 = priv ? ready(priv) : { status: 'missing', fromCache: false, pending: false };
+  return renderApp(signedIn(), [{ pathname: '/characters/c1', state: { mode } }]);
+}
+
+const left = () => screen.getByRole('region', { name: 'Колонка «Бій»' });
+const tabs = () => screen.queryAllByRole('tab').map((t) => t.textContent);
+const columnsClass = () => left().parentElement!.className;
+
+describe('sheet on a tablet', () => {
+  it('TAB-1 / landscape 1180 px, new sheet / «Гра» / «Бій» in the left column (HP, tiles, «Стани», «Характеристики», death saves at 0 HP); tabs on the right without «Бій», «Навички» open in two columns', () => {
+    open(1180);
+    const col = left();
+    expect(within(col).getByRole('region', { name: 'ХП' })).toBeInTheDocument();
+    expect(within(col).getByRole('region', { name: 'КЗ' })).toBeInTheDocument();
+    expect(within(col).getByRole('region', { name: 'Стани' })).toBeInTheDocument();
+    expect(within(col).getByRole('region', { name: 'Характеристики' })).toBeInTheDocument();
+    expect(within(col).getByRole('region', { name: 'Смерть-рятунки' })).toBeInTheDocument();
+    expect(tabs()).toEqual(['Навички', 'Нотатки']);
+    expect(screen.getByRole('tab', { name: 'Навички' })).toHaveAttribute('aria-selected', 'true');
+    const panel = screen.getByRole('tabpanel');
+    expect(within(panel).getByRole('region', { name: 'Навички' })).toBeInTheDocument();
+    expect(within(panel).queryByRole('region', { name: 'ХП' })).not.toBeInTheDocument();
+    expect(columnsClass()).toMatch(/landscape/);
+    // In «Гра» the column has no visible label and no palette.
+    expect(within(col).queryByText('Колонка «Бій»')).not.toBeInTheDocument();
+  });
+
+  it('TAB-2 / portrait 820 px / open / same columns, portrait class (left 320 px, one column); phone 390 px keeps tabs with «Бій»', () => {
+    const { unmount } = open(820);
+    expect(columnsClass()).toMatch(/portrait/);
+    expect(tabs()).toEqual(['Навички', 'Нотатки']);
+    unmount();
+    open(390);
+    expect(screen.queryByRole('region', { name: 'Колонка «Бій»' })).not.toBeInTheDocument();
+    expect(tabs()).toEqual(['Бій', 'Навички', 'Нотатки']);
+  });
+
+  it('TAB-3 / landscape / switch to «Нотатки» / the right part changes, «Бій» stays on the left', async () => {
+    open(1180);
+    await userEvent.click(screen.getByRole('tab', { name: 'Нотатки' }));
+    expect(screen.getByRole('tab', { name: 'Нотатки' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(left()).getByRole('region', { name: 'ХП' })).toBeInTheDocument();
+    // «Нотатки» is empty in the minimal set.
+    expect(within(screen.getByRole('tabpanel')).getByText('У вкладці «Нотатки» ще порожньо')).toBeInTheDocument();
+  });
+
+  it('TAB-4 / landscape, «Гра» → «Збірка» / the left column is editable too: grips, ⚙, fields, its own palette; lock button at the bottom on the right', async () => {
+    open(1180, 'build');
+    const col = left();
+    expect(within(col).getByText('Колонка «Бій»')).toBeInTheDocument();
+    expect(within(col).getByRole('button', { name: 'Перемістити блок «ХП»' })).toBeInTheDocument();
+    expect(within(col).getByRole('textbox', { name: 'макс.' })).toBeInTheDocument();
+    expect(within(col).getByRole('region', { name: 'Додати блок у «Бій»' })).toBeInTheDocument();
+    const panel = screen.getByRole('tabpanel');
+    expect(within(panel).getByRole('region', { name: 'Додати блок у «Навички»' })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Перемістити блок «Навички»' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Заблокувати статичні дані й перейти до гри' })).toBeInTheDocument();
+  });
+
+  it('TAB-5 / landscape, «Збірка», offline / «Текст» from each palette / the block goes to the end of that palette\'s tab', async () => {
+    setOnline(false);
+    open(1180, 'build');
+    await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Текст» у «Бій»' }));
+    expect(actions.addBlock).toHaveBeenLastCalledWith(
+      'c1',
+      expect.objectContaining({ sheet: 'public', tabId: 'combat' }),
+      { title: 'Бій', order: 0 },
+      expect.objectContaining({ type: 'text', order: 6 }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Текст» у «Навички»' }));
+    expect(actions.addBlock).toHaveBeenLastCalledWith(
+      'c1',
+      expect.objectContaining({ sheet: 'public', tabId: 'skills' }),
+      { title: 'Навички', order: 1 },
+      expect.objectContaining({ type: 'text', order: 1 }),
+    );
+  });
+
+  it('TAB-6 / landscape, «Збірка» / move «Стани» to «Нотатки» / the menu lists «Навички» and «Нотатки»; one write', async () => {
+    vi.mocked(actions.placeBlocks).mockResolvedValue(undefined);
+    open(1180, 'build');
+    await userEvent.click(within(left()).getByRole('button', { name: 'Перемістити блок «Стани»' }));
+    await userEvent.click(screen.getByRole('button', { name: 'В іншу вкладку…' }));
+    const step = screen.getByRole('dialog', { name: 'В іншу вкладку' });
+    expect(within(step).getAllByRole('button').map((b) => b.textContent)).toEqual(
+      expect.arrayContaining(['Навички', 'Нотатки']),
+    );
+    await userEvent.click(within(step).getByRole('button', { name: 'Нотатки' }));
+    expect(actions.placeBlocks).toHaveBeenCalledTimes(1);
+  });
+
+  it('TAB-7 / phone 390 px, «Навички» open / turn to landscape 1180 px / columns appear, «Навички» stays open; back to the phone, tabs again', async () => {
+    open(390);
+    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
+    act(() => setViewport(1180));
+    expect(left()).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Навички' })).toHaveAttribute('aria-selected', 'true');
+    act(() => setViewport(390));
+    expect(screen.queryByRole('region', { name: 'Колонка «Бій»' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Навички' })).toHaveAttribute('aria-selected', 'true');
+  });
+});
