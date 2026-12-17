@@ -26,10 +26,11 @@ import {
   deleteBlock,
   lockStatic,
   moveBlock,
+  placeBlocks,
   restoreBlock,
   setSystemLocked,
 } from '../src/data/batches/sheet';
-import { newBlock, unlockedStatic } from '../src/domain/blocks';
+import { findTarget, moveToTab, newBlock, reorder, sheetTabs, tabMovePlan, unlockedStatic, type MoveTarget } from '../src/domain/blocks';
 import { newPublicSheet } from '../src/domain/sheet';
 import { parseCharacterCode } from '../src/domain/parse';
 import { isValidCode } from '../src/domain/code';
@@ -390,6 +391,78 @@ describe('edit character', () => {
     // Nothing left to lock: no write at all.
     await lockStatic(as('bob'), c.id, unlockedStatic((await read(pubPath)) as typeof pub, (await read(privPath)) as typeof priv));
     await assertFails(lockStatic(as('alice'), c.id, targets));
+  });
+
+  it('B-MOV-01 / bob, new sheet, a tab with only private blocks / grip ⠿: up, to top, tiles and HP to another tab, private block to another tab / orders and tabs in one batch, hidden tab never public; alice refused', async () => {
+    const c = await newCharacter('bob');
+    const pubPath = `characters/${c.id}/sheet/public`;
+    const privPath = `characters/${c.id}/sheet/private`;
+    await admin((db) =>
+      setDoc(doc(db, privPath), {
+        schemaVersion: 1,
+        tabs: { secret: { title: 'Секрети', order: 3, blocks: { p1: newBlock('text', 'Борги', 0) } } },
+      }),
+    );
+    const view = async () => {
+      const pub = (await read(pubPath)) as Parameters<typeof sheetTabs>[0];
+      const priv = (await read(privPath)) as Parameters<typeof sheetTabs>[1];
+      return { pub, priv, tabs: sheetTabs(pub, priv) };
+    };
+    const order = async (tabId: string) =>
+      (await view()).tabs
+        .find((x) => x.id === tabId)!
+        .items.map((i) => (i.kind === 'system' ? i.key : i.block.title));
+
+    // «Стани» up: above the tiles; every item of «Бій» renumbered 0…n.
+    let v = await view();
+    const combat = v.tabs.find((x) => x.id === 'combat')!;
+    await placeBlocks(as('bob'), c.id, reorder(combat, { kind: 'system', keys: ['conditions'] }, 'up'));
+    expect(await order('combat')).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'Характеристики']);
+    expect((await read(pubPath))?.system.conditions.order).toBe(1);
+
+    // «Характеристики» to the top.
+    v = await view();
+    const abilities = v.tabs.find((x) => x.id === 'combat')!.items.find((i) => i.kind === 'block')!;
+    const abil: MoveTarget = { kind: 'block', tabId: 'combat', blockId: abilities.kind === 'block' ? abilities.ref.blockId : '' };
+    await placeBlocks(as('bob'), c.id, reorder(v.tabs.find((x) => x.id === 'combat')!, abil, 'top'));
+    expect((await order('combat'))[0]).toBe('Характеристики');
+
+    // The tiles go together to «Нотатки» (system tabId changes; the rules accept it).
+    const move = async (target: MoveTarget, toTabId: string, uid = 'bob') => {
+      const { pub, priv, tabs } = await view();
+      const from = findTarget(tabs, target)!.tab.id;
+      const changes = moveToTab(tabs, target, toTabId);
+      const plan = tabMovePlan(pub, priv, tabs, changes, from, toTabId);
+      return placeBlocks(as(uid), c.id, changes, { fromTabId: from, toTabId, plan });
+    };
+    await move({ kind: 'system', keys: ['ac', 'initiativeBonus', 'passivePerception'] }, 'notes');
+    expect(await order('notes')).toEqual(['ac', 'initiativeBonus', 'passivePerception']);
+    expect((await read(pubPath))?.system.ac).toMatchObject({ tabId: 'notes', order: 0 });
+
+    // HP to the private-only tab «Секрети»: the tab appears in the public sheet, after «Борги».
+    await move({ kind: 'system', keys: ['hp'] }, 'secret');
+    expect((await read(pubPath))?.tabs.secret).toEqual({ title: 'Секрети', order: 3, blocks: {} });
+    expect(await order('secret')).toEqual(['Борги', 'hp']);
+
+    // HP back to «Бій»: «Секрети» has only private blocks again, so it leaves the public sheet.
+    await move({ kind: 'system', keys: ['hp'] }, 'combat');
+    expect((await read(pubPath))?.tabs.secret).toBeUndefined();
+    expect((await order('combat')).at(-1)).toBe('hp');
+
+    // A private block to «Навички»: stays private, the private sheet gets the tab.
+    await move({ kind: 'block', tabId: 'secret', blockId: 'p1' }, 'skills');
+    const priv = await read(privPath);
+    expect(priv?.tabs.skills).toMatchObject({ title: 'Навички', order: 1, blocks: { p1: { title: 'Борги', order: 1 } } });
+    expect(priv?.tabs.secret.blocks).toEqual({});
+    expect((await read(pubPath))?.tabs.skills.blocks.p1).toBeUndefined();
+
+    // A public regular block to another tab: the field moves inside the public sheet.
+    await move(abil, 'skills');
+    const pub = await read(pubPath);
+    expect(pub?.tabs.combat.blocks[abil.kind === 'block' ? abil.blockId : '']).toBeUndefined();
+    expect(pub?.tabs.skills.blocks[abil.kind === 'block' ? abil.blockId : '']).toMatchObject({ title: 'Характеристики', order: 2 });
+
+    await assertFails(move({ kind: 'system', keys: ['conditions'] }, 'notes', 'alice'));
   });
 
   it('B-DEL-01 / character of bob without campaign / delete / both sheets, character, code gone', async () => {

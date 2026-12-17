@@ -1,11 +1,11 @@
 import { createContext, useContext } from 'react';
-import type { BlockRef, SystemKey } from '../../domain/blocks';
+import type { BlockRef, MoveTarget } from '../../domain/blocks';
 import type { Block } from '../../domain/types';
 
 export type SheetMode = 'play' | 'build';
 
 /** What ⚙ opens: a regular block (found again by tab and id) or system blocks. */
-export type SettingsTarget = { kind: 'block'; tabId: string; blockId: string } | { kind: 'system'; keys: SystemKey[] };
+export type SettingsTarget = MoveTarget;
 
 export type SheetContextValue = {
   characterId: string;
@@ -17,6 +17,8 @@ export type SheetContextValue = {
   track: (write: Promise<unknown>) => void;
   /** ⚙ of a block in «Збірка» (схема 25). */
   openSettings: (target: SettingsTarget) => void;
+  /** Grip ⠿ of a block in «Збірка»: the move menu (plan 3c). */
+  openMove: (target: MoveTarget) => void;
   /** Deletes a regular block at once; «Повернути» for 5 s. */
   removeBlock: (ref: BlockRef, block: Block) => void;
 };
@@ -26,6 +28,7 @@ export const SheetContext = createContext<SheetContextValue>({
   mode: 'play',
   track: () => undefined,
   openSettings: () => undefined,
+  openMove: () => undefined,
   removeBlock: () => undefined,
 });
 

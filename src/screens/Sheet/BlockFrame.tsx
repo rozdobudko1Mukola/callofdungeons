@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Lock, LockOpen, Settings, X } from 'lucide-react';
+import { Eye, EyeOff, GripVertical, Lock, LockOpen, Settings, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { uk } from '../../strings/uk';
 import styles from './Blocks.module.css';
@@ -57,6 +57,8 @@ type BuildProps = {
   typeName: string;
   dashed?: boolean;
   tags?: FrameTag[];
+  /** Grip ⠿: opens the move menu (plan 3c). */
+  onMove?: () => void;
   /** ⚙: block settings (схема 25). */
   onSettings?: () => void;
   /** ×: deletes at once, «Повернути» in the toast. System blocks have none. */
@@ -69,13 +71,14 @@ type BuildProps = {
 /**
  * Block in «Збірка» (DESIGN_SYSTEM BuildBlock): title and type, ⚙ and ×,
  * then the value fields. The lock icon shows the state
- * (`lock` locked, `lock-open` unlocked); a tap toggles it. The grip comes
- * with reordering (plan 3c).
+ * (`lock` locked, `lock-open` unlocked); a tap toggles it. The grip ⠿
+ * opens the move menu (a menu, no dragging: owner's decision 17.12.2026).
  */
-export function BuildFrame({ title, typeName, dashed, tags = [], onSettings, onDelete, lock, children }: BuildProps) {
+export function BuildFrame({ title, typeName, dashed, tags = [], onMove, onSettings, onDelete, lock, children }: BuildProps) {
   return (
     <section className={`${styles.block} ${dashed ? styles.dashed : ''}`} aria-label={title}>
       <div className={styles.buildHead}>
+        {onMove && <GripButton title={title} onClick={onMove} />}
         <h2 className={styles.buildName}>
           <b>{title}</b> <span className={styles.buildType}>{typeName}</span>
         </h2>
@@ -118,5 +121,20 @@ export function BuildFrame({ title, typeName, dashed, tags = [], onSettings, onD
       )}
       {children}
     </section>
+  );
+}
+
+/** Grip ⠿ of a block in «Збірка» (Lucide `grip-vertical`): opens the move menu. */
+export function GripButton({ title, onClick }: { title: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className={styles.grip}
+      aria-label={uk.sheet.moveLabel(title)}
+      aria-haspopup="dialog"
+      onClick={onClick}
+    >
+      <GripVertical aria-hidden="true" />
+    </button>
   );
 }

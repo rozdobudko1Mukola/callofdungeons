@@ -1,0 +1,60 @@
+/* Menu of the grip ⠿: rows as in the sheet menu (схема 23, «Екрани 0.1» Menu). */
+.place {
+  margin-bottom: var(--space-3);
+  color: var(--ink-muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--settings-row-min-h);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: var(--text-button);
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:disabled {
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.icon svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}

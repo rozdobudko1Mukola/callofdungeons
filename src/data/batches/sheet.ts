@@ -2,7 +2,7 @@
 // work offline: Firestore queues the write and the snapshot shows it at once.
 
 import { deleteField, doc, FieldPath, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
-import type { BlockRef, LockTargets, SystemKey } from '../../domain/blocks';
+import type { BlockRef, LockTargets, OrderChange, SystemKey, TabMovePlan } from '../../domain/blocks';
 import { SHEET_SCHEMA_VERSION } from '../../domain/sheet';
 import type { Block } from '../../domain/types';
 
@@ -146,6 +146,54 @@ export function lockStatic(db: Firestore, characterId: string, targets: LockTarg
   const updates: Record<BlockRef['sheet'], unknown[]> = { public: [], private: [] };
   for (const k of targets.system) updates.public.push(new FieldPath('system', k, 'locked'), true);
   for (const ref of targets.regular) updates[ref.sheet].push(blockPath(ref, 'locked'), true);
+  const batch = writeBatch(db);
+  for (const sheet of ['public', 'private'] as const) {
+    const [first, value, ...more] = updates[sheet] as [FieldPath, unknown, ...unknown[]];
+    if (first) batch.update(sheetDoc(db, characterId, sheet), first, value, ...more);
+  }
+  return batch.commit();
+}
+
+/**
+ * Grip ⠿ (plan 0.1, п. 3c): new `order` of blocks inside a tab, or a move to
+ * another tab (`toTabId`), in one batch over both documents. A regular block
+ * stays in its document (visibility does not change): its field moves from
+ * one tab to the other. A system block changes `tabId` and `order`.
+ */
+export function placeBlocks(
+  db: Firestore,
+  characterId: string,
+  changes: readonly OrderChange[],
+  move?: { fromTabId: string; toTabId: string; plan: TabMovePlan },
+): Promise<void> {
+  if (changes.length === 0) return Promise.resolve();
+  const updates: Record<BlockRef['sheet'], unknown[]> = { public: [], private: [] };
+  const dropped = move?.plan.dropPublicTab ?? null;
+  if (dropped) updates.public.push(new FieldPath('tabs', dropped), deleteField());
+  // Regular blocks that go into the destination tab, by document.
+  const arriving: Record<BlockRef['sheet'], Record<string, Block>> = { public: {}, private: {} };
+  for (const c of changes) {
+    if (c.kind === 'system') {
+      updates.public.push(new FieldPath('system', c.key, 'order'), c.order);
+      if (move) updates.public.push(new FieldPath('system', c.key, 'tabId'), move.toTabId);
+    } else if (!move) {
+      updates[c.ref.sheet].push(blockPath(c.ref, 'order'), c.order);
+    } else {
+      // The dropped public tab takes the old field with it (no overlapping paths in one update).
+      if (!(c.ref.sheet === 'public' && dropped === c.ref.tabId)) updates[c.ref.sheet].push(blockPath(c.ref), deleteField());
+      arriving[c.ref.sheet][c.ref.blockId] = { ...c.block, order: c.order };
+    }
+  }
+  if (move) {
+    for (const sheet of ['public', 'private'] as const) {
+      const add = move.plan.addTab[sheet];
+      // A tab missing in this document comes whole: title, order and the blocks that arrive.
+      if (add) updates[sheet].push(new FieldPath('tabs', add.tabId), { title: add.title, order: add.order, blocks: arriving[sheet] });
+      else
+        for (const [blockId, block] of Object.entries(arriving[sheet]))
+          updates[sheet].push(new FieldPath('tabs', move.toTabId, 'blocks', blockId), block);
+    }
+  }
   const batch = writeBatch(db);
   for (const sheet of ['public', 'private'] as const) {
     const [first, value, ...more] = updates[sheet] as [FieldPath, unknown, ...unknown[]];

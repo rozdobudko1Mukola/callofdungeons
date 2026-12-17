@@ -42,7 +42,7 @@ type Save = (data: Record<string, unknown>) => void;
  * block; a locked block only shows. No formulas: the player types every number.
  */
 export function RegularBlock({ block, blockRef }: Props) {
-  const { characterId, mode, track, openSettings, removeBlock } = useSheet();
+  const { characterId, mode, track, openSettings, openMove, removeBlock } = useSheet();
   const save: Save = (data) => track(actions.changeBlockData(characterId, blockRef, data));
   const tags: FrameTag[] = [];
   if (block.mode === 'static') tags.push('static');
@@ -56,6 +56,7 @@ export function RegularBlock({ block, blockRef }: Props) {
         typeName={typeName}
         dashed={block.mode === 'static'}
         tags={blockRef.sheet === 'private' ? ['private'] : []}
+        onMove={() => openMove({ kind: 'block', tabId: blockRef.tabId, blockId: blockRef.blockId })}
         onSettings={() => openSettings({ kind: 'block', tabId: blockRef.tabId, blockId: blockRef.blockId })}
         onDelete={() => removeBlock(blockRef, block)}
         lock={

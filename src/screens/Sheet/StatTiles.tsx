@@ -25,7 +25,7 @@ type Props = { keys: SystemKey[]; system: SystemBlocks };
  * card is written in the same batch.
  */
 export function StatTiles({ keys, system }: Props) {
-  const { characterId, mode, track, openSettings } = useSheet();
+  const { characterId, mode, track, openSettings, openMove } = useSheet();
   const tiles = keys.filter((k): k is TileKey => k in LABEL);
   const value = (k: TileKey) => system[k].data.value;
 
@@ -39,6 +39,7 @@ export function StatTiles({ keys, system }: Props) {
         title={title}
         typeName={uk.sheet.typeNames.tiles}
         dashed
+        onMove={() => openMove({ kind: 'system', keys: tiles })}
         onSettings={() => openSettings({ kind: 'system', keys: tiles })}
         lock={
           lockable.length > 0

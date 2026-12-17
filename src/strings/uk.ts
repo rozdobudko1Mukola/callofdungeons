@@ -279,6 +279,19 @@ export const uk = {
       'Системний блок (ХП, КЗ, пас. уваж., бонус ініціативи, стани): назву, режим і видимість змінити не можна, видалити теж. Майстер бачить його на дашборді.',
     deleted: (title: string) => `Блок «${title}» видалено`,
     undo: 'Повернути',
+    // Grip ⠿ and its menu (plan 0.1, п. 3c; owner's decision 17.12.2026). Not on the canvas.
+    moveLabel: (title: string) => `Перемістити блок «${title}»`,
+    moveUp: 'Вище',
+    moveDown: 'Нижче',
+    moveTop: 'На початок',
+    moveBottom: 'В кінець',
+    moveToTab: 'В іншу вкладку…',
+    moveNoTabs: 'Інших вкладок немає',
+    movePlace: (n: number, count: number, tab: string) => `Місце ${n} з ${count} у вкладці «${tab}»`,
+    moveTabTitle: 'В іншу вкладку',
+    moveTabHint: 'Блок стане в кінець вкладки',
+    moveBack: 'Назад',
+    moved: (title: string, tab: string) => `«${title}» перенесено у вкладку «${tab}»`,
     lockedNote: 'Заблоковано: розблокуйте, щоб змінити', // not in spec
     // Values in «Збірка» (not in spec: field names).
     numberValue: 'значення',
