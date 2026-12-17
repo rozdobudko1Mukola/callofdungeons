@@ -8,10 +8,22 @@ import type { PublicSheet } from './types';
 export const DEATH_SAVES_KEY = 'deathSaves';
 
 /**
+ * JSON with object keys sorted: the same values give the same text whatever
+ * order the fields arrive in (the server, the device cache). Lists keep their order.
+ */
+export function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v,
+  );
+}
+
+/**
  * One signature per block the master sees: a system key, `deathSaves`, or a
  * regular block id. A block whose signature changes has been changed by the
  * player. Order and tab are left out: moving a block is not a change of its
- * values.
+ * values; nor is the order of fields (`stableJson`).
  */
 export function blockSignatures(pub: PublicSheet): Record<string, string> {
   const out: Record<string, string> = {};
@@ -20,14 +32,14 @@ export function blockSignatures(pub: PublicSheet): Record<string, string> {
     if (!block) continue;
     if (key === 'hp') {
       const { deathSaves, ...hp } = (block.data ?? {}) as { deathSaves?: unknown };
-      out.hp = JSON.stringify(hp);
-      out[DEATH_SAVES_KEY] = JSON.stringify(deathSaves ?? null);
-    } else out[key] = JSON.stringify(block.data ?? null);
+      out.hp = stableJson(hp);
+      out[DEATH_SAVES_KEY] = stableJson(deathSaves ?? null);
+    } else out[key] = stableJson(block.data ?? null);
   }
   for (const tab of Object.values(pub.tabs)) {
     for (const [id, raw] of Object.entries((tab?.blocks ?? {}) as Record<string, unknown>)) {
       const b = (raw ?? {}) as Record<string, unknown>;
-      out[id] = JSON.stringify([b.title, b.type, b.mode, b.data]);
+      out[id] = stableJson([b.title, b.type, b.mode, b.data]);
     }
   }
   return out;

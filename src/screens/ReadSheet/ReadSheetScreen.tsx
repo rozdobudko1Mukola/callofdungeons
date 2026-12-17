@@ -1,5 +1,5 @@
 import { ArrowLeft, Eye, RefreshCw, TriangleAlert } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { paths } from '../../app/paths';
 import { useLayout } from '../../app/useLayout';
@@ -64,6 +64,14 @@ export default function ReadSheetScreen() {
   const signatures = useMemo(() => (live && pub.kind === 'doc' ? blockSignatures(pub.data) : null), [live, pub]);
   const lit = useJustChangedBlocks(signatures);
 
+  // The last sheet shown. Once loaded, a snapshot update never brings back the
+  // skeleton or the error screen and never re-mounts the sheet: a brief state
+  // without both documents (re-subscribe after «Спробувати ще раз», a cache
+  // answer without the document) keeps the last known sheet (decision 36).
+  const shown = useRef<{ character: Character; pub: PublicSheet } | null>(null);
+  if (character.kind === 'doc' && pub.kind === 'doc') shown.current = { character: character.data, pub: pub.data };
+  const last = shown.current;
+
   // «Персонажа немає»: replaced or removed (also on another device of the master),
   // or deleted. Offline nothing of this is known: the last known sheet stays.
   const gone =
@@ -87,10 +95,11 @@ export default function ReadSheetScreen() {
     );
   }
 
-  const known: Character | undefined = character.kind === 'doc' ? character.data : row?.character;
+
+  const known: Character | undefined = character.kind === 'doc' ? character.data : (last?.character ?? row?.character);
   const classLevel = known ? uk.home.classLevel(known.className, known.level) : '';
 
-  if (character.kind === 'noCopy' || pub.kind === 'noCopy' || (character.kind === 'doc' && pub.kind === 'missing')) {
+  if (!last && (character.kind === 'noCopy' || pub.kind === 'noCopy' || (character.kind === 'doc' && pub.kind === 'missing'))) {
     return (
       <Screen back={dashboard} name={known?.name} sub={classLevel}>
         <main className={sheetStyles.main}>
@@ -110,7 +119,7 @@ export default function ReadSheetScreen() {
     );
   }
 
-  if (character.kind !== 'doc' || pub.kind !== 'doc') {
+  if (!last) {
     return (
       <Screen back={dashboard} name={known?.name} sub={[classLevel, t.loading].filter(Boolean).join(' · ')}>
         <SheetSkeleton label={t.loadingLabel} />
@@ -118,14 +127,23 @@ export default function ReadSheetScreen() {
     );
   }
 
+  // Without a document now: the device has no answer it can show, so the strip says why.
+  const both = character.kind === 'doc' && pub.kind === 'doc';
+  const strip = both
+    ? (pub.strip ?? character.strip)
+    : !online
+      ? 'offline'
+      : character.kind === 'noCopy' || pub.kind === 'noCopy'
+        ? 'server'
+        : null;
   const syncedAt = Number(localStorage.getItem(syncedKey)) || (roster.kind === 'list' ? roster.syncedAt : null);
   return (
     <LoadedSheet
-      character={character.data}
-      pub={pub.data}
+      character={character.kind === 'doc' ? character.data : last.character}
+      pub={pub.kind === 'doc' ? pub.data : last.pub}
       back={dashboard}
       classLevel={classLevel}
-      strip={pub.strip ?? character.strip}
+      strip={strip}
       presence={roster.kind === 'list' && roster.live && live && row ? row : null}
       stateTime={syncedAt ? clockText(syncedAt, now) : null}
       now={now}
