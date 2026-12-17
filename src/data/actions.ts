@@ -3,7 +3,7 @@
 
 import { db } from './firebase';
 import { createCampaign } from './batches/campaign';
-import { changeConditions, changeHp, createCharacter } from './batches/character';
+import { changeConditions, changeHp, createCharacter, deleteCharacter } from './batches/character';
 import {
   addBlock,
   changeBlockData,
@@ -27,6 +27,7 @@ const bind =
 export const actions = {
   createCampaign: bind(createCampaign),
   createCharacter: bind(createCharacter),
+  deleteCharacter: bind(deleteCharacter),
   changeHp: bind(changeHp),
   changeSystemValue: bind(changeSystemValue),
   changeDeathSaves: bind(changeDeathSaves),

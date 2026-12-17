@@ -1,0 +1,149 @@
+/* Sheet menu ≡ (схема 23) and confirmation 28B: DESIGN_SYSTEM MenuSheet,
+   CodeBox, ActionRow. */
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.note svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
+.codeBox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.codeText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.label {
+  font: var(--text-label);
+  letter-spacing: var(--label-letter-spacing);
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.code {
+  font: var(--text-num-md);
+  letter-spacing: var(--code-letter-spacing);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.copy {
+  flex: none;
+}
+
+.copied {
+  border-color: var(--online);
+}
+
+.copied svg {
+  color: var(--online);
+}
+
+.hint {
+  margin: calc(-1 * var(--space-1)) 0 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.error {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--danger);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--sheet-menu-row-min-h);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: var(--text-heading);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowIcon {
+  display: inline-flex;
+  flex: none;
+}
+
+.rowIcon svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rowSub {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.danger {
+  color: var(--danger);
+}
+
+/* Unavailable row (28A): grey title and icon, the reason stays readable. */
+.disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-6);
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}

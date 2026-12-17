@@ -1,7 +1,8 @@
-import { ArrowLeft, Check, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, Check, Menu, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { paths } from '../../app/paths';
+import { saveTextFile } from '../../app/saveFile';
 import { useLayout } from '../../app/useLayout';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
@@ -31,6 +32,7 @@ import {
   type TabView,
   unlockedStatic,
 } from '../../domain/blocks';
+import { backupFileName, makeBackup } from '../../domain/backup';
 import { COMBAT_TAB, newBlockId } from '../../domain/sheet';
 import type { Block, BlockType, Character, PrivateSheet, PublicSheet, SystemBlocks } from '../../domain/types';
 import { uk } from '../../strings/uk';
@@ -41,6 +43,7 @@ import { HitPoints } from './HitPoints';
 import { MoveSheet } from './MoveSheet';
 import { Palette } from './Palette';
 import { RegularBlock } from './RegularBlock';
+import { DeleteCharacterSheet, SheetMenu } from './SheetMenu';
 import { StatTiles } from './StatTiles';
 import { SheetContext, useSheet, type SettingsTarget, type SheetMode } from './sheetContext';
 import styles from './SheetScreen.module.css';
@@ -123,6 +126,7 @@ export default function SheetScreen() {
       character={character.data}
       pub={pub.data}
       priv={priv}
+      privKnown={privState.status === 'ready' || privState.status === 'missing'}
       strip={pub.strip ?? character.strip}
       synced={!pub.fromCache && !pub.pending}
       mode={mode}
@@ -177,6 +181,8 @@ type LoadedProps = {
   character: Character;
   pub: PublicSheet;
   priv: PrivateSheet | null;
+  /** The private part is known on the device (a document or none): the copy is complete. */
+  privKnown: boolean;
   strip: 'offline' | 'server' | null;
   /** The server has confirmed the sheet and nothing is queued. */
   synced: boolean;
@@ -186,7 +192,9 @@ type LoadedProps = {
   onRetry: () => void;
 };
 
-function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBack, onRetry }: LoadedProps) {
+function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, setMode, onBack, onRetry }: LoadedProps) {
+  const navigate = useNavigate();
+  const online = useOnline();
   const tabs = useMemo(() => sheetTabs(pub, priv), [pub, priv]);
   // Tablet and desktop: «Бій» always in the left column, the other tabs on
   // the right (spec розд. 3, DESIGN_SYSTEM розд. 8).
@@ -207,7 +215,28 @@ function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBac
   const [settings, setSettings] = useState<SettingsTarget | null>(null);
   const [moving, setMoving] = useState<MoveTarget | null>(null);
   const deleted = useUndo();
-  const moved = useNotice();
+  const notice = useNotice();
+  // Sheet menu ≡ (схема 23) and its delete confirmation (28B).
+  const [menu, setMenu] = useState<'menu' | 'delete' | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const inCampaign = character.campaignId !== null;
+  const saveCopy = () => {
+    const file = backupFileName(character.name);
+    try {
+      saveTextFile(file, JSON.stringify(makeBackup(character, pub, priv), null, 2));
+      notice.show(t.copySaved(file));
+    } catch {
+      notice.show(t.copyNotSaved);
+    }
+  };
+  // Deletion works offline like any write; the rules refuse it for a
+  // character in a campaign, and the menu greys it out then (28A).
+  const deleteCharacter = () => {
+    if (deleting || inCampaign) return;
+    setDeleting(true);
+    actions.deleteCharacter({ id: character.id, characterCode: character.characterCode }).catch(() => undefined);
+    navigate(paths.characters, { replace: true });
+  };
   const removeBlock = useCallback(
     (ref: BlockRef, block: Block) => {
       setSettings(null);
@@ -246,6 +275,9 @@ function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBac
       <div className={tablet ? `${styles.screen} ${styles.tabletScreen}` : styles.screen}>
         <header className={styles.header}>
           <BackButton onBack={onBack} />
+          <button type="button" className={styles.headerButton} aria-label={t.menu} onClick={() => setMenu('menu')}>
+            <Menu aria-hidden="true" />
+          </button>
           <div className={styles.who}>
             <h1 className={styles.name}>{character.name}</h1>
             <p className={styles.sub}>{sub.filter(Boolean).join(' · ')}</p>
@@ -352,14 +384,38 @@ function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBac
           priv={priv}
           onMoved={(title, tabTitle) => {
             setMoving(null);
-            moved.show(t.moved(title, tabTitle));
+            notice.show(t.moved(title, tabTitle));
           }}
           onClose={() => setMoving(null)}
         />
       )}
-      {moved.text && !deleted.item && (
+      {menu === 'menu' && (
+        <SheetMenu
+          name={character.name}
+          code={character.characterCode}
+          inCampaign={inCampaign}
+          online={online}
+          canSave={privKnown}
+          onSave={() => {
+            setMenu(null);
+            saveCopy();
+          }}
+          onDelete={() => setMenu('delete')}
+          onClose={() => setMenu(null)}
+        />
+      )}
+      {menu === 'delete' && !inCampaign && (
+        <DeleteCharacterSheet
+          name={character.name}
+          busy={deleting}
+          onSaveFirst={saveCopy}
+          onConfirm={deleteCharacter}
+          onClose={() => setMenu(null)}
+        />
+      )}
+      {notice.text && !deleted.item && (
         <Toast raised={mode === 'build'}>
-          {moved.text}
+          {notice.text}
         </Toast>
       )}
       {deleted.item && (
