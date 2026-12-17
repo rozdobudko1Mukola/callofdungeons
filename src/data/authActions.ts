@@ -20,6 +20,7 @@ import {
 import { normalizeDisplayName } from '../domain/text';
 import { authErrorKind, emailMismatchError } from './authErrors';
 import { forgetDeviceKeys } from './deviceKeys';
+import { continueUrlFor } from './linkEmail';
 import { auth, db } from './firebase';
 
 export const USER_SCHEMA_VERSION = 1;
@@ -42,7 +43,9 @@ export function storedSentAt(): number | null {
 
 export async function sendSignInLink(email: string): Promise<void> {
   await sendSignInLinkToEmail(auth, email, {
-    url: `${window.location.origin}/login`,
+    // The email rides in the link (0.1.1): no typing it again after the link
+    // opens in another browser (installed PWA → Safari on iPhone).
+    url: continueUrlFor(window.location.origin, email),
     handleCodeInApp: true,
   });
   localStorage.setItem(EMAIL_KEY, email);

@@ -2,6 +2,8 @@
 // to Firebase (spec розд. 17, v22). Dark theme; the text follows the browser
 // language, so no locale is set.
 
+import { useEmulators } from './config';
+
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 
 type CredentialResponse = { credential?: string };
@@ -42,6 +44,9 @@ export function loadGoogleIdentity(): Promise<GoogleAccountsId> {
   const ready = window.google?.accounts?.id;
   if (ready) return Promise.resolve(ready);
   if (loading) return loading;
+  // Emulator builds never load Google's script: e2e tests that need the
+  // button inject a fake `window.google` before the page starts.
+  if (useEmulators) return Promise.reject(new Error('GIS is not loaded with the emulators'));
   loading = new Promise<GoogleAccountsId>((resolve, reject) => {
     const script = document.createElement('script');
     script.src = GIS_SRC;

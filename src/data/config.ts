@@ -27,7 +27,8 @@ export const firebaseConfig = useEmulators ? emulatorConfig : productionConfig;
 
 // Firebase console → Authentication → Sign-in method → Google →
 // Web SDK configuration → Web client ID. Empty: the Google button shows
-// «Вхід через Google зараз недоступний. Увійдіть поштою».
+// «Вхід через Google зараз недоступний. Увійдіть поштою». With the emulators
+// Google's script is not loaded (googleIdentity.ts); e2e tests inject a fake.
 export const googleClientId = useEmulators
-  ? ''
+  ? 'demo-google-client-id'
   : '987406764230-7c10st4al9i2q3p4gt0olqvb4duq37gr.apps.googleusercontent.com';

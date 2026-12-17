@@ -58,10 +58,11 @@ test('AU-2: email without @ is not sent', async ({ page }) => {
   await expect(page.getByLabel('Пошта')).toBeFocused();
 });
 
-test('AU-6, AU-7: link on another device (15E); a used link shows 15D', async ({ page, browser, request, baseURL }) => {
+test('AU-6, AU-7, A-05: link without email on another device (15E); a used link shows 15D', async ({ page, browser, request, baseURL }) => {
   const email = uniqueEmail('au6');
   await requestLink(page, email);
-  const link = await signInLink(request, baseURL!, email);
+  // A link without the email (sent before 0.1.1): 15E is the fallback.
+  const link = await signInLink(request, baseURL!, email, { withEmail: false });
 
   // Another device: no stored email.
   const other = await browser.newContext();
