@@ -309,4 +309,110 @@ describe('26 «Лист для читання»', () => {
     renderApp(signedIn(), [PATH]);
     expect(screen.getByRole('heading', { name: 'Цього персонажа вже немає в кампанії' })).toBeInTheDocument();
   });
+
+  describe('0.1.2 рішення 36: only the changed block lights; the sheet never blinks', () => {
+    it('R-HL-U1 (R-HL-01): HP changes → only HP lit; header, tabs and other blocks keep their DOM; no skeleton', () => {
+      fakeNow();
+      setup();
+      renderApp(signedIn(), [PATH]);
+      const h1 = screen.getByRole('heading', { level: 1, name: 'Лія' });
+      const ac = region('КЗ');
+      const conditions = region('Стани');
+      const tab = screen.getByRole('tab', { name: 'Бій' });
+      const hp = region('ХП');
+
+      update(sheet((s) => (s.system.hp.data.current = 8)));
+      expect(screen.queryByRole('status', { name: /Завантажуємо/ })).not.toBeInTheDocument();
+      expect(screen.queryByText('Завантажуємо лист')).not.toBeInTheDocument();
+      expect(region('ХП')).toBe(hp);
+      expect(hp).toHaveTextContent('8 / 32');
+      expect(hp.className).toContain('lit');
+      expect(screen.getAllByText('щойно змінилось')).toHaveLength(1);
+      expect(screen.getByRole('heading', { level: 1, name: 'Лія' })).toBe(h1);
+      expect(region('КЗ')).toBe(ac);
+      expect(region('Стани')).toBe(conditions);
+      expect(screen.getByRole('tab', { name: 'Бій' })).toBe(tab);
+      expect(ac.className).not.toContain('lit');
+    });
+
+    it('R-HL-U2: the same values in another field order light nothing', () => {
+      fakeNow();
+      setup();
+      renderApp(signedIn(), [PATH]);
+      const reorder = (v: unknown): unknown =>
+        Array.isArray(v)
+          ? v.map(reorder)
+          : v && typeof v === 'object'
+            ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, reorder(x)]))
+            : v;
+      update(reorder(sheet()) as PublicSheet);
+      expect(screen.queryByText('щойно змінилось')).not.toBeInTheDocument();
+      update(reorder(sheet((s) => (s.system.hp.data.current = 5))) as PublicSheet);
+      expect(screen.getAllByText('щойно змінилось')).toHaveLength(1);
+      expect(region('ХП').className).toContain('lit');
+    });
+
+    it('R-HL-U3 (R-HL-02): name, class or level → the header updates; no block lit', () => {
+      fakeNow();
+      setup();
+      renderApp(signedIn(), [PATH]);
+      const tabpanel = screen.getByRole('tabpanel');
+      data.characters.c1 = ready(character({ name: 'Лія Сріблоока', className: 'Відьма', level: 4 }));
+      act(() => push());
+      expect(screen.getByRole('heading', { level: 1, name: 'Лія Сріблоока' })).toBeInTheDocument();
+      expect(screen.getByText('Відьма 4 · онлайн')).toBeInTheDocument();
+      expect(screen.queryByText('щойно змінилось')).not.toBeInTheDocument();
+      expect(screen.getByRole('tabpanel')).toBe(tabpanel);
+    });
+
+    it('R-HL-U4: once loaded, a snapshot without the document (loading, a cache miss, re-subscribe) keeps the sheet, no skeleton or error', () => {
+      fakeNow();
+      setup();
+      renderApp(signedIn(), [PATH]);
+      const hp = region('ХП');
+      for (const state of [{ status: 'loading' }, { status: 'missing', fromCache: true, pending: false }]) {
+        data.publicSheets.c1 = state;
+        data.characters.c1 = state;
+        act(() => push());
+        expect(screen.queryByText('Завантажуємо лист')).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'Не вдалося відкрити лист' })).not.toBeInTheDocument();
+        expect(region('ХП')).toBe(hp);
+        expect(screen.getByRole('heading', { level: 1, name: 'Лія' })).toBeInTheDocument();
+      }
+      // The sheet comes back: the changed block lights, the rest stays.
+      data.characters.c1 = ready(character());
+      update(sheet((s) => (s.system.ac.data.value = 15)));
+      expect(region('ХП')).toBe(hp);
+      expect(region('КЗ').className).toContain('lit');
+      expect(hp.className).not.toContain('lit');
+    });
+
+    it('R-HL-U5: the server has no public sheet while the character is still there (deletion in progress) → no error screen', () => {
+      setup();
+      renderApp(signedIn(), [PATH]);
+      data.publicSheets.c1 = { status: 'missing', fromCache: false, pending: false };
+      act(() => push());
+      expect(screen.queryByRole('heading', { name: 'Не вдалося відкрити лист' })).not.toBeInTheDocument();
+      expect(region('ХП')).toBeInTheDocument();
+      // Then the character goes: «Персонажа немає».
+      data.characters.c1 = { status: 'missing', fromCache: false, pending: false };
+      act(() => push());
+      expect(screen.getByRole('heading', { name: 'Цього персонажа вже немає в кампанії' })).toBeInTheDocument();
+    });
+
+    it('R-HL-U6 (R-HL-04): three changes within 5 s keep HP lit and restart the 5 s', async () => {
+      fakeNow();
+      setup();
+      renderApp(signedIn(), [PATH]);
+      update(sheet((s) => (s.system.hp.data.current = 8)));
+      await act(async () => vi.advanceTimersByTime(3_000));
+      update(sheet((s) => (s.system.hp.data.current = 7)));
+      await act(async () => vi.advanceTimersByTime(3_000));
+      update(sheet((s) => (s.system.hp.data.current = 6)));
+      await act(async () => vi.advanceTimersByTime(3_000));
+      expect(region('ХП').className).toContain('lit');
+      await act(async () => vi.advanceTimersByTime(2_100));
+      expect(screen.queryByText('щойно змінилось')).not.toBeInTheDocument();
+    });
+  });
 });

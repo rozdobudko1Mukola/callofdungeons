@@ -48,6 +48,33 @@ describe('blockSignatures / changedKeys (26: «щойно змінилось»)'
     shown.tabs.notes!.blocks.n2 = note('Друга', 'x', 1);
     expect(changedKeys(seen, blockSignatures(shown))).toEqual([]);
   });
+
+  it('R-HL-D1 (рішення 36): the same values with fields in another order light nothing; only the changed block lights', () => {
+    const seen = new Map<string, string>();
+    const a = newPublicSheet();
+    a.tabs.notes!.blocks.n1 = note('Нотатка', 'a');
+    changedKeys(seen, blockSignatures(a));
+    // Every map of the sheet rebuilt with its keys reversed, HP lowered.
+    const reorder = (v: unknown): unknown =>
+      Array.isArray(v)
+        ? v.map(reorder)
+        : v && typeof v === 'object'
+          ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, reorder(x)]))
+          : v;
+    const b = reorder(structuredClone(a)) as typeof a;
+    b.system.hp.data.current = 3;
+    expect(changedKeys(seen, blockSignatures(b))).toEqual(['hp']);
+  });
+
+  it('R-HL-D2: lists keep their order: a reordered list is a change', () => {
+    const seen = new Map<string, string>();
+    const a = newPublicSheet();
+    a.system.conditions.data = { items: ['Отруєна', 'Осліплена'], exhaustion: 0 };
+    changedKeys(seen, blockSignatures(a));
+    const b = structuredClone(a);
+    b.system.conditions.data.items.reverse();
+    expect(changedKeys(seen, blockSignatures(b))).toEqual(['conditions']);
+  });
 });
 
 describe('readTabs (26: hidden tabs are absent)', () => {
