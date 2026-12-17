@@ -1,10 +1,16 @@
-import { Circle, Diamond, Minus, Plus, Sparkles } from 'lucide-react';
+import { Circle, Diamond, Minus, Plus, Sparkles, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
+  addGridCell,
+  addSlotLevel,
+  canAddSlotLevel,
+  GRID_MAX_CELLS,
   gridData,
   listData,
   nextMark,
   numberData,
+  removeGridCell,
+  removeSlotLevel,
   resourceData,
   setSlotTotal,
   slotLevels,
@@ -52,6 +58,14 @@ export function RegularBlock({ block, blockRef }: Props) {
         tags={blockRef.sheet === 'private' ? ['private'] : []}
         onSettings={() => openSettings({ kind: 'block', tabId: blockRef.tabId, blockId: blockRef.blockId })}
         onDelete={() => removeBlock(blockRef, block)}
+        lock={
+          block.mode === 'static'
+            ? {
+                locked: block.locked,
+                onToggle: () => track(actions.changeBlockProps(characterId, blockRef, { locked: !block.locked })),
+              }
+            : undefined
+        }
       >
         {block.locked ? (
           <>
@@ -168,23 +182,8 @@ function BuildBody({ block, save }: { block: Block; save: Save }) {
         </div>
       );
     }
-    case 'slots': {
-      const levels = slotLevels(block.data);
-      if (levels.length === 0) return <p className={styles.caption}>{uk.sheet.noSlots}</p>;
-      return (
-        <div className={styles.fields2}>
-          {levels.map((l) => (
-            <NumberField
-              key={l.level}
-              label={uk.sheet.slotLevel(l.level)}
-              value={l.total}
-              min={0}
-              onCommit={(total) => save(setSlotTotal(block.data, l.level, total))}
-            />
-          ))}
-        </div>
-      );
-    }
+    case 'slots':
+      return <SlotsBuild data={block.data} save={save} />;
     case 'grid':
       return <GridBuild cells={gridData(block.data).cells} onSave={(cells) => save({ cells })} />;
     case 'text':
@@ -197,52 +196,133 @@ function BuildBody({ block, save }: { block: Block; save: Save }) {
 /** Cells of a grid in «Збірка»: name 1–30, value 0–10, note 0–30 (owner's decision 17.12.2026). */
 function GridBuild({ cells, onSave }: { cells: GridCell[]; onSave: (cells: GridCell[]) => void }) {
   const change = (i: number, cell: GridCell) => onSave(cells.map((c, j) => (j === i ? cell : c)));
+  const full = cells.length >= GRID_MAX_CELLS;
   return (
-    <ul className={styles.grid}>
-      {cells.map((c, i) => {
-        const name = c.name || uk.sheet.gridName(i + 1);
-        return (
-          <li key={i} className={styles.gridEdit}>
-            <CommitInput
-              className={`${styles.cellInput} ${styles.cellName}`}
-              aria-label={uk.sheet.gridName(i + 1)}
-              value={c.name}
-              maxChars={GRID_LIMITS.name}
-              onCommit={(text) => {
-                const next = normalizeText(text, GRID_LIMITS.name);
-                if (next === '') return c.name;
-                if (next !== c.name) change(i, { ...c, name: next });
-                return next;
-              }}
-            />
-            <CommitInput
-              className={`${styles.cellInput} ${styles.cellValue}`}
-              aria-label={uk.sheet.gridValue(name)}
-              placeholder="—"
-              value={c.value}
-              maxChars={GRID_LIMITS.value}
-              onCommit={(text) => {
-                const next = normalizeText(text, GRID_LIMITS.value);
-                if (next !== c.value) change(i, { ...c, value: next });
-                return next;
-              }}
-            />
-            <CommitInput
-              className={`${styles.cellInput} ${styles.cellNote}`}
-              aria-label={uk.sheet.gridNote(name)}
-              placeholder="—"
-              value={c.note}
-              maxChars={GRID_LIMITS.note}
-              onCommit={(text) => {
-                const next = normalizeText(text, GRID_LIMITS.note);
-                if (next !== c.note) change(i, { ...c, note: next });
-                return next;
-              }}
-            />
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <ul className={styles.grid}>
+        {cells.map((c, i) => {
+          const name = c.name || uk.sheet.gridName(i + 1);
+          return (
+            <li key={i} className={styles.gridEdit}>
+              <CommitInput
+                className={`${styles.cellInput} ${styles.cellName}`}
+                aria-label={uk.sheet.gridName(i + 1)}
+                value={c.name}
+                maxChars={GRID_LIMITS.name}
+                onCommit={(text) => {
+                  const next = normalizeText(text, GRID_LIMITS.name);
+                  if (next === '') return c.name;
+                  if (next !== c.name) change(i, { ...c, name: next });
+                  return next;
+                }}
+              />
+              <CommitInput
+                className={`${styles.cellInput} ${styles.cellValue}`}
+                aria-label={uk.sheet.gridValue(name)}
+                placeholder="—"
+                value={c.value}
+                maxChars={GRID_LIMITS.value}
+                onCommit={(text) => {
+                  const next = normalizeText(text, GRID_LIMITS.value);
+                  if (next !== c.value) change(i, { ...c, value: next });
+                  return next;
+                }}
+              />
+              <CommitInput
+                className={`${styles.cellInput} ${styles.cellNote}`}
+                aria-label={uk.sheet.gridNote(name)}
+                placeholder="—"
+                value={c.note}
+                maxChars={GRID_LIMITS.note}
+                onCommit={(text) => {
+                  const next = normalizeText(text, GRID_LIMITS.note);
+                  if (next !== c.note) change(i, { ...c, note: next });
+                  return next;
+                }}
+              />
+              <button
+                type="button"
+                className={styles.rowDelete}
+                aria-label={uk.sheet.deleteCell(name)}
+                onClick={() => onSave(removeGridCell(cells, i))}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <AddOne
+        text={uk.sheet.addCell}
+        label={uk.sheet.addCellLabel}
+        limit={full ? uk.sheet.gridLimit : null}
+        onAdd={() => onSave(addGridCell(cells, uk.sheet.newCell(cells.length + 1)))}
+      />
+    </>
+  );
+}
+
+/** Slot levels in «Збірка»: the number of slots per level, × removes a level, «+ рівень» adds the next one (up to 9). */
+function SlotsBuild({ data, save }: { data: Record<string, unknown>; save: Save }) {
+  const levels = slotLevels(data);
+  return (
+    <>
+      {levels.length === 0 ? (
+        <p className={styles.caption}>{uk.sheet.noSlots}</p>
+      ) : (
+        <div className={styles.fields2}>
+          {levels.map((l) => (
+            <div key={l.level} className={styles.levelEdit}>
+              <NumberField
+                label={uk.sheet.slotLevel(l.level)}
+                value={l.total}
+                min={0}
+                onCommit={(total) => save(setSlotTotal(data, l.level, total))}
+              />
+              <button
+                type="button"
+                className={styles.rowDelete}
+                aria-label={uk.sheet.deleteLevel(l.level)}
+                onClick={() => save(removeSlotLevel(data, l.level))}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      <AddOne
+        text={uk.sheet.addLevel}
+        label={uk.sheet.addLevelLabel}
+        limit={canAddSlotLevel(data) ? null : uk.sheet.slotsLimit}
+        onAdd={() => save(addSlotLevel(data))}
+      />
+    </>
+  );
+}
+
+/** «+ клітинка», «+ рівень»: off at the limit, with the limit written under it (not only grey). */
+function AddOne({ text, label, limit, onAdd }: { text: string; label: string; limit: string | null; onAdd: () => void }) {
+  const id = useId();
+  return (
+    <div className={styles.addOne}>
+      <button
+        type="button"
+        className={styles.addButton}
+        aria-label={label}
+        aria-describedby={limit ? id : undefined}
+        disabled={limit !== null}
+        onClick={onAdd}
+      >
+        <Plus aria-hidden="true" />
+        {text}
+      </button>
+      {limit && (
+        <p id={id} className={styles.note}>
+          {limit}
+        </p>
+      )}
+    </div>
   );
 }
 

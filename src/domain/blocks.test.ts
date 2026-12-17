@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as b from './blocks';
 import {
   conditionsData,
   groupTiles,
@@ -169,5 +170,42 @@ describe('«Збірка» edits', () => {
     expect(publicTabKeepsBlocks(s, 'combat', 'x')).toBe(true); // system blocks
     s.tabs.skills!.blocks.y = block({}) as Block;
     expect(publicTabKeepsBlocks(s, 'skills', 'x')).toBe(true);
+  });
+});
+
+describe('palette and locks (plan 3c)', () => {
+  it('newBlock: resource and slots dynamic, the rest static; never locked', () => {
+    for (const type of b.PALETTE_TYPES) {
+      const block = b.newBlock(type, 'X', 3);
+      expect(block.mode).toBe(type === 'resource' || type === 'slots' ? 'dynamic' : 'static');
+      expect([block.locked, block.order, block.title]).toEqual([false, 3, 'X']);
+    }
+  });
+
+  it('addSlotLevel: next after the highest, gaps kept, nothing past 9', () => {
+    expect(b.addSlotLevel({})).toEqual({ '1': { total: 0, used: 0 } });
+    expect(Object.keys(b.addSlotLevel({ '1': { total: 4, used: 1 }, '3': { total: 2, used: 0 } }))).toEqual(['1', '3', '4']);
+    expect(b.canAddSlotLevel({ '9': { total: 1, used: 0 } })).toBe(false);
+    expect(b.addSlotLevel({ '9': { total: 1, used: 0 } })).toEqual({ '9': { total: 1, used: 0 } });
+  });
+
+  it('addGridCell: up to 12 cells', () => {
+    const twelve = Array.from({ length: 12 }, () => ({ name: 'a', value: '', note: '' }));
+    expect(b.addGridCell(twelve, 'b')).toHaveLength(12);
+    expect(b.addGridCell([], 'Клітинка 1')).toEqual([{ name: 'Клітинка 1', value: '', note: '' }]);
+  });
+
+  it('unlockedStatic: static system and regular blocks not locked yet; ХП, «Стани» and dynamic blocks never', () => {
+    let n = 0;
+    const pub = newPublicSheet(() => `b${n++}`);
+    pub.system.ac.locked = true;
+    pub.tabs.notes!.blocks.r = b.newBlock('resource', 'Ки', 0);
+    const t = b.unlockedStatic(pub, { schemaVersion: 1, tabs: { notes: { title: 'Нотатки', order: 2, blocks: { p: b.newBlock('text', 'P', 1) } } } });
+    expect(t.system.sort()).toEqual(['initiativeBonus', 'passivePerception']);
+    expect(t.regular).toEqual([
+      { sheet: 'public', tabId: 'combat', blockId: 'b0' },
+      { sheet: 'public', tabId: 'skills', blockId: 'b1' },
+      { sheet: 'private', tabId: 'notes', blockId: 'p' },
+    ]);
   });
 });

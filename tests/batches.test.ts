@@ -22,10 +22,14 @@ import {
   changeBlockProps,
   changeDeathSaves,
   changeSystemValue,
+  addBlock,
   deleteBlock,
+  lockStatic,
   moveBlock,
   restoreBlock,
+  setSystemLocked,
 } from '../src/data/batches/sheet';
+import { newBlock, unlockedStatic } from '../src/domain/blocks';
 import { newPublicSheet } from '../src/domain/sheet';
 import { parseCharacterCode } from '../src/domain/parse';
 import { isValidCode } from '../src/domain/code';
@@ -317,6 +321,75 @@ describe('edit character', () => {
     await assertFails(
       moveBlock(as('alice'), c.id, { ref: { sheet: 'public', tabId: 'skills', blockId }, block, tab, dropPublicTab: true }),
     );
+  });
+
+  it('B-PAL-01 / bob, empty «Нотатки», tab only in the private sheet / add blocks from the palette / written at the end of the tab; tab title and order kept; alice refused', async () => {
+    const c = await newCharacter('bob');
+    const pubPath = `characters/${c.id}/sheet/public`;
+    const res = newBlock('resource', 'Ресурс', 0);
+    await addBlock(as('bob'), c.id, { sheet: 'public', tabId: 'notes', blockId: 'b1' }, { title: 'Нотатки', order: 2 }, res);
+    expect((await read(pubPath))?.tabs.notes).toEqual({ title: 'Нотатки', order: 2, blocks: { b1: res } });
+    // The rest of the sheet is untouched (merge).
+    expect(Object.keys((await read(pubPath))?.tabs.combat.blocks)).toHaveLength(1);
+
+    // A tab that exists only in the private sheet: the public block brings the tab with it.
+    await admin((db) =>
+      setDoc(doc(db, `characters/${c.id}/sheet/private`), {
+        schemaVersion: 1,
+        tabs: { secret: { title: 'Секрети', order: 3, blocks: { p1: newBlock('text', 'Борги', 0) } } },
+      }),
+    );
+    const num = newBlock('number', 'Число', 1);
+    await addBlock(as('bob'), c.id, { sheet: 'public', tabId: 'secret', blockId: 'b2' }, { title: 'Секрети', order: 3 }, num);
+    expect((await read(pubPath))?.tabs.secret).toEqual({ title: 'Секрети', order: 3, blocks: { b2: num } });
+    await assertFails(
+      addBlock(as('alice'), c.id, { sheet: 'public', tabId: 'notes', blockId: 'b3' }, { title: 'Нотатки', order: 2 }, num),
+    );
+  });
+
+  it('B-LCK-01 / bob, new sheet / lock icons, then «Заблокувати статичні дані…» / static system and regular blocks locked in one batch, both sheets; dynamic lock refused', async () => {
+    const c = await newCharacter('bob');
+    const pubPath = `characters/${c.id}/sheet/public`;
+    const privPath = `characters/${c.id}/sheet/private`;
+    await setSystemLocked(as('bob'), c.id, ['ac', 'initiativeBonus', 'passivePerception'], true);
+    let sys = (await read(pubPath))?.system;
+    expect([sys.ac.locked, sys.initiativeBonus.locked, sys.passivePerception.locked]).toEqual([true, true, true]);
+    await setSystemLocked(as('bob'), c.id, ['ac', 'initiativeBonus', 'passivePerception'], false);
+
+    // ХП and «Стани» are dynamic: the rules refuse a lock on them.
+    await assertFails(setSystemLocked(as('bob'), c.id, ['hp'], true));
+    await assertFails(setSystemLocked(as('bob'), c.id, ['conditions'], true));
+
+    await admin((db) =>
+      setDoc(doc(db, privPath), {
+        schemaVersion: 1,
+        tabs: {
+          notes: {
+            title: 'Нотатки',
+            order: 2,
+            blocks: { p1: newBlock('text', 'Особисті нотатки', 0), p2: newBlock('slots', 'Слоти', 1) },
+          },
+        },
+      }),
+    );
+    const pub = (await read(pubPath)) as Parameters<typeof unlockedStatic>[0];
+    const priv = (await read(privPath)) as Parameters<typeof unlockedStatic>[1];
+    const targets = unlockedStatic(pub, priv);
+    expect(targets.regular).toHaveLength(3); // «Характеристики», «Навички», «Особисті нотатки»
+    await lockStatic(as('bob'), c.id, targets);
+
+    const after = await read(pubPath);
+    sys = after?.system;
+    expect([sys.ac.locked, sys.initiativeBonus.locked, sys.passivePerception.locked, sys.hp.locked, sys.conditions.locked]).toEqual([
+      true, true, true, false, false,
+    ]);
+    expect(Object.values(after?.tabs.combat.blocks).map((b) => (b as { locked: boolean }).locked)).toEqual([true]);
+    expect(Object.values(after?.tabs.skills.blocks).map((b) => (b as { locked: boolean }).locked)).toEqual([true]);
+    const p = (await read(privPath))?.tabs.notes.blocks;
+    expect([p.p1.locked, p.p2.locked]).toEqual([true, false]);
+    // Nothing left to lock: no write at all.
+    await lockStatic(as('bob'), c.id, unlockedStatic((await read(pubPath)) as typeof pub, (await read(privPath)) as typeof priv));
+    await assertFails(lockStatic(as('alice'), c.id, targets));
   });
 
   it('B-DEL-01 / character of bob without campaign / delete / both sheets, character, code gone', async () => {
