@@ -12,8 +12,12 @@ type Props = {
   title: string;
   /** Line under the title: «Майстер · 5 гравців, 3 онлайн». */
   sub: ReactNode;
-  /** Active item of the bottom menu. */
-  active: 'players' | 'campaign';
+  /** Active item of the bottom menu; a sub-screen (10) has no menu. */
+  active: 'players' | 'campaign' | null;
+  /** ← target; the home screen by default. */
+  back?: { to: string; label: string };
+  /** Pinned under the content (sub-screens: «Додати персонажа за кодом»). */
+  footer?: ReactNode;
   banners?: ReactNode;
   children: ReactNode;
   busy?: boolean;
@@ -26,34 +30,37 @@ type Props = {
  * name and a line under it, the content and the bottom menu «Гравці»,
  * «Нотатки», «Кампанія», «Бій», «Бестіарій». Later items are grey and do nothing.
  */
-export function CampaignShell({ campaignId, title, sub, active, banners, children, busy, grid }: Props) {
+export function CampaignShell({ campaignId, title, sub, active, back, footer, banners, children, busy, grid }: Props) {
   return (
     <div className={`${styles.shell} ${grid ? styles.wide : ''}`}>
       <header className={styles.header}>
-        <Link to={paths.campaigns} className={styles.back} aria-label={uk.dashboard.back}>
+        <Link to={back?.to ?? paths.campaigns} className={styles.back} aria-label={back?.label ?? uk.dashboard.back}>
           <ArrowLeft aria-hidden="true" />
         </Link>
         <div className={styles.heading}>
           <h1 className={styles.title}>{title}</h1>
-          <p className={styles.sub}>{sub}</p>
+          {sub && <p className={styles.sub}>{sub}</p>}
         </div>
       </header>
       {banners && <div className={styles.banners}>{banners}</div>}
       <main className={`${styles.main} ${grid ? styles.grid : ''}`} aria-busy={busy || undefined}>
         {children}
       </main>
-      <nav className={styles.nav} aria-label={t.label}>
-        <NavItem icon={Users} label={t.players} to={paths.dashboard.replace(':campaignId', campaignId)} current={active === 'players'} />
-        <LaterItem icon={NotebookPen} label={t.notes} version="0.4" />
-        <NavItem
-          icon={Settings}
-          label={t.campaign}
-          to={paths.campaignSettings.replace(':campaignId', campaignId)}
-          current={active === 'campaign'}
-        />
-        <LaterItem icon={Swords} label={t.combat} version="0.2" />
-        <LaterItem icon={Skull} label={t.bestiary} version="0.4" />
-      </nav>
+      {footer && <div className={styles.footer}>{footer}</div>}
+      {active && (
+        <nav className={styles.nav} aria-label={t.label}>
+          <NavItem icon={Users} label={t.players} to={paths.dashboard.replace(':campaignId', campaignId)} current={active === 'players'} />
+          <LaterItem icon={NotebookPen} label={t.notes} version="0.4" />
+          <NavItem
+            icon={Settings}
+            label={t.campaign}
+            to={paths.campaignSettings.replace(':campaignId', campaignId)}
+            current={active === 'campaign'}
+          />
+          <LaterItem icon={Swords} label={t.combat} version="0.2" />
+          <LaterItem icon={Skull} label={t.bestiary} version="0.4" />
+        </nav>
+      )}
     </div>
   );
 }
