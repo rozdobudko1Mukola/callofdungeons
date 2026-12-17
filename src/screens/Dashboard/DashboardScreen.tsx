@@ -99,7 +99,7 @@ export default function DashboardScreen() {
         }
       >
         <EmptyState title={t.emptyTitle} text={offline ? t.emptyOfflineText : t.emptyText}>
-          <Button block disabled={offline} onClick={() => navigate(paths.addCharacter.replace(':campaignId', campaignId))}>
+          <Button block disabled={offline} onClick={() => navigate(paths.addCharacter.replace(':campaignId', campaignId), { state: { from: 'dashboard' } })}>
             <Plus aria-hidden="true" />
             {t.addCharacter}
           </Button>

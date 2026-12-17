@@ -1,0 +1,137 @@
+/* 30 «Додати персонажа» («Екрани 0.1» група 4). */
+
+/* Large code field: 22 px, spaced letters, equal-width digits. */
+.code {
+  font: var(--text-num-md);
+  letter-spacing: var(--code-letter-spacing);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.found {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font: var(--text-heading);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tag {
+  flex: none;
+  padding: calc(var(--space-1) - 1px) var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font: var(--text-label);
+  letter-spacing: var(--label-letter-spacing);
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.meta {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.player {
+  color: var(--ink);
+}
+
+.skl {
+  display: block;
+  height: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.sklName {
+  width: 55%;
+  height: var(--space-4);
+}
+
+.sklLine {
+  width: 80%;
+  margin-top: var(--space-1);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skl {
+    animation: none;
+  }
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.note svg {
+  flex: none;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  margin-top: 1px;
+  stroke-width: var(--icon-stroke);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.lead {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-6);
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}

@@ -69,3 +69,9 @@
   font: var(--text-caption);
   color: var(--ink-muted);
 }
+
+.hint {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}

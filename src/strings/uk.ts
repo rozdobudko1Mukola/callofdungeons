@@ -261,6 +261,41 @@ export const uk = {
     confirmRemove: 'Прибрати',
     removeFailed: 'Не вдалося прибрати гравця. Спробуйте ще раз', // not in spec
   },
+  // Add a character by code and replace (spec розд. 16, схема 30; «Екрани 0.1» група 4).
+  addCharacter: {
+    title: 'Додати персонажа',
+    code: 'Код персонажа',
+    hint: '8 символів. Гравець бачить код у меню листа ≡ → «Код персонажа» і каже його вам',
+    searching: 'Шукаємо персонажа',
+    noCampaign: 'Без кампанії',
+    player: 'Гравець: ',
+    /** Screen readers: «Знайдено: Нір, Розбійниця 1, гравець Олег, без кампанії». */
+    foundLabel: (name: string, classLevel: string, player: string) =>
+      ['Знайдено: ' + name, classLevel, `гравець ${player}`, 'без кампанії'].filter(Boolean).join(', '),
+    check: 'Перевірте з гравцем, що це той персонаж',
+    submit: 'Додати в кампанію',
+    adding: 'Додаємо…',
+    errEmpty: 'Введіть код персонажа',
+    errShort: 'Код має 8 символів, як N4RX-K7QM',
+    errNotFound: 'Код не знайдено. Перевірте код у гравця',
+    errTaken: 'Персонаж уже в іншій кампанії. Його має прибрати майстер тієї кампанії',
+    errOwn: 'Це ваш персонаж: майстер не грає у своїй кампанії',
+    errAlreadyHere: 'Цей персонаж уже в цій кампанії', // not in spec
+    errLookup: 'Не вдалося перевірити код. Спробуйте ще раз', // not in spec
+    errAdd: 'Не вдалося додати персонажа. Спробуйте ще раз', // not in spec
+    offlineLead: 'Немає мережі.',
+    offlineText: 'Щоб знайти персонажа за кодом, потрібен інтернет',
+    needsNetwork: 'Додавання потребує інтернету',
+    // Replace sheet (3a). Names are not declined.
+    replaceTitle: (player: string) => `Замінити персонажа гравця ${player}?`,
+    replaceLeadBefore: 'У цій кампанії вже є його персонаж ',
+    replaceLeadAfter: '. В одній кампанії в гравця один персонаж',
+    replaceStays: (player: string) => ` лишиться в гравця ${player} без кампанії`,
+    replaceStates: (old: string) => `Накладені стани персонажа ${old} буде скинуто`,
+    replacePlace: (old: string) => ` стане на місце персонажа ${old} на дашборді`,
+    cancel: 'Скасувати',
+    replace: 'Замінити',
+  },
   // Restore from a file (spec розд. 10, 18 схема 24; «Екрани 0.1» група 5).
   restore: {
     title: 'Відновити з файлу',
