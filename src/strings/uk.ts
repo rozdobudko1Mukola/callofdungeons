@@ -499,7 +499,9 @@ export const uk = {
     slotLevel: (lvl: string) => `${lvl} рів.`,
     slotsLeft: (left: number, total: number) => `${left}/${total}`,
     slotsLeftLabel: (lvl: string, left: number, total: number) => `${lvl} рівень: доступно ${left} з ${total}`, // screen reader
-    slot: (lvl: string, i: number, used: boolean) => `${lvl} рівень, слот ${i}: ${used ? 'витрачено' : 'доступний'}`,
+    slotSpend: (lvl: string) => `${lvl} рівень: витратити слот`, // screen reader only, not in spec
+    slotReturn: (lvl: string) => `${lvl} рівень: повернути слот`, // screen reader only, not in spec
+    flipSign: 'Змінити знак', // screen reader only (spec/sheet.md «Клавіатура числових полів»)
     minus: (title: string) => `${title}: мінус 1`, // screen reader only
     plus: (title: string) => `${title}: плюс 1`, // screen reader only
     // List rows (DESIGN_SYSTEM ListRows, v12).

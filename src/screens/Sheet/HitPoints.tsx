@@ -1,6 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { hpLevel } from '../../domain/blocks';
+import { canIncrease } from '../../domain/numbers';
 import type { HpData } from '../../domain/types';
 import { actions } from '../../data/actions';
 import { uk } from '../../strings/uk';
@@ -13,8 +14,9 @@ type Props = { hp: HpData };
 
 /**
  * ХП (DESIGN_SYSTEM HitPoints): ± change the current HP by 1, a tap on the
- * number opens the exact value. Never below 0; no upper limit (no formulas:
- * the player decides). HP above 0 resets death saves in the same write.
+ * number opens the exact value. Never below 0; never above a set max
+ * (рішення 11: max 0 = no limit; a lower max lowers current in the same
+ * write; temp HP has no limit). HP above 0 resets death saves in the same write.
  */
 export function HitPoints({ hp }: Props) {
   const { characterId, mode, track, openSettings, openMove, lit } = useSheet();
@@ -31,9 +33,9 @@ export function HitPoints({ hp }: Props) {
         onSettings={() => openSettings({ kind: 'system', keys: ['hp'] })}
       >
         <div className={styles.fields3}>
-          <NumberField label={uk.sheet.hpFields.current} value={hp.current} min={0} onCommit={(current) => change({ current })} />
-          <NumberField label={uk.sheet.hpFields.max} value={hp.max} min={0} onCommit={(max) => change({ max })} />
-          <NumberField label={uk.sheet.hpFields.temp} value={hp.temp} min={0} onCommit={(temp) => change({ temp })} />
+          <NumberField label={uk.sheet.hpFields.current} value={hp.current} max={hp.max} onCommit={(current) => change({ current })} />
+          <NumberField label={uk.sheet.hpFields.max} value={hp.max} onCommit={(max) => change({ max })} />
+          <NumberField label={uk.sheet.hpFields.temp} value={hp.temp} onCommit={(temp) => change({ temp })} />
         </div>
         <p className={styles.note}>{uk.sheet.systemNote}</p>
       </BuildFrame>
@@ -75,7 +77,7 @@ export function HitPoints({ hp }: Props) {
             <NumberField
               label={uk.sheet.hpExact}
               value={hp.current}
-              min={0}
+              max={hp.max}
               autoFocus
               className={styles.hpExact}
               onCommit={(current) => change({ current })}
@@ -98,6 +100,7 @@ export function HitPoints({ hp }: Props) {
           type="button"
           className={styles.iconButton}
           aria-label={uk.sheet.hpPlus}
+          disabled={!canIncrease(hp.current, hp.max)}
           onClick={() => change({ current: hp.current + 1 })}
         >
           <Plus aria-hidden="true" />

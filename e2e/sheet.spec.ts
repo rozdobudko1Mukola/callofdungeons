@@ -63,6 +63,49 @@ test('SHEET-E1 (схема 31, 2, 1): new sheet opens in «Збірка»; HP ty
   expect(field(character, ['summary', 'ac'])).toEqual({ integerValue: '16' });
 });
 
+test('NUM-E1 (рішення 11; N-01, N-03, N-06): «+» stops at the max; lowering the max offline lowers current in one write, synced later', async ({
+  page,
+  context,
+  request,
+  baseURL,
+}) => {
+  await signUp(page, request, baseURL!, 'Мукола');
+  const id = await newCharacter(page, 'Арін');
+  await page.getByRole('textbox', { name: 'макс.' }).fill('31');
+  await page.getByRole('textbox', { name: 'макс.' }).press('Enter');
+  await expect.poll(async () => field(await readDoc(request, `characters/${id}`), ['summary', 'hpMax'])).toEqual({ integerValue: '31' });
+  await page.getByRole('textbox', { name: 'поточні' }).fill('30');
+  await page.getByRole('textbox', { name: 'поточні' }).press('Enter');
+
+  await page.getByRole('button', { name: 'Гра' }).click();
+  const hp = page.getByRole('region', { name: 'ХП' });
+  await hp.getByRole('button', { name: 'Плюс 1 ХП' }).click();
+  await expect(hp.getByRole('button', { name: /^ХП 31 з 31/ })).toBeVisible();
+  await expect(hp.getByRole('button', { name: 'Плюс 1 ХП' })).toBeDisabled();
+
+  // N-06: offline, max 31 → 20: current 20 on the device at once.
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Збірка' }).click();
+  await page.getByRole('textbox', { name: 'макс.' }).fill('20');
+  await page.getByRole('textbox', { name: 'макс.' }).press('Enter');
+  await expect(page.getByRole('textbox', { name: 'поточні' })).toHaveValue('20');
+  await context.setOffline(false);
+
+  // N-03: sheet and the master's summary both changed (one batch).
+  await expect
+    .poll(async () => {
+      const sheet = await readDoc(request, `characters/${id}/sheet/public`);
+      const character = await readDoc(request, `characters/${id}`);
+      return [
+        field(sheet, ['system', 'hp', 'data', 'current']),
+        field(sheet, ['system', 'hp', 'data', 'max']),
+        field(character, ['summary', 'hp']),
+        field(character, ['summary', 'hpMax']),
+      ];
+    })
+    .toEqual([{ integerValue: '20' }, { integerValue: '20' }, { integerValue: '20' }, { integerValue: '20' }]);
+});
+
 test('SHEET-E2 (розд. 3 «Стани»): add from the list, custom, exhaustion level; offline add syncs later', async ({
   page,
   context,
@@ -233,7 +276,11 @@ test('SHEET-E5 (розд. 3, план 3c): a block from the palette, slots in «
   // Lock everything static and go to «Гра»; the dynamic slots stay usable.
   await page.getByRole('button', { name: 'Заблокувати статичні дані й перейти до гри' }).click();
   await expect(page.getByRole('button', { name: 'Гра', pressed: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '1 рівень, слот 1: доступний' })).toBeVisible();
+  // Slot «−» / «+» (рішення 11): «+» is off while all slots are available.
+  await expect(page.getByRole('button', { name: '1 рівень: повернути слот' })).toBeDisabled();
+  await page.getByRole('button', { name: '1 рівень: витратити слот' }).click();
+  await expect(page.getByLabel('1 рівень: доступно 1 з 2')).toBeVisible();
+  await expect(page.getByRole('button', { name: '1 рівень: повернути слот' })).toBeEnabled();
   await expect
     .poll(async () => field(await readDoc(request, pubPath), ['system', 'ac', 'locked']))
     .toEqual({ booleanValue: true });

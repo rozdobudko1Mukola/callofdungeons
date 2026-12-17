@@ -249,9 +249,9 @@ describe('regular blocks in «Гра»', () => {
 
     const slots = region('Слоти заклять');
     expect(within(slots).getByLabelText('1 рівень: доступно 2 з 4')).toBeInTheDocument();
-    await userEvent.click(within(slots).getByRole('button', { name: '1 рівень, слот 3: доступний' }));
+    await userEvent.click(within(slots).getByRole('button', { name: '1 рівень: витратити слот' }));
     expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', { sheet: 'public', tabId: 'combat', blockId: 'b' }, { '1': { total: 4, used: 3 } });
-    await userEvent.click(within(slots).getByRole('button', { name: '1 рівень, слот 1: витрачено' }));
+    await userEvent.click(within(slots).getByRole('button', { name: '1 рівень: повернути слот' }));
     expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { '1': { total: 4, used: 1 } });
 
     await userEvent.click(within(region('Кості здоров’я')).getByRole('button', { name: 'Кості здоров’я: мінус 1' }));
@@ -389,5 +389,148 @@ describe('2 «Збірка» (system blocks)', () => {
     expect(init).toHaveValue('-1');
     // No death saves in «Збірка»; «Стани» is the same block.
     expect(screen.getByRole('region', { name: 'Стани' })).toBeInTheDocument();
+  });
+});
+
+describe('0.1.1 numeric fields: keyboards and max (рішення 9, 11)', () => {
+  const hp = (current: number, max: number, temp = 0) =>
+    sheet((s) => (s.system.hp.data = { current, max, temp, deathSaves: { successes: 0, failures: 0 } }));
+
+  it('N-01 / HP 31 / 31 / look at «+» / disabled; at 30 / 31 it writes 31', async () => {
+    const view = open(hp(30, 31));
+    const plus = within(region('ХП')).getByRole('button', { name: 'Плюс 1 ХП' });
+    expect(plus).toBeEnabled();
+    await userEvent.click(plus);
+    expect(actions.changeHp).toHaveBeenLastCalledWith('c1', expect.anything(), { current: 31 });
+    view.unmount();
+    open(hp(31, 31));
+    expect(within(region('ХП')).getByRole('button', { name: 'Плюс 1 ХП' })).toBeDisabled();
+  });
+
+  it('N-02 / HP 10 / 31 / type 40 in current / saved 31, field shows 31', async () => {
+    open(hp(10, 31));
+    await userEvent.click(screen.getByRole('button', { name: /^ХП 10 з 31/ }));
+    const exact = screen.getByRole('textbox', { name: 'Поточні ХП' });
+    await userEvent.clear(exact);
+    await userEvent.type(exact, '40{Enter}');
+    expect(actions.changeHp).toHaveBeenLastCalledWith('c1', expect.anything(), { current: 31 });
+  });
+
+  it('N-02 / «Збірка», HP 31 / 31 / type 40 in current / nothing written, field shows 31', async () => {
+    open(hp(31, 31), {}, { mode: 'build' });
+    const current = screen.getByRole('textbox', { name: 'поточні' });
+    await userEvent.clear(current);
+    await userEvent.type(current, '40{Enter}');
+    expect(actions.changeHp).not.toHaveBeenCalled();
+    expect(current).toHaveValue('31');
+  });
+
+  it('N-03 / HP 30 / 31 / change max to 25 / one changeHp with the max (current lowered in the same batch)', async () => {
+    open(hp(30, 31), {}, { mode: 'build' });
+    const max = screen.getByRole('textbox', { name: 'макс.' });
+    await userEvent.clear(max);
+    await userEvent.type(max, '25{Enter}');
+    expect(actions.changeHp).toHaveBeenCalledTimes(1);
+    expect(actions.changeHp).toHaveBeenLastCalledWith('c1', expect.objectContaining({ current: 30, max: 31 }), { max: 25 });
+  });
+
+  it('N-04 / HP 0 / 0 / type 12 in current / saved 12', async () => {
+    open(hp(0, 0), {}, { mode: 'build' });
+    const current = screen.getByRole('textbox', { name: 'поточні' });
+    await userEvent.clear(current);
+    await userEvent.type(current, '12{Enter}');
+    expect(actions.changeHp).toHaveBeenLastCalledWith('c1', expect.anything(), { current: 12 });
+  });
+
+  it('N-05 / resource 2 / 2, slots 3 / 3 / look at «+» / disabled', () => {
+    open(
+      sheet((s) => {
+        s.tabs.combat!.blocks = {
+          r: { type: 'resource', title: 'Кі', order: 5, mode: 'dynamic', locked: false, data: { current: 2, max: 2 } },
+          s: { type: 'slots', title: 'Слоти заклять', order: 6, mode: 'dynamic', locked: false, data: { '1': { total: 3, used: 0 } } },
+        };
+      }),
+    );
+    expect(within(region('Кі')).getByRole('button', { name: 'Кі: плюс 1' })).toBeDisabled();
+    expect(within(region('Слоти заклять')).getByRole('button', { name: '1 рівень: повернути слот' })).toBeDisabled();
+    expect(within(region('Слоти заклять')).getByRole('button', { name: '1 рівень: витратити слот' })).toBeEnabled();
+  });
+
+  it('N-05 / resource 1 / 0 (no max) / «+» / enabled; «Збірка» max 3 → 1 at current 2 writes current 1', async () => {
+    const view = open(
+      sheet((s) => {
+        s.tabs.combat!.blocks = { r: { type: 'resource', title: 'Кі', order: 5, mode: 'dynamic', locked: false, data: { current: 1, max: 0 } } };
+      }),
+    );
+    expect(within(region('Кі')).getByRole('button', { name: 'Кі: плюс 1' })).toBeEnabled();
+    view.unmount();
+    open(
+      sheet((s) => {
+        s.tabs.combat!.blocks = { r: { type: 'resource', title: 'Кі', order: 5, mode: 'dynamic', locked: false, data: { current: 2, max: 3 } } };
+      }),
+      {},
+      { mode: 'build' },
+    );
+    const max = within(region('Кі')).getByRole('textbox', { name: 'макс.' });
+    await userEvent.clear(max);
+    await userEvent.type(max, '1{Enter}');
+    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { current: 1, max: 1 });
+  });
+
+  it('N-07 / initiative bonus +2 / tap «±» twice / −2, then 2; 0 stays 0', async () => {
+    open(sheet((s) => (s.system.initiativeBonus.data.value = 2)), {}, { mode: 'build' });
+    const flip = screen.getByRole('button', { name: 'Змінити знак' });
+    const init = screen.getByRole('textbox', { name: 'бонус ініц.' });
+    await userEvent.click(flip);
+    expect(actions.changeSystemValue).toHaveBeenLastCalledWith('c1', 'initiativeBonus', -2);
+    expect(init).toHaveValue('-2');
+    await userEvent.click(flip);
+    expect(actions.changeSystemValue).toHaveBeenLastCalledWith('c1', 'initiativeBonus', 2);
+    expect(init).toHaveValue('+2');
+    // A typed value is flipped at once, before the database answers.
+    await userEvent.clear(init);
+    await userEvent.type(init, '0');
+    await userEvent.click(flip);
+    expect(init).toHaveValue('+0');
+    expect(actions.changeSystemValue).toHaveBeenLastCalledWith('c1', 'initiativeBonus', 0);
+  });
+
+  it('N-08 / «Збірка» / HP, КЗ, пас. уваж. / numeric keyboard with digits only; a negative or text is not saved', async () => {
+    open(sheet(), {}, { mode: 'build' });
+    for (const name of ['поточні', 'макс.', 'тимчасові', 'КЗ', 'пас. уваж.']) {
+      const f = screen.getByRole('textbox', { name });
+      expect(f).toHaveAttribute('inputmode', 'numeric');
+      expect(f).toHaveAttribute('pattern', '[0-9]*');
+    }
+    const init = screen.getByRole('textbox', { name: 'бонус ініц.' });
+    expect(init).toHaveAttribute('inputmode', 'numeric');
+    expect(init).not.toHaveAttribute('pattern');
+    const ac = screen.getByRole('textbox', { name: 'КЗ' });
+    await userEvent.clear(ac);
+    await userEvent.type(ac, '-3{Enter}');
+    await userEvent.clear(ac);
+    await userEvent.type(ac, '1к6{Enter}');
+    expect(actions.changeSystemValue).not.toHaveBeenCalled();
+    expect(ac).toHaveValue('16');
+  });
+
+  it('N-09 / list row value in «Гра» / focus / text keyboard', async () => {
+    open(
+      sheet((s) => {
+        s.tabs.combat!.blocks = {
+          l: { type: 'list', title: 'Мови', order: 5, mode: 'dynamic', locked: false, data: { items: [{ kind: 'row', mark: null, name: 'Ельфійська', value: '' }] } },
+        };
+      }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Ельфійська, число: порожньо. Змінити' }));
+    expect(screen.getByRole('textbox', { name: 'Ельфійська, число' })).toHaveAttribute('inputmode', 'text');
+  });
+
+  it('N-10 / temp HP 0, max 31 / type 50 in temp / saved 50', async () => {
+    open(hp(31, 31), {}, { mode: 'build' });
+    const temp = screen.getByRole('textbox', { name: 'тимчасові' });
+    await userEvent.clear(temp);
+    await userEvent.type(temp, '50{Enter}');
+    expect(actions.changeHp).toHaveBeenLastCalledWith('c1', expect.anything(), { temp: 50 });
   });
 });

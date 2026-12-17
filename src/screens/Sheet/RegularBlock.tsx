@@ -4,6 +4,7 @@ import {
   addGridCell,
   addSlotLevel,
   canAddSlotLevel,
+  changeSlotUsed,
   GRID_MAX_CELLS,
   gridData,
   listData,
@@ -22,6 +23,7 @@ import {
   type ListRow,
 } from '../../domain/blocks';
 import { GRID_LIMITS, LIST_LIMITS, normalizeListValue, normalizeText } from '../../domain/fields';
+import { canIncrease, changePair } from '../../domain/numbers';
 import { limitChars } from '../../domain/text';
 import type { Block } from '../../domain/types';
 import { actions } from '../../data/actions';
@@ -131,6 +133,7 @@ function PlayBody({ block, editable, save }: { block: Block; editable: boolean; 
               type="button"
               className={styles.iconButton}
               aria-label={uk.sheet.plus(title)}
+              disabled={!canIncrease(r.current, r.max)}
               onClick={() => save({ ...r, current: r.current + 1 })}
             >
               <Plus aria-hidden="true" />
@@ -179,10 +182,10 @@ function BuildBody({ block, save }: { block: Block; save: Save }) {
           <NumberField
             label={uk.sheet.resourceFields.current}
             value={r.current}
-            min={0}
-            onCommit={(current) => save({ ...r, current })}
+            max={r.max}
+            onCommit={(current) => save(changePair(r, { current }))}
           />
-          <NumberField label={uk.sheet.resourceFields.max} value={r.max} min={0} onCommit={(max) => save({ ...r, max })} />
+          <NumberField label={uk.sheet.resourceFields.max} value={r.max} onCommit={(max) => save(changePair(r, { max }))} />
         </div>
       );
     }
@@ -280,7 +283,6 @@ function SlotsBuild({ data, save }: { data: Record<string, unknown>; save: Save 
               <NumberField
                 label={uk.sheet.slotLevel(l.level)}
                 value={l.total}
-                min={0}
                 onCommit={(total) => save(setSlotTotal(data, l.level, total))}
               />
               <button
@@ -330,48 +332,52 @@ function AddOne({ text, label, limit, onAdd }: { text: string; label: string; li
   );
 }
 
+/** Slots in «Гра» (рішення 11): «−» spends a slot, «+» brings one back, as ХП; «+» is off when all are available. */
 function Slots({ block, editable, onSave }: { block: Block; editable: boolean; onSave: (d: Record<string, unknown>) => void }) {
   const levels = slotLevels(block.data);
-  // Used slots first (grey), then the available ones (outlined).
-  const toggle = (level: string, i: number, used: number) => {
-    const next: Record<string, { total: number; used: number }> = {};
-    for (const l of levels) next[l.level] = { total: l.total, used: l.used };
-    const cur = next[level]!;
-    next[level] = { total: cur.total, used: i < used ? used - 1 : used + 1 };
-    onSave(next);
-  };
   return (
     <div>
-      {levels.map((l) => (
-        <div key={l.level} className={styles.slotsRow}>
-          <span className={styles.slotsLvl}>{uk.sheet.slotLevel(l.level)}</span>
-          <span className={styles.slotsPips}>
-            {Array.from({ length: l.total }, (_, i) => {
-              const used = i < l.used;
-              const label = uk.sheet.slot(l.level, i + 1, used);
-              return editable ? (
-                <button
-                  key={i}
-                  type="button"
-                  className={`${styles.slot} ${used ? styles.used : ''}`}
-                  aria-label={label}
-                  aria-pressed={used}
-                  onClick={() => toggle(l.level, i, l.used)}
-                >
-                  <i aria-hidden="true" />
-                </button>
-              ) : (
-                <span key={i} className={`${styles.slot} ${used ? styles.used : ''}`} aria-hidden="true">
+      {levels.map((l) => {
+        const left = l.total - l.used;
+        return (
+          <div key={l.level} className={styles.slotsRow}>
+            <span className={styles.slotsLvl}>{uk.sheet.slotLevel(l.level)}</span>
+            {editable && (
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label={uk.sheet.slotSpend(l.level)}
+                disabled={left <= 0}
+                onClick={() => onSave(changeSlotUsed(block.data, l.level, 1))}
+              >
+                <Minus aria-hidden="true" />
+              </button>
+            )}
+            {/* Used slots first (grey), then the available ones (outlined). */}
+            <span className={styles.slotsPips} aria-hidden="true">
+              {Array.from({ length: l.total }, (_, i) => (
+                <span key={i} className={`${styles.slot} ${i < l.used ? styles.used : ''}`}>
                   <i />
                 </span>
-              );
-            })}
-          </span>
-          <span className={styles.slotsCount} aria-label={uk.sheet.slotsLeftLabel(l.level, l.total - l.used, l.total)}>
-            {uk.sheet.slotsLeft(l.total - l.used, l.total)}
-          </span>
-        </div>
-      ))}
+              ))}
+            </span>
+            {editable && (
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label={uk.sheet.slotReturn(l.level)}
+                disabled={l.used <= 0}
+                onClick={() => onSave(changeSlotUsed(block.data, l.level, -1))}
+              >
+                <Plus aria-hidden="true" />
+              </button>
+            )}
+            <span className={styles.slotsCount} aria-label={uk.sheet.slotsLeftLabel(l.level, left, l.total)}>
+              {uk.sheet.slotsLeft(left, l.total)}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -505,6 +511,7 @@ function RowValue({ name, value, editable, onCommit }: { name: string; value: st
   return (
     <input
       className={styles.rowInput}
+      inputMode="text"
       aria-label={uk.sheet.rowValueField(name)}
       value={text}
       autoFocus

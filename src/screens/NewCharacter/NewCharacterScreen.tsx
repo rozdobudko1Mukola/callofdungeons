@@ -117,6 +117,7 @@ export default function NewCharacterScreen() {
           ref={levelRef}
           label={t.level}
           inputMode="numeric"
+          pattern="[0-9]*"
           value={form.level}
           onValueChange={set('level')}
           maxChars={3}
