@@ -1,11 +1,20 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { readDoc, signUp, writeDoc } from './emulator';
+import { readDoc, signUp, writeDoc, uniqueId, uniqueCode, shownCode } from './emulator';
+
+// Ids and codes of this run (phone and tablet share the emulator).
+const PLAYER = uniqueId('playerA');
+const CH1 = uniqueId('chA');
+const CH2 = uniqueId('chA');
+const CH3 = uniqueId('chA');
+const CODE1 = uniqueCode();
+const CODE2 = uniqueCode();
+const CODE3 = uniqueCode();
 
 /** A player's character without a campaign, as their device would create it. */
 async function playerCharacter(request: APIRequestContext, id: string, code: string, name: string, campaignId: string | null = null) {
   const now = new Date();
   await writeDoc(request, `characters/${id}`, {
-    ownerUid: 'playerA1',
+    ownerUid: PLAYER,
     characterCode: code,
     campaignId,
     unlinkReason: null,
@@ -20,7 +29,7 @@ async function playerCharacter(request: APIRequestContext, id: string, code: str
   });
   await writeDoc(request, `characterCodes/${code}`, {
     characterId: id,
-    ownerUid: 'playerA1',
+    ownerUid: PLAYER,
     ownerDisplayName: 'Олег',
     preview: { name, className: 'Розбійниця', level: 1 },
     campaignId,
@@ -44,36 +53,36 @@ test('ADD-E1 (схема 30, сценарії 3, 3a): add by code, replace, erro
   await expect(page.getByText('Гравців ще немає')).toBeVisible();
   const campaignId = page.url().split('/').at(-1)!;
 
-  await playerCharacter(request, 'chA1', 'A4RXK7QM', 'Нір');
-  await playerCharacter(request, 'chA2', 'B4RXK7QM', 'Торвін');
-  await playerCharacter(request, 'chA3', 'C4RXK7QM', 'Лія', 'otherCampaign');
+  await playerCharacter(request, CH1, CODE1, 'Нір');
+  await playerCharacter(request, CH2, CODE2, 'Торвін');
+  await playerCharacter(request, CH3, CODE3, 'Лія', 'otherCampaign');
 
   // From the empty dashboard.
   await page.getByRole('button', { name: 'Додати персонажа' }).click();
   const code = page.getByRole('textbox', { name: /Код персонажа/ });
   await code.fill('z9z9 z9z9');
   await expect(page.getByText('Код не знайдено. Перевірте код у гравця')).toBeVisible();
-  await code.fill('c4rx-k7qm');
+  await code.fill(shownCode(CODE3).toLowerCase());
   await expect(page.getByText('Персонаж уже в іншій кампанії. Його має прибрати майстер тієї кампанії')).toBeVisible();
-  await code.fill('a4rx k7qm');
-  await expect(code).toHaveValue('A4RX-K7QM');
+  await code.fill(`${CODE1.slice(0, 4)} ${CODE1.slice(4)}`.toLowerCase());
+  await expect(code).toHaveValue(shownCode(CODE1));
   await expect(page.getByRole('group', { name: 'Знайдено: Нір, Розбійниця 1, гравець Олег, без кампанії' })).toBeVisible();
   await page.getByRole('button', { name: 'Додати в кампанію' }).click();
   // Back on the dashboard with the new card.
   await expect(page).toHaveURL(new RegExp(`/campaigns/${campaignId}$`));
   await expect(page.getByRole('link', { name: /^Нір, Розбійниця 1/ })).toBeVisible();
-  expect(field(await readDoc(request, 'characters/chA1'), 'campaignId')).toEqual({ stringValue: campaignId });
-  expect(field(await readDoc(request, 'characterCodes/A4RXK7QM'), 'campaignId')).toEqual({ stringValue: campaignId });
-  expect(field(await readDoc(request, `memberships/${campaignId}_playerA1`), 'characterId')).toEqual({ stringValue: 'chA1' });
+  expect(field(await readDoc(request, `characters/${CH1}`), 'campaignId')).toEqual({ stringValue: campaignId });
+  expect(field(await readDoc(request, `characterCodes/${CODE1}`), 'campaignId')).toEqual({ stringValue: campaignId });
+  expect(field(await readDoc(request, `memberships/${campaignId}_${PLAYER}`), 'characterId')).toEqual({ stringValue: CH1 });
 
   // Already here.
   await page.goto(`/campaigns/${campaignId}/players`);
   await page.getByRole('button', { name: 'Додати персонажа за кодом' }).click();
-  await code.fill('A4RXK7QM');
+  await code.fill(CODE1);
   await expect(page.getByText('Цей персонаж уже в цій кампанії')).toBeVisible();
 
   // 3a: the same player's other character replaces Нір.
-  await code.fill('B4RXK7QM');
+  await code.fill(CODE2);
   await expect(page.getByRole('group', { name: /^Знайдено: Торвін/ })).toBeVisible();
   await page.getByRole('button', { name: 'Додати в кампанію' }).click();
   const sheet = page.getByRole('dialog', { name: 'Замінити персонажа гравця Олег?' });
@@ -83,10 +92,10 @@ test('ADD-E1 (схема 30, сценарії 3, 3a): add by code, replace, erro
   await expect(page.getByRole('listitem', { name: /^Торвін, Розбійниця 1, гравець Олег/ })).toBeVisible();
   await expect(page.getByText('1 гравець')).toBeVisible();
 
-  const old = await readDoc(request, 'characters/chA1');
+  const old = await readDoc(request, `characters/${CH1}`);
   expect(field(old, 'campaignId')).toEqual({ nullValue: null });
   expect(field(old, 'unlinkReason')).toEqual({ stringValue: 'replaced' });
-  expect(field(await readDoc(request, 'characterCodes/A4RXK7QM'), 'campaignId')).toEqual({ nullValue: null });
-  expect(field(await readDoc(request, 'characters/chA2'), 'campaignId')).toEqual({ stringValue: campaignId });
-  expect(field(await readDoc(request, `memberships/${campaignId}_playerA1`), 'characterId')).toEqual({ stringValue: 'chA2' });
+  expect(field(await readDoc(request, `characterCodes/${CODE1}`), 'campaignId')).toEqual({ nullValue: null });
+  expect(field(await readDoc(request, `characters/${CH2}`), 'campaignId')).toEqual({ stringValue: campaignId });
+  expect(field(await readDoc(request, `memberships/${campaignId}_${PLAYER}`), 'characterId')).toEqual({ stringValue: CH2 });
 });

@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { readDoc, signUp, writeDoc } from './emulator';
+import { readDoc, signUp, writeDoc, uniqueId, uniqueCode } from './emulator';
+
+// Ids and codes of this run (phone and tablet share the emulator).
+const PLAYER = uniqueId('playerS');
+const CH = uniqueId('chS');
+const CODE = uniqueCode();
 
 const str = (doc: { fields: Record<string, unknown> } | null, field: string) =>
   (doc?.fields[field] as { stringValue?: string } | undefined)?.stringValue;
@@ -20,9 +25,9 @@ test('SET-E1 (схеми 4, 28C): rename on blur, units, delete the campaign: th
 
   // A player's character is in the campaign.
   const now = new Date();
-  await writeDoc(request, 'characters/chS1', {
-    ownerUid: 'playerS1',
-    characterCode: 'S4RXK7QM',
+  await writeDoc(request, `characters/${CH}`, {
+    ownerUid: PLAYER,
+    characterCode: CODE,
     campaignId,
     unlinkReason: null,
     name: 'Тарн',
@@ -34,19 +39,19 @@ test('SET-E1 (схеми 4, 28C): rename on blur, units, delete the campaign: th
     createdAt: now,
     schemaVersion: 1,
   });
-  await writeDoc(request, 'characterCodes/S4RXK7QM', {
-    characterId: 'chS1',
-    ownerUid: 'playerS1',
+  await writeDoc(request, `characterCodes/${CODE}`, {
+    characterId: CH,
+    ownerUid: PLAYER,
     ownerDisplayName: 'Олег',
     preview: { name: 'Тарн', className: 'Жрець', level: 2 },
     campaignId,
   });
-  await writeDoc(request, `memberships/${campaignId}_playerS1`, {
+  await writeDoc(request, `memberships/${campaignId}_${PLAYER}`, {
     campaignId,
-    uid: 'playerS1',
+    uid: PLAYER,
     role: 'player',
     displayName: 'Олег',
-    characterId: 'chS1',
+    characterId: CH,
     joinedAt: now,
     lastSeenAt: now,
   });
@@ -94,10 +99,11 @@ test('SET-E1 (схеми 4, 28C): rename on blur, units, delete the campaign: th
   await expect(page.getByText('Копальні')).toHaveCount(0);
 
   // Scenario 6 on the server: the player keeps the character without a campaign.
-  expect(await readDoc(request, `campaigns/${campaignId}`)).toBeNull();
-  expect(await readDoc(request, `memberships/${campaignId}_playerS1`)).toBeNull();
-  const character = await readDoc(request, 'characters/chS1');
+  // The screen follows the local cache, so the server may confirm a moment later.
+  await expect.poll(() => readDoc(request, `campaigns/${campaignId}`)).toBeNull();
+  expect(await readDoc(request, `memberships/${campaignId}_${PLAYER}`)).toBeNull();
+  const character = await readDoc(request, `characters/${CH}`);
   expect(character!.fields.campaignId).toEqual({ nullValue: null });
   expect(str(character, 'unlinkReason')).toBe('campaignDeleted');
-  expect((await readDoc(request, 'characterCodes/S4RXK7QM'))!.fields.campaignId).toEqual({ nullValue: null });
+  expect((await readDoc(request, `characterCodes/${CODE}`))!.fields.campaignId).toEqual({ nullValue: null });
 });

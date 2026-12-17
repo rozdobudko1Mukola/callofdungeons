@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signInLink, uniqueEmail } from './emulator';
+import { signInLink, uniqueEmail, waitForServiceWorker } from './emulator';
 
 const SEND = 'Надіслати посилання для входу';
 
@@ -31,12 +31,7 @@ test('AU-4, AU-5, AU-10: email link → name → home; next launch offline opens
   await expect(page.getByRole('heading', { level: 1, name: 'Персонажі' })).toBeVisible();
 
   // The service worker controls the page, so the next launch works offline.
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) {
-      await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
-    }
-  });
+  await waitForServiceWorker(page);
   await context.setOffline(true);
   await page.goto('/');
   await expect(page).toHaveURL(/\/characters$/);

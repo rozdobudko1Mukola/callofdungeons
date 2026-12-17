@@ -12,7 +12,12 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: 'off',
   },
-  projects: [{ name: 'phone', use: { ...devices['Pixel 7'] } }],
+  // Spec розд. 15 п. 8: acceptance runs on a phone and on a tablet
+  // (landscape: left column 380 px, two columns; DESIGN_SYSTEM розд. 8).
+  projects: [
+    { name: 'phone', use: { ...devices['Pixel 7'] } },
+    { name: 'tablet', use: { ...devices['Galaxy Tab S4 landscape'] } },
+  ],
   // Tests run against the production build (service worker, manifest),
   // talking to the Auth and Firestore emulators (`npm run test:e2e` starts them).
   webServer: {
