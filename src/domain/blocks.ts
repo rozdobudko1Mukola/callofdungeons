@@ -253,6 +253,18 @@ export function setSlotTotal(d: unknown, level: string, total: number): SlotsDat
 }
 
 /**
+ * Slot ± in «Гра» (рішення 11): «−» spends one slot of the level, «+» brings
+ * one back. Available slots stay within 0…total.
+ */
+export function changeSlotUsed(d: unknown, level: string, delta: 1 | -1): SlotsData {
+  const next: SlotsData = {};
+  for (const l of slotLevels(d)) next[l.level] = { total: l.total, used: l.used };
+  const cur = next[level];
+  if (cur) next[level] = { total: cur.total, used: Math.min(cur.total, Math.max(0, cur.used + delta)) };
+  return next;
+}
+
+/**
  * Whether a public tab keeps anything after `blockId` leaves it: another
  * regular block or a system block placed in it. A tab where all blocks are
  * private must not exist in the public sheet (DATA_MODEL розд. 3).

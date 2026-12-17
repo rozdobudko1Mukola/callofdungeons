@@ -435,6 +435,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  padding: var(--space-1) 0;
 }
 
 .slotsRow + .slotsRow {
@@ -461,20 +462,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Slot icons only show; «−» and «+» change them (рішення 11) */
 .slot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--tap-min);
-  height: var(--tap-min);
-  border: 0;
-  background: none;
-  cursor: pointer;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
 }
 
 .slot i {
-  width: 18px;
-  height: 18px;
+  width: calc(var(--icon-xs) - var(--space-1));
+  height: calc(var(--icon-xs) - var(--space-1));
   transform: rotate(45deg);
   border: 2px solid var(--accent);
   border-radius: 3px;
@@ -712,6 +711,23 @@ button.mark {
 .field:focus-within {
   outline: var(--focus-ring-width) solid var(--focus);
   outline-offset: var(--focus-ring-offset);
+}
+
+.signedField {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.signedInput {
+  flex: 1;
+  min-width: 0;
+}
+
+.signedField .iconButton {
+  height: auto;
+  min-height: var(--tap-min);
+  font: var(--text-heading);
 }
 
 .buildHead .iconButton + .iconButton {

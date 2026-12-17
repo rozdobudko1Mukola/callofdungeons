@@ -3,6 +3,7 @@
 // summary copied from the system blocks.
 
 import type { ListItem } from './blocks';
+import { changePair } from './numbers';
 import type { Block, CharacterSummary, HpData, PublicSheet, SystemBlocks } from './types';
 
 export const SHEET_SCHEMA_VERSION = 1;
@@ -159,7 +160,8 @@ export function summaryFromSystem(system: SystemBlocks): CharacterSummary {
  * reset in the same write (spec розд. 3; rules reject the write otherwise).
  */
 export function nextHp(old: HpData, change: Partial<Pick<HpData, 'current' | 'max' | 'temp'>>): HpData {
-  const next = { ...old, ...change, deathSaves: { ...old.deathSaves } };
+  // Current HP is never above a set max (рішення 11); temp HP has no limit.
+  const next = { ...changePair(old, change), deathSaves: { ...old.deathSaves } };
   if (next.current > 0) next.deathSaves = { successes: 0, failures: 0 };
   return next;
 }

@@ -164,6 +164,7 @@ function RowEdit({ item, n, autoFocus, onChange, onRemove, onBlur }: EditProps<L
         />
         <CommitInput
           className={styles.rowNumberField}
+          inputMode="text"
           aria-label={t.rowValueField(label)}
           placeholder="—"
           value={item.value}

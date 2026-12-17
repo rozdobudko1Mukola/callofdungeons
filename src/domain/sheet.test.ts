@@ -101,6 +101,14 @@ describe('HP and death saves', () => {
     expect(nextHp(dying, { current: -2 }).deathSaves).toEqual({ successes: 2, failures: 1 });
   });
 
+  it('N-02 / N-03 / N-10: current is cut to the max, a lower max lowers current, temp has no limit', () => {
+    const hp: HpData = { current: 30, max: 31, temp: 0, deathSaves: { successes: 0, failures: 0 } };
+    expect(nextHp(hp, { current: 40 }).current).toBe(31);
+    expect(nextHp(hp, { max: 25 })).toMatchObject({ current: 25, max: 25 });
+    expect(nextHp(hp, { temp: 50 })).toMatchObject({ current: 30, max: 31, temp: 50 });
+    expect(nextHp({ ...hp, current: 0, max: 0 }, { current: 12 }).current).toBe(12);
+  });
+
   it('HP-3: old value is not changed', () => {
     nextHp(dying, { current: 7 });
     expect(dying.deathSaves.successes).toBe(2);

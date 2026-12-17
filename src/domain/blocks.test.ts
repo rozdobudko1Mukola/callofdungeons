@@ -13,6 +13,7 @@ import {
   switchMark,
   modeChange,
   setSlotTotal,
+  changeSlotUsed,
   publicTabKeepsBlocks,
   removeItemAt,
 } from './blocks';
@@ -162,6 +163,14 @@ describe('«Збірка» edits', () => {
     const d = { '1': { total: 4, used: 3 }, '2': { total: 3, used: 1 } };
     expect(setSlotTotal(d, '1', 2)).toEqual({ '1': { total: 2, used: 2 }, '2': { total: 3, used: 1 } });
     expect(setSlotTotal(d, '2', 5)).toEqual({ '1': { total: 4, used: 3 }, '2': { total: 5, used: 1 } });
+  });
+
+  it('N-05: slot «−» spends one, «+» brings one back, never past 0 or the total', () => {
+    const d = { '1': { total: 3, used: 0 }, '2': { total: 2, used: 2 } };
+    expect(changeSlotUsed(d, '1', 1)).toEqual({ '1': { total: 3, used: 1 }, '2': { total: 2, used: 2 } });
+    expect(changeSlotUsed(d, '1', -1)['1']).toEqual({ total: 3, used: 0 });
+    expect(changeSlotUsed(d, '2', 1)['2']).toEqual({ total: 2, used: 2 });
+    expect(changeSlotUsed(d, '2', -1)['2']).toEqual({ total: 2, used: 1 });
   });
 
   it('BLK-B5: a public tab keeps blocks when another regular or a system block stays in it', () => {
