@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Lock, Settings, X } from 'lucide-react';
+import { Eye, EyeOff, Lock, LockOpen, Settings, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { uk } from '../../strings/uk';
 import styles from './Blocks.module.css';
@@ -61,20 +61,34 @@ type BuildProps = {
   onSettings?: () => void;
   /** ×: deletes at once, «Повернути» in the toast. System blocks have none. */
   onDelete?: () => void;
+  /** Lock icon: only a static block has one (spec розд. 3). */
+  lock?: { locked: boolean; onToggle: () => void };
   children: ReactNode;
 };
 
 /**
  * Block in «Збірка» (DESIGN_SYSTEM BuildBlock): title and type, ⚙ and ×,
- * then the value fields. Grip and lock come with reordering and locks (plan 3c).
+ * then the value fields. The lock icon shows the state
+ * (`lock` locked, `lock-open` unlocked); a tap toggles it. The grip comes
+ * with reordering (plan 3c).
  */
-export function BuildFrame({ title, typeName, dashed, tags = [], onSettings, onDelete, children }: BuildProps) {
+export function BuildFrame({ title, typeName, dashed, tags = [], onSettings, onDelete, lock, children }: BuildProps) {
   return (
     <section className={`${styles.block} ${dashed ? styles.dashed : ''}`} aria-label={title}>
       <div className={styles.buildHead}>
         <h2 className={styles.buildName}>
           <b>{title}</b> <span className={styles.buildType}>{typeName}</span>
         </h2>
+        {lock && (
+          <button
+            type="button"
+            className={`${styles.iconButton} ${lock.locked ? styles.lockOn : ''}`}
+            aria-label={lock.locked ? uk.sheet.unlockBlock(title) : uk.sheet.lockBlock(title)}
+            onClick={lock.onToggle}
+          >
+            {lock.locked ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
+          </button>
+        )}
         {onSettings && (
           <button
             type="button"

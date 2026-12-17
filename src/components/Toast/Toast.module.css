@@ -11,6 +11,11 @@
   pointer-events: none;
 }
 
+/* Over a pinned button: its height plus the pinned area's padding. */
+.raised {
+  bottom: calc(var(--toast-offset) + var(--tap-min) + 2 * var(--space-3));
+}
+
 .toast {
   display: flex;
   align-items: center;

@@ -209,3 +209,13 @@
     animation: none;
   }
 }
+
+/* «Заблокувати статичні дані й перейти до гри», pinned at the bottom in «Збірка» (DESIGN_SYSTEM розд. 8). */
+.pinned {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}

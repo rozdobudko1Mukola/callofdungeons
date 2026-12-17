@@ -304,6 +304,26 @@ export const uk = {
     addRowLabel: 'Додати рядок', // screen reader only
     addHeaderLabel: 'Додати заголовок', // screen reader only
     listLimit: 'Не більше 50 рядків',
+    // Palette «Додати блок» (spec розд. 3; owner's decision 17.12.2026: the title is the type name).
+    addBlockTitle: 'Додати блок',
+    paletteChips: { number: 'Число', resource: 'Ресурс ±', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список' },
+    newBlockTitles: { number: 'Число', resource: 'Ресурс', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список' },
+    addBlockLabel: (type: string) => `Додати блок «${type}»`, // screen reader only
+    recordsLater: 'Список записів · з 0.5',
+    // Locks (spec розд. 3; DESIGN_SYSTEM BuildBlock: lock / lock-open).
+    lockBlock: (title: string) => `Заблокувати «${title}»`, // screen reader only
+    unlockBlock: (title: string) => `Розблокувати «${title}»`, // screen reader only
+    lockAll: 'Заблокувати статичні дані й перейти до гри',
+    // Grid cells and slot levels in «Збірка» (not in spec, proposed in the PR).
+    newCell: (n: number) => `Клітинка ${n}`,
+    addCell: 'клітинка',
+    addCellLabel: 'Додати клітинку', // screen reader only
+    deleteCell: (name: string) => `Видалити клітинку «${name}»`,
+    gridLimit: 'Не більше 12 клітинок',
+    addLevel: 'рівень',
+    addLevelLabel: 'Додати рівень слотів', // screen reader only
+    deleteLevel: (lvl: string) => `Видалити ${lvl} рівень слотів`,
+    slotsLimit: 'Не більше 9 рівнів',
   },
   session: {
     loading: 'Завантаження', // screen reader only, not in spec

@@ -262,3 +262,97 @@ export function publicTabKeepsBlocks(pub: PublicSheet, tabId: string, blockId: s
   if (others.length > 0) return true;
   return Object.values(obj(pub.system)).some((b) => obj(b).tabId === tabId);
 }
+
+// ---------- palette and locks (plan 0.1, п. 3c) ----------
+
+/** Types of the palette «Додати блок», in its order (spec розд. 3). */
+export const PALETTE_TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid', 'text', 'list'];
+
+/** At most this many cells in a grid and slot levels (not in spec, proposed in the PR). */
+export const GRID_MAX_CELLS = 12;
+export const SLOT_MAX_LEVEL = 9;
+
+/**
+ * A block from the palette (owner's decision 17.12.2026): the title is the
+ * type name, resource and slots are dynamic, the rest static; unlocked,
+ * empty values. The caller puts it at the end of the tab (`order`).
+ */
+export function newBlock(type: BlockType, title: string, order: number): Block {
+  const mode = type === 'resource' || type === 'slots' ? 'dynamic' : 'static';
+  const data: Record<BlockType, Record<string, unknown>> = {
+    number: { value: 0 },
+    resource: { current: 0, max: 0 },
+    slots: {},
+    grid: { cells: [] },
+    text: { text: '' },
+    list: { items: [] },
+  };
+  return { type, title, order, mode, locked: false, data: data[type] };
+}
+
+/** `order` after every block of the tab, system blocks included. */
+export function endOrder(tab: TabView | undefined): number {
+  if (!tab || tab.items.length === 0) return 0;
+  return Math.max(...tab.items.map((i) => i.order)) + 1;
+}
+
+/** A new cell at the end of the grid, named «Клітинка N» until the player renames it. */
+export function addGridCell(cells: readonly GridCell[], name: string): GridCell[] {
+  if (cells.length >= GRID_MAX_CELLS) return [...cells];
+  return [...cells, { name, value: '', note: '' }];
+}
+
+export function removeGridCell(cells: readonly GridCell[], index: number): GridCell[] {
+  return cells.filter((_, i) => i !== index);
+}
+
+/** The next slot level after the highest one (1 for an empty block), no slots yet. Up to 9. */
+export function addSlotLevel(d: unknown): SlotsData {
+  const next: SlotsData = {};
+  const levels = slotLevels(d);
+  for (const l of levels) next[l.level] = { total: l.total, used: l.used };
+  const top = levels.length ? Math.max(...levels.map((l) => Number(l.level))) : 0;
+  if (top < SLOT_MAX_LEVEL) next[String(top + 1)] = { total: 0, used: 0 };
+  return next;
+}
+
+export function removeSlotLevel(d: unknown, level: string): SlotsData {
+  const next: SlotsData = {};
+  for (const l of slotLevels(d)) if (l.level !== level) next[l.level] = { total: l.total, used: l.used };
+  return next;
+}
+
+/** Whether «+ рівень» can add one more level. */
+export function canAddSlotLevel(d: unknown): boolean {
+  return slotLevels(d).every((l) => Number(l.level) < SLOT_MAX_LEVEL);
+}
+
+/** System blocks that can be locked: the static ones (КЗ, ініціатива, пас. уваж.); ХП and «Стани» are dynamic. */
+export function lockableSystemKeys(system: Partial<SystemBlocks>, keys: readonly SystemKey[]): SystemKey[] {
+  return keys.filter((k) => system[k]?.mode === 'static');
+}
+
+export type LockTargets = { system: SystemKey[]; regular: BlockRef[] };
+
+/**
+ * «Заблокувати статичні дані й перейти до гри»: every static block of the
+ * sheet that is not locked yet, in both documents (DATA_MODEL розд. 3).
+ */
+export function unlockedStatic(pub: PublicSheet, priv: PrivateSheet | null): LockTargets {
+  const system = (Object.keys(obj(pub.system)) as SystemKey[]).filter((k) => {
+    const b = obj((pub.system as Partial<SystemBlocks>)[k]);
+    return SYSTEM_ORDER.includes(k) && b.mode === 'static' && b.locked !== true;
+  });
+  const regular: BlockRef[] = [];
+  const scan = (sheet: BlockRef['sheet'], tabs: Record<string, Tab> | undefined) => {
+    for (const [tabId, t] of Object.entries(obj(tabs))) {
+      for (const [blockId, raw] of Object.entries(obj(obj(t).blocks))) {
+        const b = readBlock(raw);
+        if (b && b.mode === 'static' && !b.locked) regular.push({ sheet, tabId, blockId });
+      }
+    }
+  };
+  scan('public', pub.tabs);
+  scan('private', priv?.tabs);
+  return { system, regular };
+}

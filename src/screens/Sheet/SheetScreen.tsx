@@ -13,20 +13,25 @@ import { useDocView } from '../../data/listView';
 import { useOnline } from '../../data/useOnline';
 import {
   conditionsData,
+  endOrder,
   groupTiles,
+  newBlock,
   modeChange,
   publicTabKeepsBlocks,
   sheetTabs,
   type BlockRef,
   type SheetItem,
   type TabView,
+  unlockedStatic,
 } from '../../domain/blocks';
-import type { Block, Character, PrivateSheet, PublicSheet, SystemBlocks } from '../../domain/types';
+import { newBlockId } from '../../domain/sheet';
+import type { Block, BlockType, Character, PrivateSheet, PublicSheet, SystemBlocks } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import { BlockSettingsSheet, SystemSettingsSheet } from './BlockSettings';
 import { Conditions } from './Conditions';
 import { DeathSaves } from './DeathSaves';
 import { HitPoints } from './HitPoints';
+import { Palette } from './Palette';
 import { RegularBlock } from './RegularBlock';
 import { StatTiles } from './StatTiles';
 import { SheetContext, useSheet, type SettingsTarget, type SheetMode } from './sheetContext';
@@ -193,6 +198,21 @@ function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBac
     },
     [character.id, track, deleted],
   );
+  // Palette: the new block goes to the end of the open tab, visible to the
+  // master, and ⚙ opens at once to give it a name (owner's decision 17.12.2026).
+  const addBlock = (type: BlockType) => {
+    if (!tab) return;
+    const blockId = newBlockId();
+    const block = newBlock(type, t.newBlockTitles[type], endOrder(tab));
+    track(actions.addBlock(character.id, { sheet: 'public', tabId: tab.id, blockId }, { title: tab.title, order: tab.order }, block));
+    setSettings({ kind: 'block', tabId: tab.id, blockId });
+  };
+  // «Заблокувати статичні дані й перейти до гри»: one batch, then «Гра».
+  const lockAndPlay = () => {
+    track(actions.lockStatic(character.id, unlockedStatic(pub, priv)));
+    setMode('play');
+  };
+
   const context = useMemo(
     () => ({ characterId: character.id, mode, track, openSettings: setSettings, removeBlock }),
     [character.id, mode, track, removeBlock],
@@ -276,13 +296,22 @@ function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBac
         </nav>
         <main className={styles.main} id="sheet-tabpanel" role="tabpanel" aria-labelledby={tab ? `tab-${tab.id}` : undefined}>
           {tab && <TabBlocks tab={tab} system={pub.system} onBuild={() => setMode('build')} />}
+          {tab && mode === 'build' && <Palette onAdd={addBlock} />}
         </main>
+        {mode === 'build' && (
+          <div className={styles.pinned}>
+            <Button block onClick={lockAndPlay}>
+              {t.lockAll}
+            </Button>
+          </div>
+        )}
       </div>
       {mode === 'build' && settings && (
         <Settings target={settings} tabs={tabs} pub={pub} onClose={() => setSettings(null)} />
       )}
       {deleted.item && (
         <Toast
+          raised={mode === 'build'}
           icon={<Trash2 aria-hidden="true" />}
           action={{
             label: t.undo,

@@ -189,3 +189,50 @@ test('SHEET-E4 (схема 25, розд. 3): ⚙ hides a block from the master; 
   await expect(page.getByRole('region', { name: 'Характеристики' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Повернути' })).toBeHidden();
 });
+
+test('SHEET-E5 (розд. 3, план 3c): a block from the palette, slots in «Гра»; «Заблокувати статичні дані й перейти до гри» locks static blocks', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  await signUp(page, request, baseURL!, 'Олег');
+  const id = await newCharacter(page, 'Нір');
+  const pubPath = `characters/${id}/sheet/public`;
+
+  // «Слоти» from the palette in «Нотатки»: ⚙ opens at once, the player names it.
+  await page.getByRole('tab', { name: 'Нотатки' }).click();
+  await page.getByRole('button', { name: 'Додати блок «Слоти»' }).click();
+  const settings = page.getByRole('dialog', { name: 'Слоти' });
+  await expect(settings.getByRole('button', { name: 'Динамічний', pressed: true })).toBeVisible();
+  await settings.getByRole('textbox', { name: 'Назва' }).fill('Слоти заклять');
+  await settings.getByRole('textbox', { name: 'Назва' }).press('Enter');
+  await settings.getByRole('button', { name: 'Закрити' }).click();
+  const slots = page.getByRole('region', { name: 'Слоти заклять' });
+  await slots.getByRole('button', { name: 'Додати рівень слотів' }).click();
+  await slots.getByRole('textbox', { name: '1 рів.' }).fill('2');
+  await slots.getByRole('textbox', { name: '1 рів.' }).press('Enter');
+  await expect
+    .poll(async () => {
+      const blocks = (field(await readDoc(request, pubPath), ['tabs', 'notes', 'blocks']) ?? {}) as Record<string, unknown>;
+      const at = (k: string, path: string[]) => field({ fields: blocks }, [k, ...path]);
+      return Object.keys(blocks).map((k) => [at(k, ['title']), at(k, ['data', '1', 'total'])]);
+    })
+    .toEqual([[{ stringValue: 'Слоти заклять' }, { integerValue: '2' }]]);
+
+  // Lock everything static and go to «Гра»; the dynamic slots stay usable.
+  await page.getByRole('button', { name: 'Заблокувати статичні дані й перейти до гри' }).click();
+  await expect(page.getByRole('button', { name: 'Гра', pressed: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '1 рівень, слот 1: доступний' })).toBeVisible();
+  await expect
+    .poll(async () => field(await readDoc(request, pubPath), ['system', 'ac', 'locked']))
+    .toEqual({ booleanValue: true });
+
+  // Back in «Збірка»: «Характеристики» shows its lock; a tap unlocks it.
+  await page.getByRole('button', { name: 'Збірка' }).click();
+  await page.getByRole('tab', { name: 'Бій' }).click();
+  const abil = page.getByRole('region', { name: 'Характеристики' });
+  await expect(abil).toContainText('Заблоковано: розблокуйте, щоб змінити');
+  await abil.getByRole('button', { name: 'Розблокувати «Характеристики»' }).click();
+  await expect(abil.getByRole('button', { name: 'Заблокувати «Характеристики»' })).toBeVisible();
+  await expect(abil.getByRole('textbox', { name: 'Клітинка 1, назва' })).toHaveValue('СИЛ');
+});
