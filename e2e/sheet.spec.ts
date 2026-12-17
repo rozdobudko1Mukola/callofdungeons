@@ -236,3 +236,46 @@ test('SHEET-E5 (розд. 3, план 3c): a block from the palette, slots in «
   await expect(abil.getByRole('button', { name: 'Заблокувати «Характеристики»' })).toBeVisible();
   await expect(abil.getByRole('textbox', { name: 'Клітинка 1, назва' })).toHaveValue('СИЛ');
 });
+
+test('SHEET-E6 (план 3c, частина 2): grip ⠿ moves «Характеристики» up and «Стани» to «Нотатки»; the order survives a reload', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  await signUp(page, request, baseURL!, 'Олег');
+  const id = await newCharacter(page, 'Нір');
+  const pubPath = `characters/${id}/sheet/public`;
+  const grips = () =>
+    page
+      .getByRole('button', { name: /^Перемістити блок/ })
+      .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')!.slice(18, -1)));
+
+  // «Характеристики» up twice: above «Стани» and the tiles; the menu stays open.
+  await page.getByRole('button', { name: 'Перемістити блок «Характеристики»' }).click();
+  const menu = page.getByRole('dialog', { name: 'Характеристики' });
+  await expect(menu.getByText('Місце 4 з 4 у вкладці «Бій»')).toBeVisible();
+  await menu.getByRole('button', { name: 'Вище' }).click();
+  await expect(menu.getByText('Місце 3 з 4 у вкладці «Бій»')).toBeVisible();
+  await menu.getByRole('button', { name: 'Вище' }).click();
+  await expect(menu.getByText('Місце 2 з 4 у вкладці «Бій»')).toBeVisible();
+  await menu.getByRole('button', { name: 'Закрити' }).click();
+  expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініціатива · Пас. уваж.', 'Стани']);
+
+  // «Стани» to «Нотатки»: the system block changes tab.
+  await page.getByRole('button', { name: 'Перемістити блок «Стани»' }).click();
+  await page.getByRole('button', { name: 'В іншу вкладку…' }).click();
+  await page.getByRole('dialog', { name: 'В іншу вкладку' }).getByRole('button', { name: 'Нотатки' }).click();
+  await expect(page.getByText('«Стани» перенесено у вкладку «Нотатки»')).toBeVisible();
+  await expect
+    .poll(async () => field(await readDoc(request, pubPath), ['system', 'conditions', 'tabId']))
+    .toEqual({ stringValue: 'notes' });
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Збірка' }).click();
+  expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініціатива · Пас. уваж.']);
+  await page.getByRole('tab', { name: 'Нотатки' }).click();
+  expect(await grips()).toEqual(['Стани']);
+  // In «Гра» the block works in its new tab.
+  await page.getByRole('button', { name: 'Гра' }).click();
+  await expect(page.getByRole('button', { name: /стан/ }).first()).toBeVisible();
+});

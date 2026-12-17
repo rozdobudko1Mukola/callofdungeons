@@ -14,12 +14,18 @@ import { useOnline } from '../../data/useOnline';
 import {
   conditionsData,
   endOrder,
+  findTarget,
   groupTiles,
+  moveToTab,
   newBlock,
   modeChange,
   publicTabKeepsBlocks,
+  reorder,
   sheetTabs,
+  tabMovePlan,
   type BlockRef,
+  type MoveTarget,
+  type Reorder,
   type SheetItem,
   type TabView,
   unlockedStatic,
@@ -31,6 +37,7 @@ import { BlockSettingsSheet, SystemSettingsSheet } from './BlockSettings';
 import { Conditions } from './Conditions';
 import { DeathSaves } from './DeathSaves';
 import { HitPoints } from './HitPoints';
+import { MoveSheet } from './MoveSheet';
 import { Palette } from './Palette';
 import { RegularBlock } from './RegularBlock';
 import { StatTiles } from './StatTiles';
@@ -43,6 +50,8 @@ const t = uk.sheet;
 const SYNCED_MS = 3000;
 /** «Повернути» after deleting a block stays this long (spec розд. 3, DESIGN_SYSTEM Toast). */
 export const UNDO_MS = 5000;
+/** A toast without an action stays this long (DESIGN_SYSTEM Toast). */
+export const NOTICE_MS = 3000;
 
 /**
  * Player sheet, schemes 1 («Гра»), 2 («Збірка»), 31 (new character): spec
@@ -189,7 +198,9 @@ function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBac
     write.catch(() => setFailed(true));
   }, []);
   const [settings, setSettings] = useState<SettingsTarget | null>(null);
+  const [moving, setMoving] = useState<MoveTarget | null>(null);
   const deleted = useUndo();
+  const moved = useNotice();
   const removeBlock = useCallback(
     (ref: BlockRef, block: Block) => {
       setSettings(null);
@@ -214,7 +225,7 @@ function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBac
   };
 
   const context = useMemo(
-    () => ({ characterId: character.id, mode, track, openSettings: setSettings, removeBlock }),
+    () => ({ characterId: character.id, mode, track, openSettings: setSettings, openMove: setMoving, removeBlock }),
     [character.id, mode, track, removeBlock],
   );
 
@@ -309,6 +320,24 @@ function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBac
       {mode === 'build' && settings && (
         <Settings target={settings} tabs={tabs} pub={pub} onClose={() => setSettings(null)} />
       )}
+      {mode === 'build' && moving && (
+        <Move
+          target={moving}
+          tabs={tabs}
+          pub={pub}
+          priv={priv}
+          onMoved={(title, tabTitle) => {
+            setMoving(null);
+            moved.show(t.moved(title, tabTitle));
+          }}
+          onClose={() => setMoving(null)}
+        />
+      )}
+      {moved.text && !deleted.item && (
+        <Toast raised={mode === 'build'}>
+          {moved.text}
+        </Toast>
+      )}
       {deleted.item && (
         <Toast
           raised={mode === 'build'}
@@ -350,6 +379,24 @@ function useUndo() {
       },
     }),
     [item],
+  );
+}
+
+/** A short notice in the toast strip, gone after 3 s. */
+function useNotice() {
+  const [text, setText] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return useMemo(
+    () => ({
+      text,
+      show: (next: string) => {
+        clearTimeout(timer.current);
+        setText(next);
+        timer.current = setTimeout(() => setText(null), NOTICE_MS);
+      },
+    }),
+    [text],
   );
 }
 
@@ -402,6 +449,58 @@ function Settings({ target, tabs, pub, onClose }: { target: SettingsTarget; tabs
         );
       }}
       onDelete={() => removeBlock(ref, block)}
+      onClose={onClose}
+    />
+  );
+}
+
+type MoveProps = {
+  target: MoveTarget;
+  tabs: TabView[];
+  pub: PublicSheet;
+  priv: PrivateSheet | null;
+  onMoved: (title: string, tabTitle: string) => void;
+  onClose: () => void;
+};
+
+/**
+ * Menu of the grip ⠿ for the block it was opened for, found again in the
+ * live sheet (a block deleted on another device closes it). New places are
+ * written in one batch; works offline (DATA_MODEL розд. 3: `order`, `tabId`).
+ */
+function Move({ target, tabs, pub, priv, onMoved, onClose }: MoveProps) {
+  const { characterId, track } = useSheet();
+  const found = findTarget(tabs, target);
+  if (!found) return null;
+  const { tab, index, count } = found;
+  const row = groupTiles(tab.items)[index]!;
+  const title =
+    row.kind === 'block'
+      ? row.block.title
+      : row.kind === 'tiles'
+        ? row.keys.map((k) => SYSTEM_TITLES[k]).join(' · ')
+        : SYSTEM_TITLES[row.key];
+
+  const onReorder = (how: Reorder) => {
+    track(actions.placeBlocks(characterId, reorder(tab, target, how)));
+    if (how === 'top' || how === 'bottom') onClose();
+  };
+  const onToTab = (toTabId: string) => {
+    const changes = moveToTab(tabs, target, toTabId);
+    const plan = tabMovePlan(pub, priv, tabs, changes, tab.id, toTabId);
+    track(actions.placeBlocks(characterId, changes, { fromTabId: tab.id, toTabId, plan }));
+    onMoved(title, tabs.find((x) => x.id === toTabId)?.title ?? '');
+  };
+
+  return (
+    <MoveSheet
+      title={title}
+      index={index}
+      count={count}
+      tabTitle={tab.title}
+      otherTabs={tabs.filter((x) => x.id !== tab.id).map((x) => ({ id: x.id, title: x.title }))}
+      onReorder={onReorder}
+      onToTab={onToTab}
       onClose={onClose}
     />
   );

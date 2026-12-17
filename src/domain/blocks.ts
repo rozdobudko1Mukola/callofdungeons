@@ -356,3 +356,121 @@ export function unlockedStatic(pub: PublicSheet, priv: PrivateSheet | null): Loc
   scan('private', priv?.tabs);
   return { system, regular };
 }
+
+// ---------- reordering (plan 0.1, п. 3c, part 2) ----------
+
+/**
+ * One unit of «Збірка» that the grip ⠿ moves: a regular block, a system
+ * block, or the row of tiles (КЗ · Ініціатива · Пас. уваж. move together,
+ * they have one frame).
+ */
+export type MoveTarget = { kind: 'block'; tabId: string; blockId: string } | { kind: 'system'; keys: SystemKey[] };
+
+export type Reorder = 'up' | 'down' | 'top' | 'bottom';
+
+/** New place of one item: `order`, and for a move to another tab, the tab. */
+export type OrderChange =
+  | { kind: 'system'; key: SystemKey; order: number; tabId?: string }
+  | { kind: 'block'; ref: BlockRef; block: Block; order: number };
+
+const rowHas = (row: RowItem, target: MoveTarget): boolean => {
+  if (target.kind === 'block') return row.kind === 'block' && row.ref.blockId === target.blockId;
+  if (row.kind === 'tiles') return target.keys.some((k) => row.keys.includes(k));
+  return row.kind === 'system' && target.keys.includes(row.key);
+};
+
+const rowItems = (row: RowItem, tab: TabView): SheetItem[] =>
+  row.kind === 'tiles'
+    ? tab.items.filter((i) => i.kind === 'system' && row.keys.includes(i.key))
+    : [row];
+
+/** The tab that holds the target and its place there (1-based) among the units of «Збірка». */
+export function findTarget(tabs: readonly TabView[], target: MoveTarget): { tab: TabView; index: number; count: number } | null {
+  for (const tab of tabs) {
+    const rows = groupTiles(tab.items);
+    const index = rows.findIndex((r) => rowHas(r, target));
+    if (index >= 0) return { tab, index, count: rows.length };
+  }
+  return null;
+}
+
+/**
+ * «Вище», «Нижче», «На початок», «В кінець»: the unit moves among the units
+ * of its tab, then every item of the tab gets `order` = its place (0, 1, 2…).
+ * Only items whose `order` changes are returned (nothing to move → empty).
+ */
+export function reorder(tab: TabView, target: MoveTarget, how: Reorder): OrderChange[] {
+  const rows = groupTiles(tab.items);
+  const from = rows.findIndex((r) => rowHas(r, target));
+  if (from < 0) return [];
+  const to = { up: from - 1, down: from + 1, top: 0, bottom: rows.length - 1 }[how];
+  if (to < 0 || to >= rows.length || to === from) return [];
+  const next = [...rows];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved!);
+  const changes: OrderChange[] = [];
+  next
+    .flatMap((r) => rowItems(r, tab))
+    .forEach((item, order) => {
+      if (item.order === order) return;
+      if (item.kind === 'system') changes.push({ kind: 'system', key: item.key, order });
+      else changes.push({ kind: 'block', ref: item.ref, block: item.block, order });
+    });
+  return changes;
+}
+
+/**
+ * «В іншу вкладку…»: the unit goes to the end of the other tab (after every
+ * block there, system blocks too), keeping its order inside (tiles).
+ */
+export function moveToTab(tabs: readonly TabView[], target: MoveTarget, toTabId: string): OrderChange[] {
+  const found = findTarget(tabs, target);
+  const dest = tabs.find((x) => x.id === toTabId);
+  if (!found || !dest || dest.id === found.tab.id) return [];
+  const row = groupTiles(found.tab.items)[found.index]!;
+  const start = endOrder(dest);
+  return rowItems(row, found.tab).map((item, i) =>
+    item.kind === 'system'
+      ? { kind: 'system', key: item.key, order: start + i, tabId: toTabId }
+      : { kind: 'block', ref: item.ref, block: item.block, order: start + i },
+  );
+}
+
+/** What a move to another tab writes besides the blocks: tabs to add and to drop. */
+export type TabMovePlan = {
+  /** The destination tab is missing in this document: its title and order are written with the block. */
+  addTab: Partial<Record<BlockRef['sheet'], { tabId: string; title: string; order: number }>>;
+  /**
+   * The public source tab is left with no public block while it still has
+   * private ones: it leaves the public sheet (the master must not see a
+   * tab whose blocks are all hidden; DATA_MODEL розд. 3).
+   */
+  dropPublicTab: string | null;
+};
+
+export function tabMovePlan(
+  pub: PublicSheet,
+  priv: PrivateSheet | null,
+  tabs: readonly TabView[],
+  changes: readonly OrderChange[],
+  fromTabId: string,
+  toTabId: string,
+): TabMovePlan {
+  const dest = tabs.find((x) => x.id === toTabId);
+  const addTab: TabMovePlan['addTab'] = {};
+  for (const sheet of ['public', 'private'] as const) {
+    const used = changes.some((c) => (c.kind === 'system' ? sheet === 'public' : c.ref.sheet === sheet));
+    const has = sheet === 'public' ? toTabId in obj(pub.tabs) : toTabId in obj(priv?.tabs);
+    if (used && !has && dest) addTab[sheet] = { tabId: toTabId, title: dest.title, order: dest.order };
+  }
+  const leaving = {
+    blocks: changes.flatMap((c) => (c.kind === 'block' && c.ref.sheet === 'public' ? [c.ref.blockId] : [])),
+    system: changes.flatMap((c) => (c.kind === 'system' ? [c.key] : [])),
+  };
+  const publicLeaves = leaving.blocks.length + leaving.system.length > 0;
+  const keeps =
+    Object.keys(obj(obj(pub.tabs[fromTabId]).blocks)).some((id) => !leaving.blocks.includes(id)) ||
+    Object.entries(obj(pub.system)).some(([k, b]) => obj(b).tabId === fromTabId && !leaving.system.includes(k as SystemKey));
+  const privateHasTab = fromTabId in obj(priv?.tabs);
+  return { addTab, dropPublicTab: publicLeaves && !keeps && privateHasTab && fromTabId in obj(pub.tabs) ? fromTabId : null };
+}

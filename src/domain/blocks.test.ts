@@ -209,3 +209,118 @@ describe('palette and locks (plan 3c)', () => {
     ]);
   });
 });
+
+describe('reordering (plan 3c, part 2)', () => {
+  const ids = ['abil', 'skills'];
+  const fresh = () => {
+    let n = 0;
+    return newPublicSheet(() => ids[n++]!);
+  };
+  const names = (tab: b.TabView) => tab.items.map((i) => (i.kind === 'system' ? i.key : i.block.title));
+  /** Applies the changes to a copy of the public sheet (as the write does). */
+  const apply = (pub: PublicSheet, changes: b.OrderChange[], toTabId?: string) => {
+    const next = structuredClone(pub);
+    for (const c of changes) {
+      if (c.kind === 'system') {
+        next.system[c.key].order = c.order;
+        if (toTabId) next.system[c.key].tabId = toTabId;
+      } else if (toTabId) {
+        delete next.tabs[c.ref.tabId]!.blocks[c.ref.blockId];
+        next.tabs[toTabId]!.blocks[c.ref.blockId] = { ...c.block, order: c.order };
+      } else next.tabs[c.ref.tabId]!.blocks[c.ref.blockId]!.order = c.order;
+    }
+    return next;
+  };
+  const combat = (pub: PublicSheet) => sheetTabs(pub, null).find((t) => t.id === 'combat')!;
+  const tiles: b.MoveTarget = { kind: 'system', keys: ['ac', 'initiativeBonus', 'passivePerception'] };
+  const abil: b.MoveTarget = { kind: 'block', tabId: 'combat', blockId: 'abil' };
+
+  it('MOV-D1 / new sheet / «Стани» up / above the tiles, «Бій» renumbered 0…5, only changed items written', () => {
+    const pub = fresh();
+    const changes = b.reorder(combat(pub), { kind: 'system', keys: ['conditions'] }, 'up');
+    expect(changes.map((c) => (c.kind === 'system' ? `${c.key}:${c.order}` : ''))).toEqual([
+      'conditions:1',
+      'ac:2',
+      'initiativeBonus:3',
+      'passivePerception:4',
+    ]);
+    expect(names(combat(apply(pub, changes)))).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'Характеристики']);
+  });
+
+  it('MOV-D2 / new sheet / tiles down, «Характеристики» top, HP bottom / the three tiles move as one unit', () => {
+    let pub = fresh();
+    pub = apply(pub, b.reorder(combat(pub), tiles, 'down'));
+    expect(names(combat(pub))).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'Характеристики']);
+    pub = apply(pub, b.reorder(combat(pub), abil, 'top'));
+    expect(names(combat(pub))[0]).toBe('Характеристики');
+    pub = apply(pub, b.reorder(combat(pub), { kind: 'system', keys: ['hp'] }, 'bottom'));
+    expect(names(combat(pub)).at(-1)).toBe('hp');
+  });
+
+  it('MOV-D3 / first and last unit / «Вище» on the first, «Нижче» on the last, unknown target / nothing to write', () => {
+    const pub = fresh();
+    expect(b.reorder(combat(pub), { kind: 'system', keys: ['hp'] }, 'up')).toEqual([]);
+    expect(b.reorder(combat(pub), { kind: 'system', keys: ['hp'] }, 'top')).toEqual([]);
+    expect(b.reorder(combat(pub), abil, 'down')).toEqual([]);
+    expect(b.reorder(combat(pub), { kind: 'block', tabId: 'combat', blockId: 'nope' }, 'up')).toEqual([]);
+  });
+
+  it('MOV-D4 / new sheet / place of units / the tiles count as one unit', () => {
+    const tabs = sheetTabs(fresh(), null);
+    expect(b.findTarget(tabs, tiles)).toMatchObject({ index: 1, count: 4 });
+    expect(b.findTarget(tabs, { kind: 'system', keys: ['initiativeBonus'] })).toMatchObject({ index: 1 });
+    expect(b.findTarget(tabs, { kind: 'block', tabId: 'skills', blockId: 'skills' })).toMatchObject({ index: 0, count: 1 });
+  });
+
+  it('MOV-D5 / new sheet / tiles to «Нотатки», «Характеристики» to «Навички» / at the end of the tab, tab id written', () => {
+    let pub = fresh();
+    let tabs = sheetTabs(pub, null);
+    const toNotes = b.moveToTab(tabs, tiles, 'notes');
+    expect(toNotes).toEqual([
+      { kind: 'system', key: 'ac', order: 0, tabId: 'notes' },
+      { kind: 'system', key: 'initiativeBonus', order: 1, tabId: 'notes' },
+      { kind: 'system', key: 'passivePerception', order: 2, tabId: 'notes' },
+    ]);
+    pub = apply(pub, toNotes, 'notes');
+    tabs = sheetTabs(pub, null);
+    expect(names(tabs.find((t) => t.id === 'notes')!)).toEqual(['ac', 'initiativeBonus', 'passivePerception']);
+    const toSkills = b.moveToTab(tabs, abil, 'skills');
+    expect(toSkills).toMatchObject([{ kind: 'block', order: 1, ref: { tabId: 'combat', blockId: 'abil' } }]);
+    expect(b.moveToTab(tabs, abil, 'combat')).toEqual([]);
+  });
+
+  it('MOV-D6 / tab «Секрети» only in the private sheet / HP there and back; private block out / tab added to public, then dropped', () => {
+    const pub = fresh();
+    const priv: PrivateSheet = {
+      schemaVersion: 1,
+      tabs: { secret: { title: 'Секрети', order: 3, blocks: { p1: { ...b.newBlock('text', 'Борги', 0) } } } },
+    };
+    let tabs = sheetTabs(pub, priv);
+    const hp: b.MoveTarget = { kind: 'system', keys: ['hp'] };
+    let changes = b.moveToTab(tabs, hp, 'secret');
+    expect(b.tabMovePlan(pub, priv, tabs, changes, 'combat', 'secret')).toEqual({
+      addTab: { public: { tabId: 'secret', title: 'Секрети', order: 3 } },
+      dropPublicTab: null,
+    });
+    // HP is in «Секрети» now; going back leaves only private blocks there.
+    const there = apply(pub, changes, 'combat');
+    there.system.hp.tabId = 'secret';
+    there.tabs.secret = { title: 'Секрети', order: 3, blocks: {} };
+    tabs = sheetTabs(there, priv);
+    changes = b.moveToTab(tabs, hp, 'combat');
+    expect(b.tabMovePlan(there, priv, tabs, changes, 'secret', 'combat')).toEqual({ addTab: {}, dropPublicTab: 'secret' });
+    // A private block to «Навички»: the private sheet gets the tab; nothing public leaves.
+    changes = b.moveToTab(tabs, { kind: 'block', tabId: 'secret', blockId: 'p1' }, 'skills');
+    expect(b.tabMovePlan(there, priv, tabs, changes, 'secret', 'skills')).toEqual({
+      addTab: { private: { tabId: 'skills', title: 'Навички', order: 1 } },
+      dropPublicTab: null,
+    });
+  });
+
+  it('MOV-D7 / public «Навички» emptied, no private tab / move its only block / the empty tab stays public', () => {
+    const pub = fresh();
+    const tabs = sheetTabs(pub, null);
+    const changes = b.moveToTab(tabs, { kind: 'block', tabId: 'skills', blockId: 'skills' }, 'notes');
+    expect(b.tabMovePlan(pub, null, tabs, changes, 'skills', 'notes')).toEqual({ addTab: {}, dropPublicTab: null });
+  });
+});

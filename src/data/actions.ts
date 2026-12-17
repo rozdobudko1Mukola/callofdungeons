@@ -13,6 +13,7 @@ import {
   deleteBlock,
   lockStatic,
   moveBlock,
+  placeBlocks,
   restoreBlock,
   setSystemLocked,
 } from './batches/sheet';
@@ -35,6 +36,7 @@ export const actions = {
   deleteBlock: bind(deleteBlock),
   restoreBlock: bind(restoreBlock),
   moveBlock: bind(moveBlock),
+  placeBlocks: bind(placeBlocks),
   addBlock: bind(addBlock),
   setSystemLocked: bind(setSystemLocked),
   lockStatic: bind(lockStatic),

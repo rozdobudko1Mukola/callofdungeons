@@ -18,6 +18,7 @@ import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
 import { Segmented } from '../../components/Segmented/Segmented';
 import { uk } from '../../strings/uk';
+import { GripButton } from './BlockFrame';
 import { useSheet } from './sheetContext';
 import styles from './Blocks.module.css';
 
@@ -35,7 +36,7 @@ const same = (a: string, b: string) => a.toLocaleLowerCase('uk') === b.toLocaleL
  * Exhaustion is a chip with a level; a tap on other chips does nothing.
  */
 export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
-  const { characterId, mode, track, openSettings } = useSheet();
+  const { characterId, mode, track, openSettings, openMove } = useSheet();
   const [adding, setAdding] = useState(false);
   const [levelOpen, setLevelOpen] = useState(false);
   const full = conditionCount(data) >= CONDITIONS_MAX;
@@ -69,11 +70,16 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
         <Settings aria-hidden="true" />
       </button>
     ) : null;
+  const grip =
+    mode === 'build' ? (
+      <GripButton title={uk.sheet.conditions} onClick={() => openMove({ kind: 'system', keys: ['conditions'] })} />
+    ) : null;
 
   return (
     <section className={`${styles.block} ${empty ? styles.collapsed : ''}`} aria-labelledby="conditions-label">
       {empty ? (
         <div className={styles.collapsedRow}>
+          {grip}
           <h2 id="conditions-label" className={styles.label}>
             {uk.sheet.conditions}
           </h2>
@@ -85,6 +91,7 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
       ) : (
         <>
           <div className={styles.head}>
+            {grip}
             <h2 id="conditions-label" className={styles.label}>
               {uk.sheet.conditions}
             </h2>
