@@ -183,6 +183,37 @@ export const uk = {
     addCharacter: 'Додати персонажа',
     setUp: 'Налаштувати кампанію',
   },
+  // Read-only sheet of the master (spec розд. 18 схема 26; «Екрани 0.1» група 3).
+  readSheet: {
+    back: 'До дашборду',
+    readOnly: 'лише читання',
+    loading: 'завантажуємо…',
+    loadingLabel: 'Завантажуємо лист',
+    online: 'онлайн',
+    offline: 'не в мережі',
+    /** Header, player offline: «не в мережі · 20:41». */
+    offlineAt: (time: string) => `не в мережі · ${time}`,
+    /** Header, master offline: «стан на 21:05». */
+    stateAt: (time: string) => `стан на ${time}`,
+    playerOfflineLead: (name: string) => `${name} не в мережі.`,
+    /**
+     * DESIGN_SYSTEM: «Її зміни з'являться, коли вона повернеться». The app does
+     * not know the player's gender: neutral wording (proposal in the PR).
+     */
+    playerOfflineText: (time: string | null) =>
+      `${time ? `Останній стан о ${time}. ` : ''}Зміни з'являться, коли гравець повернеться`,
+    offlineLead: 'Немає мережі.',
+    offlineText: (time: string | null) => (time ? `Показано стан на ${time}` : 'Показано останній відомий стан'),
+    serverLead: 'Сервер не відповідає.',
+    serverText: (time: string | null) => (time ? `Показано збережене о ${time}` : 'Показано збережене на пристрої'),
+    retry: 'Ще раз',
+    errorTitle: 'Не вдалося відкрити лист',
+    errorText: "Перевірте з'єднання й спробуйте ще раз",
+    errorRetry: 'Спробувати ще раз',
+    goneTitle: 'Цього персонажа вже немає в кампанії',
+    goneText: 'Гравець замінив його іншим, або персонажа прибрали з кампанії',
+    toDashboard: 'До дашборду',
+  },
   // Campaign settings (spec розд. 4, 18 схема 28C; «Екрани 0.1» група 4, схема 4).
   campaignSettings: {
     title: 'Налаштування',
@@ -396,6 +427,8 @@ export const uk = {
     tagVisible: 'видно майстру',
     tagStatic: 'статичний',
     tagPrivate: 'приховано від майстра',
+    /** Read-only sheet (26): a block the player has just changed, 5 s. */
+    justChanged: 'щойно змінилось',
     // ХП (HitPoints).
     hp: 'ХП',
     hpMinus: 'Мінус 1 ХП', // screen reader only, not in spec
@@ -403,6 +436,7 @@ export const uk = {
     hpValue: (cur: number, max: number) => `ХП ${cur} з ${max}. Ввести точне значення`, // screen reader only
     hpExact: 'Поточні ХП', // not in spec
     hpTemp: (n: number) => `тимчасові ХП: ${n}`,
+    hpReadValue: (cur: number, max: number) => `ХП ${cur} з ${max}`, // screen reader only
     // Tiles.
     ac: 'КЗ',
     initiative: 'Ініціатива',
@@ -418,6 +452,8 @@ export const uk = {
     addCondition: '+ стан',
     addConditionLabel: 'Додати стан', // screen reader name of «+ стан»
     conditionsLimit: 'Не більше 20 станів',
+    /** Read-only sheet (26) without conditions: «Стани · немає». */
+    noConditions: 'немає',
     removeCondition: (name: string) => `Зняти стан «${name}»`,
     exhaustion: (n: number) => `Виснаження ${n}`,
     exhaustionLabel: (n: number) => `Виснаження ${n}. Змінити рівень`, // screen reader only

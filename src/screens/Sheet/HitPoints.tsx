@@ -17,7 +17,7 @@ type Props = { hp: HpData };
  * the player decides). HP above 0 resets death saves in the same write.
  */
 export function HitPoints({ hp }: Props) {
-  const { characterId, mode, track, openSettings, openMove } = useSheet();
+  const { characterId, mode, track, openSettings, openMove, lit } = useSheet();
   const [exact, setExact] = useState(false);
   const change = (c: Partial<Pick<HpData, 'current' | 'max' | 'temp'>>) =>
     track(actions.changeHp(characterId, hp, c));
@@ -41,6 +41,23 @@ export function HitPoints({ hp }: Props) {
   }
 
   const bar = hpLevel(hp.current, hp.max);
+  if (mode === 'read') {
+    // Read-only sheet (26): no ± and no exact value, no «видно майстру».
+    return (
+      <BlockFrame title={uk.sheet.hp} lit={lit?.has('hp')}>
+        <div className={styles.hpValue}>
+          <p className={styles.hpNumber} aria-label={uk.sheet.hpReadValue(hp.current, hp.max)}>
+            <span className={styles.numXl}>{hp.current}</span>
+            <small className={styles.hpMax}> / {hp.max}</small>
+          </p>
+          <p className={styles.hpTemp}>{uk.sheet.hpTemp(hp.temp)}</p>
+        </div>
+        <div className={`${styles.bar} ${styles[bar.level]}`} role="img" aria-label={uk.dashboard.hpLabel(Math.round(bar.percent))}>
+          <i style={{ width: `${bar.percent}%` }} />
+        </div>
+      </BlockFrame>
+    );
+  }
   return (
     <BlockFrame title={uk.sheet.hp} tags={['visible']}>
       <div className={styles.hpRow}>

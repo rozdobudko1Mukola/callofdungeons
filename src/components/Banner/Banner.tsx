@@ -8,14 +8,16 @@ type Props = {
   children: ReactNode;
   /** Optional action on the right («Ще раз»). */
   action?: ReactNode;
+  /** Replaces the kind's icon (read-only sheet: the grey dot of a player offline). */
+  icon?: ReactNode;
 };
 
 /** Message strip from DESIGN_SYSTEM розд. 7 (offline and action error). */
-export function Banner({ kind, children, action }: Props) {
+export function Banner({ kind, children, action, icon }: Props) {
   const Icon = kind === 'offline' ? WifiOff : TriangleAlert;
   return (
     <div className={`${styles.banner} ${styles[kind]}`} role={kind === 'danger' ? 'alert' : 'status'}>
-      <Icon className={styles.icon} aria-hidden="true" />
+      {icon ?? <Icon className={styles.icon} aria-hidden="true" />}
       <p className={styles.text}>{children}</p>
       {action && <div className={styles.action}>{action}</div>}
     </div>

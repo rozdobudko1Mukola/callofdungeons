@@ -6,14 +6,15 @@ import { BlockFrame } from './BlockFrame';
 import { useSheet } from './sheetContext';
 import styles from './Blocks.module.css';
 
-type Props = { hp: HpData };
+type Props = { hp: HpData; /** Read-only sheet: just changed by the player. */ lit?: boolean };
 
 /**
  * Смерть-рятунки (DESIGN_SYSTEM DeathSaves): only at 0 HP. A tap on the
  * n-th circle sets n marks; a tap on the last marked one takes it back.
  */
-export function DeathSaves({ hp }: Props) {
-  const { characterId, track } = useSheet();
+export function DeathSaves({ hp, lit }: Props) {
+  const { characterId, mode, track } = useSheet();
+  const readOnly = mode === 'read';
   const ds = hp.deathSaves;
   const set = (row: 'successes' | 'failures', i: number) => {
     const n = ds[row] === i ? i - 1 : i;
@@ -24,18 +25,28 @@ export function DeathSaves({ hp }: Props) {
     <div className={styles.dsRow} role="group" aria-label={`${title}: ${ds[key]} з 3`}>
       <span>{title}</span>
       <span className={styles.pips}>
-        {[1, 2, 3].map((i) => (
-          <button
-            key={i}
-            type="button"
-            className={`${styles.pip} ${cls ?? ''} ${ds[key] >= i ? styles.on : ''}`}
-            aria-label={uk.sheet.pip(title, i)}
-            aria-pressed={ds[key] >= i}
-            onClick={() => set(key, i)}
-          >
-            <i aria-hidden="true" />
-          </button>
-        ))}
+        {[1, 2, 3].map((i) => {
+          const cn = `${styles.pip} ${cls ?? ''} ${ds[key] >= i ? styles.on : ''}`;
+          // Read-only sheet (26): shown only, the group label gives the count.
+          if (readOnly)
+            return (
+              <span key={i} className={cn} aria-hidden="true">
+                <i />
+              </span>
+            );
+          return (
+            <button
+              key={i}
+              type="button"
+              className={cn}
+              aria-label={uk.sheet.pip(title, i)}
+              aria-pressed={ds[key] >= i}
+              onClick={() => set(key, i)}
+            >
+              <i aria-hidden="true" />
+            </button>
+          );
+        })}
       </span>
     </div>
   );
@@ -44,6 +55,7 @@ export function DeathSaves({ hp }: Props) {
     <BlockFrame
       title={uk.sheet.deathSaves}
       danger
+      lit={lit}
       icon={<IconActivityHeartbeat aria-hidden="true" stroke={1.75} />}
       aside={<span className={styles.tag}>{uk.sheet.deathTag}</span>}
     >

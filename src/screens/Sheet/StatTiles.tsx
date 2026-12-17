@@ -3,7 +3,7 @@ import { lockableSystemKeys, signed, type SystemKey } from '../../domain/blocks'
 import type { SystemBlocks } from '../../domain/types';
 import { actions } from '../../data/actions';
 import { uk } from '../../strings/uk';
-import { BuildFrame } from './BlockFrame';
+import { BuildFrame, JustChanged } from './BlockFrame';
 import { NumberField } from './NumberField';
 import { useSheet } from './sheetContext';
 import styles from './Blocks.module.css';
@@ -25,7 +25,7 @@ type Props = { keys: SystemKey[]; system: SystemBlocks };
  * card is written in the same batch.
  */
 export function StatTiles({ keys, system }: Props) {
-  const { characterId, mode, track, openSettings, openMove } = useSheet();
+  const { characterId, mode, track, openSettings, openMove, lit } = useSheet();
   const tiles = keys.filter((k): k is TileKey => k in LABEL);
   const value = (k: TileKey) => system[k].data.value;
 
@@ -78,15 +78,20 @@ export function StatTiles({ keys, system }: Props) {
 
   return (
     <div className={styles.tiles} style={{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
-      {tiles.map((k) => (
-        <section key={k} className={styles.tile} aria-label={LABEL[k]}>
-          <h2 className={styles.label}>
-            {k === 'ac' && <IconShieldHalf aria-hidden="true" stroke={1.75} />}
-            <span>{LABEL[k]}</span>
-          </h2>
-          <p className={styles.numMd}>{k === 'initiativeBonus' ? signed(value(k)) : value(k)}</p>
-        </section>
-      ))}
+      {tiles.map((k) => {
+        // Read-only sheet (26): a tile the player has just changed is lit, with the words too.
+        const on = mode === 'read' && lit?.has(k);
+        return (
+          <section key={k} className={`${styles.tile} ${on ? styles.lit : ''}`} aria-label={LABEL[k]}>
+            <h2 className={styles.label}>
+              {k === 'ac' && <IconShieldHalf aria-hidden="true" stroke={1.75} />}
+              <span>{LABEL[k]}</span>
+            </h2>
+            <p className={styles.numMd}>{k === 'initiativeBonus' ? signed(value(k)) : value(k)}</p>
+            {on && <JustChanged />}
+          </section>
+        );
+      })}
     </div>
   );
 }

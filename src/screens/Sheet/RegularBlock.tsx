@@ -42,7 +42,7 @@ type Save = (data: Record<string, unknown>) => void;
  * block; a locked block only shows. No formulas: the player types every number.
  */
 export function RegularBlock({ block, blockRef }: Props) {
-  const { characterId, mode, track, openSettings, openMove, removeBlock } = useSheet();
+  const { characterId, mode, track, openSettings, openMove, removeBlock, lit } = useSheet();
   const save: Save = (data) => track(actions.changeBlockData(characterId, blockRef, data));
   const tags: FrameTag[] = [];
   if (block.mode === 'static') tags.push('static');
@@ -80,14 +80,17 @@ export function RegularBlock({ block, blockRef }: Props) {
     );
   }
 
+  // Read-only sheet (26): the dashed frame stays, without «статичний»; nothing is editable.
+  const read = mode === 'read';
   return (
     <BlockFrame
       title={block.title}
       dashed={block.mode === 'static'}
-      tags={tags}
+      tags={read ? [] : tags}
       icon={block.type === 'slots' ? <Sparkles aria-hidden="true" /> : undefined}
+      lit={read && lit?.has(blockRef.blockId)}
     >
-      <PlayBody block={block} editable={block.mode === 'dynamic'} save={save} />
+      <PlayBody block={block} editable={!read && block.mode === 'dynamic'} save={save} />
     </BlockFrame>
   );
 }

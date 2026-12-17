@@ -1,0 +1,50 @@
+/* 26 «Лист для читання»: the parts the player's sheet has not got.
+   Layout, header, tabs and blocks: Sheet/SheetScreen.module.css. */
+
+/* «Клас рівень · ● онлайн» */
+.sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ReadOnlyTag (DESIGN_SYSTEM): eye, «лише читання», line-strong frame. */
+.readOnly {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--icon-gap);
+  margin-right: var(--space-2);
+  padding: 2px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font: var(--text-label);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.readOnly svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  stroke-width: var(--icon-stroke);
+}
+
+/* Online: filled green; offline: empty grey ring (shape, not only color). */
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--online);
+}
+
+.dotOff {
+  border: 1.5px solid var(--ink-faint);
+  background: transparent;
+}
+
+.dotLarge {
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+}

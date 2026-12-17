@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { blockSignatures, changedKeys, DEATH_SAVES_KEY, readTabs } from './readSheet';
+import { newPublicSheet } from './sheet';
+import type { Block } from './types';
+
+const note = (title: string, text: string, order = 0): Block => ({
+  type: 'text',
+  title,
+  order,
+  mode: 'dynamic',
+  locked: false,
+  data: { text },
+});
+
+describe('blockSignatures / changedKeys (26: «щойно змінилось»)', () => {
+  it('RS-D1: first sight lights nothing; a changed value lights only its block', () => {
+    const seen = new Map<string, string>();
+    const a = newPublicSheet();
+    expect(changedKeys(seen, blockSignatures(a))).toEqual([]);
+    const b = structuredClone(a);
+    b.system.hp.data.current = 7;
+    expect(changedKeys(seen, blockSignatures(b))).toEqual(['hp']);
+    // The same state again: nothing.
+    expect(changedKeys(seen, blockSignatures(b))).toEqual([]);
+  });
+
+  it('RS-D2: death saves are separate from HP', () => {
+    const seen = new Map<string, string>();
+    const a = newPublicSheet();
+    changedKeys(seen, blockSignatures(a));
+    const b = structuredClone(a);
+    b.system.hp.data.deathSaves.failures = 1;
+    expect(changedKeys(seen, blockSignatures(b))).toEqual([DEATH_SAVES_KEY]);
+  });
+
+  it('RS-D3: a regular block lights by id; moving it (order) is not a change; a block shown again is new', () => {
+    const seen = new Map<string, string>();
+    const a = newPublicSheet();
+    a.tabs.notes!.blocks.n1 = note('Нотатка', 'a');
+    changedKeys(seen, blockSignatures(a));
+    const moved = structuredClone(a);
+    moved.tabs.notes!.blocks.n1!.order = 5;
+    expect(changedKeys(seen, blockSignatures(moved))).toEqual([]);
+    const typed = structuredClone(moved);
+    typed.tabs.notes!.blocks.n1!.data = { text: 'b' };
+    expect(changedKeys(seen, blockSignatures(typed))).toEqual(['n1']);
+    const shown = structuredClone(typed);
+    shown.tabs.notes!.blocks.n2 = note('Друга', 'x', 1);
+    expect(changedKeys(seen, blockSignatures(shown))).toEqual([]);
+  });
+});
+
+describe('readTabs (26: hidden tabs are absent)', () => {
+  it('RS-D4: only public tabs with something in them', () => {
+    const pub = newPublicSheet();
+    pub.tabs.empty = { title: 'Порожня', order: 9, blocks: {} };
+    pub.tabs.notes!.blocks = {};
+    const tabs = readTabs(pub).map((t) => t.title);
+    expect(tabs).toContain('Бій');
+    expect(tabs).toContain('Навички');
+    expect(tabs).not.toContain('Порожня');
+    expect(tabs).not.toContain('Нотатки');
+  });
+});

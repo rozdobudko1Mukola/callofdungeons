@@ -18,7 +18,7 @@ import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
 import { Segmented } from '../../components/Segmented/Segmented';
 import { uk } from '../../strings/uk';
-import { GripButton } from './BlockFrame';
+import { GripButton, JustChanged } from './BlockFrame';
 import { useSheet } from './sheetContext';
 import styles from './Blocks.module.css';
 
@@ -36,12 +36,14 @@ const same = (a: string, b: string) => a.toLocaleLowerCase('uk') === b.toLocaleL
  * Exhaustion is a chip with a level; a tap on other chips does nothing.
  */
 export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
-  const { characterId, mode, track, openSettings, openMove } = useSheet();
+  const { characterId, mode, track, openSettings, openMove, lit } = useSheet();
   const [adding, setAdding] = useState(false);
   const [levelOpen, setLevelOpen] = useState(false);
   const full = conditionCount(data) >= CONDITIONS_MAX;
   const empty = conditionCount(data) === 0;
   const save = (next: ConditionsData) => track(actions.changeConditions(characterId, next));
+
+  if (mode === 'read') return <ReadConditions data={data} lit={lit?.has('conditions') ?? false} />;
 
   const addButton = (
     <button
@@ -140,6 +142,51 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
             }}
           />
         </BottomSheet>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Read-only sheet (26): own conditions without ×, exhaustion with its level
+ * and no picker; without conditions the line «Стани · немає».
+ */
+function ReadConditions({ data, lit }: { data: ConditionsData; lit: boolean }) {
+  const empty = conditionCount(data) === 0;
+  return (
+    <section
+      className={`${styles.block} ${empty ? styles.collapsed : ''} ${lit ? styles.lit : ''}`}
+      aria-labelledby="conditions-label"
+    >
+      {empty ? (
+        <div className={`${styles.collapsedRow} ${styles.readRow}`}>
+          <h2 id="conditions-label" className={styles.label}>
+            {uk.sheet.conditions}
+          </h2>
+          <span className={styles.noConditions}>{uk.sheet.noConditions}</span>
+          {lit && <JustChanged />}
+        </div>
+      ) : (
+        <>
+          <div className={styles.head}>
+            <h2 id="conditions-label" className={styles.label}>
+              {uk.sheet.conditions}
+            </h2>
+            {lit && <JustChanged />}
+          </div>
+          <ul className={styles.chips}>
+            {data.exhaustion > 0 && (
+              <li className={`${styles.chip} ${styles.chipRead}`}>
+                <span className={styles.chipName}>{uk.sheet.exhaustion(data.exhaustion)}</span>
+              </li>
+            )}
+            {data.items.map((name) => (
+              <li key={name} className={`${styles.chip} ${styles.chipRead}`}>
+                <span className={styles.chipName}>{name}</span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );
