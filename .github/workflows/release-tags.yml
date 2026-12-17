@@ -1,0 +1,49 @@
+# Creates a git tag and a GitHub Release for every docs/releases/<version>.md
+# that has none yet. The tag name comes from the line «Мітка в git: `vX.Y.Z`»
+# in the file (fallback: v + file name). The tag points at the commit that
+# added the file. Existing tags (with or without «v») are left alone.
+# Manual run (Actions → «Мітки версій» → Run workflow) fills in missed tags.
+name: Мітки версій
+on:
+  push:
+    branches: [main]
+    paths: ['docs/releases/*.md', '.github/workflows/release-tags.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release-tags
+  cancel-in-progress: false
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Мітки й випуски для нових підсумків версій
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --tags --force
+          created=0
+          # Oldest version first, so the newest Release ends up marked «Latest».
+          for file in $(ls docs/releases/*.md | sort -V); do
+            name=$(basename "$file" .md)
+            tag=$(grep -o 'Мітка в git: `[^`]*`' "$file" | head -1 | sed 's/.*`\(.*\)`/\1/' || true)
+            [ -n "$tag" ] || tag="v$name"
+            bare="${tag#v}"
+            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null \
+               || git rev-parse -q --verify "refs/tags/$bare" >/dev/null; then
+              echo "$tag: вже є, пропускаю"
+              continue
+            fi
+            sha=$(git log --first-parent -m --diff-filter=A --format=%H -1 -- "$file")
+            [ -n "$sha" ] || sha=$(git rev-parse HEAD)
+            title=$(head -1 "$file" | sed 's/^# *//')
+            echo "$tag: створюю на $sha ($title)"
+            gh release create "$tag" --target "$sha" --title "$title" --notes-file "$file"
+            created=$((created + 1))
+          done
+          echo "Створено: $created"
