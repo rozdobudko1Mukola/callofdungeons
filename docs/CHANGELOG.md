@@ -167,3 +167,8 @@
 | v6 | 16.12.2026 | List rows with mark / value and group headers (розд. 5.15); minimal block set with «Характеристики» and «Навички» (розд. 5.16); no rest buttons, no portrait (розд. 5.13). Based on `PROJECT_SPEC_v30`, `DATA_MODEL_v10` (plan item 1b) |
 | v7 | 17.12.2026 | List limits 30 / 10 / 50, «Збірка» controls («+ рядок», «+ заголовок», «Позначка» switch), «Гра» changes only mark and value, Lucide mark icons (розд. 5.15). Based on `PROJECT_SPEC_v31`, `DATA_MODEL_v11`, `DESIGN_SYSTEM_v13`; plan item 1b done (PR #21), next 3b |
 | v8 | 17.12.2026 | Restore: backup without `conditions` gets an empty «Стани» block; duplicates from repeated restore are allowed (розд. 5.14). Based on `PROJECT_SPEC_v32`, `DATA_MODEL_v12` |
+| 17.12.2026 | **Рішення 52.** На телефоні натиск на картку бою відкриває окремий екран | `spec/combat.md`, `spec/navigation.md`, `DECISIONS.md`, `tasks/0.2-combat.md` |
+| 17.12.2026 | **Рішення 53.** Картка гравця відкриває лист для читання; ініціатива на картці, «Вище/Нижче/Прибрати з бою» в меню ⋮ | `spec/combat.md`, `DECISIONS.md`, `tasks/0.2-combat.md` |
+| 17.12.2026 | **Рішення 54.** Екран НПС редагується одразу, зміни зберігаються самі | `spec/combat.md`, `DECISIONS.md`, `tasks/0.2-combat.md` |
+| 17.12.2026 | **Рішення 55.** Панель на планшеті показує те саме, що екран телефона | `spec/combat.md`, `DECISIONS.md`, `tasks/0.2-combat.md` |
+| 17.12.2026 | **Рішення 56.** Стани ⚑ у бою — пункт «Стани ⚑» в меню ⋮ картки гравця, шторка | `spec/combat.md`, `DECISIONS.md`, `tasks/0.2-combat.md` |
