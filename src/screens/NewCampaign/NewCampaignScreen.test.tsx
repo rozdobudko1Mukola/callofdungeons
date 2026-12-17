@@ -39,7 +39,7 @@ describe('20 «Нова кампанія»', () => {
     expect(screen.getByRole('button', { name: 'Створюємо…' })).toBeDisabled();
     expect(readPending()).toEqual([{ uid: 'u1', kind: 'campaign', path: 'campaigns/k9', name: 'Загублені копальні' }]);
     d.resolve();
-    await screen.findByRole('heading', { level: 1, name: 'Дашборд майстра' });
+    await screen.findByRole('navigation', { name: 'Меню кампанії' });
     expect(router.state.location.pathname).toBe('/campaigns/k9');
     expect(readPending()).toEqual([]);
   });
@@ -62,7 +62,7 @@ describe('20 «Нова кампанія»', () => {
     expect(screen.getByText("Кампанію збережемо на пристрої й синхронізуємо, коли з'явиться інтернет")).toBeInTheDocument();
     await userEvent.type(field(), 'Копальні');
     await submit();
-    await screen.findByRole('heading', { level: 1, name: 'Дашборд майстра' });
+    await screen.findByRole('navigation', { name: 'Меню кампанії' });
     expect(router.state.location.pathname).toBe('/campaigns/k9');
     expect(readPending()).toHaveLength(1);
   });

@@ -138,6 +138,51 @@ export const uk = {
     errorLead: 'Не вдалося створити кампанію.',
     errorText: 'Назву збережено, спробуйте ще раз',
   },
+  // Campaign screens: bottom menu (DESIGN_SYSTEM BottomNav, spec розд. 5).
+  campaignNav: {
+    label: 'Меню кампанії',
+    players: 'Гравці',
+    notes: 'Нотатки',
+    campaign: 'Кампанія',
+    combat: 'Бій',
+    bestiary: 'Бестіарій',
+    /** Screen readers: «Бій, буде у версії 0.2». */
+    later: (name: string, version: string) => `${name}, буде у версії ${version}`,
+  },
+  // Master dashboard (spec розд. 5, схеми 3, 20B; «Екрани 0.1» група 3).
+  dashboard: {
+    back: 'На головний екран',
+    master: 'Майстер',
+    loading: 'завантажуємо…',
+    loadingLabel: 'Завантаження гравців', // screen reader only, not in spec
+    notSynced: 'не синхронізовано',
+    hp: 'ХП',
+    ac: 'КЗ',
+    passivePerception: 'Пас. уваж.',
+    justChanged: '· щойно змінилось',
+    dying: '· при смерті',
+    online: 'онлайн',
+    offline: 'не в мережі',
+    /** Tablet: «не в мережі · 20:41». */
+    offlineAt: (time: string) => `не в мережі · ${time}`,
+    lastStateAt: (time: string) => `останній стан о ${time}`,
+    hpLabel: (percent: number) => `ХП ${percent}%`,
+    offlineLead: 'Немає мережі.',
+    offlineText: "Показано останній відомий стан. Зміни гравців з'являться, коли повернеться мережа",
+    offlineEmptyText: 'Кампанію збережено на пристрої. Налаштування працюють',
+    serverLead: 'Сервер не відповідає.',
+    serverText: (time: string) => `Показано збережене о ${time}`,
+    retry: 'Ще раз',
+    errorTitle: 'Не вдалося завантажити гравців',
+    errorText: "Перевірте з'єднання й спробуйте ще раз. Ваші дані не загубились",
+    errorRetry: 'Спробувати ще раз',
+    toHome: 'На головний екран',
+    emptyTitle: 'Гравців ще немає',
+    emptyText: 'Попросіть у гравців коди персонажів і додайте їх',
+    emptyOfflineText: "Додати персонажа за кодом можна, коли з'явиться інтернет",
+    addCharacter: 'Додати персонажа',
+    setUp: 'Налаштувати кампанію',
+  },
   // Restore from a file (spec розд. 10, 18 схема 24; «Екрани 0.1» група 5).
   restore: {
     title: 'Відновити з файлу',

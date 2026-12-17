@@ -45,3 +45,29 @@ export async function readDoc(request: APIRequestContext, path: string) {
   if (res.status() === 404) return null;
   return (await res.json()) as { fields: Record<string, unknown> };
 }
+
+type Plain = null | boolean | number | string | Date | Plain[] | { [key: string]: Plain };
+
+function toValue(v: Plain): unknown {
+  if (v === null) return { nullValue: null };
+  if (v instanceof Date) return { timestampValue: v.toISOString() };
+  if (typeof v === 'boolean') return { booleanValue: v };
+  if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === 'string') return { stringValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(toValue) } };
+  return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toValue(x)])) } };
+}
+
+/**
+ * Writes a document on the emulator as admin (bypasses rules): stands in for
+ * another person's device (a player) in master tests. `mask` updates only
+ * those fields.
+ */
+export async function writeDoc(request: APIRequestContext, path: string, data: Record<string, Plain>, mask?: string[]) {
+  const params = mask ? '?' + mask.map((f) => `updateMask.fieldPaths=${encodeURIComponent(f)}`).join('&') : '';
+  const res = await request.patch(`${FIRESTORE}/${path}${params}`, {
+    headers: { Authorization: 'Bearer owner' },
+    data: { fields: Object.fromEntries(Object.entries(data).map(([k, x]) => [k, toValue(x)])) },
+  });
+  if (!res.ok()) throw new Error(`writeDoc ${path}: ${res.status()} ${await res.text()}`);
+}

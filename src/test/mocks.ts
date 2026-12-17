@@ -24,10 +24,28 @@ export const data = {
   myCharacters: { status: 'loading' } as Any,
   campaigns: {} as Record<string, Any>,
   members: {} as Record<string, Any>,
+  /** Master: characters of a campaign, by campaign id. */
+  campaignCharacters: {} as Record<string, Any>,
   characters: {} as Record<string, Any>,
   publicSheets: {} as Record<string, Any>,
   privateSheets: {} as Record<string, Any>,
 };
+
+// Live fakes: `push()` re-renders the screens reading the campaign hooks, as a
+// new snapshot would.
+let version = 0;
+const listeners = new Set<() => void>();
+export const live = {
+  subscribe(l: () => void) {
+    listeners.add(l);
+    return () => listeners.delete(l);
+  },
+  version: () => version,
+};
+export function push() {
+  version += 1;
+  for (const l of listeners) l();
+}
 
 export const ready = <T,>(value: T, meta: Partial<{ fromCache: boolean; pending: boolean }> = {}) => ({
   status: 'ready' as const,
@@ -61,6 +79,7 @@ export function resetMocks() {
   data.myCharacters = { status: 'loading' };
   data.campaigns = {};
   data.members = {};
+  data.campaignCharacters = {};
   data.characters = {};
   data.publicSheets = {};
   data.privateSheets = {};

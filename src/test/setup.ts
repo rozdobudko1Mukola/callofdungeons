@@ -34,14 +34,25 @@ vi.mock('../data/googleIdentity', async () => {
 
 vi.mock('../data/hooks', async () => {
   const m = await import('./mocks');
+  const { useSyncExternalStore } = await import('react');
   const loading = { status: 'loading' };
+  const useLive = () => useSyncExternalStore(m.live.subscribe, m.live.version);
   return {
     useMyMemberships: () => m.data.myMemberships,
     useMyCharacters: () => m.data.myCharacters,
-    useCampaign: (id: string | null) => (id ? (m.data.campaigns[id] ?? loading) : loading),
-    useCampaignMembers: (id: string | null) => (id ? (m.data.members[id] ?? loading) : loading),
+    useCampaign: (id: string | null) => {
+      useLive();
+      return id ? (m.data.campaigns[id] ?? loading) : loading;
+    },
+    useCampaignMembers: (id: string | null) => {
+      useLive();
+      return id ? (m.data.members[id] ?? loading) : loading;
+    },
     useCharacter: (id: string | null) => (id ? (m.data.characters[id] ?? loading) : loading),
-    useCampaignCharacters: () => loading,
+    useCampaignCharacters: (id: string | null) => {
+      useLive();
+      return id ? (m.data.campaignCharacters[id] ?? loading) : loading;
+    },
     useCharacterCode: () => loading,
     usePublicSheet: (id: string | null) => (id ? (m.data.publicSheets[id] ?? loading) : loading),
     usePrivateSheet: (id: string | null) => (id ? (m.data.privateSheets[id] ?? loading) : loading),

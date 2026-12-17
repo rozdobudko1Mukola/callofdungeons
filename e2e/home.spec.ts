@@ -26,7 +26,8 @@ test('HOME-E1: create a character and a campaign online; both appear on the home
   await page.getByRole('button', { name: 'Створити кампанію' }).click();
   await page.getByRole('textbox', { name: /Назва/ }).fill('Загублені копальні');
   await page.getByRole('button', { name: 'Створити кампанію' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Дашборд майстра' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Загублені копальні' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Гравців ще немає' })).toBeVisible();
 
   await page.goto('/campaigns');
   const card = page.getByRole('link', { name: /Загублені копальні, Майстер, 0 гравців/ });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agoText, isOnlineAt, plural } from './presence';
+import { agoText, isOnlineAt, plural, clockText, newlyChanged } from './presence';
 
 describe('online and time texts', () => {
   const now = Date.parse('2026-12-16T18:00:00Z');
@@ -22,5 +22,23 @@ describe('online and time texts', () => {
     expect([0, 1, 2, 4, 5, 11, 12, 21, 22, 25].map((n) => plural(n, ...w))).toEqual([
       'гравців', 'гравець', 'гравці', 'гравці', 'гравців', 'гравців', 'гравців', 'гравець', 'гравці', 'гравців',
     ]);
+  });
+});
+
+describe('dashboard highlight and last known time (spec розд. 5)', () => {
+  it('PRS-H1: first sight lights nothing; a newer change lights; an older or equal one does not', () => {
+    const seen = new Map<string, number | null>();
+    expect(newlyChanged(seen, [{ id: 'a', changedAt: 10 }, { id: 'b', changedAt: null }])).toEqual([]);
+    expect(newlyChanged(seen, [{ id: 'a', changedAt: 10 }, { id: 'b', changedAt: 5 }])).toEqual(['b']);
+    expect(newlyChanged(seen, [{ id: 'a', changedAt: 20 }, { id: 'b', changedAt: 5 }])).toEqual(['a']);
+    expect(newlyChanged(seen, [{ id: 'a', changedAt: 15 }])).toEqual([]);
+    // A new card (a player just added) is not lit.
+    expect(newlyChanged(seen, [{ id: 'c', changedAt: 99 }])).toEqual([]);
+  });
+
+  it('PRS-H2: «20:41» today, the date on another day', () => {
+    const now = new Date(2026, 11, 17, 21, 5).getTime();
+    expect(clockText(new Date(2026, 11, 17, 20, 41).getTime(), now)).toBe('20:41');
+    expect(clockText(new Date(2026, 11, 16, 20, 41).getTime(), now)).toBe('16.12');
   });
 });
