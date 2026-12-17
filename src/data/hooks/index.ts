@@ -44,9 +44,9 @@ export function useMyCharacters(uid: string | null, attempt = 0): ListState<Char
   );
 }
 
-export function useCampaign(campaignId: string | null): DocState<Campaign> {
+export function useCampaign(campaignId: string | null, attempt = 0): DocState<Campaign> {
   return useDocSnapshot(
-    campaignId && `campaigns/${campaignId}`,
+    campaignId && `campaigns/${campaignId}${attempt ? `#${attempt}` : ''}`,
     () => doc(db, 'campaigns', campaignId as string),
     parseCampaign,
   );
