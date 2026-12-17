@@ -36,6 +36,8 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || (github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     steps:
+      # firebase-tools needs firebase.json from the repo.
+      - uses: actions/checkout@v4
       - name: Delete preview channels
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CALLOFDUNGEONS }}
