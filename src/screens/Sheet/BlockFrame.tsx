@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Lock } from 'lucide-react';
+import { Eye, EyeOff, Lock, Settings, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { uk } from '../../strings/uk';
 import styles from './Blocks.module.css';
@@ -53,21 +53,55 @@ export function BlockFrame({ title, dashed, tags = [], icon, danger, aside, chil
 
 type BuildProps = {
   title: string;
-  /** Type name next to the title («ресурс ±», «числа»). */
+  /** Type and mode next to the title («список · статичний»). */
   typeName: string;
   dashed?: boolean;
+  tags?: FrameTag[];
+  /** ⚙: block settings (схема 25). */
+  onSettings?: () => void;
+  /** ×: deletes at once, «Повернути» in the toast. System blocks have none. */
+  onDelete?: () => void;
   children: ReactNode;
 };
 
-/** Block in «Збірка» (DESIGN_SYSTEM BuildBlock): title and type, then the value fields. */
-export function BuildFrame({ title, typeName, dashed, children }: BuildProps) {
+/**
+ * Block in «Збірка» (DESIGN_SYSTEM BuildBlock): title and type, ⚙ and ×,
+ * then the value fields. Grip and lock come with reordering and locks (plan 3c).
+ */
+export function BuildFrame({ title, typeName, dashed, tags = [], onSettings, onDelete, children }: BuildProps) {
   return (
     <section className={`${styles.block} ${dashed ? styles.dashed : ''}`} aria-label={title}>
       <div className={styles.buildHead}>
         <h2 className={styles.buildName}>
           <b>{title}</b> <span className={styles.buildType}>{typeName}</span>
         </h2>
+        {onSettings && (
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label={uk.sheet.settingsLabel(title)}
+            aria-haspopup="dialog"
+            onClick={onSettings}
+          >
+            <Settings aria-hidden="true" />
+          </button>
+        )}
+        {onDelete && (
+          <button type="button" className={styles.iconButton} aria-label={uk.sheet.deleteLabel(title)} onClick={onDelete}>
+            <X aria-hidden="true" />
+          </button>
+        )}
       </div>
+      {tags.length > 0 && (
+        <div className={styles.buildTags}>
+          {tags.map((t) => (
+            <span key={t} className={styles.tag}>
+              {TAGS[t].icon}
+              {TAGS[t].text}
+            </span>
+          ))}
+        </div>
+      )}
       {children}
     </section>
   );

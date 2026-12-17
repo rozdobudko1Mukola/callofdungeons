@@ -17,14 +17,18 @@ type Props = { hp: HpData };
  * the player decides). HP above 0 resets death saves in the same write.
  */
 export function HitPoints({ hp }: Props) {
-  const { characterId, mode, track } = useSheet();
+  const { characterId, mode, track, openSettings } = useSheet();
   const [exact, setExact] = useState(false);
   const change = (c: Partial<Pick<HpData, 'current' | 'max' | 'temp'>>) =>
     track(actions.changeHp(characterId, hp, c));
 
   if (mode === 'build') {
     return (
-      <BuildFrame title={uk.sheet.hp} typeName={uk.sheet.typeNames.hp}>
+      <BuildFrame
+        title={uk.sheet.hp}
+        typeName={uk.sheet.typeNames.hp}
+        onSettings={() => openSettings({ kind: 'system', keys: ['hp'] })}
+      >
         <div className={styles.fields3}>
           <NumberField label={uk.sheet.hpFields.current} value={hp.current} min={0} onCommit={(current) => change({ current })} />
           <NumberField label={uk.sheet.hpFields.max} value={hp.max} min={0} onCommit={(max) => change({ max })} />

@@ -111,20 +111,24 @@ test('SHEET-E3 (розд. 3 v30, схеми 31, 32): minimal block set; a mark s
   const id = await newCharacter(page, 'Тала');
 
   await expect(page.getByRole('tab')).toHaveText(['Бій', 'Навички', 'Нотатки']);
-  await expect(page.getByRole('region', { name: 'Характеристики' })).toContainText('СИЛ');
+  await expect(page.getByRole('region', { name: 'Характеристики' }).getByRole('textbox', { name: 'Клітинка 1, назва' })).toHaveValue('СИЛ');
   await page.getByRole('tab', { name: 'Навички' }).click();
   const block = page.getByRole('region', { name: 'Навички' });
-  await expect(block.getByRole('heading', { level: 3 })).toHaveText(['СИЛ', 'СПР', 'ІНТ', 'МУД', 'ХАР']);
+  // «Збірка»: headers are text fields.
+  const headers = block.getByRole('textbox', { name: /^Заголовок \d+, текст$/ });
+  await expect
+    .poll(() => headers.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value)))
+    .toEqual(['СИЛ', 'СПР', 'ІНТ', 'МУД', 'ХАР']);
 
   await context.setOffline(true);
   await expect(page.getByText('Без мережі.')).toBeVisible();
   await block.getByRole('button', { name: 'Скритність: без володіння' }).click();
   await block.getByRole('button', { name: 'Скритність: володіння' }).click();
   await expect(block.getByRole('button', { name: 'Скритність: експертиза' })).toBeVisible();
-  await block.getByRole('button', { name: 'Скритність, число: порожньо. Змінити' }).click();
+  // «Збірка»: the number is a field of the row.
   await block.getByRole('textbox', { name: 'Скритність, число' }).fill('+7');
   await block.getByRole('textbox', { name: 'Скритність, число' }).press('Enter');
-  await expect(block.getByRole('button', { name: 'Скритність, число: +7. Змінити' })).toBeVisible();
+  await expect(block.getByRole('textbox', { name: 'Скритність, число' })).toHaveValue('+7');
 
   // «Гра»: the list is static, the mark only shows.
   await page.getByRole('button', { name: 'Гра' }).click();
@@ -145,4 +149,43 @@ test('SHEET-E3 (розд. 3 v30, схеми 31, 32): minimal block set; a mark s
       { timeout: 15_000 },
     )
     .toEqual(['row', 'expertise', '+7']);
+});
+
+test('SHEET-E4 (схема 25, розд. 3): ⚙ hides a block from the master; × deletes, «Повернути» brings it back; a new list row', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  await signUp(page, request, baseURL!, 'Олег');
+  const id = await newCharacter(page, 'Нір');
+  const tabsOf = async (path: string) => Object.keys((field(await readDoc(request, path), ['tabs']) as object) ?? {}).sort();
+
+  // Hide «Навички»: the block moves to the private sheet, the tab leaves the public one.
+  await page.getByRole('tab', { name: 'Навички' }).click();
+  await page.getByRole('button', { name: 'Налаштування блока «Навички»' }).click();
+  const settings = page.getByRole('dialog', { name: 'Навички' });
+  await settings.getByRole('button', { name: 'Ні' }).click();
+  await expect(settings).toContainText('Блок приватний: його немає на пристрої майстра.');
+  await settings.getByRole('textbox', { name: 'Назва' }).fill('Вміння');
+  await settings.getByRole('textbox', { name: 'Назва' }).press('Enter');
+  await settings.getByRole('button', { name: 'Закрити' }).click();
+  const skills = page.getByRole('region', { name: 'Вміння' });
+  await expect(skills.getByText('приховано від майстра')).toBeVisible();
+  await expect.poll(() => tabsOf(`characters/${id}/sheet/public`)).toEqual(['combat', 'notes']);
+  await expect.poll(() => tabsOf(`characters/${id}/sheet/private`)).toEqual(['skills']);
+
+  // A new row: written once it has a name.
+  await skills.getByRole('button', { name: 'Додати рядок' }).click();
+  await skills.getByRole('textbox', { name: 'Рядок 24, назва' }).fill('Злам замків');
+  await skills.getByRole('textbox', { name: 'Рядок 24, назва' }).press('Enter');
+  await expect(skills.getByRole('switch', { name: 'Злам замків: позначка' })).toBeChecked();
+
+  // Delete «Характеристики» and bring it back.
+  await page.getByRole('tab', { name: 'Бій' }).click();
+  await page.getByRole('button', { name: 'Видалити блок «Характеристики»' }).click();
+  await expect(page.getByRole('region', { name: 'Характеристики' })).toBeHidden();
+  await expect(page.getByRole('status').filter({ hasText: 'Блок «Характеристики» видалено' })).toBeVisible();
+  await page.getByRole('button', { name: 'Повернути' }).click();
+  await expect(page.getByRole('region', { name: 'Характеристики' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Повернути' })).toBeHidden();
 });

@@ -4,7 +4,15 @@
 import { db } from './firebase';
 import { createCampaign } from './batches/campaign';
 import { changeConditions, changeHp, createCharacter } from './batches/character';
-import { changeBlockData, changeDeathSaves, changeSystemValue } from './batches/sheet';
+import {
+  changeBlockData,
+  changeBlockProps,
+  changeDeathSaves,
+  changeSystemValue,
+  deleteBlock,
+  moveBlock,
+  restoreBlock,
+} from './batches/sheet';
 
 type Rest<F> = F extends (db: never, ...rest: infer R) => infer T ? (...rest: R) => T : never;
 const bind =
@@ -20,4 +28,8 @@ export const actions = {
   changeDeathSaves: bind(changeDeathSaves),
   changeConditions: bind(changeConditions),
   changeBlockData: bind(changeBlockData),
+  changeBlockProps: bind(changeBlockProps),
+  deleteBlock: bind(deleteBlock),
+  restoreBlock: bind(restoreBlock),
+  moveBlock: bind(moveBlock),
 };

@@ -337,7 +337,6 @@ describe('31, 32: minimal block set and list rows (spec розд. 3, v30)', () =
     expect(items).toHaveLength(23);
     expect(items.find((i) => i.name === 'Скритність')).toEqual({ kind: 'row', mark: 'proficient', name: 'Скритність', value: '' });
 
-    await userEvent.click(within(block).getByRole('button', { name: 'Атлетика, число: порожньо. Змінити' }));
     await userEvent.type(within(block).getByRole('textbox', { name: 'Атлетика, число' }), '−1{Enter}');
     const last = vi.mocked(actions.changeBlockData).mock.lastCall![2] as { items: { name: string; value?: string; mark?: string }[] };
     expect(last.items.find((i) => i.name === 'Атлетика')).toEqual({ kind: 'row', mark: 'none', name: 'Атлетика', value: '−1' });
@@ -356,13 +355,15 @@ describe('31, 32: minimal block set and list rows (spec розд. 3, v30)', () =
     );
     await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
     expect(within(region('Рятунки')).getByRole('img', { name: 'СИЛ: експертиза' })).toBeInTheDocument();
-    expect(within(region('Рятунки')).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(region('Рятунки')).queryByRole('button', { name: /СИЛ/ })).not.toBeInTheDocument();
+    expect(within(region('Рятунки')).queryByRole('textbox')).not.toBeInTheDocument();
     expect(region('Рятунки')).toHaveTextContent('+5');
+    expect(region('Рятунки')).toHaveTextContent('Заблоковано: розблокуйте, щоб змінити');
     // A row without mark: no mark icon and no hint under the list.
     const langs = region('Мови');
     expect(within(langs).queryByRole('img')).not.toBeInTheDocument();
     expect(within(langs).queryByText(/без володіння/)).not.toBeInTheDocument();
-    await userEvent.click(within(langs).getByRole('button', { name: 'Загальна, число: порожньо. Змінити' }));
+    expect(within(langs).getByRole('switch', { name: 'Загальна: позначка' })).not.toBeChecked();
     await userEvent.type(within(langs).getByRole('textbox', { name: 'Загальна, число' }), '123456789012{Enter}');
     expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), {
       items: [{ kind: 'row', mark: null, name: 'Загальна', value: '1234567890' }],

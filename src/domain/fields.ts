@@ -125,3 +125,19 @@ export function normalizeListItem(item: ListItem): ListItem | null {
 export function canAddListItem(items: readonly ListItem[]): boolean {
   return items.length < LIST_LIMITS.items;
 }
+
+/** Block title in ⚙ (owner's decision 17.12.2026): 1–30 characters after trimming. */
+export const BLOCK_TITLE_MAX = 30;
+
+/** Block title ready to write, or `null` when empty after trimming (the old title stays). */
+export function normalizeBlockTitle(raw: string): string | null {
+  const title = normalizeText(raw, BLOCK_TITLE_MAX);
+  return title === '' ? null : title;
+}
+
+/** Grid cells (owner's decision 17.12.2026): name 1–30, value 0–10, note 0–30 characters. */
+export const GRID_LIMITS = {
+  name: 30,
+  value: 10,
+  note: 30,
+} as const;

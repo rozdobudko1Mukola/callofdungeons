@@ -245,6 +245,65 @@ export const uk = {
     emptyValue: 'порожньо', // screen reader only
     rowValueLabel: (name: string, value: string) => `${name}, число: ${value || 'порожньо'}. Змінити`, // screen reader only, not in spec
     rowValueField: (name: string) => `${name}, число`, // screen reader only, not in spec
+    // «Збірка»: regular blocks, ⚙ and deletion (spec розд. 3, 18, схема 25; DESIGN_SYSTEM BuildBlock, BlockSettingsSheet, Toast).
+    blockTypes: {
+      number: 'число',
+      resource: 'ресурс ±',
+      slots: 'слоти',
+      grid: 'сітка',
+      text: 'текст',
+      list: 'список',
+    },
+    modeWords: { static: 'статичний', dynamic: 'динамічний' },
+    buildType: (type: string, mode: string) => `${type} · ${mode}`,
+    settingsLabel: (title: string) => `Налаштування блока «${title}»`,
+    deleteLabel: (title: string) => `Видалити блок «${title}»`,
+    typeLine: (type: string) => `Тип: ${type}`,
+    blockName: 'Назва',
+    errBlockName: 'Введіть назву блока', // owner's decision 17.12.2026
+    blockMode: 'Режим',
+    modeStatic: 'Статичний',
+    modeDynamic: 'Динамічний',
+    modeHintDynamic: 'У грі значення змінюються',
+    modeHintStatic: 'У грі лише показ',
+    visibleToMaster: 'Видно майстру',
+    yes: 'Так',
+    no: 'Ні',
+    hiddenHint: 'Майстер не бачить цей блок',
+    lockHint: 'Замок вмикається іконкою замка на блоці або кнопкою «Заблокувати статичні дані й перейти до гри»',
+    privateInfo: 'Блок приватний: його немає на пристрої майстра. Вкладку, де всі блоки приватні, майстер не бачить.',
+    deleteBlock: 'Видалити блок',
+    locked: 'заблок.',
+    always: 'завжди',
+    systemInfo:
+      'Системний блок (ХП, КЗ, пас. уваж., бонус ініціативи, стани): назву, режим і видимість змінити не можна, видалити теж. Майстер бачить його на дашборді.',
+    deleted: (title: string) => `Блок «${title}» видалено`,
+    undo: 'Повернути',
+    lockedNote: 'Заблоковано: розблокуйте, щоб змінити', // not in spec
+    // Values in «Збірка» (not in spec: field names).
+    numberValue: 'значення',
+    resourceFields: { current: 'поточні', max: 'макс.' },
+    noSlots: 'Рівнів слотів ще немає', // not in spec
+    gridName: (n: number) => `Клітинка ${n}, назва`, // screen reader only
+    gridValue: (name: string) => `${name}, значення`, // screen reader only
+    gridNote: (name: string) => `${name}, примітка`, // screen reader only
+    // List rows in «Збірка» (spec розд. 3 «Тип «Список»», DESIGN_SYSTEM ListRows v13).
+    headerTag: 'заголовок',
+    rowName: 'Назва рядка',
+    headerText: 'Текст заголовка',
+    rowNumber: 'Число',
+    rowLabel: (n: number) => `Рядок ${n}`, // screen reader only
+    rowNameLabel: (n: number) => `Рядок ${n}, назва`, // screen reader only
+    headerLabel: (n: number) => `Заголовок ${n}, текст`, // screen reader only
+    markSwitch: (on: boolean) => `Позначка: ${on ? 'є' : 'немає'}`,
+    markSwitchLabel: (name: string) => `${name}: позначка`, // screen reader only
+    deleteRow: (name: string) => `Видалити рядок «${name}»`,
+    deleteHeader: (name: string) => `Видалити заголовок «${name}»`,
+    addRow: 'рядок',
+    addHeader: 'заголовок',
+    addRowLabel: 'Додати рядок', // screen reader only
+    addHeaderLabel: 'Додати заголовок', // screen reader only
+    listLimit: 'Не більше 50 рядків',
   },
   session: {
     loading: 'Завантаження', // screen reader only, not in spec
