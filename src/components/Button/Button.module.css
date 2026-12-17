@@ -43,6 +43,12 @@
   color: var(--danger);
 }
 
+/* Dangerous solid action in a confirmation («Видалити», DESIGN_SYSTEM `danger`). */
+.dangerSolid {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
 /* Disabled: `ink-faint` on `surface` for every variant (DESIGN_SYSTEM розд. 10). */
 .button:disabled {
   background: var(--surface);

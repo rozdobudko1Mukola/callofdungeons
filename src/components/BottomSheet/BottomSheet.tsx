@@ -9,13 +9,17 @@ type Props = {
   children: ReactNode;
   /** Element to focus when the sheet opens; the first focusable one by default. */
   initialFocus?: React.RefObject<HTMLElement | null>;
+  /** Name of ✕ for screen readers («Закрити меню»). */
+  closeLabel?: string;
+  /** Confirmations (28B) have no ✕: «Скасувати» closes them. */
+  closeButton?: boolean;
 };
 
 /**
  * Bottom sheet (DESIGN_SYSTEM BottomSheet): scrim, handle, title and ✕.
  * Closes with ✕, a tap on the scrim and Esc; focus returns to the opener.
  */
-export function BottomSheet({ title, onClose, children, initialFocus }: Props) {
+export function BottomSheet({ title, onClose, children, initialFocus, closeLabel, closeButton = true }: Props) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -48,9 +52,16 @@ export function BottomSheet({ title, onClose, children, initialFocus }: Props) {
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
-          <button type="button" className={styles.close} aria-label={uk.sheet.close} onClick={() => close.current()}>
-            <X aria-hidden="true" />
-          </button>
+          {closeButton && (
+            <button
+              type="button"
+              className={styles.close}
+              aria-label={closeLabel ?? uk.sheet.close}
+              onClick={() => close.current()}
+            >
+              <X aria-hidden="true" />
+            </button>
+          )}
         </div>
         <div className={styles.body}>{children}</div>
       </div>

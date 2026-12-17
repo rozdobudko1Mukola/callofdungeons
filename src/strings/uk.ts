@@ -339,6 +339,34 @@ export const uk = {
     addLevelLabel: 'Додати рівень слотів', // screen reader only
     deleteLevel: (lvl: string) => `Видалити ${lvl} рівень слотів`,
     slotsLimit: 'Не більше 9 рівнів',
+    // Sheet menu ≡ (схема 23, spec розд. 18; DESIGN_SYSTEM MenuSheet, CodeBox, ActionRow).
+    menu: 'Меню листа',
+    closeMenu: 'Закрити меню',
+    codeLabel: 'Код персонажа',
+    copy: 'Копіювати',
+    copied: 'Скопійовано',
+    copyFailed: 'Не вдалося скопіювати. Перепишіть код вручну', // not in spec
+    codeHint: 'Скажіть код майстру, щоб він додав персонажа в кампанію',
+    menuOffline: 'Немає мережі. Копію можна зберегти, зміни листа надішлються пізніше',
+    saveCopy: 'Зберегти копію',
+    saveCopySub: 'Файл .json на цей пристрій. Відновити: «Персонажі» → «Відновити з файлу»',
+    saveCopyWait: 'Лист ще завантажується з пристрою', // not in spec
+    copySaved: (file: string) => `Копію збережено: ${file}`,
+    copyNotSaved: 'Не вдалося зберегти файл', // not in spec
+    deleteCharacter: 'Видалити персонажа',
+    deleteCharacterSub: 'Назавжди, з підтвердженням',
+    deleteInCampaign: 'Персонаж у кампанії. Попросіть майстра прибрати вас',
+    unavailable: 'недоступно', // screen reader only
+    // Confirmation 28B. The canvas declines the name («Торвіна»); names are not declined in code.
+    deleteTitle: (name: string) => `Видалити «${name}» назавжди?`,
+    deletePoints: [
+      'Лист, усі вкладки й значення зникнуть',
+      'Код персонажа перестане працювати',
+      'Повернути можна лише з копії файлом',
+    ],
+    saveFirst: 'Спершу зберегти копію',
+    cancel: 'Скасувати',
+    confirmDelete: 'Видалити',
   },
   session: {
     loading: 'Завантаження', // screen reader only, not in spec
