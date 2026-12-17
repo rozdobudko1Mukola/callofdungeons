@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { readDoc, signUp, writeDoc } from './emulator';
+import { readDoc, signUp, writeDoc, uniqueId, uniqueCode } from './emulator';
+
+// Ids and codes of this run (phone and tablet share the emulator).
+const PLAYER = uniqueId('playerP');
+const CH = uniqueId('chP');
+const CODE = uniqueCode();
 
 // The player's device is played by admin writes on the emulator (as in DASH-E1).
 test('PLR-E1 (схема 10): offline add and remove are disabled; «Прибрати» unlinks the character in one batch', async ({
@@ -17,9 +22,9 @@ test('PLR-E1 (схема 10): offline add and remove are disabled; «Прибр�
   const campaignId = page.url().split('/').at(-1)!;
 
   const now = new Date();
-  await writeDoc(request, 'characters/chP1', {
-    ownerUid: 'playerP1',
-    characterCode: 'P4RXK7QM',
+  await writeDoc(request, `characters/${CH}`, {
+    ownerUid: PLAYER,
+    characterCode: CODE,
     campaignId,
     unlinkReason: null,
     name: 'Тарн',
@@ -31,19 +36,19 @@ test('PLR-E1 (схема 10): offline add and remove are disabled; «Прибр�
     createdAt: now,
     schemaVersion: 1,
   });
-  await writeDoc(request, 'characterCodes/P4RXK7QM', {
-    characterId: 'chP1',
-    ownerUid: 'playerP1',
+  await writeDoc(request, `characterCodes/${CODE}`, {
+    characterId: CH,
+    ownerUid: PLAYER,
     ownerDisplayName: 'Ігор',
     preview: { name: 'Тарн', className: 'Жрець', level: 2 },
     campaignId,
   });
-  await writeDoc(request, `memberships/${campaignId}_playerP1`, {
+  await writeDoc(request, `memberships/${campaignId}_${PLAYER}`, {
     campaignId,
-    uid: 'playerP1',
+    uid: PLAYER,
     role: 'player',
     displayName: 'Ігор',
-    characterId: 'chP1',
+    characterId: CH,
     joinedAt: now,
     lastSeenAt: now,
   });
@@ -67,17 +72,17 @@ test('PLR-E1 (схема 10): offline add and remove are disabled; «Прибр�
   const sheet = page.getByRole('dialog', { name: 'Прибрати Тарн з кампанії?' });
   await sheet.getByRole('button', { name: 'Скасувати' }).click();
   await expect(sheet).toHaveCount(0);
-  expect(await readDoc(request, `memberships/${campaignId}_playerP1`)).not.toBeNull();
+  expect(await readDoc(request, `memberships/${campaignId}_${PLAYER}`)).not.toBeNull();
   await page.getByRole('button', { name: 'Прибрати Тарн з кампанії' }).click();
   await sheet.getByRole('button', { name: 'Прибрати' }).click();
   await expect(page.getByRole('heading', { name: 'Гравців ще немає' })).toBeVisible();
   await expect(page.getByText('0 гравців')).toBeVisible();
 
-  await expect.poll(() => readDoc(request, `memberships/${campaignId}_playerP1`)).toBeNull();
-  const character = await readDoc(request, 'characters/chP1');
+  await expect.poll(() => readDoc(request, `memberships/${campaignId}_${PLAYER}`)).toBeNull();
+  const character = await readDoc(request, `characters/${CH}`);
   expect(character!.fields.campaignId).toEqual({ nullValue: null });
   expect(character!.fields.unlinkReason).toEqual({ stringValue: 'removed' });
-  expect((await readDoc(request, 'characterCodes/P4RXK7QM'))!.fields.campaignId).toEqual({ nullValue: null });
+  expect((await readDoc(request, `characterCodes/${CODE}`))!.fields.campaignId).toEqual({ nullValue: null });
 
   // The dashboard has no card either.
   await page.getByRole('link', { name: 'До налаштувань' }).click();

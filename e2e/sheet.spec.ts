@@ -16,6 +16,13 @@ const field = (doc: { fields: Record<string, unknown> } | null, path: string[]) 
   return v;
 };
 
+/**
+ * Tests that walk the phone tabs («Бій» is a tab there). On a tablet «Бій» is
+ * the left column: SHEET-E7 and the tablet project cover that layout.
+ */
+const phoneOnly = (page: Page) =>
+  test.skip((page.viewportSize()?.width ?? 0) >= 768, 'phone layout: «Бій» is a tab only on the phone');
+
 test('SHEET-E1 (схема 31, 2, 1): new sheet opens in «Збірка»; HP typed there; «Гра» ± and death saves', async ({ page, request, baseURL }) => {
   await signUp(page, request, baseURL!, 'Мукола');
   const id = await newCharacter(page, 'Арін');
@@ -107,6 +114,7 @@ test('SHEET-E3 (розд. 3 v30, схеми 31, 32): minimal block set; a mark s
   request,
   baseURL,
 }) => {
+  phoneOnly(page);
   await signUp(page, request, baseURL!, 'Ірина');
   const id = await newCharacter(page, 'Тала');
 
@@ -156,6 +164,7 @@ test('SHEET-E4 (схема 25, розд. 3): ⚙ hides a block from the master; 
   request,
   baseURL,
 }) => {
+  phoneOnly(page);
   await signUp(page, request, baseURL!, 'Олег');
   const id = await newCharacter(page, 'Нір');
   const tabsOf = async (path: string) => Object.keys((field(await readDoc(request, path), ['tabs']) as object) ?? {}).sort();
@@ -168,7 +177,8 @@ test('SHEET-E4 (схема 25, розд. 3): ⚙ hides a block from the master; 
   await expect(settings).toContainText('Блок приватний: його немає на пристрої майстра.');
   await settings.getByRole('textbox', { name: 'Назва' }).fill('Вміння');
   await settings.getByRole('textbox', { name: 'Назва' }).press('Enter');
-  await settings.getByRole('button', { name: 'Закрити' }).click();
+  // The dialog is named after the block, so after the rename it is «Вміння».
+  await page.getByRole('dialog', { name: 'Вміння' }).getByRole('button', { name: 'Закрити' }).click();
   const skills = page.getByRole('region', { name: 'Вміння' });
   await expect(skills.getByText('приховано від майстра')).toBeVisible();
   await expect.poll(() => tabsOf(`characters/${id}/sheet/public`)).toEqual(['combat', 'notes']);
@@ -195,6 +205,7 @@ test('SHEET-E5 (розд. 3, план 3c): a block from the palette, slots in «
   request,
   baseURL,
 }) => {
+  phoneOnly(page);
   await signUp(page, request, baseURL!, 'Олег');
   const id = await newCharacter(page, 'Нір');
   const pubPath = `characters/${id}/sheet/public`;
@@ -242,6 +253,7 @@ test('SHEET-E6 (план 3c, частина 2): grip ⠿ moves «Характе�
   request,
   baseURL,
 }) => {
+  phoneOnly(page);
   await signUp(page, request, baseURL!, 'Олег');
   const id = await newCharacter(page, 'Нір');
   const pubPath = `characters/${id}/sheet/public`;

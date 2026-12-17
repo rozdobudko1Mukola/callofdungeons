@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { readDoc, signUp, writeDoc } from './emulator';
+import { readDoc, signUp, writeDoc, uniqueId, uniqueCode } from './emulator';
+
+// Ids and codes of this run (phone and tablet share the emulator).
+const PLAYER = uniqueId('playerE');
+const CH = uniqueId('chE');
+const CODE = uniqueCode();
 
 // The player's device is played by admin writes on the emulator: adding by
 // code (схема 30) comes in a later PR of п. 5.
@@ -23,9 +28,9 @@ test('DASH-E1 (схема 3, 20B): empty dashboard; a player card appears live; 
 
   // A player's character joins (as after «Додати» by code).
   const now = new Date();
-  await writeDoc(request, `characters/chE1`, {
-    ownerUid: 'playerE1',
-    characterCode: 'N4RXK7QM',
+  await writeDoc(request, `characters/${CH}`, {
+    ownerUid: PLAYER,
+    characterCode: CODE,
     campaignId,
     unlinkReason: null,
     name: 'Арін',
@@ -37,12 +42,12 @@ test('DASH-E1 (схема 3, 20B): empty dashboard; a player card appears live; 
     createdAt: now,
     schemaVersion: 1,
   });
-  await writeDoc(request, `memberships/${campaignId}_playerE1`, {
+  await writeDoc(request, `memberships/${campaignId}_${PLAYER}`, {
     campaignId,
-    uid: 'playerE1',
+    uid: PLAYER,
     role: 'player',
     displayName: 'Олег',
-    characterId: 'chE1',
+    characterId: CH,
     joinedAt: now,
     lastSeenAt: now,
   });
@@ -55,7 +60,7 @@ test('DASH-E1 (схема 3, 20B): empty dashboard; a player card appears live; 
   // The player loses HP.
   await writeDoc(
     request,
-    `characters/chE1`,
+    `characters/${CH}`,
     { summary: { hp: 9, hpMax: 31, ac: 16, passivePerception: 13, initiativeBonus: 2 }, lastChangedAt: new Date() },
     ['summary', 'lastChangedAt'],
   );
@@ -67,5 +72,5 @@ test('DASH-E1 (схема 3, 20B): empty dashboard; a player card appears live; 
   await page.getByRole('link', { name: 'Бій, буде у версії 0.2' }).click({ force: true });
   await expect(page).toHaveURL(new RegExp(`/campaigns/${campaignId}$`));
   await lit.click();
-  await expect(page).toHaveURL(new RegExp(`/campaigns/${campaignId}/characters/chE1$`));
+  await expect(page).toHaveURL(new RegExp(`/campaigns/${campaignId}/characters/${CH}$`));
 });

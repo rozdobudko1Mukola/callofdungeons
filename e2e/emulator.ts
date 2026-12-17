@@ -77,3 +77,37 @@ export async function deleteDoc(request: APIRequestContext, path: string) {
   const res = await request.delete(`${FIRESTORE}/${path}`, { headers: { Authorization: 'Bearer owner' } });
   if (!res.ok()) throw new Error(`deleteDoc ${path}: ${res.status()} ${await res.text()}`);
 }
+
+/**
+ * Unique document id for one test run: the phone and tablet projects share
+ * one emulator and run in parallel, so fixed ids would collide.
+ */
+export function uniqueId(tag: string) {
+  return `${tag}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+/** A random character code (stored form, no dash) for one test run. */
+export function uniqueCode() {
+  return Array.from({ length: 8 }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join('');
+}
+
+/** The code as the app shows it: `N4RX-K7QM`. */
+export const shownCode = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
+
+/**
+ * Waits until the service worker has cached the app shell and controls the
+ * page, so the next launch works offline. If the worker activated without
+ * taking over this page, one reload hands the page to it.
+ */
+export async function waitForServiceWorker(page: import('@playwright/test').Page) {
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  const controlled = () => page.waitForFunction(() => !!navigator.serviceWorker.controller, undefined, { timeout: 5000 });
+  try {
+    await controlled();
+  } catch {
+    await page.reload();
+    await controlled();
+  }
+}

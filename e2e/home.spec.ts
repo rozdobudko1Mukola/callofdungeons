@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { readDoc, signUp } from './emulator';
+import { readDoc, signUp, waitForServiceWorker } from './emulator';
 
 test('HOME-E1: create a character and a campaign online; both appear on the home screen', async ({ page, request, baseURL }) => {
   await signUp(page, request, baseURL!, 'Мукола');
@@ -42,12 +42,7 @@ test('HOME-E2: offline: create a character, it shows at once and syncs when the 
 }) => {
   await signUp(page, request, baseURL!, 'Олег');
   await expect(page.getByRole('heading', { name: 'Персонажів ще немає' })).toBeVisible();
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) {
-      await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
-    }
-  });
+  await waitForServiceWorker(page);
 
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Створити персонажа' }).click();
