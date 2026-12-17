@@ -1,0 +1,7 @@
+/* Class and level side by side: level 104 px (scheme 21). */
+.classRow {
+  display: grid;
+  grid-template-columns: 1fr 104px;
+  gap: var(--space-3);
+  align-items: start;
+}

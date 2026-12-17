@@ -1,0 +1,6 @@
+/* «Дані персонажа» (spec/sheet.md, 0.1.1): the fields of form 21 in a bottom sheet. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

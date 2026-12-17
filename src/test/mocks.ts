@@ -69,6 +69,7 @@ export const actions = {
   addCharacter: vi.fn(),
   createCharacter: vi.fn(),
   deleteCharacter: vi.fn(),
+  updateCharacterMeta: vi.fn(),
   changeHp: vi.fn(),
   changeSystemValue: vi.fn(),
   changeDeathSaves: vi.fn(),
@@ -96,7 +97,7 @@ export function resetMocks() {
   data.privateSheets = {};
   privateSheetReads.length = 0;
   for (const fn of Object.values(actions)) fn.mockReset();
-  for (const key of ['changeHp', 'changeSystemValue', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'setSystemLocked', 'lockStatic', 'deleteCharacter', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'addCharacter', 'changeDisplayName'] as const) {
+  for (const key of ['changeHp', 'changeSystemValue', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'setSystemLocked', 'lockStatic', 'deleteCharacter', 'updateCharacterMeta', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'addCharacter', 'changeDisplayName'] as const) {
     actions[key].mockResolvedValue(undefined);
   }
   auth.sendSignInLink.mockReset().mockResolvedValue();

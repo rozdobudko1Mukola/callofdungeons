@@ -50,6 +50,45 @@
   white-space: nowrap;
 }
 
+/* The name with ✎ in «Збірка»: one line, the text truncates (0.1.1). */
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: var(--icon-gap);
+  min-width: 0;
+}
+
+.nameRow .name {
+  min-width: 0;
+}
+
+.nameEdit {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+  color: var(--ink-muted);
+}
+
+.whoLoaded {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Covers the name and the line under it: the tap target is the header's height. */
+.whoButton {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
+}
+
 .sub {
   font: var(--text-caption);
   color: var(--ink-muted);

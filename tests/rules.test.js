@@ -418,6 +418,25 @@ describe('Персонажі', () => {
     await assertSucceeds(b.commit());
   });
 
+  it('R-CHR-08a: дані персонажа (0.1.1, C-03): рівень 21, 0, 2.5 і порожнє ім\'я відхилено навіть з кодом; клас, рівень і раса разом з preview — так', async () => {
+    const db = as('bob');
+    const meta = (m) => {
+      const b = writeBatch(db);
+      b.update(doc(db, 'characters/ch_bob'), m);
+      const preview = {};
+      if ('name' in m) preview['preview.name'] = m.name;
+      if ('className' in m) preview['preview.className'] = m.className;
+      if ('level' in m) preview['preview.level'] = m.level;
+      b.update(doc(db, `characterCodes/${CODES.ch_bob}`), preview);
+      return b.commit();
+    };
+    for (const level of [21, 0, 2.5]) await assertFails(meta({ level }));
+    await assertFails(meta({ name: '' }));
+    // Level without the code copy: denied (C-06: they never differ).
+    await assertFails(updateDoc(doc(db, 'characters/ch_bob'), { level: 5 }));
+    await assertSucceeds(meta({ name: 'Тарн', className: 'Жрець', level: 5, race: 'дварф' }));
+  });
+
   it('R-CHR-09: ХП у зрізі й у листі одним пакетом', async () => {
     const db = as('bob');
     const b = writeBatch(db);

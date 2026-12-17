@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Menu, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, Check, Menu, Pencil, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { paths } from '../../app/paths';
@@ -35,6 +35,7 @@ import { backupFileName, makeBackup } from '../../domain/backup';
 import { COMBAT_TAB, newBlockId } from '../../domain/sheet';
 import type { Block, BlockType, Character, PrivateSheet, PublicSheet } from '../../domain/types';
 import { uk } from '../../strings/uk';
+import { CharacterDataSheet } from './CharacterData';
 import { BlockSettingsSheet, SystemSettingsSheet } from './BlockSettings';
 import { MoveSheet } from './MoveSheet';
 import { Palette } from './Palette';
@@ -197,6 +198,8 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   // Sheet menu ≡ (схема 23) and its delete confirmation (28B).
   const [menu, setMenu] = useState<'menu' | 'delete' | null>(null);
   const [deleting, setDeleting] = useState(false);
+  // «Дані персонажа» (0.1.1): only in «Збірка».
+  const [editingData, setEditingData] = useState(false);
   const inCampaign = character.campaignId !== null;
   const saveCopy = () => {
     const file = backupFileName(character.name);
@@ -256,9 +259,21 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
           <button type="button" className={styles.headerButton} aria-label={t.menu} onClick={() => setMenu('menu')}>
             <Menu aria-hidden="true" />
           </button>
-          <div className={styles.who}>
-            <h1 className={styles.name}>{character.name}</h1>
+          <div className={`${styles.who} ${styles.whoLoaded}`}>
+            <h1 className={styles.nameRow}>
+              <span className={styles.name}>{character.name}</span>
+              {mode === 'build' && <Pencil className={styles.nameEdit} aria-hidden="true" />}
+            </h1>
             <p className={styles.sub}>{sub.filter(Boolean).join(' · ')}</p>
+            {/* «Збірка»: the whole name area opens «Дані персонажа» (0.1.1); not in «Гра». */}
+            {mode === 'build' && (
+              <button
+                type="button"
+                className={styles.whoButton}
+                aria-label={`${character.name}. ${t.characterDataOpen}`}
+                onClick={() => setEditingData(true)}
+              />
+            )}
           </div>
           <Segmented
             label={t.modeLabel}
@@ -324,8 +339,9 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
                 role={tab ? 'tabpanel' : undefined}
                 aria-labelledby={tab ? `tab-${tab.id}` : undefined}
               >
-                {tab && <TabBlocks tab={tab} system={pub.system} grid onBuild={() => setMode('build')} />}
+                {/* «+ Додати блок» at the top of the right part, above the tab's blocks (0.1.1). */}
                 {tab && mode === 'build' && <Palette tabTitle={tab.title} onAdd={(type) => addBlock(tab, type)} />}
+                {tab && <TabBlocks tab={tab} system={pub.system} grid onBuild={() => setMode('build')} />}
               </main>
               {mode === 'build' && (
                 <div className={styles.pinnedRight}>
@@ -365,6 +381,13 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
             notice.show(t.moved(title, tabTitle));
           }}
           onClose={() => setMoving(null)}
+        />
+      )}
+      {mode === 'build' && editingData && (
+        <CharacterDataSheet
+          meta={character}
+          onSave={(meta) => track(actions.updateCharacterMeta({ id: character.id, characterCode: character.characterCode }, meta))}
+          onClose={() => setEditingData(false)}
         />
       )}
       {menu === 'menu' && (
