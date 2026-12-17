@@ -183,6 +183,36 @@ export const uk = {
     addCharacter: 'Додати персонажа',
     setUp: 'Налаштувати кампанію',
   },
+  // Profile (spec розд. 18 схема 22; «Екрани 0.1» група 5).
+  profile: {
+    title: 'Профіль',
+    back: 'На головний екран',
+    account: 'Акаунт',
+    name: "Ім'я",
+    namePlaceholder: "Ваше ім'я",
+    autosave: "Зберігається автоматично. Ім'я бачать майстри й гравці ваших кампаній",
+    nameEmpty: (previous: string) => `Введіть ім'я. Збережено попереднє: «${previous}»`,
+    nameFailed: (previous: string) => `Не вдалося зберегти ім'я. Збережено попереднє: «${previous}». Спробуйте ще раз`,
+    nameOffline: "Ім'я можна змінити, коли з'явиться мережа",
+    email: 'Пошта',
+    method: 'Спосіб входу',
+    methods: { google: 'Google', email: 'Посилання на пошту' }, // «Посилання на пошту»: not in spec
+    offlineLead: 'Немає мережі.',
+    offlineText: "Зміни в листах надішлються, коли вона з'явиться",
+    signOut: 'Вийти',
+    signOutHint: 'Персонажі й кампанії лишаються в акаунті',
+    checking: 'Перевіряємо…', // not in spec: while looking for unsent changes
+    signingOut: 'Виходимо…', // not in spec
+    confirmTitle: 'Вийти з акаунта?',
+    confirmText: 'Персонажі й кампанії лишаться в акаунті. Щоб повернутися, увійдіть знову.',
+    unsentTitle: 'Вийти без мережі?',
+    unsentText: 'Частину змін ще не надіслано. Якщо вийти зараз, вони пропадуть з цього пристрою.',
+    unsentAdvice: 'Краще дочекатися мережі: зміни надішлються самі.',
+    cancel: 'Скасувати',
+    confirm: 'Вийти',
+    confirmAnyway: 'Все одно вийти',
+    signOutFailed: 'Не вдалося вийти. Спробуйте ще раз', // not in spec
+  },
   // Read-only sheet of the master (spec розд. 18 схема 26; «Екрани 0.1» група 3).
   readSheet: {
     back: 'До дашборду',

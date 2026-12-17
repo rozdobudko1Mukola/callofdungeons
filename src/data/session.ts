@@ -8,6 +8,8 @@ export type SessionUser = {
   email: string | null;
   /** Name from the sign-in provider (Google); null for email link. */
   providerName: string | null;
+  /** How the account signs in (profile «Спосіб входу»). */
+  method: 'google' | 'email';
 };
 
 export type UserProfile = {

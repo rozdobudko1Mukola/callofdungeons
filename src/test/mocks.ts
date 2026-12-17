@@ -8,6 +8,8 @@ export const auth = {
   storedSignInEmail: vi.fn<() => string | null>(),
   signInWithGoogleIdToken: vi.fn<(token: string) => Promise<void>>(),
   createProfile: vi.fn<(uid: string, email: string, name: string) => Promise<void>>(),
+  hasUnsentWrites: vi.fn<() => Promise<boolean>>(),
+  signOutAndForget: vi.fn<() => Promise<void>>(),
 };
 
 export const gis = {
@@ -80,6 +82,7 @@ export const actions = {
   addBlock: vi.fn(),
   setSystemLocked: vi.fn(),
   lockStatic: vi.fn(),
+  changeDisplayName: vi.fn(),
 };
 
 export function resetMocks() {
@@ -93,7 +96,7 @@ export function resetMocks() {
   data.privateSheets = {};
   privateSheetReads.length = 0;
   for (const fn of Object.values(actions)) fn.mockReset();
-  for (const key of ['changeHp', 'changeSystemValue', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'setSystemLocked', 'lockStatic', 'deleteCharacter', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'addCharacter'] as const) {
+  for (const key of ['changeHp', 'changeSystemValue', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'setSystemLocked', 'lockStatic', 'deleteCharacter', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'addCharacter', 'changeDisplayName'] as const) {
     actions[key].mockResolvedValue(undefined);
   }
   auth.sendSignInLink.mockReset().mockResolvedValue();
@@ -102,6 +105,8 @@ export function resetMocks() {
   auth.storedSignInEmail.mockReset().mockReturnValue(null);
   auth.signInWithGoogleIdToken.mockReset().mockResolvedValue();
   auth.createProfile.mockReset().mockResolvedValue();
+  auth.hasUnsentWrites.mockReset().mockResolvedValue(false);
+  auth.signOutAndForget.mockReset().mockResolvedValue();
   gis.credential = null;
   gis.load.mockReset().mockResolvedValue({});
 }

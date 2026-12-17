@@ -1,0 +1,215 @@
+/* 22 «Профіль» («Екрани 0.1» група 5): service column up to 560 px,
+   ProfileHead, group «Акаунт» (SettingsGroup), Divider, «Вийти». */
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: var(--service-col-max);
+  margin: 0 auto;
+}
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--header-h);
+  padding: var(--space-2);
+}
+
+.back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+}
+
+.back svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: var(--text-title-xl);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+
+/* ProfileHead: Avatar 72 px, name and email. Display only. */
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-1) 0;
+}
+
+.avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--avatar-lg);
+  height: var(--avatar-lg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  font-family: var(--font-display);
+  font-weight: 700;
+  /* Letter 30 px in the 72 px circle (DESIGN_SYSTEM Avatar). */
+  font-size: calc(var(--avatar-lg) * 5 / 12);
+}
+
+.who {
+  min-width: 0;
+}
+
+.name,
+.email {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font: var(--text-title-md);
+}
+
+.email {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.section,
+.signOut {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.signOut {
+  margin-top: auto;
+}
+
+.sectionTitle {
+  margin: 0;
+  padding: 0 var(--space-1);
+  font: var(--text-label);
+  letter-spacing: var(--label-letter-spacing);
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.group {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.group > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.nameRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--settings-row-min-h);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  font: var(--text-body);
+}
+
+.rowLabel {
+  flex: none;
+}
+
+.rowValue {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  color: var(--ink-muted);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.autosave,
+.note,
+.hint,
+.failed {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.hint {
+  padding: 0 var(--space-1);
+}
+
+.autosave svg,
+.note svg,
+.failed svg {
+  flex: none;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  margin-top: 1px;
+  stroke-width: var(--icon-stroke);
+}
+
+.autosave svg {
+  color: var(--online);
+}
+
+.failed {
+  color: var(--danger);
+}
+
+.divider {
+  align-self: center;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.confirm p {
+  margin: 0;
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}

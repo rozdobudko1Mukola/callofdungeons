@@ -2,14 +2,24 @@
 
 import {
   GoogleAuthProvider,
+  signOut,
   isSignInWithEmailLink,
   sendSignInLinkToEmail,
   signInWithCredential,
   signInWithEmailLink,
 } from 'firebase/auth';
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import {
+  clearIndexedDbPersistence,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  terminate,
+  waitForPendingWrites,
+} from 'firebase/firestore';
 import { normalizeDisplayName } from '../domain/text';
 import { authErrorKind, emailMismatchError } from './authErrors';
+import { forgetDeviceKeys } from './deviceKeys';
 import { auth, db } from './firebase';
 
 export const USER_SCHEMA_VERSION = 1;
@@ -87,4 +97,40 @@ export function createProfile(uid: string, email: string, displayName: string): 
     createdAt: serverTimestamp(),
     schemaVersion: USER_SCHEMA_VERSION,
   });
+}
+
+/** How long the queue may take to empty before its writes count as unsent. */
+export const UNSENT_CHECK_MS = 800;
+
+/**
+ * Are there writes on this device the server has not confirmed yet (DATA_MODEL
+ * сценарій 16)? Offline the queue never empties in time, so any queued write
+ * counts; online an empty queue answers at once.
+ */
+export async function hasUnsentWrites(): Promise<boolean> {
+  const sent = waitForPendingWrites(db).then(
+    () => true,
+    () => true, // signed out or terminated: nothing left to send from here
+  );
+  const late = new Promise<false>((resolve) => setTimeout(() => resolve(false), UNSENT_CHECK_MS));
+  return !(await Promise.race([sent, late]));
+}
+
+/**
+ * «Вийти» (схема 22, DATA_MODEL сценарій 16): signs out, then clears the
+ * Firestore device cache and the app's own keys, so the next person on this
+ * device sees nothing of this account. Unsent writes are dropped (the user
+ * was warned). The page reloads onto the login screen with a fresh Firestore.
+ */
+export async function signOutAndForget(): Promise<void> {
+  await signOut(auth);
+  try {
+    await terminate(db);
+    await clearIndexedDbPersistence(db);
+  } catch {
+    // Another tab of the app still holds the cache: it stays, the rules still
+    // keep this account's data from the next user; the reload below goes on.
+  }
+  forgetDeviceKeys();
+  window.location.replace('/login');
 }
