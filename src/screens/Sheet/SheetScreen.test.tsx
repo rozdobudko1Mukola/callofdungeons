@@ -249,6 +249,9 @@ describe('regular blocks in «Гра»', () => {
 
     const slots = region('Слоти заклять');
     expect(within(slots).getByLabelText('1 рівень: доступно 2 з 4')).toBeInTheDocument();
+    // Available slots fill from the left, used ones stay on the right.
+    const pips = Array.from(slots.querySelectorAll('.slotsPips > .slot'));
+    expect(pips.map((p) => p.classList.contains('used'))).toEqual([false, false, true, true]);
     await userEvent.click(within(slots).getByRole('button', { name: '1 рівень: витратити слот' }));
     expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', { sheet: 'public', tabId: 'combat', blockId: 'b' }, { '1': { total: 4, used: 3 } });
     await userEvent.click(within(slots).getByRole('button', { name: '1 рівень: повернути слот' }));
