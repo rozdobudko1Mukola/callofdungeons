@@ -7,7 +7,7 @@ import { SessionContext, type ProfileState, type Session } from '../data/session
 export const signedOut: Session = { status: 'signedOut' };
 
 export function signedIn(profile: ProfileState = { status: 'ready', profile: { displayName: 'Мукола', email: 'm@example.com' } }): Session {
-  return { status: 'signedIn', user: { uid: 'u1', email: 'm@example.com', providerName: null }, profile };
+  return { status: 'signedIn', user: { uid: 'u1', email: 'm@example.com', providerName: null, method: 'email' }, profile };
 }
 
 export function renderApp(session: Session, entries: InitialEntry[] = ['/']) {

@@ -1,0 +1,26 @@
+// The app's own keys on the device (localStorage, prefix `cod.`). After
+// «Вийти» they are cleared on the next start, before anything renders: screens
+// still mounted while signing out may write some of them again (DATA_MODEL
+// сценарій 16). No Firebase import here.
+
+const PREFIX = 'cod.';
+const FORGET = 'cod.forgetDevice';
+
+function clearKeys() {
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith(PREFIX)) localStorage.removeItem(key);
+  }
+}
+
+/** Clears the keys now and once more on the next start of the app. */
+export function forgetDeviceKeys() {
+  clearKeys();
+  sessionStorage.setItem(FORGET, '1');
+}
+
+/** Called once at start: finishes a sign-out of the previous page. */
+export function finishForgetting() {
+  if (sessionStorage.getItem(FORGET) !== '1') return;
+  sessionStorage.removeItem(FORGET);
+  clearKeys();
+}

@@ -7,7 +7,8 @@ import { useSyncWatch } from './syncWatch';
 import { SessionContext, type ProfileState, type Session, type UserProfile } from './session';
 
 function toSessionUser(user: User) {
-  return { uid: user.uid, email: user.email, providerName: user.displayName };
+  const google = user.providerData.some((p) => p.providerId === 'google.com');
+  return { uid: user.uid, email: user.email, providerName: user.displayName, method: google ? ('google' as const) : ('email' as const) };
 }
 
 /** Thin hook over `onSnapshot(users/{uid})`. */

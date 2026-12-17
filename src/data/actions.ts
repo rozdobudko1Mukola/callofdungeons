@@ -4,6 +4,7 @@
 import { db } from './firebase';
 import { createCampaign, deleteCampaign, updateCampaign } from './batches/campaign';
 import { addCharacter, lookupCode, removePlayer } from './batches/players';
+import { changeDisplayName } from './batches/profile';
 import { changeConditions, changeHp, createCharacter, deleteCharacter } from './batches/character';
 import {
   addBlock,
@@ -47,4 +48,5 @@ export const actions = {
   addBlock: bind(addBlock),
   setSystemLocked: bind(setSystemLocked),
   lockStatic: bind(lockStatic),
+  changeDisplayName: bind(changeDisplayName),
 };
