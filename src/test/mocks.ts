@@ -6,6 +6,7 @@ export const auth = {
   isSignInLink: vi.fn<(url: string) => boolean>(),
   completeLinkSignIn: vi.fn<(url: string, email: string, typed: boolean) => Promise<void>>(),
   storedSignInEmail: vi.fn<() => string | null>(),
+  storedSentAt: vi.fn<() => number | null>(),
   signInWithGoogleIdToken: vi.fn<(token: string) => Promise<void>>(),
   createProfile: vi.fn<(uid: string, email: string, name: string) => Promise<void>>(),
   hasUnsentWrites: vi.fn<() => Promise<boolean>>(),
@@ -104,6 +105,7 @@ export function resetMocks() {
   auth.isSignInLink.mockReset().mockReturnValue(false);
   auth.completeLinkSignIn.mockReset().mockResolvedValue();
   auth.storedSignInEmail.mockReset().mockReturnValue(null);
+  auth.storedSentAt.mockReset().mockReturnValue(null);
   auth.signInWithGoogleIdToken.mockReset().mockResolvedValue();
   auth.createProfile.mockReset().mockResolvedValue();
   auth.hasUnsentWrites.mockReset().mockResolvedValue(false);

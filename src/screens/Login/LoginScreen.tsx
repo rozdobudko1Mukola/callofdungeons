@@ -12,9 +12,11 @@ import {
   isSignInLink,
   sendSignInLink,
   signInWithGoogleIdToken,
+  storedSentAt,
   storedSignInEmail,
 } from '../../data/authActions';
 import { authErrorKind } from '../../data/authErrors';
+import { linkSignInEmail } from '../../data/linkEmail';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
 import { checkEmail } from '../../domain/text';
@@ -69,6 +71,14 @@ export default function LoginScreen() {
   const emailRef = useRef<HTMLInputElement>(null);
   const linkUrl = useRef<string | null>(null);
 
+  /** 15D: the link is used up; a new one goes to `email` (if known). */
+  const showLinkFailed = useCallback((email: string | null) => {
+    setSentTo(email ?? '');
+    setSentAt(storedSentAt() ?? 0); // the 60 s timer of a link sent from this device
+    setNow(Date.now());
+    setView('linkFailed');
+  }, []);
+
   // ---- Sign-in link opened on this page ----
   const linkHandled = useRef(false);
   useEffect(() => {
@@ -77,13 +87,14 @@ export default function LoginScreen() {
     const href = window.location.href;
     if (!isSignInLink(href)) return;
     linkUrl.current = href;
-    const stored = storedSignInEmail();
-    if (!stored) {
-      setView('confirm'); // 15E: another device or the browser forgot the email
+    // The email in the link first, then the one stored here (0.1.1).
+    const known = linkSignInEmail(href, storedSignInEmail());
+    if (!known) {
+      setView('confirm'); // 15E: no email anywhere, or the two disagree
       return;
     }
     setView('completing');
-    completeLinkSignIn(href, stored, false).catch((error: unknown) => {
+    completeLinkSignIn(href, known, false).catch((error: unknown) => {
       const kind = authErrorKind(error);
       if (kind === 'network') {
         setView('form');
@@ -91,10 +102,10 @@ export default function LoginScreen() {
       } else if (kind === 'invalidEmail') {
         setView('confirm');
       } else {
-        setView('linkFailed');
+        showLinkFailed(known);
       }
     });
-  }, []);
+  }, [showLinkFailed]);
 
   const clearLinkFromUrl = useCallback(() => {
     linkUrl.current = null;
@@ -104,7 +115,7 @@ export default function LoginScreen() {
   // ---- Resend timer (15A) ----
   const secondsLeft = Math.max(0, RESEND_SECONDS - Math.floor((now - sentAt) / 1000));
   useEffect(() => {
-    if (view !== 'sent' || secondsLeft === 0) return;
+    if ((view !== 'sent' && view !== 'linkFailed') || secondsLeft === 0) return;
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [view, secondsLeft]);
@@ -208,6 +219,11 @@ export default function LoginScreen() {
       await sendSignInLink(sentTo);
       setSentAt(Date.now());
       setNow(Date.now());
+      if (view === 'linkFailed') {
+        // From 15D: the used link leaves the address bar, 15A follows.
+        clearLinkFromUrl();
+        setView('sent');
+      }
     } catch {
       setActionError(t.errSend);
     } finally {
@@ -237,7 +253,7 @@ export default function LoginScreen() {
       } else if (kind === 'network') {
         setActionError(t.errLinkNetwork);
       } else {
-        setView('linkFailed');
+        showLinkFailed(check.email);
       }
     } finally {
       setBusy(false);
@@ -276,10 +292,19 @@ export default function LoginScreen() {
       <main className={styles.screen}>
         <h1 className={styles.title}>{t.linkFailedTitle}</h1>
         <p className={styles.text}>{t.linkFailedText}</p>
+        {offlineBanner}
+        {errorBanner}
+        {sentTo !== '' && (
+          <Button block disabled={secondsLeft > 0 || busy || !online} onClick={onResend}>
+            {secondsLeft > 0 ? t.resendIn(formatSeconds(secondsLeft)) : t.resend}
+          </Button>
+        )}
         <Button
+          variant={sentTo !== '' ? 'secondary' : 'primary'}
           block
           onClick={() => {
             clearLinkFromUrl();
+            setActionError(null);
             setView('form');
           }}
         >

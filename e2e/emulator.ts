@@ -7,16 +7,28 @@ export function uniqueEmail(tag: string) {
   return `${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
 }
 
-/** Sign-in link for `email` as the app would receive it (latest code). */
-export async function signInLink(request: APIRequestContext, baseURL: string, email: string) {
+/**
+ * Sign-in link for `email` as the app would receive it (latest code): the
+ * app's continue URL (with `email`, 0.1.1) plus the link's parameters.
+ * `withEmail: false` drops the email, as in links sent before 0.1.1.
+ */
+export async function signInLink(
+  request: APIRequestContext,
+  baseURL: string,
+  email: string,
+  { withEmail = true }: { withEmail?: boolean } = {},
+) {
   for (let attempt = 0; attempt < 20; attempt++) {
     const res = await request.get(`${AUTH}/oobCodes`);
     const { oobCodes } = (await res.json()) as {
-      oobCodes: { email: string; oobCode: string; requestType: string }[];
+      oobCodes: { email: string; oobCode: string; requestType: string; oobLink: string }[];
     };
     const code = oobCodes.filter((c) => c.email === email && c.requestType === 'EMAIL_SIGNIN').at(-1);
     if (code) {
-      return `${baseURL}/login?apiKey=demo-api-key&oobCode=${code.oobCode}&mode=signIn&lang=uk`;
+      const params = `apiKey=demo-api-key&oobCode=${code.oobCode}&mode=signIn&lang=uk`;
+      const continueUrl = new URL(code.oobLink).searchParams.get('continueUrl');
+      if (withEmail && continueUrl?.includes('?')) return `${continueUrl}&${params}`;
+      return `${baseURL}/login?${params}`;
     }
     await new Promise((r) => setTimeout(r, 250));
   }
@@ -110,4 +122,38 @@ export async function waitForServiceWorker(page: import('@playwright/test').Page
     await page.reload();
     await controlled();
   }
+}
+
+/**
+ * Stands in for Google Identity Services: the next pages get a fake
+ * `window.google` whose button («Google (тест)») signs in as `email` on the
+ * Auth emulator, which accepts an unsigned ID token.
+ */
+export async function fakeGoogle(page: import('@playwright/test').Page, email: string, name = 'Гугл Тест') {
+  await page.addInitScript(
+    ({ email, name }) => {
+      const token = JSON.stringify({ sub: `google-${email}`, email, email_verified: true, name });
+      let callback: ((r: { credential?: string }) => void) | null = null;
+      (window as unknown as { google: unknown }).google = {
+        accounts: {
+          id: {
+            initialize(o: { callback: (r: { credential?: string }) => void }) {
+              callback = o.callback;
+            },
+            renderButton(parent: HTMLElement, o: { click_listener?: () => void }) {
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.textContent = 'Google (тест)';
+              b.onclick = () => {
+                o.click_listener?.();
+                callback?.({ credential: token });
+              };
+              parent.appendChild(b);
+            },
+          },
+        },
+      };
+    },
+    { email, name },
+  );
 }

@@ -135,6 +135,68 @@ describe('LoginScreen (14, 15A–15E)', () => {
     expect(auth.sendSignInLink).toHaveBeenCalledWith('name@example.com');
   });
 
+  it('A-02: the email in the link signs in with nothing stored (link opened in another browser)', async () => {
+    auth.isSignInLink.mockReturnValue(true);
+    window.history.replaceState(null, '', '/login?email=name%40example.com&mode=signIn&oobCode=x');
+    try {
+      renderApp(signedOut, ['/login?email=name%40example.com&mode=signIn&oobCode=x']);
+      await waitFor(() => expect(auth.completeLinkSignIn).toHaveBeenCalledTimes(1));
+      expect(auth.completeLinkSignIn.mock.calls[0]?.[1]).toBe('name@example.com');
+      expect(auth.completeLinkSignIn.mock.calls[0]?.[2]).toBe(false);
+      expect(screen.queryByRole('heading', { name: 'Підтвердьте пошту' })).not.toBeInTheDocument();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('A-05: link email differs from the stored one → 15E', async () => {
+    auth.isSignInLink.mockReturnValue(true);
+    auth.storedSignInEmail.mockReturnValue('other@example.com');
+    window.history.replaceState(null, '', '/login?email=name%40example.com&mode=signIn&oobCode=x');
+    try {
+      renderApp(signedOut, ['/login']);
+      expect(await screen.findByRole('heading', { level: 1, name: 'Підтвердьте пошту' })).toBeInTheDocument();
+      expect(auth.completeLinkSignIn).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('A-03: used link: new text, «Надіслати ще раз» waits for the 60 s timer, then sends and shows 15A', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    const start = new Date('2026-12-17T10:00:00Z').getTime();
+    vi.setSystemTime(start);
+    auth.isSignInLink.mockReturnValue(true);
+    auth.storedSignInEmail.mockReturnValue('name@example.com');
+    auth.storedSentAt.mockReturnValue(start - 20_000);
+    auth.completeLinkSignIn.mockRejectedValue(fbError('auth/invalid-action-code'));
+    const { router } = renderApp(signedOut, ['/login?mode=signIn&oobCode=x']);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Посилання не спрацювало' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Посилання вже використано або застаріло. Можливо, його відкрила ваша поштова служба. Надішліть нове'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Надіслати ще раз · 0:40' })).toBeDisabled();
+    act(() => vi.advanceTimersByTime(40_000));
+    const resend = screen.getByRole('button', { name: 'Надіслати ще раз' });
+    expect(resend).toBeEnabled();
+    fireEvent.click(resend);
+    await waitFor(() => expect(auth.sendSignInLink).toHaveBeenCalledWith('name@example.com'));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Перевірте пошту' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('A-03a: expired link after 15E: a new link goes to the typed email', async () => {
+    auth.isSignInLink.mockReturnValue(true);
+    auth.completeLinkSignIn.mockRejectedValue(fbError('auth/expired-action-code'));
+    const user = userEvent.setup();
+    renderApp(signedOut, ['/login?mode=signIn&oobCode=x']);
+    await user.type(await screen.findByLabelText('Пошта'), 'name@example.com');
+    await user.click(screen.getByRole('button', { name: 'Увійти' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Посилання не спрацювало' })).toBeInTheDocument();
+    // The typed email is known now: a new link can go to it.
+    expect(screen.getByRole('button', { name: 'Надіслати ще раз' })).toBeEnabled();
+  });
+
   it('AU-8: Google window closed without signing in → Google error, email kept', async () => {
     renderApp(signedOut, ['/login']);
     fireEvent.change(emailField(), { target: { value: 'name@example.com' } });
