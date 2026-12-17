@@ -1,3 +1,4 @@
+# Rules tests (former rules-tests.yml) run here on every PR.
 name: Тести застосунку
 on:
   push:
@@ -47,3 +48,23 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  rules:
+    name: Правила Firestore і пакети записів (емулятор)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npm test
