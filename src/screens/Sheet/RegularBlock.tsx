@@ -1,14 +1,20 @@
-import { Minus, Plus, Sparkles, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { Circle, Diamond, Minus, Plus, Sparkles } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   gridData,
   listData,
+  nextMark,
   numberData,
   resourceData,
   slotLevels,
   textData,
   type BlockRef,
+  type ListItem,
+  type ListMark,
+  type ListRow,
 } from '../../domain/blocks';
+import { LIST_LIMITS, normalizeListValue } from '../../domain/fields';
+import { limitChars } from '../../domain/text';
 import type { Block } from '../../domain/types';
 import { actions } from '../../data/actions';
 import { uk } from '../../strings/uk';
@@ -86,8 +92,9 @@ export function RegularBlock({ block, blockRef }: Props) {
           {cells.map((c, i) => (
             <li key={i}>
               <span className={styles.label}>{c.name}</span>
-              <span className={styles.numMd}>{c.value}</span>
-              {c.note && <span className={styles.caption}>{c.note}</span>}
+              {/* Empty value and note show a dash (DESIGN_SYSTEM Abilities, v12). */}
+              <span className={`${styles.numMd} ${c.value ? '' : styles.faint}`}>{c.value || '—'}</span>
+              <span className={`${styles.caption} ${c.note ? '' : styles.faint}`}>{c.note || '—'}</span>
             </li>
           ))}
         </ul>
@@ -98,7 +105,14 @@ export function RegularBlock({ block, blockRef }: Props) {
       body = <TextBody text={textData(block.data).text} editable={editable} label={title} onSave={(text) => save({ text })} />;
       break;
     case 'list':
-      body = <ListBody items={listData(block.data).items} editable={editable} onSave={(items) => save({ items })} />;
+      // Static: only in «Збірка» (unless locked); dynamic: also in «Гра» (spec розд. 3 «Тип «Список»»).
+      body = (
+        <ListBody
+          items={listData(block.data).items}
+          editable={mode === 'build' ? !block.locked : block.mode === 'dynamic'}
+          onSave={(items) => save({ items })}
+        />
+      );
       break;
   }
 
@@ -189,54 +203,118 @@ function TextBody({ text, editable, label, onSave }: { text: string; editable: b
   );
 }
 
-function ListBody({ items, editable, onSave }: { items: string[]; editable: boolean; onSave: (items: string[]) => void }) {
-  const [draft, setDraft] = useState('');
-  const id = useId();
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const item = draft.trim();
-    if (!item) return;
-    onSave([...items, item]);
-    setDraft('');
-  };
+/**
+ * Rows of a regular list (DESIGN_SYSTEM ListRows): mark, name, number; group
+ * headers. Mark and number change where the block can be changed; rows and
+ * headers are added in «Збірка» (plan item 3). The mark never changes the
+ * number (no formulas).
+ */
+function ListBody({ items, editable, onSave }: { items: ListItem[]; editable: boolean; onSave: (items: ListItem[]) => void }) {
+  const change = (i: number, row: ListRow) => onSave(items.map((it, j) => (j === i ? row : it)));
+  const hasMarks = items.some((it) => it.kind === 'row' && it.mark !== null);
   return (
     <>
-      <ul className={styles.list}>
-        {items.map((item, i) => (
-          <li key={i}>
-            <span>{item}</span>
-            {editable && (
-              <button
-                type="button"
-                className={styles.chipX}
-                aria-label={uk.sheet.removeItem(item)}
-                onClick={() => onSave(items.filter((_, j) => j !== i))}
-              >
-                <X aria-hidden="true" />
-              </button>
-            )}
-          </li>
-        ))}
+      <ul className={styles.rows}>
+        {items.map((it, i) =>
+          it.kind === 'header' ? (
+            <li key={i} className={styles.rowHeader}>
+              <h3 className={styles.label}>{it.name}</h3>
+            </li>
+          ) : (
+            <li key={i} className={`${styles.row} ${it.mark === null ? styles.noMark : ''}`}>
+              {it.mark !== null && (
+                <Mark
+                  mark={it.mark}
+                  name={it.name}
+                  editable={editable}
+                  onTap={() => change(i, { ...it, mark: nextMark(it.mark) })}
+                />
+              )}
+              <span className={styles.rowName}>{it.name}</span>
+              <RowValue
+                name={it.name}
+                value={it.value}
+                editable={editable}
+                onCommit={(value) => change(i, { ...it, value })}
+              />
+            </li>
+          ),
+        )}
       </ul>
-      {editable && (
-        <form className={styles.listAdd} onSubmit={submit}>
-          <label htmlFor={id} className="visually-hidden">
-            {uk.sheet.newItem}
-          </label>
-          <input
-            id={id}
-            className={styles.listInput}
-            value={draft}
-            placeholder={uk.sheet.newItem}
-            autoComplete="off"
-            enterKeyHint="done"
-            onChange={(e) => setDraft(e.target.value)}
-          />
-          <button type="submit" className={styles.iconButton} aria-label={uk.sheet.addItem}>
-            <Plus aria-hidden="true" />
-          </button>
-        </form>
-      )}
+      {hasMarks && <p className={styles.marksHint}>{uk.sheet.marksHint}</p>}
     </>
+  );
+}
+
+// ○ outline, ● filled circle, ◆ filled rhombus: they differ by shape and fill, not only by color.
+const MARK_ICONS: Record<ListMark, typeof Circle> = {
+  none: Circle,
+  proficient: Circle,
+  expertise: Diamond,
+};
+
+function Mark({ mark, name, editable, onTap }: { mark: ListMark; name: string; editable: boolean; onTap: () => void }) {
+  const Icon = MARK_ICONS[mark];
+  const label = uk.sheet.markLabel(name, uk.sheet.marks[mark]);
+  const icon = <Icon aria-hidden="true" className={mark === 'none' ? styles.markOff : styles.markOn} />;
+  return editable ? (
+    <button type="button" className={styles.mark} aria-label={label} onClick={onTap}>
+      {icon}
+    </button>
+  ) : (
+    <span className={styles.mark} role="img" aria-label={label}>
+      {icon}
+    </span>
+  );
+}
+
+/** Number of a row, kept as typed («+5», «−1»); empty shows a dash. A tap opens the field. */
+function RowValue({ name, value, editable, onCommit }: { name: string; value: string; editable: boolean; onCommit: (v: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(value);
+  const shown =
+    value === '' ? (
+      <span className={styles.rowEmpty} aria-label={uk.sheet.emptyValue}>
+        —
+      </span>
+    ) : (
+      value
+    );
+  if (!editable) return <span className={styles.rowValue}>{shown}</span>;
+  if (!editing)
+    return (
+      <button
+        type="button"
+        className={`${styles.rowValue} ${styles.rowValueButton}`}
+        aria-label={uk.sheet.rowValueLabel(name, value)}
+        onClick={() => {
+          setText(value);
+          setEditing(true);
+        }}
+      >
+        {shown}
+      </button>
+    );
+  const done = (save: boolean) => {
+    setEditing(false);
+    const next = normalizeListValue(text);
+    if (save && next !== value) onCommit(next);
+  };
+  return (
+    <input
+      className={styles.rowInput}
+      aria-label={uk.sheet.rowValueField(name)}
+      value={text}
+      autoFocus
+      autoComplete="off"
+      enterKeyHint="done"
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => setText(limitChars(e.target.value, LIST_LIMITS.value))}
+      onBlur={() => done(true)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+        if (e.key === 'Escape') done(false);
+      }}
+    />
   );
 }

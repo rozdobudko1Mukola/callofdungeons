@@ -3,6 +3,8 @@ import {
   conditionsData,
   groupTiles,
   hpLevel,
+  listData,
+  nextMark,
   parseInteger,
   sheetTabs,
   signed,
@@ -14,18 +16,20 @@ import type { PrivateSheet, PublicSheet } from './types';
 const block = (over: object) => ({ type: 'text', title: 'Т', order: 0, mode: 'dynamic', locked: false, data: {}, ...over });
 
 describe('sheet view', () => {
-  it('BLK-1: new sheet: «Бій» with HP, tiles, «Стани»; «Нотатки» empty', () => {
+  it('BLK-1: new sheet: «Бій» with HP, tiles, «Стани», «Характеристики»; «Навички»; «Нотатки» empty', () => {
     const tabs = sheetTabs(newPublicSheet(), null);
-    expect(tabs.map((t) => t.title)).toEqual(['Бій', 'Нотатки']);
-    expect(tabs[0]!.items.map((i) => (i.kind === 'system' ? i.key : '?'))).toEqual([
+    expect(tabs.map((t) => t.title)).toEqual(['Бій', 'Навички', 'Нотатки']);
+    expect(tabs[0]!.items.map((i) => (i.kind === 'system' ? i.key : i.block.title))).toEqual([
       'hp',
       'ac',
       'initiativeBonus',
       'passivePerception',
       'conditions',
+      'Характеристики',
     ]);
-    expect(tabs[1]!.items).toEqual([]);
-    expect(groupTiles(tabs[0]!.items).map((r) => r.kind)).toEqual(['system', 'tiles', 'system']);
+    expect(tabs[1]!.items.map((i) => i.kind === 'block' && i.block.title)).toEqual(['Навички']);
+    expect(tabs[2]!.items).toEqual([]);
+    expect(groupTiles(tabs[0]!.items).map((r) => r.kind)).toEqual(['system', 'tiles', 'system', 'block']);
   });
 
   it('BLK-2: public and private blocks merge by tab id and sort with system blocks by order', () => {
@@ -63,8 +67,41 @@ describe('sheet view', () => {
   it('BLK-4: a sheet from before rules v2 shows «Стани» empty in «Бій»', () => {
     const pub = newPublicSheet();
     delete (pub.system as Partial<typeof pub.system>).conditions;
-    expect(sheetTabs(pub, null)[0]!.items.at(-1)).toMatchObject({ kind: 'system', key: 'conditions' });
+    expect(sheetTabs(pub, null)[0]!.items.at(-2)).toMatchObject({ kind: 'system', key: 'conditions' });
     expect(conditionsData(pub.system)).toEqual({ items: [], exhaustion: 0 });
+  });
+});
+
+describe('list rows (DATA_MODEL_v10 розд. 3)', () => {
+  it('LIST-1: a plain string (before v30) reads as a row without mark and number', () => {
+    expect(listData({ items: ['Загальна'] }).items).toEqual([{ kind: 'row', mark: null, name: 'Загальна', value: '' }]);
+  });
+
+  it('LIST-2: rows and headers read as written; unknown marks are none of the three; junk is dropped', () => {
+    expect(
+      listData({
+        items: [
+          { kind: 'header', name: 'СПР' },
+          { kind: 'row', mark: 'expertise', name: 'Скритність', value: '+7' },
+          { kind: 'row', mark: 'legendary', name: 'Х', value: 5 },
+          { kind: 'other', name: 'Y' },
+          42,
+          null,
+        ],
+      }).items,
+    ).toEqual([
+      { kind: 'header', name: 'СПР' },
+      { kind: 'row', mark: 'expertise', name: 'Скритність', value: '+7' },
+      { kind: 'row', mark: null, name: 'Х', value: '' },
+    ]);
+    expect(listData(undefined).items).toEqual([]);
+  });
+
+  it('LIST-3: a tap cycles none → proficient → expertise → none; null stays null', () => {
+    expect(nextMark('none')).toBe('proficient');
+    expect(nextMark('proficient')).toBe('expertise');
+    expect(nextMark('expertise')).toBe('none');
+    expect(nextMark(null)).toBeNull();
   });
 });
 

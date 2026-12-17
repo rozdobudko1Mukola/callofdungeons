@@ -1,4 +1,4 @@
-// Block data by type and the owner's view of a sheet (DATA_MODEL_v9 розд. 3):
+// Block data by type and the owner's view of a sheet (DATA_MODEL_v10 розд. 3):
 // the public and the private sheet are merged by `tabId`; system blocks are
 // placed in their tab by `tabId` and `order`. Pure functions, no Firebase.
 
@@ -20,7 +20,16 @@ export type SlotsData = Record<string, { total: number; used: number }>;
 export type GridCell = { name: string; value: string; note: string };
 export type GridData = { cells: GridCell[] };
 export type TextData = { text: string };
-export type ListData = { items: string[] };
+/** Mark of a list row (DATA_MODEL_v10 розд. 3): ○ none, ● proficient, ◆ expertise; `null` = no mark. */
+export type ListMark = 'none' | 'proficient' | 'expertise';
+/** List row: optional mark, name and the number as typed (`""` = empty; the mark never changes it). */
+export type ListRow = { kind: 'row'; mark: ListMark | null; name: string; value: string };
+/** Group header: text only. Rows under it are not tied to it. */
+export type ListHeader = { kind: 'header'; name: string };
+export type ListItem = ListRow | ListHeader;
+export type ListData = { items: ListItem[] };
+
+const MARKS: ListMark[] = ['none', 'proficient', 'expertise'];
 
 export function numberData(d: unknown): NumberData {
   return { value: num(obj(d).value) };
@@ -60,9 +69,35 @@ export function textData(d: unknown): TextData {
   return { text: str(obj(d).text) };
 }
 
+/**
+ * Items of a regular list. A plain string (lists written before v30) reads as
+ * a row without mark and number; the next change writes the new shape.
+ * Anything else that is not a row or a header is not shown.
+ */
 export function listData(d: unknown): ListData {
-  const items = obj(d).items;
-  return { items: Array.isArray(items) ? items.filter((x): x is string => typeof x === 'string') : [] };
+  const raw = obj(d).items;
+  const items: ListItem[] = [];
+  if (Array.isArray(raw)) {
+    for (const x of raw) {
+      if (typeof x === 'string') {
+        items.push({ kind: 'row', mark: null, name: x, value: '' });
+        continue;
+      }
+      const o = obj(x);
+      if (o.kind === 'header') items.push({ kind: 'header', name: str(o.name) });
+      else if (o.kind === 'row') {
+        const mark = MARKS.includes(o.mark as ListMark) ? (o.mark as ListMark) : null;
+        items.push({ kind: 'row', mark, name: str(o.name), value: str(o.value) });
+      }
+    }
+  }
+  return { items };
+}
+
+/** A tap on the mark: ○ → ● → ◆ → ○; a row without mark stays without it. */
+export function nextMark(mark: ListMark | null): ListMark | null {
+  if (mark === null) return null;
+  return MARKS[(MARKS.indexOf(mark) + 1) % MARKS.length]!;
 }
 
 /** Conditions of a sheet written before rules v2 may be missing: show them empty. */
