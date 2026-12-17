@@ -103,9 +103,6 @@ export default function DashboardScreen() {
             <Plus aria-hidden="true" />
             {t.addCharacter}
           </Button>
-          <Button block variant="secondary" onClick={() => navigate(paths.campaignSettings.replace(':campaignId', campaignId))}>
-            {t.setUp}
-          </Button>
         </EmptyState>
       </CampaignShell>
     );

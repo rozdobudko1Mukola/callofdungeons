@@ -3,13 +3,17 @@ import { useNavigate } from 'react-router';
 import { paths } from '../../app/paths';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
-import { Field } from '../../components/Field/Field';
+import {
+  CharacterFields,
+  checkCharacterFields,
+  type CharacterErrors,
+  type CharacterForm,
+} from '../../components/CharacterFields/CharacterFields';
 import { FormScreen, InfoBox } from '../../components/FormScreen/FormScreen';
 import { actions } from '../../data/actions';
 import { runCreate } from '../../data/createFlow';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
-import { checkCharacterForm, LIMITS } from '../../domain/fields';
 import { uk } from '../../strings/uk';
 import { ownerName } from '../NewCampaign/NewCampaignScreen';
 import styles from './NewCharacterScreen.module.css';
@@ -24,30 +28,20 @@ export default function NewCharacterScreen() {
   const session = useSession();
   const online = useOnline();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', className: '', level: '', race: '' });
-  const [errors, setErrors] = useState<{ name?: string; level?: string }>({});
+  const [form, setForm] = useState<CharacterForm>({ name: '', className: '', level: '', race: '' });
+  const [errors, setErrors] = useState<CharacterErrors>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const levelRef = useRef<HTMLInputElement>(null);
-  const set = (key: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (busy || session.status !== 'signedIn') return;
-    const check = checkCharacterForm(form);
+    const check = checkCharacterFields(form);
     if (!check.ok) {
-      const next = {
-        name: check.errors.name ? t.errName : undefined,
-        level:
-          check.errors.level === 'levelNotInteger'
-            ? uk.forms.errLevelInteger
-            : check.errors.level
-              ? uk.forms.errLevelRange
-              : undefined,
-      };
-      setErrors(next);
-      (next.name ? nameRef : levelRef).current?.focus();
+      setErrors(check.errors);
+      (check.errors.name ? nameRef : levelRef).current?.focus();
       return;
     }
     setErrors({});
@@ -93,48 +87,7 @@ export default function NewCharacterScreen() {
         </>
       }
     >
-      <Field
-        ref={nameRef}
-        label={t.name}
-        required
-        placeholder={t.namePlaceholder}
-        value={form.name}
-        onValueChange={set('name')}
-        maxChars={LIMITS.characterName}
-        error={errors.name}
-        autoComplete="off"
-      />
-      <div className={styles.classRow}>
-        <Field
-          label={t.className}
-          placeholder={uk.forms.optional}
-          value={form.className}
-          onValueChange={set('className')}
-          maxChars={LIMITS.className}
-          autoComplete="off"
-        />
-        <Field
-          ref={levelRef}
-          label={t.level}
-          inputMode="numeric"
-          pattern="[0-9]*"
-          value={form.level}
-          onValueChange={set('level')}
-          maxChars={3}
-          counterFrom={99}
-          error={errors.level}
-          placeholder="1"
-          autoComplete="off"
-        />
-      </div>
-      <Field
-        label={t.race}
-        placeholder={uk.forms.optional}
-        value={form.race}
-        onValueChange={set('race')}
-        maxChars={LIMITS.race}
-        autoComplete="off"
-      />
+      <CharacterFields form={form} onChange={setForm} errors={errors} nameRef={nameRef} levelRef={levelRef} />
       <p className={styles.hint}>{t.cardHint}</p>
       <InfoBox>{t.info}</InfoBox>
     </FormScreen>

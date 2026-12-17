@@ -181,7 +181,6 @@ export const uk = {
     emptyText: 'Попросіть у гравців коди персонажів і додайте їх',
     emptyOfflineText: "Додати персонажа за кодом можна, коли з'явиться інтернет",
     addCharacter: 'Додати персонажа',
-    setUp: 'Налаштувати кампанію',
   },
   // Profile (spec розд. 18 схема 22; «Екрани 0.1» група 5).
   profile: {
@@ -445,6 +444,10 @@ export const uk = {
     writeFailedLead: 'Не вдалося зберегти зміну.', // not in spec
     writeFailedText: 'Сервер її не прийняв, на листі попереднє значення', // not in spec
     close: 'Закрити',
+    // «Дані персонажа» in «Збірка» (spec/sheet.md, 0.1.1).
+    characterDataTitle: 'Дані персонажа', // not in spec
+    characterDataOpen: 'Змінити ім\'я, клас, рівень і расу', // screen reader only, not in spec
+    characterDataSave: 'Зберегти',
     emptyTabTitle: (tab: string) => `У вкладці «${tab}» ще порожньо`,
     emptyTabText: 'Додайте блоки в режимі «Збірка»',
     toBuild: 'Перейти в «Збірку»',

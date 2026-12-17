@@ -137,16 +137,17 @@ describe('3 «Дашборд майстра»', () => {
     expect(screen.queryByText('· щойно змінилось')).not.toBeInTheDocument();
   });
 
-  it('DASH-6 (20B): empty: two actions; offline «Додати персонажа» is off with the reason', async () => {
+  it('DASH-6 / C-07 (20B): empty: only «Додати персонажа», no «Налаштувати кампанію»', async () => {
     setup([], []);
     const { router } = renderApp(signedIn(), ['/campaigns/k1']);
     expect(screen.getByText('Майстер · 0 гравців')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Гравців ще немає' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Налаштувати кампанію' }));
-    expect(router.state.location.pathname).toBe('/campaigns/k1/settings');
+    expect(screen.queryByRole('button', { name: 'Налаштувати кампанію' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Додати персонажа' }));
+    expect(router.state.location.pathname).toBe('/campaigns/k1/players/add');
   });
 
-  it('DASH-7 (20B offline): created offline: «не синхронізовано», strip, add disabled, settings work', () => {
+  it('DASH-7 (20B offline): created offline: «не синхронізовано», strip, add disabled', () => {
     setOnline(false);
     setup([], [], { fromCache: true, pending: true });
     renderApp(signedIn(), ['/campaigns/k1']);
@@ -154,7 +155,6 @@ describe('3 «Дашборд майстра»', () => {
     expect(screen.getByText('Кампанію збережено на пристрої. Налаштування працюють')).toBeInTheDocument();
     expect(screen.getByText("Додати персонажа за кодом можна, коли з'явиться інтернет")).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Додати персонажа' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Налаштувати кампанію' })).toBeEnabled();
   });
 
   it('DASH-8: loading: skeleton and «завантажуємо…»; no copy offline: error with two ways out', async () => {

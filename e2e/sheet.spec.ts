@@ -379,3 +379,42 @@ test('SHEET-E7 (план 3d, розд. 3 «Планшет»): «Бій» in the 
     .poll(async () => field(await readDoc(request, pubPath), ['system', 'hp', 'data', 'current']))
     .toEqual({ integerValue: '1' });
 });
+
+test('C-01, C-04, C-06 (0.1.1): «Дані персонажа» in «Збірка»: level 1 → 5, then class offline; character and code preview match after sync', async ({
+  page,
+  context,
+  request,
+  baseURL,
+}) => {
+  await signUp(page, request, baseURL!, 'Мукола');
+  const id = await newCharacter(page, 'Арін');
+  const header = page.getByRole('button', { name: "Арін. Змінити ім'я, клас, рівень і расу" });
+  const dialog = page.getByRole('dialog', { name: 'Дані персонажа' });
+  const meta = async () => {
+    const ch = await readDoc(request, `characters/${id}`);
+    const code = (ch!.fields.characterCode as { stringValue: string }).stringValue;
+    const preview = field(await readDoc(request, `characterCodes/${code}`), ['preview']) as Record<string, Record<string, string>>;
+    const f = ch!.fields as Record<string, Record<string, string>>;
+    return [f.className!.stringValue, f.level!.integerValue, preview.className!.stringValue, preview.level!.integerValue].join(' ');
+  };
+
+  await header.click();
+  await dialog.getByRole('textbox', { name: /Рівень/ }).fill('5');
+  await dialog.getByRole('button', { name: 'Зберегти' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('Паладин 5 · збираєте лист')).toBeVisible();
+  await expect.poll(meta).toBe('Паладин 5 Паладин 5');
+
+  // Offline: visible at once, synced later; both documents change together.
+  await context.setOffline(true);
+  await header.click();
+  await dialog.getByRole('textbox', { name: /Клас/ }).fill('Жрець');
+  await dialog.getByRole('button', { name: 'Зберегти' }).click();
+  await expect(page.getByText('Жрець 5 · збираєте лист')).toBeVisible();
+  await context.setOffline(false);
+  await expect.poll(meta, { timeout: 15_000 }).toBe('Жрець 5 Жрець 5');
+
+  // «Гра»: the header is not a button.
+  await page.getByRole('button', { name: 'Гра' }).click();
+  await expect(header).toHaveCount(0);
+});

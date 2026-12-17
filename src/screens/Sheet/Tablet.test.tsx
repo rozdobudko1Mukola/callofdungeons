@@ -136,4 +136,28 @@ describe('sheet on a tablet', () => {
     expect(screen.queryByRole('region', { name: 'Колонка «Бій»' })).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Навички' })).toHaveAttribute('aria-selected', 'true');
   });
+  it.each([
+    ['landscape', 1180],
+    ['portrait', 820],
+  ])('C-08 / %s, «Збірка» / a right-side tab / «+ Додати блок» at the top, above the tab\'s blocks; phone keeps it at the bottom', (_, width) => {
+    open(width, 'build');
+    const panel = screen.getByRole('tabpanel');
+    const palette = within(panel).getByRole('region', { name: 'Додати блок у «Навички»' });
+    const block = within(panel).getByRole('region', { name: 'Навички' });
+    expect(palette.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The left column «Бій» keeps its palette at the bottom.
+    const col = left();
+    const combatPalette = within(col).getByRole('region', { name: 'Додати блок у «Бій»' });
+    const hp = within(col).getByRole('region', { name: 'ХП' });
+    expect(combatPalette.compareDocumentPosition(hp) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
+  it('C-08 / phone 390 px, «Збірка» / «Навички» / «Додати блок» stays below the blocks', async () => {
+    open(390, 'build');
+    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
+    const panel = screen.getByRole('tabpanel');
+    const palette = within(panel).getByRole('region', { name: 'Додати блок' });
+    const block = within(panel).getByRole('region', { name: 'Навички' });
+    expect(palette.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
 });
