@@ -1,10 +1,11 @@
-import { Map as MapIcon, Plus, Upload } from 'lucide-react';
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Check, Map as MapIcon, Plus, Upload } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { HomeShell } from '../../app/HomeShell';
 import { paths } from '../../app/paths';
 import { Button } from '../../components/Button/Button';
 import { Card } from '../../components/Card/Card';
+import { Toast } from '../../components/Toast/Toast';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { SyncFailures } from '../../components/SyncFailures/SyncFailures';
 import { useCampaign, useMyCharacters } from '../../data/hooks';
@@ -13,9 +14,31 @@ import { useSession } from '../../data/session';
 import type { Character } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import { ListSkeleton, ListStrip, NoCopyError } from '../Home/HomeStates';
+import type { RestoredState } from '../Restore/RestoreScreen';
 import styles from './CharactersScreen.module.css';
 
 const t = uk.home;
+
+/** A toast without an action stays this long (DESIGN_SYSTEM Toast). */
+const TOAST_MS = 3_000;
+
+/**
+ * «Персонажа створено з копії…» after a restore (схема 24): shown once, the
+ * history state is cleared so that «назад» or a reload does not show it again.
+ */
+function useRestoredToast(): boolean {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [shown, setShown] = useState(() => (location.state as RestoredState | null)?.restored === true);
+  useEffect(() => {
+    if (!shown) return;
+    navigate(location.pathname, { replace: true, state: null });
+    const timer = setTimeout(() => setShown(false), TOAST_MS);
+    return () => clearTimeout(timer);
+    // Once per arrival.
+  }, [shown]);
+  return shown;
+}
 
 function byCreated(a: Character, b: Character) {
   return (b.createdAt?.getTime() ?? Infinity) - (a.createdAt?.getTime() ?? Infinity);
@@ -30,6 +53,12 @@ export default function CharactersScreen() {
   const view = useListView(uid && `characters:${uid}`, useMyCharacters(uid, attempt));
   const retry = () => setAttempt((n) => n + 1);
   const loading = view.kind === 'loading';
+  const restored = useRestoredToast();
+  const toast = restored && (
+    <Toast anchored icon={<Check aria-hidden="true" />}>
+      {uk.restore.done}
+    </Toast>
+  );
   const actions = (
     <>
       <Button block onClick={() => navigate(paths.newCharacter)} disabled={loading}>
@@ -46,7 +75,7 @@ export default function CharactersScreen() {
 
   if (loading) {
     return (
-      <HomeShell title={t.charactersTab} pinned={actions} busy banners={failures}>
+      <HomeShell title={t.charactersTab} pinned={actions} busy banners={failures} toast={toast}>
         <ListSkeleton label={t.loadingCharacters} />
       </HomeShell>
     );
@@ -67,7 +96,7 @@ export default function CharactersScreen() {
   const list = [...view.data].sort(byCreated);
   if (list.length === 0) {
     return (
-      <HomeShell title={t.charactersTab} banners={banners}>
+      <HomeShell title={t.charactersTab} banners={banners} toast={toast}>
         <EmptyState title={t.emptyCharactersTitle} text={t.emptyCharactersText}>
           {actions}
         </EmptyState>
@@ -75,7 +104,7 @@ export default function CharactersScreen() {
     );
   }
   return (
-    <HomeShell title={t.charactersTab} pinned={actions} banners={banners}>
+    <HomeShell title={t.charactersTab} pinned={actions} banners={banners} toast={toast}>
       {list.map((c) => (
         <CharacterCard key={c.id} character={c} />
       ))}

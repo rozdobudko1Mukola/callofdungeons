@@ -14,6 +14,8 @@ type Props = {
   /** Pinned action(s) above the bottom menu; hidden on the empty state. */
   pinned?: ReactNode;
   busy?: boolean;
+  /** Toast standing right above the pinned action(s) and the bottom menu. */
+  toast?: ReactNode;
 };
 
 /**
@@ -21,7 +23,7 @@ type Props = {
  * profile circle, the list, the pinned action and the bottom menu
  * «Кампанії» / «Персонажі».
  */
-export function HomeShell({ title, banners, children, pinned, busy }: Props) {
+export function HomeShell({ title, banners, children, pinned, busy, toast }: Props) {
   const session = useSession();
   const name = session.status === 'signedIn' && session.profile.status === 'ready' ? session.profile.profile.displayName : '';
   const letter = Array.from(name.trim())[0]?.toUpperCase() ?? '';
@@ -40,6 +42,7 @@ export function HomeShell({ title, banners, children, pinned, busy }: Props) {
       <main className={styles.main} aria-busy={busy || undefined}>
         {children}
       </main>
+      {toast && <div className={styles.toastSlot}>{toast}</div>}
       {pinned && <div className={styles.pinned}>{pinned}</div>}
       <nav className={styles.nav} aria-label={uk.home.navLabel}>
         <NavLink to={paths.campaigns} className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}>
