@@ -238,9 +238,13 @@ export const uk = {
     slot: (lvl: string, i: number, used: boolean) => `${lvl} рівень, слот ${i}: ${used ? 'витрачено' : 'доступний'}`,
     minus: (title: string) => `${title}: мінус 1`, // screen reader only
     plus: (title: string) => `${title}: плюс 1`, // screen reader only
-    removeItem: (item: string) => `Прибрати «${item}»`, // screen reader only
-    addItem: 'Додати', // not in spec
-    newItem: 'Новий рядок', // not in spec
+    // List rows (DESIGN_SYSTEM ListRows, v12).
+    marks: { none: 'без володіння', proficient: 'володіння', expertise: 'експертиза' },
+    markLabel: (name: string, mark: string) => `${name}: ${mark}`, // screen reader only
+    marksHint: '○ без володіння · ● володіння · ◆ експертиза',
+    emptyValue: 'порожньо', // screen reader only
+    rowValueLabel: (name: string, value: string) => `${name}, число: ${value || 'порожньо'}. Змінити`, // screen reader only, not in spec
+    rowValueField: (name: string) => `${name}, число`, // screen reader only, not in spec
   },
   session: {
     loading: 'Завантаження', // screen reader only, not in spec

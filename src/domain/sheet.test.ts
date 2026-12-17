@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMBAT_TAB, SYSTEM_KEYS, newPublicSheet, nextHp, summaryFromSystem } from './sheet';
+import { COMBAT_TAB, NOTES_TAB, SKILLS_TAB, SYSTEM_KEYS, newBlockId, newPublicSheet, nextHp, summaryFromSystem } from './sheet';
 import type { HpData } from './types';
 
 describe('starting sheet (spec розд. 3, схема 31)', () => {
@@ -30,8 +30,56 @@ describe('starting sheet (spec розд. 3, схема 31)', () => {
     expect(system.ac.mode).toBe('static');
   });
 
-  it('SHEET-3: no regular blocks at the start', () => {
-    for (const tab of Object.values(newPublicSheet().tabs)) expect(tab.blocks).toEqual({});
+  it('SHEET-3 (v30): tabs «Бій», «Навички», «Нотатки»; «Нотатки» empty', () => {
+    const { tabs } = newPublicSheet();
+    expect(Object.entries(tabs).map(([id, t]) => [id, t.title, t.order])).toEqual([
+      [COMBAT_TAB, 'Бій', 0],
+      [SKILLS_TAB, 'Навички', 1],
+      [NOTES_TAB, 'Нотатки', 2],
+    ]);
+    expect(tabs[NOTES_TAB]!.blocks).toEqual({});
+  });
+
+  it('SHEET-5 (v30): «Характеристики» in «Бій» after «Стани»: static, unlocked, six empty cells', () => {
+    let n = 0;
+    const s = newPublicSheet(() => `id${n++}`);
+    expect(s.tabs[COMBAT_TAB]!.blocks).toEqual({
+      id0: {
+        type: 'grid',
+        title: 'Характеристики',
+        order: 5,
+        mode: 'static',
+        locked: false,
+        data: {
+          cells: ['СИЛ', 'СПР', 'СТА', 'ІНТ', 'МУД', 'ХАР'].map((name) => ({ name, value: '', note: '' })),
+        },
+      },
+    });
+  });
+
+  it('SHEET-6 (v30): «Навички»: 5 headers and 18 rows in the spec order, all ○, numbers empty', () => {
+    const block = Object.values(newPublicSheet().tabs[SKILLS_TAB]!.blocks)[0]!;
+    expect(block).toMatchObject({ type: 'list', title: 'Навички', order: 0, mode: 'static', locked: false });
+    const items = (block.data as { items: { kind: string; name: string; mark?: string; value?: string }[] }).items;
+    expect(items.map((i) => (i.kind === 'header' ? `# ${i.name}` : i.name))).toEqual([
+      '# СИЛ', 'Атлетика',
+      '# СПР', 'Акробатика', 'Скритність', 'Спритність рук',
+      '# ІНТ', 'Аналіз', 'Історія', 'Магія', 'Природа', 'Релігія',
+      '# МУД', 'Виживання', 'Догляд за тваринами', 'Медицина', 'Проникливість', 'Уважність',
+      '# ХАР', 'Виступ', 'Залякування', 'Обман', 'Переконання',
+    ]);
+    for (const i of items) {
+      if (i.kind === 'row') expect(i).toEqual({ kind: 'row', mark: 'none', name: i.name, value: '' });
+      else expect(Object.keys(i).sort()).toEqual(['kind', 'name']);
+    }
+  });
+
+  it('SHEET-7: block ids are distinct and safe as Firestore field names', () => {
+    const ids = new Set(Array.from({ length: 100 }, newBlockId));
+    expect(ids.size).toBe(100);
+    for (const id of ids) expect(id).toMatch(/^b[0-9a-f]{18}$/);
+    const s = newPublicSheet();
+    expect(Object.keys(s.tabs[COMBAT_TAB]!.blocks)[0]).not.toBe(Object.keys(s.tabs[SKILLS_TAB]!.blocks)[0]);
   });
 
   it('SHEET-4: each call returns a fresh object', () => {

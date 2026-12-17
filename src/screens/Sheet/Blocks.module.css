@@ -487,8 +487,7 @@
   overflow-wrap: anywhere;
 }
 
-.textarea,
-.listInput {
+.textarea {
   width: 100%;
   min-height: var(--tap-min);
   padding: var(--space-2) var(--space-3);
@@ -499,28 +498,122 @@
   resize: vertical;
 }
 
-.list {
+.faint {
+  color: var(--ink-faint);
+}
+
+/* List rows (DESIGN_SYSTEM ListRows) */
+.rows {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.list li {
+.row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--space-1);
   min-height: var(--tap-min);
-  overflow-wrap: anywhere;
-}
-
-.list li + li {
   border-top: 1px solid var(--line);
 }
 
-.listAdd {
-  display: flex;
-  gap: var(--space-2);
+.row.noMark {
+  padding-left: var(--space-1);
+}
+
+.rowHeader {
+  margin: 12px 0 2px;
+  padding: 0 var(--space-1);
+}
+
+.rowHeader:first-child {
+  margin-top: var(--space-1);
+}
+
+.rowHeader h3 {
+  margin: 0;
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+button.mark {
+  cursor: pointer;
+}
+
+.mark svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: var(--icon-stroke);
+}
+
+.markOff {
+  color: var(--ink-muted);
+}
+
+.markOn {
+  color: var(--accent);
+  fill: var(--accent);
+}
+
+.rowName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--text-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowValue {
+  flex: none;
+  min-width: 40px;
+  font: var(--text-heading);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rowValueButton {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.rowEmpty {
+  color: var(--ink-faint);
+}
+
+.rowInput {
+  flex: none;
+  width: 88px;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  font-size: 16px; /* no zoom on phones */
+  text-align: right;
+}
+
+.marksHint {
   margin-top: var(--space-2);
+  font: var(--text-caption);
+  color: var(--ink-muted);
 }
 
 /* «Збірка» */

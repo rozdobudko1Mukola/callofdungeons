@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { checkCampaignForm, checkCharacterForm, checkLevel, metaWithinLimits, normalizeText, showCounter } from './fields';
+import {
+  LIST_LIMITS,
+  canAddListItem,
+  checkCampaignForm,
+  checkCharacterForm,
+  checkLevel,
+  metaWithinLimits,
+  normalizeListItem,
+  normalizeListValue,
+  normalizeText,
+  showCounter,
+} from './fields';
 
 const form = (over: Partial<{ name: string; className: string; level: string; race: string }> = {}) => ({
   name: 'Арін',
@@ -63,5 +74,34 @@ describe('form fields (spec розд. 16)', () => {
     expect(metaWithinLimits({ ...ok, name: '' })).toBe(false);
     expect(metaWithinLimits({ ...ok, name: ' Арін' })).toBe(false);
     expect(metaWithinLimits({ ...ok, race: 'р'.repeat(31) })).toBe(false);
+  });
+});
+
+describe('list rows (spec розд. 9, question 35)', () => {
+  it('LIM-1: limits: name 30, number 10, 50 rows with headers', () => {
+    expect(LIST_LIMITS).toEqual({ name: 30, value: 10, items: 50 });
+  });
+
+  it('LIM-2: a row without a name and a header without text are not saved', () => {
+    expect(normalizeListItem({ kind: 'row', mark: 'none', name: '   ', value: '+1' })).toBeNull();
+    expect(normalizeListItem({ kind: 'header', name: '' })).toBeNull();
+  });
+
+  it('LIM-3: name and number trimmed and cut by characters; the mark is kept', () => {
+    const long = 'Ж'.repeat(35);
+    expect(normalizeListItem({ kind: 'row', mark: 'expertise', name: `  ${long}`, value: ' +12345678901 ' })).toEqual({
+      kind: 'row',
+      mark: 'expertise',
+      name: 'Ж'.repeat(30),
+      value: '+123456789',
+    });
+    expect(normalizeListItem({ kind: 'header', name: ' СПР ' })).toEqual({ kind: 'header', name: 'СПР' });
+    expect(normalizeListValue('   ')).toBe('');
+  });
+
+  it('LIM-4: the 51st row does not fit', () => {
+    const row = { kind: 'row', mark: null, name: 'р', value: '' } as const;
+    expect(canAddListItem(Array(49).fill(row))).toBe(true);
+    expect(canAddListItem(Array(50).fill(row))).toBe(false);
   });
 });

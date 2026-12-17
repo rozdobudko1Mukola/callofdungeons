@@ -2,6 +2,7 @@
 // DATA_MODEL розд. 3a). The UI counts characters the same way as the rules.
 
 import { charLength, limitChars } from './text';
+import type { ListItem } from './blocks';
 
 export const LIMITS = {
   campaignName: 60,
@@ -9,6 +10,16 @@ export const LIMITS = {
   characterName: 40,
   className: 40,
   race: 30,
+} as const;
+
+/** Regular list rows (spec розд. 9, question 35, decided 17.12.2026). Rules do not check them. */
+export const LIST_LIMITS = {
+  /** Name of a row or a header. */
+  name: 30,
+  /** Number of a row, kept as typed. */
+  value: 10,
+  /** Rows in one block, headers included. */
+  items: 50,
 } as const;
 
 export const LEVEL_MIN = 1;
@@ -91,4 +102,26 @@ export function metaWithinLimits(m: { name: unknown; className: unknown; level: 
     (m.level as number) >= LEVEL_MIN &&
     (m.level as number) <= LEVEL_MAX
   );
+}
+
+/** Number of a list row as written: edge spaces trimmed, at most 10 characters; `""` = empty. */
+export function normalizeListValue(raw: string): string {
+  return normalizeText(raw, LIST_LIMITS.value);
+}
+
+/**
+ * A list row or header ready to write: name and number trimmed and cut to
+ * their limits. A row without a name or a header without text is not saved
+ * (spec розд. 3 «Тип «Список»»): returns `null`.
+ */
+export function normalizeListItem(item: ListItem): ListItem | null {
+  const name = normalizeText(item.name, LIST_LIMITS.name);
+  if (name === '') return null;
+  if (item.kind === 'header') return { kind: 'header', name };
+  return { kind: 'row', mark: item.mark, name, value: normalizeListValue(item.value) };
+}
+
+/** One more row or header fits into the block (50 at most, headers included). */
+export function canAddListItem(items: readonly ListItem[]): boolean {
+  return items.length < LIST_LIMITS.items;
 }

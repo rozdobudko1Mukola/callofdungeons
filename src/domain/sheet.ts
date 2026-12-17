@@ -2,7 +2,8 @@
 // CLAUDE.md розд. 5.13): the starting sheet, the death-save reset and the
 // summary copied from the system blocks.
 
-import type { CharacterSummary, HpData, PublicSheet, SystemBlocks } from './types';
+import type { ListItem } from './blocks';
+import type { Block, CharacterSummary, HpData, PublicSheet, SystemBlocks } from './types';
 
 export const SHEET_SCHEMA_VERSION = 1;
 export const CHARACTER_SCHEMA_VERSION = 1;
@@ -10,12 +11,29 @@ export const CAMPAIGN_SCHEMA_VERSION = 1;
 
 /** Tab ids of the starting sheet. */
 export const COMBAT_TAB = 'combat';
+export const SKILLS_TAB = 'skills';
 export const NOTES_TAB = 'notes';
 
 export const SYSTEM_KEYS = ['hp', 'ac', 'passivePerception', 'initiativeBonus', 'conditions'] as const;
 
-/** Default ability names (spec розд. 3, 19). Not editable in 0.1. */
+/**
+ * Default ability names (spec розд. 3, 19): campaign settings and the cells of
+ * «Характеристики» in a new sheet. In the sheet they are plain text.
+ */
 export const DEFAULT_ABILITY_NAMES = ['СИЛ', 'СПР', 'СТА', 'ІНТ', 'МУД', 'ХАР'];
+
+/**
+ * D&D 5e skills of the minimal block set (spec розд. 3, v30): first names from
+ * the Player's Handbook, grouped by ability (no СТА group), alphabetical
+ * inside a group.
+ */
+export const DEFAULT_SKILLS: readonly { ability: string; skills: readonly string[] }[] = [
+  { ability: 'СИЛ', skills: ['Атлетика'] },
+  { ability: 'СПР', skills: ['Акробатика', 'Скритність', 'Спритність рук'] },
+  { ability: 'ІНТ', skills: ['Аналіз', 'Історія', 'Магія', 'Природа', 'Релігія'] },
+  { ability: 'МУД', skills: ['Виживання', 'Догляд за тваринами', 'Медицина', 'Проникливість', 'Уважність'] },
+  { ability: 'ХАР', skills: ['Виступ', 'Залякування', 'Обман', 'Переконання'] },
+];
 
 /**
  * Standard D&D 5e conditions (spec розд. 3, v28: names from Appendix A of the
@@ -39,12 +57,20 @@ export const DEFAULT_CONDITIONS = [
   'Схоплений',
 ];
 
+/** Id of a regular block: unique inside a sheet, safe as a Firestore field name. */
+export function newBlockId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(9));
+  return 'b' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /**
- * Starting sheet (spec розд. 3, схема 31): tabs «Бій» and «Нотатки»; the five
- * system blocks in «Бій» (ХП, КЗ · Ініціатива · Пас. уваж. at 0, then «Стани»
- * empty), unlocked, because a new sheet opens in «Збірка».
+ * Minimal block set of a new character (spec розд. 3, v30; DATA_MODEL_v10
+ * розд. 3): tabs «Бій», «Навички», «Нотатки». In «Бій» the five system blocks
+ * (ХП, КЗ · Ініціатива · Пас. уваж. at 0, then «Стани» empty) and the regular
+ * grid «Характеристики»; in «Навички» the regular list «Навички». Everything
+ * unlocked, because a new sheet opens in «Збірка»; no default values.
  */
-export function newPublicSheet(): PublicSheet {
+export function newPublicSheet(newId: () => string = newBlockId): PublicSheet {
   const system: SystemBlocks = {
     hp: {
       type: 'resource',
@@ -75,10 +101,33 @@ export function newPublicSheet(): PublicSheet {
     schemaVersion: SHEET_SCHEMA_VERSION,
     system,
     tabs: {
-      [COMBAT_TAB]: { title: 'Бій', order: 0, blocks: {} },
-      [NOTES_TAB]: { title: 'Нотатки', order: 1, blocks: {} },
+      [COMBAT_TAB]: { title: 'Бій', order: 0, blocks: { [newId()]: abilitiesBlock() } },
+      [SKILLS_TAB]: { title: 'Навички', order: 1, blocks: { [newId()]: skillsBlock() } },
+      [NOTES_TAB]: { title: 'Нотатки', order: 2, blocks: {} },
     },
   };
+}
+
+/** «Характеристики»: static grid after «Стани», six cells with empty value and note. */
+function abilitiesBlock(): Block {
+  return {
+    type: 'grid',
+    title: 'Характеристики',
+    order: 5,
+    mode: 'static',
+    locked: false,
+    data: { cells: DEFAULT_ABILITY_NAMES.map((name) => ({ name, value: '', note: '' })) },
+  };
+}
+
+/** «Навички»: static list, a header per ability and its skills, all ○, numbers empty. */
+function skillsBlock(): Block {
+  const items: ListItem[] = [];
+  for (const group of DEFAULT_SKILLS) {
+    items.push({ kind: 'header', name: group.ability });
+    for (const name of group.skills) items.push({ kind: 'row', mark: 'none', name, value: '' });
+  }
+  return { type: 'list', title: 'Навички', order: 0, mode: 'static', locked: false, data: { items } };
 }
 
 function systemNumber<R extends 'ac' | 'passivePerception' | 'initiativeBonus'>(role: R, title: string, order: number) {

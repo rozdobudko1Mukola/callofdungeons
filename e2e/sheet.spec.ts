@@ -100,3 +100,49 @@ test('SHEET-E2 (розд. 3 «Стани»): add from the list, custom, exhausti
     .toEqual({ exhaustion: { integerValue: '3' }, items: { arrayValue: { values: [{ stringValue: "П'яний" }] } } });
   await expect(page.getByText('Синхронізовано')).toBeVisible();
 });
+
+test('SHEET-E3 (розд. 3 v30, схеми 31, 32): minimal block set; a mark set offline in «Збірка» syncs later', async ({
+  page,
+  context,
+  request,
+  baseURL,
+}) => {
+  await signUp(page, request, baseURL!, 'Ірина');
+  const id = await newCharacter(page, 'Тала');
+
+  await expect(page.getByRole('tab')).toHaveText(['Бій', 'Навички', 'Нотатки']);
+  await expect(page.getByRole('region', { name: 'Характеристики' })).toContainText('СИЛ');
+  await page.getByRole('tab', { name: 'Навички' }).click();
+  const block = page.getByRole('region', { name: 'Навички' });
+  await expect(block.getByRole('heading', { level: 3 })).toHaveText(['СИЛ', 'СПР', 'ІНТ', 'МУД', 'ХАР']);
+
+  await context.setOffline(true);
+  await expect(page.getByText('Без мережі.')).toBeVisible();
+  await block.getByRole('button', { name: 'Скритність: без володіння' }).click();
+  await block.getByRole('button', { name: 'Скритність: володіння' }).click();
+  await expect(block.getByRole('button', { name: 'Скритність: експертиза' })).toBeVisible();
+  await block.getByRole('button', { name: 'Скритність, число: порожньо. Змінити' }).click();
+  await block.getByRole('textbox', { name: 'Скритність, число' }).fill('+7');
+  await block.getByRole('textbox', { name: 'Скритність, число' }).press('Enter');
+  await expect(block.getByRole('button', { name: 'Скритність, число: +7. Змінити' })).toBeVisible();
+
+  // «Гра»: the list is static, the mark only shows.
+  await page.getByRole('button', { name: 'Гра' }).click();
+  await expect(block.getByRole('img', { name: 'Скритність: експертиза' })).toBeVisible();
+
+  await context.setOffline(false);
+  await expect
+    .poll(
+      async () => {
+        const sheet = await readDoc(request, `characters/${id}/sheet/public`);
+        const blocks = field(sheet, ['tabs', 'skills', 'blocks']) as Record<string, unknown> | undefined;
+        const first = blocks && (Object.values(blocks)[0] as { mapValue: { fields: unknown } }).mapValue.fields;
+        const items = (field({ fields: first as Record<string, unknown> }, ['data']) as { items?: { arrayValue: { values: { mapValue: { fields: Record<string, { stringValue?: string }> } }[] } } })
+          ?.items?.arrayValue.values;
+        const row = items?.find((v) => v.mapValue.fields.name?.stringValue === 'Скритність')?.mapValue.fields;
+        return row && [row.kind?.stringValue, row.mark?.stringValue, row.value?.stringValue];
+      },
+      { timeout: 15_000 },
+    )
+    .toEqual(['row', 'expertise', '+7']);
+});
