@@ -53,18 +53,18 @@ export function useCampaign(campaignId: string | null): DocState<Campaign> {
 }
 
 /** Master: all memberships of the campaign. */
-export function useCampaignMembers(campaignId: string | null): ListState<Membership> {
+export function useCampaignMembers(campaignId: string | null, attempt = 0): ListState<Membership> {
   return useQuerySnapshot(
-    campaignId && `memberships?campaignId=${campaignId}`,
+    campaignId && `memberships?campaignId=${campaignId}#${attempt}`,
     () => query(collection(db, 'memberships'), where('campaignId', '==', campaignId)),
     parseMembership,
   );
 }
 
 /** Master: characters of the campaign (summary for the dashboard). */
-export function useCampaignCharacters(campaignId: string | null): ListState<Character> {
+export function useCampaignCharacters(campaignId: string | null, attempt = 0): ListState<Character> {
   return useQuerySnapshot(
-    campaignId && `characters?campaignId=${campaignId}`,
+    campaignId && `characters?campaignId=${campaignId}#${attempt}`,
     () => query(collection(db, 'characters'), where('campaignId', '==', campaignId)),
     parseCharacter,
   );

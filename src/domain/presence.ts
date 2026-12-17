@@ -27,3 +27,34 @@ export function plural(n: number, one: string, few: string, many: string): strin
   if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
   return many;
 }
+
+/** «20:41» on the same day, «16.12» on another (last known state on a card). */
+export function clockText(ms: number, now: number): string {
+  const d = new Date(ms);
+  const today = new Date(now);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  if (d.toDateString() === today.toDateString()) return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`;
+}
+
+/** «Щойно змінилось» stays this long (spec розд. 5). */
+export const JUST_CHANGED_MS = 5_000;
+
+/**
+ * Highlight of the cards a player has just changed (spec розд. 5). `seen`
+ * holds the last known change time of each card; a card seen for the first
+ * time (opening the dashboard, a new card) is not highlighted. A newer change
+ * restarts the 5 s; a batch of offline changes arriving together is one.
+ * Returns the cards to highlight until `now + JUST_CHANGED_MS`.
+ */
+export function newlyChanged(seen: Map<string, number | null>, current: { id: string; changedAt: number | null }[]): string[] {
+  const out: string[] = [];
+  for (const { id, changedAt } of current) {
+    if (seen.has(id)) {
+      const before = seen.get(id) ?? null;
+      if (changedAt !== null && (before === null || changedAt > before)) out.push(id);
+    }
+    seen.set(id, changedAt);
+  }
+  return out;
+}

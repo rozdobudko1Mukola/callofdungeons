@@ -1,0 +1,149 @@
+/* PlayerCard (DESIGN_SYSTEM розд. 6) and the dashboard error state. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: var(--player-card-min-h);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  /* «Щойно змінилось» fades out (spec розд. 5). */
+  transition:
+    background-color 600ms ease-out,
+    border-color 600ms ease-out;
+}
+
+/* Offline or the state is not live: transparent, dashed, muted text. */
+.off {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: transparent;
+}
+
+.off .name,
+.off .value {
+  color: var(--ink-muted);
+}
+
+.off .bar > i {
+  background: var(--ink-faint);
+}
+
+/* Just changed: 2 px accent frame on accent-soft, the size stays the same. */
+.lit {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.name {
+  min-width: 0;
+  font: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.class {
+  flex: none;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--online);
+}
+
+.dotOff {
+  border: 1.5px solid var(--ink-faint);
+  background: transparent;
+}
+
+.bar {
+  display: block;
+  height: var(--bar-h);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+}
+
+.bar > i {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--hp-ok);
+}
+
+.mid > i {
+  background: var(--hp-mid);
+}
+
+.low > i {
+  background: var(--hp-low);
+}
+
+.bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.value {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.changed {
+  font: var(--text-label);
+  color: var(--accent);
+}
+
+.dying {
+  font: var(--text-label);
+  color: var(--danger);
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: auto 0;
+}

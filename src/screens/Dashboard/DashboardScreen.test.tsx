@@ -1,0 +1,207 @@
+import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { data, push, ready } from '../../test/mocks';
+import { renderApp, setOnline, setViewport, signedIn } from '../../test/session';
+
+const NOW = new Date(2026, 11, 17, 21, 5).getTime();
+
+const member = (id: string, characterId: string, over: object = {}) => ({
+  id: `k1_${id}`,
+  campaignId: 'k1',
+  uid: id,
+  role: 'player',
+  displayName: id,
+  characterId,
+  joinedAt: new Date(NOW - 60_000),
+  lastSeenAt: new Date(NOW - 30_000),
+  ...over,
+});
+
+const character = (id: string, name: string, over: object = {}) => ({
+  id,
+  ownerUid: 'p',
+  characterCode: 'N4RXK7QM',
+  campaignId: 'k1',
+  unlinkReason: null,
+  name,
+  className: 'Паладин',
+  level: 3,
+  race: '',
+  summary: { hp: 24, hpMax: 31, ac: 16, passivePerception: 13, initiativeBonus: 2 },
+  lastChangedAt: new Date(NOW - 600_000),
+  createdAt: null,
+  ...over,
+});
+
+const master = { id: 'k1_u1', campaignId: 'k1', uid: 'u1', role: 'master', displayName: 'Мукола', characterId: null, joinedAt: null, lastSeenAt: null };
+
+function setup(
+  members: object[],
+  characters: object[],
+  meta: Partial<{ fromCache: boolean; pending: boolean }> = {},
+) {
+  data.campaigns.k1 = ready({ id: 'k1', name: 'Загублені копальні', masterUid: 'u1', settings: {} }, meta);
+  data.members.k1 = ready([master, ...members], meta);
+  data.campaignCharacters.k1 = ready(characters, meta);
+}
+
+describe('3 «Дашборд майстра»', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function fakeNow() {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW });
+  }
+
+  it('DASH-1: header, cards newest first, HP bar, values, online dot; card opens the read-only sheet', () => {
+    fakeNow();
+    setup(
+      [
+        member('p1', 'c1', { joinedAt: new Date(NOW - 3_600_000) }),
+        member('p2', 'c2', { joinedAt: new Date(NOW - 60_000), lastSeenAt: new Date(NOW - 3_600_000 * 0.4) }),
+      ],
+      [character('c1', 'Арін'), character('c2', 'Тарн', { className: 'Жрець', summary: { hp: 21, hpMax: 35, ac: 17, passivePerception: 14 } })],
+    );
+    renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.getByRole('heading', { level: 1, name: 'Загублені копальні' })).toBeInTheDocument();
+    expect(screen.getByText('Майстер · 2 гравці, 1 онлайн')).toBeInTheDocument();
+    const cards = screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/campaigns/k1/characters/'));
+    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/campaigns/k1/characters/c2', '/campaigns/k1/characters/c1']);
+    const arin = cards[1]!;
+    expect(arin).toHaveAccessibleName(/^Арін, Паладин 3, онлайн, ХП 24 \/ 31, КЗ 16, Пас\. уваж\. 13$/);
+    expect(within(arin).getByRole('img', { name: 'ХП 77%' })).toBeInTheDocument();
+    // Тарн was seen 24 min ago: grey with the time.
+    expect(cards[0]).toHaveAccessibleName(/^Тарн, Жрець 3, не в мережі, останній стан о 20:41/);
+    expect(cards[0]!.className).toContain('off');
+    expect(within(cards[0]!).getByText('20:41')).toBeInTheDocument();
+  });
+
+  it('DASH-2: HP 0 / 0 is «при смерті»; a 40-character name is truncated, full in the label', () => {
+    fakeNow();
+    const long = 'Северин Довгополий-Ярославович Великий'.padEnd(40, 'й');
+    setup([member('p1', 'c1')], [character('c1', long, { level: 1, summary: { hp: 0, hpMax: 0, ac: 0, passivePerception: 0 } })]);
+    renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.getByText('· при смерті')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: new RegExp(`^${long}, `) })).toBeInTheDocument();
+  });
+
+  it('DASH-3: master offline: strip, all cards grey with the last known time, «15 хв тому» in the header', () => {
+    fakeNow();
+    localStorage.setItem('cod.membersSyncedAt.k1', String(NOW - 15 * 60_000));
+    setOnline(false);
+    setup([member('p1', 'c1', { lastSeenAt: new Date(NOW - 15 * 60_000 - 30_000) })], [character('c1', 'Арін')], { fromCache: true });
+    renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.getByText(/Показано останній відомий стан/)).toBeInTheDocument();
+    expect(screen.getByText('Майстер · 1 гравець, 1 онлайн, 15 хв тому')).toBeInTheDocument();
+    const card = screen.getByRole('link', { name: /^Арін/ });
+    expect(card.className).toContain('off');
+    expect(within(card).getByText('20:50')).toBeInTheDocument();
+  });
+
+  it('DASH-4: no highlight on opening; a change lights the card 5 s; a newer change restarts the 5 s', async () => {
+    fakeNow();
+    setup([member('p1', 'c1'), member('p2', 'c2')], [character('c1', 'Арін'), character('c2', 'Лія')]);
+    renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.queryByText('· щойно змінилось')).not.toBeInTheDocument();
+
+    const change = (at: number, hp: number) => {
+      data.campaignCharacters.k1 = ready([
+        character('c1', 'Арін'),
+        character('c2', 'Лія', { lastChangedAt: new Date(at), summary: { hp, hpMax: 32, ac: 14, passivePerception: 12 } }),
+      ]);
+      act(() => push());
+    };
+    change(Date.now(), 9);
+    const lia = () => screen.getByRole('link', { name: /^Лія/ });
+    expect(within(lia()).getByText('· щойно змінилось')).toBeInTheDocument();
+    expect(lia().className).toContain('lit');
+    expect(screen.getByRole('link', { name: /^Арін/ }).className).not.toContain('lit');
+
+    await act(async () => vi.advanceTimersByTime(3_000));
+    change(Date.now(), 8);
+    await act(async () => vi.advanceTimersByTime(3_000));
+    expect(lia().className).toContain('lit');
+    await act(async () => vi.advanceTimersByTime(2_100));
+    expect(lia().className).not.toContain('lit');
+    expect(screen.queryByText('· щойно змінилось')).not.toBeInTheDocument();
+  });
+
+  it('DASH-5: the cache → server step on opening lights nothing', () => {
+    fakeNow();
+    setup([member('p1', 'c1')], [character('c1', 'Арін')], { fromCache: true });
+    renderApp(signedIn(), ['/campaigns/k1']);
+    setup([member('p1', 'c1')], [character('c1', 'Арін', { lastChangedAt: new Date(NOW - 1_000) })]);
+    act(() => push());
+    expect(screen.queryByText('· щойно змінилось')).not.toBeInTheDocument();
+  });
+
+  it('DASH-6 (20B): empty: two actions; offline «Додати персонажа» is off with the reason', async () => {
+    setup([], []);
+    const { router } = renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.getByText('Майстер · 0 гравців')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Гравців ще немає' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Налаштувати кампанію' }));
+    expect(router.state.location.pathname).toBe('/campaigns/k1/settings');
+  });
+
+  it('DASH-7 (20B offline): created offline: «не синхронізовано», strip, add disabled, settings work', () => {
+    setOnline(false);
+    setup([], [], { fromCache: true, pending: true });
+    renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.getByText('Майстер · 0 гравців · не синхронізовано')).toBeInTheDocument();
+    expect(screen.getByText('Кампанію збережено на пристрої. Налаштування працюють')).toBeInTheDocument();
+    expect(screen.getByText("Додати персонажа за кодом можна, коли з'явиться інтернет")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Додати персонажа' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Налаштувати кампанію' })).toBeEnabled();
+  });
+
+  it('DASH-8: loading: skeleton and «завантажуємо…»; no copy offline: error with two ways out', async () => {
+    data.campaigns.k1 = ready({ id: 'k1', name: 'Загублені копальні', settings: {} });
+    const { unmount } = renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.getByText('Майстер · завантажуємо…')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+    unmount();
+
+    setOnline(false);
+    const { router } = renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.getByText(/Не вдалося завантажити гравців/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Спробувати ще раз' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'На головний екран' }));
+    expect(router.state.location.pathname).toBe('/campaigns');
+  });
+
+  it('DASH-9: bottom menu: «Гравці» current, «Кампанія» opens settings, later items do nothing', async () => {
+    setup([member('p1', 'c1')], [character('c1', 'Арін')]);
+    const { router } = renderApp(signedIn(), ['/campaigns/k1']);
+    const nav = screen.getByRole('navigation', { name: 'Меню кампанії' });
+    expect(within(nav).getByRole('link', { name: 'Гравці' })).toHaveAttribute('aria-current', 'page');
+    const combat = within(nav).getByRole('link', { name: 'Бій, буде у версії 0.2' });
+    expect(combat).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(combat);
+    await userEvent.click(within(nav).getByRole('link', { name: 'Нотатки, буде у версії 0.4' }));
+    await userEvent.click(within(nav).getByRole('link', { name: 'Бестіарій, буде у версії 0.4' }));
+    expect(router.state.location.pathname).toBe('/campaigns/k1');
+    await userEvent.click(within(nav).getByRole('link', { name: 'Кампанія' }));
+    expect(router.state.location.pathname).toBe('/campaigns/k1/settings');
+  });
+
+  it('DASH-10: tablet: status with text', () => {
+    fakeNow();
+    setViewport(1180);
+    setup(
+      [member('p1', 'c1'), member('p2', 'c2', { lastSeenAt: new Date(NOW - 24 * 60_000) })],
+      [character('c1', 'Арін'), character('c2', 'Тарн')],
+    );
+    renderApp(signedIn(), ['/campaigns/k1']);
+    expect(within(screen.getByRole('link', { name: /^Арін/ })).getByText('онлайн')).toBeInTheDocument();
+    expect(within(screen.getByRole('link', { name: /^Тарн/ })).getByText('не в мережі · 20:41')).toBeInTheDocument();
+  });
+
+  it('DASH-11: a membership whose character is not here yet shows no card', () => {
+    setup([member('p1', 'c1'), member('p2', 'c9')], [character('c1', 'Арін')]);
+    renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.getByText(/^Майстер · 1 гравець/)).toBeInTheDocument();
+  });
+});
