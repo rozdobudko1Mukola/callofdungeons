@@ -2,7 +2,8 @@ import { createContext, useContext } from 'react';
 import type { BlockRef, MoveTarget } from '../../domain/blocks';
 import type { Block } from '../../domain/types';
 
-export type SheetMode = 'play' | 'build';
+/** «Гра», «Збірка», or the master's read-only sheet (26): nothing changes the sheet. */
+export type SheetMode = 'play' | 'build' | 'read';
 
 /** What ⚙ opens: a regular block (found again by tab and id) or system blocks. */
 export type SettingsTarget = MoveTarget;
@@ -21,6 +22,8 @@ export type SheetContextValue = {
   openMove: (target: MoveTarget) => void;
   /** Deletes a regular block at once; «Повернути» for 5 s. */
   removeBlock: (ref: BlockRef, block: Block) => void;
+  /** Read-only sheet: blocks the player has just changed (system key, `deathSaves` or block id). */
+  lit?: Set<string>;
 };
 
 export const SheetContext = createContext<SheetContextValue>({

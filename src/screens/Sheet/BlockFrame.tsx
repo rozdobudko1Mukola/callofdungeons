@@ -17,6 +17,8 @@ type Props = {
   aside?: ReactNode;
   children: ReactNode;
   labelId?: string;
+  /** Read-only sheet (26): the player has just changed it, for 5 s (DESIGN_SYSTEM Block). */
+  lit?: boolean;
 };
 
 const TAGS: Record<FrameTag, { icon: ReactNode; text: string }> = {
@@ -26,10 +28,10 @@ const TAGS: Record<FrameTag, { icon: ReactNode; text: string }> = {
 };
 
 /** Block of the sheet in «Гра» (DESIGN_SYSTEM Block). */
-export function BlockFrame({ title, dashed, tags = [], icon, danger, aside, children, labelId }: Props) {
+export function BlockFrame({ title, dashed, tags = [], icon, danger, aside, children, labelId, lit }: Props) {
   return (
     <section
-      className={`${styles.block} ${dashed ? styles.dashed : ''} ${danger ? styles.danger : ''}`}
+      className={`${styles.block} ${dashed ? styles.dashed : ''} ${danger ? styles.danger : ''} ${lit ? styles.lit : ''}`}
       aria-labelledby={labelId}
       aria-label={labelId ? undefined : title}
     >
@@ -44,11 +46,17 @@ export function BlockFrame({ title, dashed, tags = [], icon, danger, aside, chil
             {TAGS[t].text}
           </span>
         ))}
+        {lit && <JustChanged />}
         {aside}
       </div>
       {children}
     </section>
   );
+}
+
+/** «щойно змінилось» in the head of a block the player has just changed (26). */
+export function JustChanged() {
+  return <span className={styles.justChanged}>{uk.sheet.justChanged}</span>;
 }
 
 type BuildProps = {

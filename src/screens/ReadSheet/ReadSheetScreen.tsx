@@ -1,6 +1,313 @@
-import { ScreenStub } from '../../components/ScreenStub/ScreenStub';
+import { ArrowLeft, Eye, RefreshCw, TriangleAlert } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { paths } from '../../app/paths';
+import { useLayout } from '../../app/useLayout';
+import { Banner } from '../../components/Banner/Banner';
+import { Button } from '../../components/Button/Button';
+import { EmptyState } from '../../components/EmptyState/EmptyState';
+import { useCharacter, usePublicSheet, type DocState } from '../../data/hooks';
+import { useDocView } from '../../data/listView';
+import { useJustChangedBlocks } from '../../data/useJustChanged';
+import { useNow } from '../../data/useNow';
+import { useOnline } from '../../data/useOnline';
+import { useRoster, type RosterRow } from '../../data/useRoster';
+import { COMBAT_TAB } from '../../domain/sheet';
+import { blockSignatures, readTabs } from '../../domain/readSheet';
+import { clockText, isOnlineAt } from '../../domain/presence';
+import type { Character, PublicSheet } from '../../domain/types';
 import { uk } from '../../strings/uk';
+import { SheetSkeleton, TabBlocks, TabList } from '../Sheet/SheetLayout';
+import { SheetContext } from '../Sheet/sheetContext';
+import sheetStyles from '../Sheet/SheetScreen.module.css';
+import styles from './ReadSheetScreen.module.css';
 
+const t = uk.readSheet;
+
+/** Last time this device saw the sheet from the server: «Показано стан на 21:05». */
+export const SHEET_SYNCED_AT = 'cod.sheetSyncedAt.';
+
+/** The master lost read access: the character left the campaign (rules: `isMasterOf(campaignId)`). */
+function denied(state: DocState<unknown>): boolean {
+  return state.status === 'error' && (state.error as { code?: string } | null)?.code === 'permission-denied';
+}
+
+/**
+ * 26 «Лист для читання» (spec розд. 18, DESIGN_SYSTEM розд. 7–8): the
+ * master sees the public sheet live, with nothing that changes it. The private
+ * part is never subscribed to (the rules refuse it anyway): hidden blocks and
+ * tabs are absent, not greyed. ← always leads to the dashboard.
+ */
 export default function ReadSheetScreen() {
-  return <ScreenStub title={uk.screens.readSheet} scheme="26" />;
+  const { campaignId = '', characterId = '' } = useParams();
+  const navigate = useNavigate();
+  const online = useOnline();
+  const now = useNow();
+  const [attempt, setAttempt] = useState(0);
+  const characterState = useCharacter(characterId, attempt);
+  const pubState = usePublicSheet(characterId, attempt);
+  const character = useDocView(characterState);
+  const pub = useDocView(pubState);
+  const roster = useRoster(campaignId, attempt);
+  const dashboard = paths.dashboard.replace(':campaignId', campaignId);
+  const retry = () => setAttempt((n) => n + 1);
+
+  const row = roster.kind === 'list' ? roster.rows.find((r) => r.character.id === characterId) : undefined;
+  const live = online && pub.kind === 'doc' && !pub.fromCache;
+
+  // Time of the last state the server gave this device.
+  const syncedKey = SHEET_SYNCED_AT + characterId;
+  useEffect(() => {
+    if (live) localStorage.setItem(syncedKey, String(Date.now()));
+  }, [live, syncedKey, pubState]);
+
+  const signatures = useMemo(() => (live && pub.kind === 'doc' ? blockSignatures(pub.data) : null), [live, pub]);
+  const lit = useJustChangedBlocks(signatures);
+
+  // «Персонажа немає»: replaced or removed (also on another device of the master),
+  // or deleted. Offline nothing of this is known: the last known sheet stays.
+  const gone =
+    denied(characterState) ||
+    denied(pubState) ||
+    character.kind === 'missing' ||
+    (character.kind === 'doc' && !character.fromCache && character.data.campaignId !== campaignId) ||
+    (roster.kind === 'list' && roster.live && !row);
+
+  if (gone) {
+    return (
+      <Screen back={dashboard} bare>
+        <main className={sheetStyles.main}>
+          <div role="alert">
+            <EmptyState title={t.goneTitle} text={t.goneText}>
+              <Button onClick={() => navigate(dashboard)}>{t.toDashboard}</Button>
+            </EmptyState>
+          </div>
+        </main>
+      </Screen>
+    );
+  }
+
+  const known: Character | undefined = character.kind === 'doc' ? character.data : row?.character;
+  const classLevel = known ? uk.home.classLevel(known.className, known.level) : '';
+
+  if (character.kind === 'noCopy' || pub.kind === 'noCopy' || (character.kind === 'doc' && pub.kind === 'missing')) {
+    return (
+      <Screen back={dashboard} name={known?.name} sub={classLevel}>
+        <main className={sheetStyles.main}>
+          <div className={sheetStyles.error} role="alert">
+            <TriangleAlert className={sheetStyles.errorIcon} aria-hidden="true" />
+            <h2 className={sheetStyles.errorTitle}>{t.errorTitle}</h2>
+            <p className={sheetStyles.errorText}>{t.errorText}</p>
+            <div className={sheetStyles.errorActions}>
+              <Button onClick={retry}>{t.errorRetry}</Button>
+              <Button variant="secondary" onClick={() => navigate(dashboard)}>
+                {t.toDashboard}
+              </Button>
+            </div>
+          </div>
+        </main>
+      </Screen>
+    );
+  }
+
+  if (character.kind !== 'doc' || pub.kind !== 'doc') {
+    return (
+      <Screen back={dashboard} name={known?.name} sub={[classLevel, t.loading].filter(Boolean).join(' · ')}>
+        <SheetSkeleton label={t.loadingLabel} />
+      </Screen>
+    );
+  }
+
+  const syncedAt = Number(localStorage.getItem(syncedKey)) || (roster.kind === 'list' ? roster.syncedAt : null);
+  return (
+    <LoadedSheet
+      character={character.data}
+      pub={pub.data}
+      back={dashboard}
+      classLevel={classLevel}
+      strip={pub.strip ?? character.strip}
+      presence={roster.kind === 'list' && roster.live && live && row ? row : null}
+      stateTime={syncedAt ? clockText(syncedAt, now) : null}
+      now={now}
+      lit={lit}
+      onRetry={retry}
+    />
+  );
+}
+
+type ScreenProps = { back: string; name?: string; sub?: ReactNode; bare?: boolean; children: ReactNode };
+
+/** Header of the read-only sheet: ←, name, the line under it and «лише читання». */
+function Screen({ back, name, sub, bare, children }: ScreenProps) {
+  return (
+    <div className={sheetStyles.screen}>
+      <Header back={back} name={bare ? undefined : (name ?? uk.sheet.title)} sub={sub} />
+      {children}
+    </div>
+  );
+}
+
+/** Without `name` only ← (scheme «Персонажа немає»). */
+function Header({ back, name, sub }: { back: string; name?: string; sub?: ReactNode }) {
+  return (
+    <header className={sheetStyles.header}>
+      <Link to={back} className={sheetStyles.headerButton} aria-label={t.back}>
+        <ArrowLeft aria-hidden="true" />
+      </Link>
+      <div className={sheetStyles.who}>
+        {name !== undefined && <h1 className={sheetStyles.name}>{name}</h1>}
+        {sub && <p className={`${sheetStyles.sub} ${styles.sub}`}>{sub}</p>}
+      </div>
+      {name !== undefined && (
+        <span className={styles.readOnly}>
+          <Eye aria-hidden="true" />
+          {t.readOnly}
+        </span>
+      )}
+    </header>
+  );
+}
+
+function Dot({ on, large }: { on: boolean; large?: boolean }) {
+  return <span className={`${styles.dot} ${on ? '' : styles.dotOff} ${large ? styles.dotLarge : ''}`} aria-hidden="true" />;
+}
+
+type LoadedProps = {
+  character: Character;
+  pub: PublicSheet;
+  back: string;
+  classLevel: string;
+  strip: 'offline' | 'server' | null;
+  /** Live roster row of this character: the player's online status. */
+  presence: RosterRow | null;
+  /** «21:05»: the last state this device has from the server. */
+  stateTime: string | null;
+  now: number;
+  lit: Set<string>;
+  onRetry: () => void;
+};
+
+function LoadedSheet({ character, pub, back, classLevel, strip, presence, stateTime, now, lit, onRetry }: LoadedProps) {
+  const tabs = useMemo(() => readTabs(pub), [pub]);
+  // Tablet: «Бій» in the left column, the other tabs on the right, as on the player's sheet.
+  const layout = useLayout();
+  const tablet = layout !== 'phone';
+  const combat = tablet ? (tabs.find((x) => x.id === COMBAT_TAB) ?? tabs[0]) : undefined;
+  const switchable = combat ? tabs.filter((x) => x !== combat) : tabs;
+  const [tabId, setTabId] = useState(tabs[0]?.id ?? '');
+  const tab = switchable.find((x) => x.id === tabId) ?? switchable[0];
+
+  const context = useMemo(
+    () => ({
+      characterId: character.id,
+      mode: 'read' as const,
+      track: () => undefined,
+      openSettings: () => undefined,
+      openMove: () => undefined,
+      removeBlock: () => undefined,
+      lit,
+    }),
+    [character.id, lit],
+  );
+
+  const lastSeen = presence?.member.lastSeenAt ?? null;
+  const playerOnline = presence !== null && isOnlineAt(lastSeen, now);
+  const seenTime = lastSeen ? clockText(lastSeen.getTime(), now) : null;
+  let status: ReactNode = null;
+  if (presence && playerOnline)
+    status = (
+      <>
+        <Dot on />
+        {t.online}
+      </>
+    );
+  else if (presence)
+    status = (
+      <>
+        <Dot on={false} />
+        {seenTime ? t.offlineAt(seenTime) : t.offline}
+      </>
+    );
+  else if (strip && stateTime)
+    status = (
+      <>
+        <Dot on={false} />
+        {t.stateAt(stateTime)}
+      </>
+    );
+  const sub = (
+    <>
+      {classLevel}
+      {status && ' · '}
+      {status}
+    </>
+  );
+
+  const playerOffline = presence !== null && !playerOnline;
+  return (
+    <SheetContext.Provider value={context}>
+      <div className={tablet ? `${sheetStyles.screen} ${sheetStyles.tabletScreen}` : sheetStyles.screen}>
+        <Header back={back} name={character.name} sub={sub} />
+        {(strip || playerOffline) && (
+          <div className={sheetStyles.banners}>
+            {strip === 'offline' && (
+              <Banner kind="offline">
+                <b>{t.offlineLead}</b> {t.offlineText(stateTime)}
+              </Banner>
+            )}
+            {strip === 'server' && (
+              <Banner
+                kind="danger"
+                action={
+                  <Button variant="secondary" onClick={onRetry}>
+                    <RefreshCw aria-hidden="true" />
+                    {t.retry}
+                  </Button>
+                }
+              >
+                <b>{t.serverLead}</b> {t.serverText(stateTime)}
+              </Banner>
+            )}
+            {!strip && playerOffline && (
+              <Banner kind="offline" icon={<Dot on={false} large />}>
+                <b>{t.playerOfflineLead(character.name)}</b> {t.playerOfflineText(seenTime)}
+              </Banner>
+            )}
+          </div>
+        )}
+        {tablet ? (
+          <div className={`${sheetStyles.columns} ${sheetStyles[layout]}`}>
+            {combat && (
+              <section className={sheetStyles.left} aria-label={uk.sheet.combatColumn(combat.title)}>
+                <TabBlocks tab={combat} system={pub.system} />
+              </section>
+            )}
+            <div className={sheetStyles.right}>
+              {switchable.length > 0 && <TabList tabs={switchable} selected={tab} onSelect={setTabId} />}
+              <main
+                className={sheetStyles.rightMain}
+                id="sheet-tabpanel"
+                role={tab ? 'tabpanel' : undefined}
+                aria-labelledby={tab ? `tab-${tab.id}` : undefined}
+              >
+                {tab && <TabBlocks tab={tab} system={pub.system} grid />}
+              </main>
+            </div>
+          </div>
+        ) : (
+          <>
+            <TabList tabs={switchable} selected={tab} onSelect={setTabId} />
+            <main
+              className={sheetStyles.main}
+              id="sheet-tabpanel"
+              role="tabpanel"
+              aria-labelledby={tab ? `tab-${tab.id}` : undefined}
+            >
+              {tab && <TabBlocks tab={tab} system={pub.system} />}
+            </main>
+          </>
+        )}
+      </div>
+    </SheetContext.Provider>
+  );
 }

@@ -54,14 +54,23 @@ vi.mock('../data/hooks', async () => {
       useLive();
       return id ? (m.data.members[id] ?? loading) : loading;
     },
-    useCharacter: (id: string | null) => (id ? (m.data.characters[id] ?? loading) : loading),
+    useCharacter: (id: string | null) => {
+      useLive();
+      return id ? (m.data.characters[id] ?? loading) : loading;
+    },
     useCampaignCharacters: (id: string | null) => {
       useLive();
       return id ? (m.data.campaignCharacters[id] ?? loading) : loading;
     },
     useCharacterCode: () => loading,
-    usePublicSheet: (id: string | null) => (id ? (m.data.publicSheets[id] ?? loading) : loading),
-    usePrivateSheet: (id: string | null) => (id ? (m.data.privateSheets[id] ?? loading) : loading),
+    usePublicSheet: (id: string | null) => {
+      useLive();
+      return id ? (m.data.publicSheets[id] ?? loading) : loading;
+    },
+    usePrivateSheet: (id: string | null) => {
+      m.privateSheetReads.push(id);
+      return id ? (m.data.privateSheets[id] ?? loading) : loading;
+    },
   };
 });
 

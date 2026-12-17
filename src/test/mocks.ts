@@ -31,6 +31,9 @@ export const data = {
   privateSheets: {} as Record<string, Any>,
 };
 
+/** Ids every `usePrivateSheet` call asked for: the master's screens never ask. */
+export const privateSheetReads: (string | null)[] = [];
+
 // Live fakes: `push()` re-renders the screens reading the campaign hooks, as a
 // new snapshot would.
 let version = 0;
@@ -88,6 +91,7 @@ export function resetMocks() {
   data.characters = {};
   data.publicSheets = {};
   data.privateSheets = {};
+  privateSheetReads.length = 0;
   for (const fn of Object.values(actions)) fn.mockReset();
   for (const key of ['changeHp', 'changeSystemValue', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'setSystemLocked', 'lockStatic', 'deleteCharacter', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'addCharacter'] as const) {
     actions[key].mockResolvedValue(undefined);

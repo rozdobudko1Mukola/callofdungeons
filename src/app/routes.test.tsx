@@ -10,7 +10,7 @@ describe('routes of 0.1 screens (signed in)', () => {
     ['/characters/new', 'Новий персонаж'],
     ['/characters/restore', 'Відновити з файлу'],
     ['/characters/c1', 'Лист персонажа'],
-    ['/campaigns/k1/characters/c1', 'Лист персонажа (лише читання)'],
+    ['/campaigns/k1/characters/c1', 'Лист персонажа'],
     ['/campaigns/k1/settings', 'Налаштування'],
     ['/campaigns/k1/players', 'Гравці кампанії'],
     ['/campaigns/k1/players/add', 'Додати персонажа'],
