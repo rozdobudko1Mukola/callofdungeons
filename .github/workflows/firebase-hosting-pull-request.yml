@@ -44,9 +44,11 @@ jobs:
           key="$RUNNER_TEMP/service-account.json"
           printf '%s' "$SERVICE_ACCOUNT" > "$key"
           export GOOGLE_APPLICATION_CREDENTIALS="$key"
-          ids=$(npx -y firebase-tools hosting:channel:list --project callofdungeons --json \
-            | jq -r '.result.channels[].name | sub(".*/channels/"; "")' \
-            | grep "^${PREFIX}" || true)
+          out=$(npx -y firebase-tools hosting:channel:list --project callofdungeons --json || true)
+          if [ "$(printf '%s' "$out" | jq -r '.status' 2>/dev/null)" != "success" ]; then
+            echo "Не вдалося отримати список каналів:"; printf '%s\n' "$out"; rm -f "$key"; exit 1
+          fi
+          ids=$(printf '%s' "$out" | jq -r '.result.channels[].name | sub(".*/channels/"; "")' | grep "^${PREFIX}" || true)
           if [ -z "$ids" ]; then echo "Нічого видаляти"; fi
           for id in $ids; do
             echo "Видаляю $id"
