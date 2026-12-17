@@ -216,3 +216,49 @@ export function parseInteger(raw: string): number | null {
   if (!/^-?\d{1,6}$/.test(s)) return null;
   return Number(s);
 }
+
+// ---------- «Збірка» edits (pure; the caller writes the result) ----------
+
+/** The «Позначка» switch: on gives ○, off removes the mark with ● or ◆. The number stays. */
+export function switchMark(row: ListRow, on: boolean): ListRow {
+  if (on) return { ...row, mark: row.mark ?? 'none' };
+  return { ...row, mark: null };
+}
+
+/** Items without the one at `index`. A removed header leaves the rows under it. */
+export function removeItemAt(items: readonly ListItem[], index: number): ListItem[] {
+  return items.filter((_, i) => i !== index);
+}
+
+/** Items with the one at `index` replaced. */
+export function replaceItemAt(items: readonly ListItem[], index: number, item: ListItem): ListItem[] {
+  return items.map((it, i) => (i === index ? item : it));
+}
+
+/**
+ * Changing the mode: a dynamic block is never locked, so switching to
+ * dynamic removes the lock in the same write (CLAUDE.md розд. 5.2).
+ */
+export function modeChange(mode: Block['mode']): { mode: Block['mode']; locked?: false } {
+  return mode === 'dynamic' ? { mode, locked: false } : { mode };
+}
+
+/** Slots with a new total for one level; used slots are kept within the total. */
+export function setSlotTotal(d: unknown, level: string, total: number): SlotsData {
+  const next: SlotsData = {};
+  for (const l of slotLevels(d)) next[l.level] = { total: l.total, used: l.used };
+  const t = Math.max(0, Math.trunc(total));
+  next[level] = { total: t, used: Math.min(t, next[level]?.used ?? 0) };
+  return next;
+}
+
+/**
+ * Whether a public tab keeps anything after `blockId` leaves it: another
+ * regular block or a system block placed in it. A tab where all blocks are
+ * private must not exist in the public sheet (DATA_MODEL розд. 3).
+ */
+export function publicTabKeepsBlocks(pub: PublicSheet, tabId: string, blockId: string): boolean {
+  const others = Object.keys(obj(pub.tabs[tabId]?.blocks)).filter((id) => id !== blockId);
+  if (others.length > 0) return true;
+  return Object.values(obj(pub.system)).some((b) => obj(b).tabId === tabId);
+}

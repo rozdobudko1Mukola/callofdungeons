@@ -9,9 +9,14 @@ import {
   sheetTabs,
   signed,
   slotLevels,
+  switchMark,
+  modeChange,
+  setSlotTotal,
+  publicTabKeepsBlocks,
+  removeItemAt,
 } from './blocks';
 import { newPublicSheet } from './sheet';
-import type { PrivateSheet, PublicSheet } from './types';
+import type { Block, PrivateSheet, PublicSheet } from './types';
 
 const block = (over: object) => ({ type: 'text', title: 'Т', order: 0, mode: 'dynamic', locked: false, data: {}, ...over });
 
@@ -130,5 +135,39 @@ describe('values', () => {
     expect(signed(3)).toBe('+3');
     expect(signed(0)).toBe('+0');
     expect(signed(-1)).toBe('−1');
+  });
+});
+
+describe('«Збірка» edits', () => {
+  const r = { kind: 'row' as const, name: 'Скритність', value: '+7' };
+
+  it('BLK-B1: «Позначка» on gives ○ and keeps ● / ◆; off removes the mark; the number stays', () => {
+    expect(switchMark({ ...r, mark: null }, true)).toEqual({ ...r, mark: 'none' });
+    expect(switchMark({ ...r, mark: 'expertise' }, true)).toEqual({ ...r, mark: 'expertise' });
+    expect(switchMark({ ...r, mark: 'proficient' }, false)).toEqual({ ...r, mark: null });
+  });
+
+  it('BLK-B2: a removed header leaves the rows under it', () => {
+    const items = [{ kind: 'header' as const, name: 'СИЛ' }, { ...r, mark: 'none' as const }];
+    expect(removeItemAt(items, 0)).toEqual([{ ...r, mark: 'none' }]);
+  });
+
+  it('BLK-B3: switching to dynamic removes the lock in the same write', () => {
+    expect(modeChange('dynamic')).toEqual({ mode: 'dynamic', locked: false });
+    expect(modeChange('static')).toEqual({ mode: 'static' });
+  });
+
+  it('BLK-B4: a smaller slot total keeps used within it; other levels unchanged', () => {
+    const d = { '1': { total: 4, used: 3 }, '2': { total: 3, used: 1 } };
+    expect(setSlotTotal(d, '1', 2)).toEqual({ '1': { total: 2, used: 2 }, '2': { total: 3, used: 1 } });
+    expect(setSlotTotal(d, '2', 5)).toEqual({ '1': { total: 4, used: 3 }, '2': { total: 5, used: 1 } });
+  });
+
+  it('BLK-B5: a public tab keeps blocks when another regular or a system block stays in it', () => {
+    const s = newPublicSheet(() => 'x');
+    expect(publicTabKeepsBlocks(s, 'skills', 'x')).toBe(false);
+    expect(publicTabKeepsBlocks(s, 'combat', 'x')).toBe(true); // system blocks
+    s.tabs.skills!.blocks.y = block({}) as Block;
+    expect(publicTabKeepsBlocks(s, 'skills', 'x')).toBe(true);
   });
 });

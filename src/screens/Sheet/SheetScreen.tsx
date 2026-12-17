@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, RefreshCw, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, Check, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { paths } from '../../app/paths';
@@ -6,24 +6,38 @@ import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { Segmented } from '../../components/Segmented/Segmented';
+import { Toast } from '../../components/Toast/Toast';
+import { actions } from '../../data/actions';
 import { useCampaign, useCharacter, usePrivateSheet, usePublicSheet } from '../../data/hooks';
 import { useDocView } from '../../data/listView';
 import { useOnline } from '../../data/useOnline';
-import { conditionsData, groupTiles, sheetTabs, type TabView } from '../../domain/blocks';
-import type { Character, PrivateSheet, PublicSheet, SystemBlocks } from '../../domain/types';
+import {
+  conditionsData,
+  groupTiles,
+  modeChange,
+  publicTabKeepsBlocks,
+  sheetTabs,
+  type BlockRef,
+  type SheetItem,
+  type TabView,
+} from '../../domain/blocks';
+import type { Block, Character, PrivateSheet, PublicSheet, SystemBlocks } from '../../domain/types';
 import { uk } from '../../strings/uk';
+import { BlockSettingsSheet, SystemSettingsSheet } from './BlockSettings';
 import { Conditions } from './Conditions';
 import { DeathSaves } from './DeathSaves';
 import { HitPoints } from './HitPoints';
 import { RegularBlock } from './RegularBlock';
 import { StatTiles } from './StatTiles';
-import { SheetContext, useSheet, type SheetMode } from './sheetContext';
+import { SheetContext, useSheet, type SettingsTarget, type SheetMode } from './sheetContext';
 import styles from './SheetScreen.module.css';
 
 const t = uk.sheet;
 
 /** «Синхронізовано» stays this long (DESIGN_SYSTEM розд. 7). */
 const SYNCED_MS = 3000;
+/** «Повернути» after deleting a block stays this long (spec розд. 3, DESIGN_SYSTEM Toast). */
+export const UNDO_MS = 5000;
 
 /**
  * Player sheet, schemes 1 («Гра»), 2 («Збірка»), 31 (new character): spec
@@ -169,7 +183,20 @@ function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBac
     setFailed(false);
     write.catch(() => setFailed(true));
   }, []);
-  const context = useMemo(() => ({ characterId: character.id, mode, track }), [character.id, mode, track]);
+  const [settings, setSettings] = useState<SettingsTarget | null>(null);
+  const deleted = useUndo();
+  const removeBlock = useCallback(
+    (ref: BlockRef, block: Block) => {
+      setSettings(null);
+      track(actions.deleteBlock(character.id, ref));
+      deleted.show({ ref, block });
+    },
+    [character.id, track, deleted],
+  );
+  const context = useMemo(
+    () => ({ characterId: character.id, mode, track, openSettings: setSettings, removeBlock }),
+    [character.id, mode, track, removeBlock],
+  );
 
   const classLevel = uk.home.classLevel(character.className, character.level);
   const sub =
@@ -251,7 +278,103 @@ function LoadedSheet({ character, pub, priv, strip, synced, mode, setMode, onBac
           {tab && <TabBlocks tab={tab} system={pub.system} onBuild={() => setMode('build')} />}
         </main>
       </div>
+      {mode === 'build' && settings && (
+        <Settings target={settings} tabs={tabs} pub={pub} onClose={() => setSettings(null)} />
+      )}
+      {deleted.item && (
+        <Toast
+          icon={<Trash2 aria-hidden="true" />}
+          action={{
+            label: t.undo,
+            onClick: () => {
+              const { ref, block } = deleted.item!;
+              track(actions.restoreBlock(character.id, ref, block));
+              deleted.clear();
+            },
+          }}
+        >
+          {t.deleted(deleted.item.block.title)}
+        </Toast>
+      )}
     </SheetContext.Provider>
+  );
+}
+
+type Deleted = { ref: BlockRef; block: Block };
+
+/** The last deleted block, kept in memory for «Повернути» during 5 s (DATA_MODEL ризик 17). */
+function useUndo() {
+  const [item, setItem] = useState<Deleted | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return useMemo(
+    () => ({
+      item,
+      show: (d: Deleted) => {
+        clearTimeout(timer.current);
+        setItem(d);
+        timer.current = setTimeout(() => setItem(null), UNDO_MS);
+      },
+      clear: () => {
+        clearTimeout(timer.current);
+        setItem(null);
+      },
+    }),
+    [item],
+  );
+}
+
+const SYSTEM_TITLES = { hp: t.hp, ac: t.ac, initiativeBonus: t.initiative, passivePerception: t.passive, conditions: t.conditions };
+
+/**
+ * ⚙ of the block it was opened for, found again in the live sheet: a block
+ * deleted or moved on another device closes it or follows it.
+ */
+function Settings({ target, tabs, pub, onClose }: { target: SettingsTarget; tabs: TabView[]; pub: PublicSheet; onClose: () => void }) {
+  const { characterId, track, removeBlock } = useSheet();
+
+  if (target.kind === 'system') {
+    const first = pub.system[target.keys[0]!];
+    const tiles = target.keys.length > 1 || ['ac', 'initiativeBonus', 'passivePerception'].includes(target.keys[0]!);
+    return (
+      <SystemSettingsSheet
+        title={target.keys.map((k) => SYSTEM_TITLES[k]).join(' · ')}
+        typeName={tiles ? t.typeNames.tiles : t.blockTypes[first?.type ?? 'list']}
+        mode={first?.mode ?? 'dynamic'}
+        onClose={onClose}
+      />
+    );
+  }
+
+  const tab = tabs.find((x) => x.id === target.tabId);
+  const item = tab?.items.find(
+    (i): i is Extract<SheetItem, { kind: 'block' }> => i.kind === 'block' && i.ref.blockId === target.blockId,
+  );
+  if (!tab || !item) return null;
+  const { ref, block } = item;
+
+  return (
+    <BlockSettingsSheet
+      title={block.title}
+      typeName={t.blockTypes[block.type]}
+      mode={block.mode}
+      visible={ref.sheet === 'public'}
+      onRename={(title) => track(actions.changeBlockProps(characterId, ref, { title }))}
+      onMode={(mode) => mode !== block.mode && track(actions.changeBlockProps(characterId, ref, modeChange(mode)))}
+      onVisible={(visible) => {
+        if (visible === (ref.sheet === 'public')) return;
+        track(
+          actions.moveBlock(characterId, {
+            ref,
+            block,
+            tab: { title: tab.title, order: tab.order },
+            dropPublicTab: ref.sheet === 'public' && !publicTabKeepsBlocks(pub, ref.tabId, ref.blockId),
+          }),
+        );
+      }}
+      onDelete={() => removeBlock(ref, block)}
+      onClose={onClose}
+    />
   );
 }
 

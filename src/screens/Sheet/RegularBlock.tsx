@@ -6,52 +6,92 @@ import {
   nextMark,
   numberData,
   resourceData,
+  setSlotTotal,
   slotLevels,
   textData,
   type BlockRef,
+  type GridCell,
   type ListItem,
   type ListMark,
   type ListRow,
 } from '../../domain/blocks';
-import { LIST_LIMITS, normalizeListValue } from '../../domain/fields';
+import { GRID_LIMITS, LIST_LIMITS, normalizeListValue, normalizeText } from '../../domain/fields';
 import { limitChars } from '../../domain/text';
 import type { Block } from '../../domain/types';
 import { actions } from '../../data/actions';
 import { uk } from '../../strings/uk';
-import { BlockFrame, type FrameTag } from './BlockFrame';
+import { BlockFrame, BuildFrame, type FrameTag } from './BlockFrame';
+import { CommitInput } from './CommitInput';
+import { ListBuild } from './ListBuild';
 import { NumberField } from './NumberField';
 import { useSheet } from './sheetContext';
 import styles from './Blocks.module.css';
 
 type Props = { block: Block; blockRef: BlockRef };
+type Save = (data: Record<string, unknown>) => void;
 
 /**
- * A regular block in «Гра»: dynamic blocks change here, static ones only show
- * (spec розд. 3 «Режими»). No formulas: the player types every number.
+ * A regular block. «Гра»: dynamic blocks change here, static ones only show
+ * (spec розд. 3 «Режими»). «Збірка»: every value is typed, ⚙ and × on the
+ * block; a locked block only shows. No formulas: the player types every number.
  */
 export function RegularBlock({ block, blockRef }: Props) {
-  const { characterId, mode, track } = useSheet();
-  const editable = block.mode === 'dynamic' && mode === 'play';
-  const save = (data: Record<string, unknown>) => track(actions.changeBlockData(characterId, blockRef, data));
+  const { characterId, mode, track, openSettings, removeBlock } = useSheet();
+  const save: Save = (data) => track(actions.changeBlockData(characterId, blockRef, data));
   const tags: FrameTag[] = [];
   if (block.mode === 'static') tags.push('static');
   if (blockRef.sheet === 'private') tags.push('private');
-  const title = block.title;
 
-  let body;
+  if (mode === 'build') {
+    const typeName = uk.sheet.buildType(uk.sheet.blockTypes[block.type], uk.sheet.modeWords[block.mode]);
+    return (
+      <BuildFrame
+        title={block.title}
+        typeName={typeName}
+        dashed={block.mode === 'static'}
+        tags={blockRef.sheet === 'private' ? ['private'] : []}
+        onSettings={() => openSettings({ kind: 'block', tabId: blockRef.tabId, blockId: blockRef.blockId })}
+        onDelete={() => removeBlock(blockRef, block)}
+      >
+        {block.locked ? (
+          <>
+            <PlayBody block={block} editable={false} save={save} />
+            <p className={styles.note}>{uk.sheet.lockedNote}</p>
+          </>
+        ) : (
+          <BuildBody block={block} save={save} />
+        )}
+      </BuildFrame>
+    );
+  }
+
+  return (
+    <BlockFrame
+      title={block.title}
+      dashed={block.mode === 'static'}
+      tags={tags}
+      icon={block.type === 'slots' ? <Sparkles aria-hidden="true" /> : undefined}
+    >
+      <PlayBody block={block} editable={block.mode === 'dynamic'} save={save} />
+    </BlockFrame>
+  );
+}
+
+/** Values as in «Гра»: `editable` only for a dynamic block. */
+function PlayBody({ block, editable, save }: { block: Block; editable: boolean; save: Save }) {
+  const title = block.title;
   switch (block.type) {
     case 'number': {
       const { value } = numberData(block.data);
-      body = editable ? (
+      return editable ? (
         <NumberField label={title} value={value} onCommit={(v) => save({ value: v })} />
       ) : (
         <p className={styles.numMd}>{value}</p>
       );
-      break;
     }
     case 'resource': {
       const r = resourceData(block.data);
-      body = (
+      return (
         <div className={styles.hpRow}>
           {editable && (
             <button
@@ -80,14 +120,12 @@ export function RegularBlock({ block, blockRef }: Props) {
           )}
         </div>
       );
-      break;
     }
     case 'slots':
-      body = <Slots block={block} editable={editable} onSave={save} />;
-      break;
+      return <Slots block={block} editable={editable} onSave={save} />;
     case 'grid': {
       const { cells } = gridData(block.data);
-      body = (
+      return (
         <ul className={styles.grid}>
           {cells.map((c, i) => (
             <li key={i}>
@@ -99,32 +137,112 @@ export function RegularBlock({ block, blockRef }: Props) {
           ))}
         </ul>
       );
-      break;
     }
     case 'text':
-      body = <TextBody text={textData(block.data).text} editable={editable} label={title} onSave={(text) => save({ text })} />;
-      break;
+      return <TextBody text={textData(block.data).text} editable={editable} label={title} onSave={(text) => save({ text })} />;
     case 'list':
-      // Static: only in «Збірка» (unless locked); dynamic: also in «Гра» (spec розд. 3 «Тип «Список»»).
-      body = (
-        <ListBody
-          items={listData(block.data).items}
-          editable={mode === 'build' ? !block.locked : block.mode === 'dynamic'}
-          onSave={(items) => save({ items })}
-        />
-      );
-      break;
+      // Static: only in «Збірка»; dynamic: also in «Гра», mark and number only (spec розд. 3 «Тип «Список»»).
+      return <ListBody items={listData(block.data).items} editable={editable} onSave={(items) => save({ items })} />;
   }
+}
 
+/** Every value of an unlocked block, typed in «Збірка». */
+function BuildBody({ block, save }: { block: Block; save: Save }) {
+  const title = block.title;
+  switch (block.type) {
+    case 'number':
+      return (
+        <NumberField label={uk.sheet.numberValue} value={numberData(block.data).value} onCommit={(value) => save({ value })} />
+      );
+    case 'resource': {
+      const r = resourceData(block.data);
+      return (
+        <div className={styles.fields2}>
+          <NumberField
+            label={uk.sheet.resourceFields.current}
+            value={r.current}
+            min={0}
+            onCommit={(current) => save({ ...r, current })}
+          />
+          <NumberField label={uk.sheet.resourceFields.max} value={r.max} min={0} onCommit={(max) => save({ ...r, max })} />
+        </div>
+      );
+    }
+    case 'slots': {
+      const levels = slotLevels(block.data);
+      if (levels.length === 0) return <p className={styles.caption}>{uk.sheet.noSlots}</p>;
+      return (
+        <div className={styles.fields2}>
+          {levels.map((l) => (
+            <NumberField
+              key={l.level}
+              label={uk.sheet.slotLevel(l.level)}
+              value={l.total}
+              min={0}
+              onCommit={(total) => save(setSlotTotal(block.data, l.level, total))}
+            />
+          ))}
+        </div>
+      );
+    }
+    case 'grid':
+      return <GridBuild cells={gridData(block.data).cells} onSave={(cells) => save({ cells })} />;
+    case 'text':
+      return <TextBody text={textData(block.data).text} editable label={title} onSave={(text) => save({ text })} />;
+    case 'list':
+      return <ListBuild items={listData(block.data).items} onSave={(items) => save({ items })} />;
+  }
+}
+
+/** Cells of a grid in «Збірка»: name 1–30, value 0–10, note 0–30 (owner's decision 17.12.2026). */
+function GridBuild({ cells, onSave }: { cells: GridCell[]; onSave: (cells: GridCell[]) => void }) {
+  const change = (i: number, cell: GridCell) => onSave(cells.map((c, j) => (j === i ? cell : c)));
   return (
-    <BlockFrame
-      title={title}
-      dashed={block.mode === 'static'}
-      tags={tags}
-      icon={block.type === 'slots' ? <Sparkles aria-hidden="true" /> : undefined}
-    >
-      {body}
-    </BlockFrame>
+    <ul className={styles.grid}>
+      {cells.map((c, i) => {
+        const name = c.name || uk.sheet.gridName(i + 1);
+        return (
+          <li key={i} className={styles.gridEdit}>
+            <CommitInput
+              className={`${styles.cellInput} ${styles.cellName}`}
+              aria-label={uk.sheet.gridName(i + 1)}
+              value={c.name}
+              maxChars={GRID_LIMITS.name}
+              onCommit={(text) => {
+                const next = normalizeText(text, GRID_LIMITS.name);
+                if (next === '') return c.name;
+                if (next !== c.name) change(i, { ...c, name: next });
+                return next;
+              }}
+            />
+            <CommitInput
+              className={`${styles.cellInput} ${styles.cellValue}`}
+              aria-label={uk.sheet.gridValue(name)}
+              placeholder="—"
+              value={c.value}
+              maxChars={GRID_LIMITS.value}
+              onCommit={(text) => {
+                const next = normalizeText(text, GRID_LIMITS.value);
+                if (next !== c.value) change(i, { ...c, value: next });
+                return next;
+              }}
+            />
+            <CommitInput
+              className={`${styles.cellInput} ${styles.cellNote}`}
+              aria-label={uk.sheet.gridNote(name)}
+              placeholder="—"
+              value={c.note}
+              maxChars={GRID_LIMITS.note}
+              onCommit={(text) => {
+                const next = normalizeText(text, GRID_LIMITS.note);
+                if (next !== c.note) change(i, { ...c, note: next });
+                return next;
+              }}
+            />
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -205,8 +323,8 @@ function TextBody({ text, editable, label, onSave }: { text: string; editable: b
 
 /**
  * Rows of a regular list (DESIGN_SYSTEM ListRows): mark, name, number; group
- * headers. Mark and number change where the block can be changed; rows and
- * headers are added in «Збірка» (plan item 3). The mark never changes the
+ * headers. In «Гра» a dynamic list changes the mark and the number only; rows
+ * and headers are edited in «Збірка» (ListBuild). The mark never changes the
  * number (no formulas).
  */
 function ListBody({ items, editable, onSave }: { items: ListItem[]; editable: boolean; onSave: (items: ListItem[]) => void }) {
@@ -253,7 +371,7 @@ const MARK_ICONS: Record<ListMark, typeof Circle> = {
   expertise: Diamond,
 };
 
-function Mark({ mark, name, editable, onTap }: { mark: ListMark; name: string; editable: boolean; onTap: () => void }) {
+export function Mark({ mark, name, editable, onTap }: { mark: ListMark; name: string; editable: boolean; onTap: () => void }) {
   const Icon = MARK_ICONS[mark];
   const label = uk.sheet.markLabel(name, uk.sheet.marks[mark]);
   const icon = <Icon aria-hidden="true" className={mark === 'none' ? styles.markOff : styles.markOn} />;

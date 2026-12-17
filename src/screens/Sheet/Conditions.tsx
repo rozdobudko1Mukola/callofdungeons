@@ -1,4 +1,4 @@
-import { Check, Plus, X } from 'lucide-react';
+import { Check, Plus, Settings, X } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import {
   addCondition,
@@ -35,7 +35,7 @@ const same = (a: string, b: string) => a.toLocaleLowerCase('uk') === b.toLocaleL
  * Exhaustion is a chip with a level; a tap on other chips does nothing.
  */
 export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
-  const { characterId, track } = useSheet();
+  const { characterId, mode, track, openSettings } = useSheet();
   const [adding, setAdding] = useState(false);
   const [levelOpen, setLevelOpen] = useState(false);
   const full = conditionCount(data) >= CONDITIONS_MAX;
@@ -56,6 +56,20 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
     </button>
   );
 
+  // «Збірка»: the same block with ⚙ (shown only, as other system blocks; spec розд. 3).
+  const gear =
+    mode === 'build' ? (
+      <button
+        type="button"
+        className={styles.iconButton}
+        aria-label={uk.sheet.settingsLabel(uk.sheet.conditions)}
+        aria-haspopup="dialog"
+        onClick={() => openSettings({ kind: 'system', keys: ['conditions'] })}
+      >
+        <Settings aria-hidden="true" />
+      </button>
+    ) : null;
+
   return (
     <section className={`${styles.block} ${empty ? styles.collapsed : ''}`} aria-labelledby="conditions-label">
       {empty ? (
@@ -63,7 +77,10 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
           <h2 id="conditions-label" className={styles.label}>
             {uk.sheet.conditions}
           </h2>
-          {addButton}
+          <span className={styles.collapsedEnd}>
+            {addButton}
+            {gear}
+          </span>
         </div>
       ) : (
         <>
@@ -71,6 +88,7 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
             <h2 id="conditions-label" className={styles.label}>
               {uk.sheet.conditions}
             </h2>
+            {gear}
           </div>
           <ul className={styles.chips}>
             {data.exhaustion > 0 && (

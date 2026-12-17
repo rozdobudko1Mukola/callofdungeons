@@ -1,0 +1,73 @@
+/* Toast (DESIGN_SYSTEM розд. 6). Above pinned buttons, never over them. */
+.layer {
+  position: fixed;
+  right: 0;
+  bottom: var(--toast-offset);
+  left: 0;
+  z-index: 15;
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--space-4);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: var(--service-col-max);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  /* No shadow token yet: value from the BlockDelete artboard (proposal in the PR). */
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.45);
+  pointer-events: auto;
+  animation: rise 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.icon svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  font: var(--text-body);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.action {
+  flex: none;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--accent);
+  font: var(--text-button);
+  cursor: pointer;
+}

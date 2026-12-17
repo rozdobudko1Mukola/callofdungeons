@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   LIST_LIMITS,
   canAddListItem,
+  normalizeBlockTitle,
   checkCampaignForm,
   checkCharacterForm,
   checkLevel,
@@ -103,5 +104,13 @@ describe('list rows (spec розд. 9, question 35)', () => {
     const row = { kind: 'row', mark: null, name: 'р', value: '' } as const;
     expect(canAddListItem(Array(49).fill(row))).toBe(true);
     expect(canAddListItem(Array(50).fill(row))).toBe(false);
+  });
+});
+
+describe('block title (owner 17.12.2026)', () => {
+  it('FLD-B1: trimmed, cut to 30; empty after trimming is not saved', () => {
+    expect(normalizeBlockTitle('  Слоти заклять  ')).toBe('Слоти заклять');
+    expect(normalizeBlockTitle('а'.repeat(31))).toBe('а'.repeat(30));
+    expect(normalizeBlockTitle('   ')).toBeNull();
   });
 });

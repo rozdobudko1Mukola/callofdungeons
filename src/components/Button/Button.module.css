@@ -36,6 +36,13 @@
   color: var(--accent);
 }
 
+/* Dangerous outlined action («Видалити блок»). */
+.danger {
+  background: transparent;
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
 /* Disabled: `ink-faint` on `surface` for every variant (DESIGN_SYSTEM розд. 10). */
 .button:disabled {
   background: var(--surface);

@@ -17,7 +17,15 @@ import { createCampaign, deleteCampaign, updateCampaign } from '../src/data/batc
 import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from '../src/data/batches/character';
 import { addCondition } from '../src/domain/conditions';
 import { changeDisplayName } from '../src/data/batches/profile';
-import { changeBlockData, changeDeathSaves, changeSystemValue } from '../src/data/batches/sheet';
+import {
+  changeBlockData,
+  changeBlockProps,
+  changeDeathSaves,
+  changeSystemValue,
+  deleteBlock,
+  moveBlock,
+  restoreBlock,
+} from '../src/data/batches/sheet';
 import { newPublicSheet } from '../src/domain/sheet';
 import { parseCharacterCode } from '../src/domain/parse';
 import { isValidCode } from '../src/domain/code';
@@ -243,6 +251,72 @@ describe('edit character', () => {
     expect(s1).toMatchObject({ title: 'Слоти заклять', mode: 'dynamic', data: { '1': { total: 4, used: 3 } } });
     expect((await read(`characters/${c.id}/sheet/private`))?.tabs.notes.blocks.p1.data).toEqual({ text: 'Борг Кайлу' });
     await assertFails(changeBlockData(as('alice'), c.id, { sheet: 'public', tabId: 'combat', blockId: 's1' }, {}));
+  });
+
+  it('B-BLK-02 / bob, «Характеристики» in «Бій» / rename, dynamic, static / title and mode written, lock off with dynamic; alice refused', async () => {
+    const c = await newCharacter('bob');
+    const pub = await read(`characters/${c.id}/sheet/public`);
+    const ref = { sheet: 'public' as const, tabId: 'combat', blockId: Object.keys(pub?.tabs.combat.blocks)[0]! };
+    await admin((db) => updateDoc(doc(db, `characters/${c.id}/sheet/public`), `tabs.combat.blocks.${ref.blockId}.locked`, true));
+    await changeBlockProps(as('bob'), c.id, ref, { title: 'Атрибути' });
+    await changeBlockProps(as('bob'), c.id, ref, { mode: 'dynamic', locked: false });
+    let b = (await read(`characters/${c.id}/sheet/public`))?.tabs.combat.blocks[ref.blockId];
+    expect([b.title, b.mode, b.locked, b.data.cells.length]).toEqual(['Атрибути', 'dynamic', false, 6]);
+    await changeBlockProps(as('bob'), c.id, ref, { mode: 'static' });
+    b = (await read(`characters/${c.id}/sheet/public`))?.tabs.combat.blocks[ref.blockId];
+    expect([b.mode, b.locked]).toEqual(['static', false]);
+    await assertFails(changeBlockProps(as('alice'), c.id, ref, { title: 'Чуже' }));
+  });
+
+  it('B-BLK-03 / bob, «Навички» / delete, then «Повернути» / block gone, then back with the same id, values and order', async () => {
+    const c = await newCharacter('bob');
+    const path = `characters/${c.id}/sheet/public`;
+    const before = (await read(path))?.tabs.skills.blocks;
+    const blockId = Object.keys(before)[0]!;
+    const ref = { sheet: 'public' as const, tabId: 'skills', blockId };
+    await deleteBlock(as('bob'), c.id, ref);
+    expect((await read(path))?.tabs.skills).toEqual({ title: 'Навички', order: 1, blocks: {} });
+    await restoreBlock(as('bob'), c.id, ref, before[blockId]);
+    expect((await read(path))?.tabs.skills.blocks).toEqual(before);
+    await assertFails(deleteBlock(as('alice'), c.id, ref));
+  });
+
+  it('B-VIS-01 / bob in a campaign of alice / hide «Навички», then show / one batch each; the tab leaves the public sheet; alice reads nothing hidden', async () => {
+    const k = await newCampaign('alice');
+    const c = await newCharacter('bob');
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    const pubPath = `characters/${c.id}/sheet/public`;
+    const blocks = (await read(pubPath))?.tabs.skills.blocks;
+    const blockId = Object.keys(blocks)[0]!;
+    const block = blocks[blockId];
+    const tab = { title: 'Навички', order: 1 };
+
+    // Public → private: the private sheet is created; «Навички» had only this block.
+    await moveBlock(as('bob'), c.id, { ref: { sheet: 'public', tabId: 'skills', blockId }, block, tab, dropPublicTab: true });
+    expect((await read(pubPath))?.tabs.skills).toBeUndefined();
+    const priv = await read(`characters/${c.id}/sheet/private`);
+    expect(priv).toEqual({ schemaVersion: 1, tabs: { skills: { title: 'Навички', order: 1, blocks: { [blockId]: block } } } });
+    await assertFails(getDoc(doc(as('alice'), `characters/${c.id}/sheet/private`)));
+    expect((await getDoc(doc(as('alice'), pubPath))).data()?.tabs.skills).toBeUndefined();
+
+    // «Характеристики» shares «Бій» with system blocks: the tab stays public.
+    const combat = (await read(pubPath))?.tabs.combat.blocks;
+    const abilId = Object.keys(combat)[0]!;
+    await moveBlock(as('bob'), c.id, {
+      ref: { sheet: 'public', tabId: 'combat', blockId: abilId },
+      block: combat[abilId],
+      tab: { title: 'Бій', order: 0 },
+      dropPublicTab: false,
+    });
+    expect((await read(pubPath))?.tabs.combat).toEqual({ title: 'Бій', order: 0, blocks: {} });
+
+    // Private → public: the tab comes back with its title and order.
+    await moveBlock(as('bob'), c.id, { ref: { sheet: 'private', tabId: 'skills', blockId }, block, tab, dropPublicTab: false });
+    expect((await read(pubPath))?.tabs.skills).toEqual({ title: 'Навички', order: 1, blocks: { [blockId]: block } });
+    expect((await read(`characters/${c.id}/sheet/private`))?.tabs.skills.blocks).toEqual({});
+    await assertFails(
+      moveBlock(as('alice'), c.id, { ref: { sheet: 'public', tabId: 'skills', blockId }, block, tab, dropPublicTab: true }),
+    );
   });
 
   it('B-DEL-01 / character of bob without campaign / delete / both sheets, character, code gone', async () => {
