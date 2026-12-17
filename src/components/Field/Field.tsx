@@ -13,19 +13,24 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value' | 
   maxChars?: number;
   /** Show the «39 / 40» counter from this many characters. */
   counterFrom?: number;
+  /** Hint under the field; the error takes its place. */
+  hint?: string;
+  /** Extra class of the input (the large code field, схема 30). */
+  inputClassName?: string;
 };
 
 /** Text field from DESIGN_SYSTEM розд. 6 (Field). */
 export const Field = forwardRef<HTMLInputElement, Props>(function Field(
-  { label, value, onValueChange, error, maxChars, counterFrom, id, required, ...rest },
+  { label, value, onValueChange, error, maxChars, counterFrom, hint, inputClassName, id, required, ...rest },
   ref,
 ) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const errorId = `${inputId}-error`;
+  const hintId = `${inputId}-hint`;
   const length = charLength(value);
   const showCounter = maxChars !== undefined && length >= (counterFrom ?? maxChars - 5);
-  const describedBy = [rest['aria-describedby'], error ? errorId : null].filter(Boolean).join(' ');
+  const describedBy = [rest['aria-describedby'], error ? errorId : hint ? hintId : null].filter(Boolean).join(' ');
 
   return (
     <div className={styles.field}>
@@ -42,7 +47,7 @@ export const Field = forwardRef<HTMLInputElement, Props>(function Field(
       <input
         ref={ref}
         id={inputId}
-        className={`${styles.input} ${error ? styles.invalid : ''}`}
+        className={`${styles.input} ${error ? styles.invalid : ''} ${inputClassName ?? ''}`}
         value={value}
         onChange={(e) => onValueChange(maxChars ? limitChars(e.target.value, maxChars) : e.target.value)}
         aria-invalid={error ? true : undefined}
@@ -50,6 +55,11 @@ export const Field = forwardRef<HTMLInputElement, Props>(function Field(
         {...rest}
         aria-describedby={describedBy || undefined}
       />
+      {hint && !error && (
+        <p id={hintId} className={styles.hint}>
+          {hint}
+        </p>
+      )}
       {(error || showCounter) && (
         <div className={styles.below}>
           {error ? (
