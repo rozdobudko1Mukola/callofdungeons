@@ -13,7 +13,7 @@ UI names and glossary terms stay in Ukrainian in quotes («Стани», «Ви�
 | `tests/rules.test.js` | 76 automated tests (Vitest + `@firebase/rules-unit-testing`); each test name starts with its test-case ID |
 | `package.json`, `package-lock.json`, `vitest.config.js` | dependencies and test settings |
 | `firebase.json` | emulator settings (Firestore port 8080) |
-| `.github/workflows/rules-tests.yml` | runs the tests in GitHub Actions |
+| `.github/workflows/app-tests.yml`, job `rules` | runs the tests in GitHub Actions on every PR and push to `main` |
 
 ## How to run
 
