@@ -231,6 +231,36 @@ export const uk = {
     deleteNeedsNetwork: 'Видалення потребує інтернету',
     deleteFailed: 'Не вдалося видалити кампанію. Перевірте інтернет і спробуйте ще раз', // not in spec
   },
+  // Campaign players (spec розд. 4 «Гравці кампанії», схема 10; «Екрани 0.1» група 4).
+  players: {
+    title: 'Гравці кампанії',
+    back: 'До налаштувань',
+    loadingLabel: 'Завантаження гравців',
+    /** «Паладин 3 · гравець Олег». */
+    line: (classLevel: string, player: string) => `${classLevel} · гравець ${player}`,
+    /** Screen readers: «Арін, Паладин 3, гравець Олег, онлайн». */
+    rowLabel: (name: string, classLevel: string, player: string, status: string) =>
+      [name, classLevel, `гравець ${player}`, status].filter(Boolean).join(', '),
+    remove: 'Прибрати',
+    removeLabel: (name: string) => `Прибрати ${name} з кампанії`,
+    add: 'Додати персонажа за кодом',
+    offlineLead: 'Немає мережі.',
+    offlineText: "Додати й прибрати гравців можна, коли з'явиться інтернет",
+    needsNetwork: 'Додавання й прибирання потребують інтернету',
+    emptyTitle: 'Гравців ще немає',
+    emptyText: 'Попросіть у гравця код персонажа: він у меню листа ≡ → «Код персонажа»',
+    errorTitle: 'Не вдалося завантажити гравців',
+    errorText: 'На пристрої немає збереженої копії, а сервер не відповідає',
+    errorRetry: 'Спробувати ще раз',
+    // Remove sheet. Names are not declined: «Прибрати Тарн з кампанії?».
+    removeTitle: (name: string) => `Прибрати ${name} з кампанії?`,
+    removeStaysBefore: 'Персонаж лишиться в гравця ',
+    removeStaysAfter: ' без кампанії',
+    removePoints: ['Ви більше не бачитимете його лист', 'Накладені стани буде скинуто'],
+    cancel: 'Скасувати',
+    confirmRemove: 'Прибрати',
+    removeFailed: 'Не вдалося прибрати гравця. Спробуйте ще раз', // not in spec
+  },
   // Restore from a file (spec розд. 10, 18 схема 24; «Екрани 0.1» група 5).
   restore: {
     title: 'Відновити з файлу',

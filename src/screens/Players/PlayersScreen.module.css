@@ -1,0 +1,156 @@
+/* 10 «Гравці кампанії» («Екрани 0.1» група 4): PlayerRow list, remove sheet. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--player-row-min-h);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Not online or not live: dashed frame, as the dashboard card. */
+.off {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: transparent;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.name {
+  font: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.off .name {
+  color: var(--ink-muted);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--online);
+}
+
+.dotOff {
+  border: 1.5px solid var(--ink-faint);
+  background: transparent;
+}
+
+.time {
+  flex: none;
+}
+
+.line {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.remove {
+  flex: none;
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.note svg {
+  flex: none;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  margin-top: 1px;
+  stroke-width: var(--icon-stroke);
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin: auto 0;
+  text-align: center;
+}
+
+.errorIcon {
+  width: calc(var(--icon-md) * 5 / 3);
+  height: calc(var(--icon-md) * 5 / 3);
+  stroke-width: var(--icon-stroke);
+  color: var(--ink-muted);
+}
+
+.errorTitle {
+  margin: 0;
+  font: var(--text-title-md);
+  color: var(--ink);
+}
+
+.errorText {
+  margin: 0 0 var(--space-2);
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-6);
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.player {
+  color: var(--ink);
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}

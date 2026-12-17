@@ -1,5 +1,5 @@
 import { Plus, RotateCw } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { CampaignShell } from '../../app/CampaignShell';
 import { paths } from '../../app/paths';
@@ -8,28 +8,18 @@ import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
-import { useCampaign, useCampaignCharacters, useCampaignMembers } from '../../data/hooks';
+import { useCampaign } from '../../data/hooks';
+import { useRoster } from '../../data/useRoster';
 import { useJustChanged } from '../../data/useJustChanged';
-import { useListView } from '../../data/listView';
 import { useNow } from '../../data/useNow';
 import { useOnline } from '../../data/useOnline';
 import { hpLevel } from '../../domain/blocks';
 import { agoText, clockText, isOnlineAt, plural } from '../../domain/presence';
-import type { Character, Membership } from '../../domain/types';
+import type { Character } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import styles from './DashboardScreen.module.css';
 
 const t = uk.dashboard;
-
-/** Last time this device saw the campaign's players from the server (shared with the campaign card). */
-export const MEMBERS_SYNCED_AT = 'cod.membersSyncedAt.';
-
-/** New card first; a replaced character keeps its place (the same membership, spec розд. 5). */
-function byJoined(a: Membership, b: Membership) {
-  return (b.joinedAt?.getTime() ?? Infinity) - (a.joinedAt?.getTime() ?? Infinity);
-}
-
-type Row = { member: Membership; character: Character };
 
 /** 3 «Дашборд майстра», 20B empty (spec розд. 5). Read-only cards, live. */
 export default function DashboardScreen() {
@@ -40,34 +30,11 @@ export default function DashboardScreen() {
   const layout = useLayout();
   const now = useNow();
   const campaign = useCampaign(campaignId);
-  const membersState = useCampaignMembers(campaignId, attempt);
-  const charactersState = useCampaignCharacters(campaignId, attempt);
-  const members = useListView(`members:${campaignId}`, membersState);
-  const characters = useListView(`campaignCharacters:${campaignId}`, charactersState);
+  const roster = useRoster(campaignId, attempt);
   const retry = () => setAttempt((n) => n + 1);
 
-  const live =
-    online &&
-    membersState.status === 'ready' &&
-    !membersState.fromCache &&
-    charactersState.status === 'ready' &&
-    !charactersState.fromCache;
-  const syncedKey = MEMBERS_SYNCED_AT + campaignId;
-  useEffect(() => {
-    if (live) localStorage.setItem(syncedKey, String(Date.now()));
-  }, [live, syncedKey, membersState, charactersState]);
-  const syncedAt = Number(localStorage.getItem(syncedKey)) || null;
-
-  const rows: Row[] =
-    members.kind === 'list' && characters.kind === 'list'
-      ? members.data
-          .filter((m) => m.role === 'player' && m.characterId)
-          .sort(byJoined)
-          .flatMap((member) => {
-            const character = characters.data.find((c) => c.id === member.characterId);
-            return character ? [{ member, character }] : [];
-          })
-      : [];
+  const rows = roster.kind === 'list' ? roster.rows : [];
+  const live = roster.kind === 'list' && roster.live;
   // Changes count only once the server answered: the cache → server step on opening lights nothing.
   const lit = useJustChanged(
     live ? rows.map((r) => ({ id: r.character.id, changedAt: r.character.lastChangedAt?.getTime() ?? null })) : [],
@@ -79,18 +46,14 @@ export default function DashboardScreen() {
   const title = campaign.status === 'ready' ? campaign.data.name : uk.home.campaignLoading;
   const shell = { campaignId, title, active: 'players' as const };
 
-  // Without players the characters query proves nothing and is not waited for (20B offline).
-  const noPlayers = members.kind === 'list' && !members.data.some((m) => m.role === 'player' && m.characterId);
-  const charactersView = noPlayers ? ({ kind: 'list', data: [], strip: null } as const) : characters;
-
-  if (members.kind === 'loading' || charactersView.kind === 'loading') {
+  if (roster.kind === 'loading') {
     return (
       <CampaignShell {...shell} sub={`${t.master} · ${t.loading}`} busy grid>
         <Skeleton count={4} height="var(--player-card-min-h)" label={t.loadingLabel} />
       </CampaignShell>
     );
   }
-  if (members.kind === 'noCopy' || charactersView.kind === 'noCopy') {
+  if (roster.kind === 'noCopy') {
     return (
       <CampaignShell {...shell} sub={t.master}>
         <div className={styles.error}>
@@ -109,7 +72,7 @@ export default function DashboardScreen() {
     );
   }
 
-  const strip = members.strip ?? charactersView.strip;
+  const { strip, syncedAt } = roster;
   const count = `${rows.length} ${plural(rows.length, ...uk.home.playerWords)}`;
   // Not live: online as of the last sync of this device.
   const at = live ? now : (syncedAt ?? now);

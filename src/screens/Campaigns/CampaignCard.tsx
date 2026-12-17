@@ -4,13 +4,14 @@ import { paths } from '../../app/paths';
 import { Card } from '../../components/Card/Card';
 import { useCampaign, useCampaignMembers, useCharacter } from '../../data/hooks';
 import { useNow } from '../../data/useNow';
+import { MEMBERS_SYNCED_AT } from '../../data/useRoster';
 import { agoText, isOnlineAt, plural } from '../../domain/presence';
 import type { Membership } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import styles from './CampaignsScreen.module.css';
 
 const t = uk.home;
-const SYNCED_AT = 'cod.membersSyncedAt.';
+const SYNCED_AT = MEMBERS_SYNCED_AT;
 
 export function CampaignCard({ membership, offline }: { membership: Membership; offline: boolean }) {
   const campaign = useCampaign(membership.campaignId);

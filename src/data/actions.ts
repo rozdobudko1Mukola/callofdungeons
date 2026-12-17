@@ -3,6 +3,7 @@
 
 import { db } from './firebase';
 import { createCampaign, deleteCampaign, updateCampaign } from './batches/campaign';
+import { removePlayer } from './batches/players';
 import { changeConditions, changeHp, createCharacter, deleteCharacter } from './batches/character';
 import {
   addBlock,
@@ -28,6 +29,7 @@ export const actions = {
   createCampaign: bind(createCampaign),
   updateCampaign: bind(updateCampaign),
   deleteCampaign: bind(deleteCampaign),
+  removePlayer: bind(removePlayer),
   createCharacter: bind(createCharacter),
   deleteCharacter: bind(deleteCharacter),
   changeHp: bind(changeHp),
