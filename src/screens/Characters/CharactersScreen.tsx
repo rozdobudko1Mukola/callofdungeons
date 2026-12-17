@@ -40,6 +40,9 @@ function useRestoredToast(): boolean {
   return shown;
 }
 
+/** After «Гаразд» on an unlink notice (27B) that character comes first. */
+export type UnlinkedState = { unlinked?: string };
+
 function byCreated(a: Character, b: Character) {
   return (b.createdAt?.getTime() ?? Infinity) - (a.createdAt?.getTime() ?? Infinity);
 }
@@ -54,6 +57,8 @@ export default function CharactersScreen() {
   const retry = () => setAttempt((n) => n + 1);
   const loading = view.kind === 'loading';
   const restored = useRestoredToast();
+  const location = useLocation();
+  const [first] = useState(() => (location.state as UnlinkedState | null)?.unlinked ?? null);
   const toast = restored && (
     <Toast anchored icon={<Check aria-hidden="true" />}>
       {uk.restore.done}
@@ -93,7 +98,7 @@ export default function CharactersScreen() {
       {failures}
     </>
   );
-  const list = [...view.data].sort(byCreated);
+  const list = [...view.data].sort((a, b) => Number(b.id === first) - Number(a.id === first) || byCreated(a, b));
   if (list.length === 0) {
     return (
       <HomeShell title={t.charactersTab} banners={banners} toast={toast}>

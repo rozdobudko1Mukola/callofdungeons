@@ -71,3 +71,9 @@ export async function writeDoc(request: APIRequestContext, path: string, data: R
   });
   if (!res.ok()) throw new Error(`writeDoc ${path}: ${res.status()} ${await res.text()}`);
 }
+
+/** Deletes a document on the emulator as admin (bypasses rules): another person's device. */
+export async function deleteDoc(request: APIRequestContext, path: string) {
+  const res = await request.delete(`${FIRESTORE}/${path}`, { headers: { Authorization: 'Bearer owner' } });
+  if (!res.ok()) throw new Error(`deleteDoc ${path}: ${res.status()} ${await res.text()}`);
+}

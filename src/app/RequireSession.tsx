@@ -4,6 +4,7 @@ import { Skeleton } from '../components/Skeleton/Skeleton';
 import { useSession } from '../data/session';
 import { uk } from '../strings/uk';
 import { paths } from './paths';
+import { UnlinkNotices } from './UnlinkNotices';
 import styles from './RequireSession.module.css';
 
 /**
@@ -21,7 +22,14 @@ export default function RequireSession() {
     const { profile } = session;
     // `unknown`: offline and not cached; let the user in, the server answer
     // will redirect if the profile really is missing.
-    if (profile.status === 'ready' || profile.status === 'unknown') return <Outlet />;
+    if (profile.status === 'ready' || profile.status === 'unknown') {
+      return (
+        <>
+          <Outlet />
+          <UnlinkNotices uid={session.user.uid} />
+        </>
+      );
+    }
     if (profile.status === 'missing') return <Navigate to={paths.loginName} replace />;
     if (profile.status === 'error') {
       return (

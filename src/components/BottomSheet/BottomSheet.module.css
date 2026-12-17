@@ -80,3 +80,15 @@
   overflow-y: auto;
   min-height: 0;
 }
+
+/* Notice icon (27): accent, above the title. */
+.icon {
+  color: var(--accent);
+  margin-bottom: var(--space-2);
+}
+
+.icon svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+}

@@ -296,6 +296,20 @@ export const uk = {
     cancel: 'Скасувати',
     replace: 'Замінити',
   },
+  // Unlink notices (spec розд. 18 схема 27; «Екрани 0.1» група 5). Names are not declined.
+  unlink: {
+    removedTitle: (campaign: string | null) =>
+      campaign ? `Вас прибрано з кампанії «${campaign}»` : 'Вас прибрано з кампанії',
+    removedText: (name: string) => `Персонаж ${name} лишився у вас без кампанії. Накладені майстром стани скинуто.`,
+    deletedTitle: (campaign: string | null) => (campaign ? `Кампанію «${campaign}» видалено` : 'Кампанію видалено'),
+    deletedText: (name: string) =>
+      `Майстер видалив кампанію. Персонаж ${name} лишився у вас без кампанії, накладені стани скинуто.`,
+    replacedTitle: (name: string, campaign: string | null) =>
+      campaign ? `Персонажа ${name} замінено в кампанії «${campaign}»` : `Персонажа ${name} замінено в кампанії`,
+    replacedText: (name: string) =>
+      `Майстер додав у кампанію іншого вашого персонажа. Персонаж ${name} лишився у вас без кампанії, накладені стани скинуто.`,
+    ok: 'Гаразд',
+  },
   // Restore from a file (spec розд. 10, 18 схема 24; «Екрани 0.1» група 5).
   restore: {
     title: 'Відновити з файлу',
