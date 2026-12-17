@@ -353,10 +353,11 @@ function Slots({ block, editable, onSave }: { block: Block; editable: boolean; o
                 <Minus aria-hidden="true" />
               </button>
             )}
-            {/* Used slots first (grey), then the available ones (outlined). */}
+            {/* Available slots fill from the left (outlined), used ones stay on the right (grey):
+                «−» empties the rightmost available slot, «+» refills the leftmost used one. */}
             <span className={styles.slotsPips} aria-hidden="true">
               {Array.from({ length: l.total }, (_, i) => (
-                <span key={i} className={`${styles.slot} ${i < l.used ? styles.used : ''}`}>
+                <span key={i} className={`${styles.slot} ${i >= left ? styles.used : ''}`}>
                   <i />
                 </span>
               ))}
