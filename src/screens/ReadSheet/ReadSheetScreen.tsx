@@ -7,7 +7,8 @@ import { useNoPageScroll } from '../../app/useNoPageScroll';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
-import { useCampaignAppliedStates, useCharacter, usePublicSheet, type DocState } from '../../data/hooks';
+import { useCampaign, useCampaignAppliedStates, useCharacter, usePublicSheet, type DocState } from '../../data/hooks';
+import { conditionList, type ConditionList } from '../../domain/campaignConditions';
 import { useDocView } from '../../data/listView';
 import { useJustChangedBlocks } from '../../data/useJustChanged';
 import { useNow } from '../../data/useNow';
@@ -82,6 +83,10 @@ export function ReadSheetView({
         : [],
     [appliedState, characterId],
   );
+  // Descriptions of the campaign's conditions on the plates (125).
+  const campaign = useCampaign(campaignId);
+  const settings = campaign.status === 'ready' ? campaign.data.settings : null;
+  const conditionInfo = useMemo(() => (settings ? conditionList(settings) : null), [settings]);
   const retry = () => setAttempt((n) => n + 1);
 
   const row = roster.kind === 'list' ? roster.rows.find((r) => r.character.id === characterId) : undefined;
@@ -176,6 +181,7 @@ export function ReadSheetView({
       back={back}
       embedded={embedded}
       applied={applied}
+      conditionInfo={conditionInfo}
       classLevel={classLevel}
       strip={strip}
       presence={roster.kind === 'list' && roster.live && live && row ? row : null}
@@ -239,6 +245,7 @@ type LoadedProps = {
   embedded: boolean;
   /** States the master applied (⚑), shown in «Стани» (0.2). */
   applied: string[];
+  conditionInfo: ConditionList | null;
   classLevel: string;
   strip: 'offline' | 'server' | null;
   /** Live roster row of this character: the player's online status. */
@@ -250,7 +257,7 @@ type LoadedProps = {
   onRetry: () => void;
 };
 
-function LoadedSheet({ character, pub, back, embedded, applied, classLevel, strip, presence, stateTime, now, lit, onRetry }: LoadedProps) {
+function LoadedSheet({ character, pub, back, embedded, applied, conditionInfo, classLevel, strip, presence, stateTime, now, lit, onRetry }: LoadedProps) {
   const tabs = useMemo(() => readTabs(pub), [pub]);
   // Tablet: «Бій» in the left column, the other tabs on the right, as on the player's sheet.
   const windowLayout = useLayout();
@@ -272,8 +279,9 @@ function LoadedSheet({ character, pub, back, embedded, applied, classLevel, stri
       removeBlock: () => undefined,
       lit,
       applied,
+      conditionInfo,
     }),
-    [character.id, lit, applied],
+    [character.id, lit, applied, conditionInfo],
   );
 
   const lastSeen = presence?.member.lastSeenAt ?? null;

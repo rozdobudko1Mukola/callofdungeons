@@ -12,6 +12,7 @@ import { actions } from '../../data/actions';
 import { useCampaign, useCampaignMembers } from '../../data/hooks';
 import { useDocView } from '../../data/listView';
 import { useOnline } from '../../data/useOnline';
+import { conditionList, editableNames } from '../../domain/campaignConditions';
 import { LIMITS, normalizeText } from '../../domain/fields';
 import type { DistanceUnit, WeightUnit } from '../../domain/types';
 import { uk } from '../../strings/uk';
@@ -83,6 +84,7 @@ export default function CampaignSettingsScreen() {
   const data = campaign.data;
   const players =
     members.status === 'ready' ? members.data.filter((m) => m.role === 'player' && m.characterId).length : null;
+  const conditionCount = editableNames(conditionList(data.settings)).length;
   const setDistance = (u: DistanceUnit) => {
     if (u !== data.settings.distanceUnit) actions.updateCampaign(campaignId, { distanceUnit: u }).catch(() => undefined);
   };
@@ -163,7 +165,15 @@ export default function CampaignSettingsScreen() {
             {t.lists}
           </h2>
           <div className={styles.group}>
-            <LaterRow label={t.conditions} version="0.3" />
+            <Link
+              to={paths.campaignConditions.replace(':campaignId', campaignId)}
+              className={styles.row}
+              aria-label={t.conditionsLabel(conditionCount)}
+            >
+              <span className={styles.rowLabel}>{t.conditions}</span>
+              <span className={styles.rowValue}>{conditionCount}</span>
+              <ChevronRight className={styles.chevron} aria-hidden="true" />
+            </Link>
           </div>
         </section>
 
@@ -237,16 +247,6 @@ function NameField({ campaignId, name, online }: { campaignId: string; name: str
           {t.autosave}
         </p>
       )}
-    </div>
-  );
-}
-
-/** A list of a later version: grey, a tap does nothing (spec розд. 4). */
-function LaterRow({ label, version }: { label: string; version: string }) {
-  return (
-    <div className={`${styles.row} ${styles.later}`} role="link" aria-disabled="true" aria-label={uk.campaignNav.later(label, version)}>
-      <span className={styles.rowLabel}>{label}</span>
-      <span className={styles.tag}>{t.since(version)}</span>
     </div>
   );
 }

@@ -92,24 +92,6 @@
   color: var(--ink-muted);
 }
 
-/* A list of a later version (spec розд. 4): grey, lower, no tap. */
-.later {
-  min-height: var(--settings-row-later-h);
-  padding-top: var(--space-1);
-  padding-bottom: var(--space-1);
-  color: var(--ink-faint);
-  cursor: default;
-}
-
-.tag {
-  flex: none;
-  padding: calc(var(--space-1) / 2) var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  font: var(--text-caption);
-  color: var(--ink-faint);
-}
-
 .hint {
   margin: 0;
   padding: 0 var(--space-1);

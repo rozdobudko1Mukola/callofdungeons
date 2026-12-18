@@ -11,6 +11,7 @@ import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { Segmented } from '../../components/Segmented/Segmented';
 import { Toast } from '../../components/Toast/Toast';
 import { actions } from '../../data/actions';
+import { conditionList } from '../../domain/campaignConditions';
 import { useCampaign, useCharacter, useMyAppliedStates, usePrivateSheet, usePublicSheet } from '../../data/hooks';
 import { useDocView } from '../../data/listView';
 import { useOnline } from '../../data/useOnline';
@@ -192,6 +193,9 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   const [tabId, setTabId] = useState(tabs[0]?.id ?? '');
   const tab = switchable.find((x) => x.id === tabId) ?? switchable[0];
   const campaign = useCampaign(character.campaignId);
+  // Descriptions of the campaign's conditions (125): a player of the campaign reads them, from the cache offline.
+  const campaignSettings = character.campaignId !== null && campaign.status === 'ready' ? campaign.data.settings : null;
+  const conditionInfo = useMemo(() => (campaignSettings ? conditionList(campaignSettings) : null), [campaignSettings]);
   // States the master applied (⚑, 0.2): read-only in «Стани».
   const appliedState = useMyAppliedStates(character.campaignId, character.ownerUid, character.id);
   const applied = useMemo(
@@ -268,8 +272,8 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   const twoColumns = (tabId: string) => layout === 'landscape' && tabId !== combat?.id;
 
   const context = useMemo(
-    () => ({ characterId: character.id, mode, track, openSettings: setSettings, openMove: setMoving, removeBlock, applied }),
-    [character.id, mode, track, removeBlock, applied],
+    () => ({ characterId: character.id, mode, track, openSettings: setSettings, openMove: setMoving, removeBlock, applied, conditionInfo }),
+    [character.id, mode, track, removeBlock, applied, conditionInfo],
   );
 
   const classLevel = uk.home.classLevel(character.className, character.level);

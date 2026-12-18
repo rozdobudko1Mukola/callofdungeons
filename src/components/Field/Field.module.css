@@ -75,3 +75,12 @@
   font: var(--text-caption);
   color: var(--ink-muted);
 }
+
+/* TextAreaField: the Field look, several lines, the height grows with the text up to the sheet. */
+.textarea {
+  height: auto;
+  min-height: calc(var(--tap-min) * 2);
+  padding: var(--space-2) var(--space-3);
+  line-height: 1.4;
+  resize: vertical;
+}

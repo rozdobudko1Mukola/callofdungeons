@@ -6,8 +6,10 @@ import type { PublicSheet } from '../../domain/types';
 import { actions, data, push, ready } from '../../test/mocks';
 import { renderApp, setOnline, signedIn } from '../../test/session';
 
-// Collapse toggles (рішення 16, `aria-expanded`) change nothing in the sheet.
-const changeButtons = (b: HTMLElement[]) => b.filter((e) => !e.hasAttribute('aria-expanded'));
+// Collapse toggles (рішення 16, `aria-expanded`) and plates that open their
+// description (125, `aria-haspopup`) change nothing in the sheet.
+const changeButtons = (b: HTMLElement[]) =>
+  b.filter((e) => !e.hasAttribute('aria-expanded') && e.getAttribute('aria-haspopup') !== 'dialog');
 
 const character = (over: object = {}) => ({
   id: 'c1',
@@ -221,12 +223,35 @@ describe('«Стани» (spec розд. 3)', () => {
     expect(actions.changeConditions).toHaveBeenLastCalledWith('c1', { items: [], exhaustion: 0 });
   });
 
-  it('ST-4: a tap on a regular chip does nothing; × removes only that one', async () => {
+  it('ST-4 (125): without a campaign a tap on a plate opens the name only; × removes only that one', async () => {
     open(sheet((s) => (s.system.conditions.data = { items: ['Отруєний', "П'яний"], exhaustion: 0 })));
-    await userEvent.click(screen.getByText('Отруєний'));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Отруєний' }));
+    const info = screen.getByRole('dialog', { name: 'Отруєний' });
+    expect(info.querySelector('p')).toBeNull();
+    await userEvent.click(within(info).getByRole('button', { name: 'Закрити' }));
     await userEvent.click(screen.getByRole('button', { name: 'Зняти стан «Отруєний»' }));
     expect(actions.changeConditions).toHaveBeenCalledWith('c1', { items: ["П'яний"], exhaustion: 0 });
+  });
+
+  it('SL-03, SL-04 (125, 126): in a campaign the plate opens the description; a name not in the list — name only', async () => {
+    data.campaigns.k1 = ready({
+      id: 'k1',
+      name: 'Тіні Ейрдейлу',
+      masterUid: 'm',
+      settings: { conditions: ['Отрута', 'Осліплений'], conditionDescriptions: { Отрута: '– перешкода на атаки\n– перешкода на перевірки' } },
+    });
+    data.characters.c1 = ready(character({ campaignId: 'k1' }));
+    data.publicSheets.c1 = ready(sheet((s) => (s.system.conditions.data = { items: ['Отруєний', 'отрута'], exhaustion: 0 })));
+    data.privateSheets.c1 = { status: 'missing', fromCache: false, pending: false };
+    renderApp(signedIn(), ['/characters/c1']);
+    await userEvent.click(screen.getByRole('button', { name: 'отрута' }));
+    const info = screen.getByRole('dialog', { name: 'отрута' });
+    expect(info).toHaveTextContent('– перешкода на атаки');
+    expect(within(info).getByText(/перешкода на перевірки/).textContent).toBe('– перешкода на атаки\n– перешкода на перевірки');
+    await userEvent.click(within(info).getByRole('button', { name: 'Закрити' }));
+    // Renamed in the list (126): the old plate keeps its name and shows it only.
+    await userEvent.click(screen.getByRole('button', { name: 'Отруєний' }));
+    expect(screen.getByRole('dialog', { name: 'Отруєний' }).querySelector('p')).toBeNull();
   });
 
   it('ST-5: at 20 conditions «+ стан» is inactive with the hint', () => {
