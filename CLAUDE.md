@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.2 (combat manager) is released (`docs/releases/`); next are 0.2.x versions: do not start a `docs/tasks/0.2.*-*.md` task until it is marked ready. Work only on what a task in `docs/tasks/` or `docs/ROADMAP.md` assigns to the current version. Nothing from later versions without the owner's decision.
+- **Version:** 0.2 (combat manager) is released (`docs/releases/`); current is 0.2.1, worked in branch `version/0.2.1` (start with `docs/tasks/0.2.1-version-branch.md`); do not start a `docs/tasks/0.2.*-*.md` task until it is marked ready. Work only on what a task in `docs/tasks/` or `docs/ROADMAP.md` assigns to the current version. Nothing from later versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner works **only from a phone**; all checks run in your environment and GitHub Actions.
 - A product decision not covered by the docs → ask **one question with options** before coding. Docs conflict → state it and ask; `docs/spec/` wins.
@@ -60,8 +60,8 @@ Mobile first (390 px); every screen has empty, loading (skeleton), error and off
 
 ## Workflow
 
-- Branch → PR → GitHub Actions. Never commit to `main`.
-- **You merge your own PR** only when every check is green, the PR has no open question for the owner and it does not weaken `firestore.rules` (those only the owner merges). After merging, check that «Deploy to Firebase Hosting on merge» succeeded and report.
+- Branch → PR → GitHub Actions. Never commit to `main`. Task PRs target `version/<current version>` (decision 95); PRs that change `firestore.rules` go to `main` first, and only if safe for the live app. A finished version reaches `main` in one PR. Test a version on its permanent preview site (live database, `spec/tech.md`).
+- **You merge your own PR** only when every check is green, the PR has no open question for the owner and it does not weaken `firestore.rules` (those only the owner merges). After merging, check the deploy (into `main`: «Deploy to Firebase Hosting on merge»; into `version/*`: the version preview) and report.
 - Small PRs, one task or screen group each. PR description: what changed, which `docs/spec/` sections, which acceptance criteria / test IDs are covered, open questions, proposed doc changes.
 - For every feature: acceptance criteria and edge cases — offline, deletion, foreign user, interrupted operation. Test cases: ID / preconditions / steps / expected.
 - Any change to `firestore.rules` → update `tests/rules.test.js`; all must pass on the emulator. Never weaken rules to make the app work.
