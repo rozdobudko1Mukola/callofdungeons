@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMBAT_TAB, NOTES_TAB, SKILLS_TAB, SYSTEM_KEYS, newBlockId, newPublicSheet, nextHp, summaryFromSystem } from './sheet';
+import { COMBAT_TAB, NOTES_TAB, SKILLS_TAB, SYSTEM_KEYS, newBlockId, newPublicSheet, nextHp, hpMinusChange, summaryFromSystem } from './sheet';
 import type { HpData } from './types';
 
 describe('starting sheet (spec розд. 3, схема 31)', () => {
@@ -121,5 +121,17 @@ describe('HP and death saves', () => {
     s.system.initiativeBonus.data.value = 3;
     s.system.passivePerception.data.value = 13;
     expect(summaryFromSystem(s.system)).toEqual({ hp: 24, hpMax: 31, ac: 16, passivePerception: 13, initiativeBonus: 3 });
+  });
+});
+
+describe('hpMinusChange (рішення 17)', () => {
+  it('P2-01: 20 + 5 temp, 7 × «−» → temp 0, current 18', () => {
+    let hp = { current: 20, temp: 5 };
+    for (let i = 0; i < 7; i++) hp = { ...hp, ...hpMinusChange(hp) };
+    expect(hp).toEqual({ current: 18, temp: 0 });
+  });
+  it('lowers temp even at current 0; nothing to lower → null', () => {
+    expect(hpMinusChange({ current: 0, temp: 2 })).toEqual({ temp: 1 });
+    expect(hpMinusChange({ current: 0, temp: 0 })).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { IconSpiral } from '@tabler/icons-react';
-import { Plus, RotateCw } from 'lucide-react';
+import { EllipsisVertical, Plus, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { CampaignShell } from '../../app/CampaignShell';
@@ -9,16 +9,19 @@ import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
+import { toggleAppliedState } from '../../data/appliedToggle';
 import { useCampaign, useCampaignAppliedStates } from '../../data/hooks';
-import { useRoster } from '../../data/useRoster';
+import { useRoster, type RosterRow } from '../../data/useRoster';
 import { useJustChanged } from '../../data/useJustChanged';
 import { useNow } from '../../data/useNow';
 import { useOnline } from '../../data/useOnline';
 import { appliedOf } from '../../domain/applied';
 import { hpLevel } from '../../domain/blocks';
+import { DEFAULT_CONDITIONS } from '../../domain/sheet';
 import { agoText, clockText, isOnlineAt, plural } from '../../domain/presence';
 import type { Character } from '../../domain/types';
 import { uk } from '../../strings/uk';
+import { CardMenuSheet, StatesSheet } from '../Combat/CombatSheets';
 import styles from './DashboardScreen.module.css';
 
 const t = uk.dashboard;
@@ -37,6 +40,8 @@ export default function DashboardScreen() {
   const appliedState = useCampaignAppliedStates(campaignId);
   const applied = appliedState.status === 'ready' ? appliedState.data : [];
   const retry = () => setAttempt((n) => n + 1);
+  // ⋮ of a card (81): the menu, then «Стани ⚑» — the same sheet as in combat.
+  const [sheet, setSheet] = useState<{ kind: 'menu' | 'states'; characterId: string } | null>(null);
 
   const rows = roster.kind === 'list' ? roster.rows : [];
   const live = roster.kind === 'list' && roster.live;
@@ -82,8 +87,7 @@ export default function DashboardScreen() {
   // Not live: online as of the last sync of this device.
   const at = live ? now : (syncedAt ?? now);
   const onlineCount = rows.filter((r) => isOnlineAt(r.member.lastSeenAt, at)).length;
-  const onlineText =
-    live || syncedAt === null ? uk.home.online(onlineCount) : uk.home.onlineAgo(onlineCount, agoText(syncedAt, now));
+  const onlineText = live || syncedAt === null ? uk.home.online(onlineCount) : uk.home.onlineAgo(onlineCount, agoText(syncedAt, now));
   const pendingCampaign = campaign.status === 'ready' && campaign.pending;
 
   if (rows.length === 0) {
@@ -104,7 +108,11 @@ export default function DashboardScreen() {
         }
       >
         <EmptyState title={t.emptyTitle} text={offline ? t.emptyOfflineText : t.emptyText}>
-          <Button block disabled={offline} onClick={() => navigate(paths.addCharacter.replace(':campaignId', campaignId), { state: { from: 'dashboard' } })}>
+          <Button
+            block
+            disabled={offline}
+            onClick={() => navigate(paths.addCharacter.replace(':campaignId', campaignId), { state: { from: 'dashboard' } })}
+          >
             <Plus aria-hidden="true" />
             {t.addCharacter}
           </Button>
@@ -114,6 +122,10 @@ export default function DashboardScreen() {
   }
 
   const sub = `${t.master} · ${count}${strip === 'server' ? '' : `, ${onlineText}`}`;
+  // A player removed from the campaign: the card and its menu are gone together.
+  const sheetRow: RosterRow | undefined = sheet ? rows.find((r) => r.character.id === sheet.characterId) : undefined;
+  const stored = campaign.status === 'ready' ? campaign.data.settings?.conditions : undefined;
+  const conditionList = Array.isArray(stored) ? stored : DEFAULT_CONDITIONS;
   return (
     <CampaignShell
       {...shell}
@@ -142,15 +154,51 @@ export default function DashboardScreen() {
           justChanged={lit.has(character.id)}
           withText={layout !== 'phone'}
           applied={appliedOf(applied, character.id).map((a) => a.state)}
+          onMenu={() => setSheet({ kind: 'menu', characterId: character.id })}
         />
       ))}
+      {sheet?.kind === 'menu' && sheetRow && (
+        <CardMenuSheet
+          name={sheetRow.character.name}
+          player
+          canRemove={false}
+          onStates={() => setSheet({ kind: 'states', characterId: sheetRow.character.id })}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet?.kind === 'states' && sheetRow && (
+        <StatesSheet
+          name={sheetRow.character.name}
+          list={conditionList}
+          applied={appliedOf(applied, sheetRow.character.id).map((a) => a.state)}
+          onToggle={(state, on) =>
+            toggleAppliedState({
+              campaignId,
+              masterUid: campaign.status === 'ready' ? campaign.data.masterUid : null,
+              applied,
+              characterId: sheetRow.character.id,
+              ownerUid: sheetRow.member.uid,
+              state,
+              on,
+            })
+          }
+          onClose={() => setSheet(null)}
+        />
+      )}
     </CampaignShell>
   );
 }
 
 function ServerStrip({ syncedAt, now, onRetry }: { syncedAt: number | null; now: number; onRetry: () => void }) {
   return (
-    <Banner kind="danger" action={<Button variant="secondary" onClick={onRetry}>{t.retry}</Button>}>
+    <Banner
+      kind="danger"
+      action={
+        <Button variant="secondary" onClick={onRetry}>
+          {t.retry}
+        </Button>
+      }
+    >
       <b>{t.serverLead}</b> {syncedAt ? t.serverText(clockText(syncedAt, now)) : uk.home.serverText}
     </Banner>
   );
@@ -172,6 +220,7 @@ function PlayerCard({
   justChanged,
   withText,
   applied,
+  onMenu,
 }: {
   campaignId: string;
   character: Character;
@@ -184,6 +233,8 @@ function PlayerCard({
   withText: boolean;
   /** Names of the states applied to this character (⚑), in the order applied. */
   applied: string[];
+  /** ⋮ (81): a separate 44 px button next to the card link, not inside it. */
+  onMenu: () => void;
 }) {
   const { hp, hpMax, ac, passivePerception } = c.summary;
   const bar = hpLevel(hp, hpMax);
@@ -210,46 +261,47 @@ function PlayerCard({
     .replace(/, · /g, ', ');
   const cls = [styles.card, grey ? styles.off : '', justChanged ? styles.lit : ''].join(' ');
   return (
-    <Link
-      to={paths.readSheet.replace(':campaignId', campaignId).replace(':characterId', c.id)}
-      className={cls}
-      aria-label={label}
-    >
-      <span className={styles.top}>
-        <span className={styles.name}>{c.name}</span>
-        <span className={styles.class}>{classLine}</span>
-        <span className={styles.status}>
-          <span className={`${styles.dot} ${grey ? styles.dotOff : ''}`} aria-hidden="true" data-tip={grey ? t.offline : t.online} />
-          {withText ? status : grey && time}
+    <div className={styles.cardWrap}>
+      <Link to={paths.readSheet.replace(':campaignId', campaignId).replace(':characterId', c.id)} className={cls} aria-label={label}>
+        <span className={styles.top}>
+          <span className={styles.name}>{c.name}</span>
+          <span className={styles.class}>{classLine}</span>
+          <span className={styles.status}>
+            <span className={`${styles.dot} ${grey ? styles.dotOff : ''}`} aria-hidden="true" data-tip={grey ? t.offline : t.online} />
+            {withText ? status : grey && time}
+          </span>
         </span>
-      </span>
-      <span className={`${styles.bar} ${styles[bar.level] ?? ''}`} role="img" aria-label={t.hpLabel(Math.round(bar.percent))}>
-        <i style={{ width: `${bar.percent}%` }} />
-      </span>
-      <span className={styles.bottom}>
-        <span>
-          {t.hp} <span className={styles.value}>{`${hp} / ${hpMax}`}</span>
-          {dying ? (
-            <span className={styles.dying}> {t.dying}</span>
-          ) : (
-            justChanged && <span className={styles.changed}> {t.justChanged}</span>
-          )}
+        <span className={`${styles.bar} ${styles[bar.level] ?? ''}`} role="img" aria-label={t.hpLabel(Math.round(bar.percent))}>
+          <i style={{ width: `${bar.percent}%` }} />
         </span>
-        <span>
-          {t.ac} <span className={styles.value}>{ac}</span> · {t.passivePerception}{' '}
-          <span className={styles.value}>{passivePerception}</span>
+        <span className={styles.bottom}>
+          <span>
+            {t.hp} <span className={styles.value}>{`${hp} / ${hpMax}`}</span>
+            {dying ? (
+              <span className={styles.dying}> {t.dying}</span>
+            ) : (
+              justChanged && <span className={styles.changed}> {t.justChanged}</span>
+            )}
+          </span>
+          <span>
+            {t.ac} <span className={styles.value}>{ac}</span> · {t.passivePerception}{' '}
+            <span className={styles.value}>{passivePerception}</span>
+          </span>
         </span>
-      </span>
-      {applied.length > 0 && (
-        <span className={styles.chips} aria-hidden="true">
-          {applied.map((name) => (
-            <span key={name} className={styles.chip}>
-              <IconSpiral stroke={1.75} aria-hidden="true" />
-              <span className={styles.chipText}>{name}</span>
-            </span>
-          ))}
-        </span>
-      )}
-    </Link>
+        {applied.length > 0 && (
+          <span className={styles.chips} aria-hidden="true">
+            {applied.map((name) => (
+              <span key={name} className={styles.chip}>
+                <IconSpiral stroke={1.75} aria-hidden="true" />
+                <span className={styles.chipText}>{name}</span>
+              </span>
+            ))}
+          </span>
+        )}
+      </Link>
+      <button type="button" className={styles.more} aria-label={uk.combat.menu(c.name)} aria-haspopup="dialog" onClick={onMenu}>
+        <EllipsisVertical aria-hidden="true" />
+      </button>
+    </div>
   );
 }

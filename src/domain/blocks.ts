@@ -77,6 +77,25 @@ export function changeResourceRow(
   });
 }
 
+/**
+ * Rows of a block for collapsing (рішення 16): list rows (not headers),
+ * «Ресурс ±» rows, grid cells, slot levels. Number and text have none.
+ */
+export function blockRowCount(block: Pick<Block, 'type' | 'data'>): number {
+  switch (block.type) {
+    case 'list':
+      return listData(block.data).items.filter((it) => it.kind === 'row').length;
+    case 'resource':
+      return resourceData(block.data).rows.length;
+    case 'grid':
+      return gridData(block.data).cells.length;
+    case 'slots':
+      return slotLevels(block.data).length;
+    default:
+      return 0;
+  }
+}
+
 /** Levels sorted by number; `used` kept within 0…total. */
 export function slotLevels(d: unknown): { level: string; total: number; used: number }[] {
   return Object.entries(obj(d))

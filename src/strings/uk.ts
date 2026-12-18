@@ -576,6 +576,9 @@ export const uk = {
     hpValue: (cur: number, max: number) => `ХП ${cur} з ${max}. Ввести точне значення`, // screen reader only
     hpExact: 'Поточні ХП', // not in spec
     hpTemp: (n: number) => `тимчасові ХП: ${n}`,
+    collapseLabel: (title: string) => `Згорнути ${title}`,
+    expandLabel: (title: string) => `Розгорнути ${title}`,
+    collapsedTitle: (title: string, n: number) => `${title} · ${n}`,
     hpReadValue: (cur: number, max: number) => `ХП ${cur} з ${max}`, // screen reader only
     // Tiles.
     ac: 'КЗ',

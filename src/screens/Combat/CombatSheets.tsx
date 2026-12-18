@@ -40,12 +40,13 @@ export function CardMenuSheet({
   name: string;
   player: boolean;
   canRemove?: boolean;
-  canUp: boolean;
-  canDown: boolean;
+  canUp?: boolean;
+  canDown?: boolean;
   onStates: () => void;
-  onUp: () => void;
-  onDown: () => void;
-  onRemove: () => void;
+  /** Without «Вище» / «Нижче» when not given (the dashboard before 0.3-dashboard-order). */
+  onUp?: () => void;
+  onDown?: () => void;
+  onRemove?: () => void;
   onClose: () => void;
 }) {
   const upRef = useRef<HTMLButtonElement>(null);
@@ -63,39 +64,43 @@ export function CardMenuSheet({
           {t.states}
         </button>
       )}
-      <button
-        ref={upRef}
-        type="button"
-        className={styles.srow}
-        disabled={!canUp}
-        onClick={() => {
-          pressed.current = 'up';
-          onUp();
-        }}
-      >
-        <ArrowUp aria-hidden="true" />
-        {t.up}
-      </button>
-      <button
-        ref={downRef}
-        type="button"
-        className={styles.srow}
-        disabled={!canDown}
-        onClick={() => {
-          pressed.current = 'down';
-          onDown();
-        }}
-      >
-        <ArrowDown aria-hidden="true" />
-        {t.down}
-      </button>
-      {canRemove && (
+      {onUp && (
+        <>
+          <button
+            ref={upRef}
+            type="button"
+            className={styles.srow}
+            disabled={!canUp}
+            onClick={() => {
+              pressed.current = 'up';
+              onUp();
+            }}
+          >
+            <ArrowUp aria-hidden="true" />
+            {t.up}
+          </button>
+          <button
+            ref={downRef}
+            type="button"
+            className={styles.srow}
+            disabled={!canDown}
+            onClick={() => {
+              pressed.current = 'down';
+              onDown?.();
+            }}
+          >
+            <ArrowDown aria-hidden="true" />
+            {t.down}
+          </button>
+        </>
+      )}
+      {canRemove && onRemove && (
         <button type="button" className={`${styles.srow} ${styles.srowDanger}`} onClick={onRemove}>
           <UserMinus aria-hidden="true" />
           {t.remove}
         </button>
       )}
-      {canRemove && player && <p className={styles.hint}>{t.removeHintPlayer}</p>}
+      {canRemove && onRemove && player && <p className={styles.hint}>{t.removeHintPlayer}</p>}
     </BottomSheet>
   );
 }
@@ -193,7 +198,11 @@ export function AddNpcSheet({ onAdd, onClose }: { onAdd: (input: NpcInput) => vo
   const [ac, setAc] = useState('');
   const [initiative, setInitiative] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
-  const [errors, setErrors] = useState<{ hpMax: NumberError; ac: NumberError; initiative: NumberError }>({
+  const [errors, setErrors] = useState<{
+    hpMax: NumberError;
+    ac: NumberError;
+    initiative: NumberError;
+  }>({
     hpMax: null,
     ac: null,
     initiative: null,
@@ -307,4 +316,3 @@ export function EndSheet({ onYes, onClose }: { onYes: () => void; onClose: () =>
     </BottomSheet>
   );
 }
-

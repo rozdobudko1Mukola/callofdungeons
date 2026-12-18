@@ -1,7 +1,7 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { data, push, ready } from '../../test/mocks';
+import { actions, data, push, ready } from '../../test/mocks';
 import { renderApp, setOnline, setViewport, signedIn } from '../../test/session';
 
 const NOW = new Date(2026, 11, 17, 21, 5).getTime();
@@ -249,5 +249,38 @@ describe('⚑ on the dashboard cards (0.2.1, decision 72)', () => {
     renderApp(signedIn(), ['/campaigns/k1']);
     expect(screen.getByRole('link', { name: new RegExp(`${long}, накладений`) })).toBeInTheDocument();
     expect(screen.getByText(long)).toHaveTextContent(long);
+  });
+
+  it('P2-07 (81): ⋮ on a card → «Стани ⚑» → apply; ⚑ on the card; the card link still opens the sheet', async () => {
+    setup([member('p1', 'c1')], [character('c1', 'Арін')]);
+    const { router } = renderApp(signedIn(), ['/campaigns/k1']);
+    await userEvent.click(screen.getByRole('button', { name: 'Меню: Арін' }));
+    const menu = screen.getByRole('dialog', { name: 'Арін' });
+    expect(within(menu).queryByRole('button', { name: 'Прибрати з бою' })).not.toBeInTheDocument();
+    await userEvent.click(within(menu).getByRole('button', { name: 'Стани ⚑' }));
+    const sheet = screen.getByRole('dialog', { name: 'Стани ⚑ · Арін' });
+    await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Отруєний' }));
+    expect(actions.applyState).toHaveBeenCalledWith({ campaignId: 'k1', characterId: 'c1', ownerUid: 'p1', state: 'Отруєний', masterUid: 'u1' });
+    data.appliedStates.k1 = ready([{ id: 's1', characterId: 'c1', ownerUid: 'p1', state: 'Отруєний', appliedAt: new Date() }]);
+    push();
+    expect(await within(sheet).findByRole('checkbox', { name: 'Отруєний', checked: true })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Арін, .*Отруєний, накладений/ })).toBeInTheDocument();
+    // P2-08: removing works the same way (offline it waits in the queue).
+    await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Отруєний' }));
+    expect(actions.removeAppliedState).toHaveBeenCalledWith('k1', 's1');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Закрити' }));
+    await userEvent.click(screen.getByRole('link', { name: /^Арін/ }));
+    expect(router.state.location.pathname).toBe('/campaigns/k1/characters/c1');
+  });
+
+  it('P2 (81): a player removed while the menu is open — the menu goes with the card', async () => {
+    setup([member('p1', 'c1')], [character('c1', 'Арін')]);
+    renderApp(signedIn(), ['/campaigns/k1']);
+    await userEvent.click(screen.getByRole('button', { name: 'Меню: Арін' }));
+    expect(screen.getByRole('dialog', { name: 'Арін' })).toBeInTheDocument();
+    data.members.k1 = ready([master]);
+    data.campaignCharacters.k1 = ready([]);
+    act(() => push());
+    expect(screen.queryByRole('dialog', { name: 'Арін' })).not.toBeInTheDocument();
   });
 });
