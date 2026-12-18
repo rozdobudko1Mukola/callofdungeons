@@ -152,7 +152,15 @@ service cloud.firestore {
       match /combat/{id} {
         allow read, delete: if signedIn() && id == 'current' && isMasterOf(cid);
 
-        allow create, update: if signedIn() && id == 'current' && isMasterOf(cid) && validCombat(newData());
+        allow update: if signedIn() && id == 'current' && isMasterOf(cid) && validCombat(newData());
+
+        // Створення: майстер за станом «після запису», щоб бій можна було створити одним
+        // пакетом із новою кампанією (відновлення кампанії з файлу, 0.3, рішення 131).
+        // masterUid наявної кампанії не змінюється (update кампанії не дає), тож для
+        // наявної кампанії це те саме, що isMasterOf.
+        allow create: if signedIn() && id == 'current'
+          && getAfter(campaignDoc(cid)).data.masterUid == me()
+          && validCombat(newData());
 
         function validCombat(d) {
           return d.keys().hasOnly(['round', 'turn', 'participants', 'out', 'startedAt', 'schemaVersion'])

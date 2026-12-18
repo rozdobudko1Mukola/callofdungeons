@@ -805,6 +805,25 @@ describe('Бій (0.2)', () => {
     await assertFails(setDoc(doc(as('dave'), 'campaigns/c1/combat/current'), combat()));
     await assertFails(getDoc(doc(anon(), 'campaigns/c1/combat/current')));
   });
+  it('R-CMB-08: нова кампанія разом з боєм одним пакетом (відновлення з файлу, 0.3)', async () => {
+    const db = as('dave');
+    const b = writeBatch(db);
+    b.set(doc(db, 'campaigns/r1'), campaign('dave', 'Відновлена'));
+    b.set(doc(db, 'memberships/r1_dave'), membership('r1', 'dave', 'master'));
+    b.set(doc(db, 'campaigns/r1/combat/current'), combat());
+    await assertSucceeds(b.commit());
+  });
+
+  it('R-CMB-09: бій у новій кампанії, створеній іншим майстром, не створюється; без кампанії теж', async () => {
+    const db = as('carol');
+    const b = writeBatch(db);
+    b.set(doc(db, 'campaigns/r2'), campaign('carol', 'Чужа'));
+    b.set(doc(db, 'memberships/r2_carol'), membership('r2', 'carol', 'master'));
+    await assertSucceeds(b.commit());
+    await assertFails(setDoc(doc(as('dave'), 'campaigns/r2/combat/current'), combat()));
+    await assertFails(setDoc(doc(as('dave'), 'campaigns/none/combat/current'), combat()));
+  });
+
   it('R-CMB-06: лише документ current', async () => {
     await assertFails(setDoc(doc(as('alice'), 'campaigns/c1/combat/second'), combat()));
   });
