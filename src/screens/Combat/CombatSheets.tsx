@@ -1,6 +1,6 @@
 import { IconSpiral } from '@tabler/icons-react';
 import { ArrowDown, ArrowUp, Minus, Plus, Skull, UserMinus, UserPlus } from 'lucide-react';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
@@ -18,7 +18,11 @@ import styles from './Combat.module.css';
 
 const t = uk.combat;
 
-/** ⋮ of a card (49, 53, 54, 56): «Стани ⚑» (players), «Вище», «Нижче», «Прибрати з бою». */
+/**
+ * ⋮ of a card (49, 53, 54, 56): «Стани ⚑» (players), «Вище», «Нижче», «Прибрати з бою».
+ * «Вище» / «Нижче» keep the sheet open; the master closes it (76). When the
+ * pressed button becomes disabled at the edge, focus moves to the other one.
+ */
 export function CardMenuSheet({
   name,
   player,
@@ -40,6 +44,13 @@ export function CardMenuSheet({
   onRemove: () => void;
   onClose: () => void;
 }) {
+  const upRef = useRef<HTMLButtonElement>(null);
+  const downRef = useRef<HTMLButtonElement>(null);
+  const pressed = useRef<'up' | 'down' | null>(null);
+  useEffect(() => {
+    if (pressed.current === 'up' && !canUp && canDown) downRef.current?.focus();
+    if (pressed.current === 'down' && !canDown && canUp) upRef.current?.focus();
+  }, [canUp, canDown]);
   return (
     <BottomSheet title={name} onClose={onClose}>
       {player && (
@@ -48,11 +59,29 @@ export function CardMenuSheet({
           {t.states}
         </button>
       )}
-      <button type="button" className={styles.srow} disabled={!canUp} onClick={onUp}>
+      <button
+        ref={upRef}
+        type="button"
+        className={styles.srow}
+        disabled={!canUp}
+        onClick={() => {
+          pressed.current = 'up';
+          onUp();
+        }}
+      >
         <ArrowUp aria-hidden="true" />
         {t.up}
       </button>
-      <button type="button" className={styles.srow} disabled={!canDown} onClick={onDown}>
+      <button
+        ref={downRef}
+        type="button"
+        className={styles.srow}
+        disabled={!canDown}
+        onClick={() => {
+          pressed.current = 'down';
+          onDown();
+        }}
+      >
         <ArrowDown aria-hidden="true" />
         {t.down}
       </button>

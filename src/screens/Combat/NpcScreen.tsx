@@ -67,14 +67,8 @@ export default function NpcScreen() {
           canUp={canMove(visible, entry.id, -1)}
           canDown={canMove(visible, entry.id, 1)}
           onStates={() => undefined}
-          onUp={() => {
-            write(moveUpdate(visible, entry.id, -1));
-            setMenu(false);
-          }}
-          onDown={() => {
-            write(moveUpdate(visible, entry.id, 1));
-            setMenu(false);
-          }}
+          onUp={() => write(moveUpdate(visible, entry.id, -1))}
+          onDown={() => write(moveUpdate(visible, entry.id, 1))}
           onRemove={() => {
             const r = removeUpdate(c, visible, entry.id);
             setMenu(false);

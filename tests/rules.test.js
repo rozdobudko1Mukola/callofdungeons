@@ -820,6 +820,18 @@ describe('Накладені стани (0.2)', () => {
     b.delete(doc(db, SID));
     await assertSucceeds(b.commit());
   });
+  it('R-APS-09: повторне додавання персонажа видаляє його старі стани тим самим пакетом (0.2.1)', async () => {
+    // Стан ch_carol, що лишився від попередньої участі в c1.
+    const stale = 'campaigns/c1/appliedStates/ch_carol_s1';
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), stale), applied({ characterId: 'ch_carol', ownerUid: 'carol' })));
+    const db = as('alice');
+    const found = await getDocs(query(collection(db, 'campaigns/c1/appliedStates'), where('characterId', '==', 'ch_carol')));
+    expect(found.docs.map((d) => d.id)).toEqual(['ch_carol_s1']);
+    const b = addBatch(db, { cid: 'c1', uid: 'carol', chid: 'ch_carol', code: CODES.ch_carol });
+    for (const d of found.docs) b.delete(d.ref);
+    await assertSucceeds(b.commit());
+  });
 });
 
 describe('Пізніші версії', () => {

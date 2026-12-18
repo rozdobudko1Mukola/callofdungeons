@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import { appliedStateId } from '../src/domain/combat';
 import { readDoc, signUp, writeDoc, uniqueId, uniqueCode, shownCode } from './emulator';
 
 // Ids and codes of this run (phone and tablet share the emulator).
@@ -36,6 +37,22 @@ async function playerCharacter(request: APIRequestContext, id: string, code: str
   });
 }
 
+/** A state applied earlier, left from a previous participation (0.2.1, decision 78). */
+async function staleState(request: APIRequestContext, campaignId: string, characterId: string, state: string) {
+  const path = `campaigns/${campaignId}/appliedStates/${appliedStateId(characterId, state)}`;
+  await writeDoc(request, path, {
+    characterId,
+    ownerUid: PLAYER,
+    state,
+    appliedByUid: 'someMaster',
+    appliedAt: new Date(),
+    rounds: null,
+    note: null,
+    schemaVersion: 1,
+  });
+  return path;
+}
+
 const field = (v: { fields: Record<string, unknown> } | null, f: string) => v?.fields[f];
 
 // The player's device is played by admin writes on the emulator; the master's
@@ -56,6 +73,10 @@ test('ADD-E1 (схема 30, сценарії 3, 3a): add by code, replace, erro
   await playerCharacter(request, CH1, CODE1, 'Нір');
   await playerCharacter(request, CH2, CODE2, 'Торвін');
   await playerCharacter(request, CH3, CODE3, 'Лія', 'otherCampaign');
+  // FIX-06, FIX-07: stale ⚑ of Нір and Торвін here; Нір's ⚑ in another campaign stays.
+  const staleCh1 = await staleState(request, campaignId, CH1, 'Отруєний');
+  const staleCh2 = await staleState(request, campaignId, CH2, 'Позначений');
+  const otherCampaign = await staleState(request, 'otherCampaign', CH1, 'Отруєний');
 
   // From the empty dashboard.
   await page.getByRole('button', { name: 'Додати персонажа' }).click();
@@ -74,6 +95,11 @@ test('ADD-E1 (схема 30, сценарії 3, 3a): add by code, replace, erro
   expect(field(await readDoc(request, `characters/${CH1}`), 'campaignId')).toEqual({ stringValue: campaignId });
   expect(field(await readDoc(request, `characterCodes/${CODE1}`), 'campaignId')).toEqual({ stringValue: campaignId });
   expect(field(await readDoc(request, `memberships/${campaignId}_${PLAYER}`), 'characterId')).toEqual({ stringValue: CH1 });
+  // FIX-06: Нір's stale ⚑ deleted in the same batch; others untouched.
+  expect(await readDoc(request, staleCh1)).toBeNull();
+  expect(await readDoc(request, staleCh2)).not.toBeNull();
+  expect(await readDoc(request, otherCampaign)).not.toBeNull();
+  const ch1Applied = await staleState(request, campaignId, CH1, 'Наляканий');
 
   // Already here.
   await page.goto(`/campaigns/${campaignId}/players`);
@@ -98,4 +124,8 @@ test('ADD-E1 (схема 30, сценарії 3, 3a): add by code, replace, erro
   expect(field(await readDoc(request, `characterCodes/${CODE1}`), 'campaignId')).toEqual({ nullValue: null });
   expect(field(await readDoc(request, `characters/${CH2}`), 'campaignId')).toEqual({ stringValue: campaignId });
   expect(field(await readDoc(request, `memberships/${campaignId}_${PLAYER}`), 'characterId')).toEqual({ stringValue: CH2 });
+  // FIX-07: the old character's ⚑ and the new one's stale ⚑ deleted.
+  expect(await readDoc(request, ch1Applied)).toBeNull();
+  expect(await readDoc(request, staleCh2)).toBeNull();
+  expect(await readDoc(request, otherCampaign)).not.toBeNull();
 });

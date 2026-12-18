@@ -344,14 +344,8 @@ function Running({
           canUp={canMove(visible, menuEntry.id, -1)}
           canDown={canMove(visible, menuEntry.id, 1)}
           onStates={() => setSheet({ kind: 'states', id: menuEntry.id })}
-          onUp={() => {
-            write(moveUpdate(visible, menuEntry.id, -1));
-            setSheet(null);
-          }}
-          onDown={() => {
-            write(moveUpdate(visible, menuEntry.id, 1));
-            setSheet(null);
-          }}
+          onUp={() => write(moveUpdate(visible, menuEntry.id, -1))}
+          onDown={() => write(moveUpdate(visible, menuEntry.id, 1))}
           onRemove={() => remove(menuEntry.id)}
           onClose={() => setSheet(null)}
         />
@@ -401,7 +395,7 @@ function Running({
           action={{
             label: t.undo,
             onClick: () => {
-              write(undoRemoveUpdate(removed));
+              write(undoRemoveUpdate(removed, c));
               setRemoved(null);
             },
           }}

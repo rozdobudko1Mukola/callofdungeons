@@ -92,7 +92,7 @@ describe('combat manager (spec/combat.md 37–67)', () => {
     doc = apply(doc, r.update);
     expect(names(doc, players)).toEqual(['p_a', 'p_c', '|2']);
     expect(playersOut(parseCombat(doc), players)).toEqual(['b']);
-    const undone = apply(doc, undoRemoveUpdate(r.removed));
+    const undone = apply(doc, undoRemoveUpdate(r.removed, parseCombat(doc)));
     expect(names(undone, players)).toEqual(['p_a', 'p_b', 'p_c', '|2']);
     expect(parseCombat(undone).entries[1]?.initiative).toBe(14);
     expect(parseCombat(undone).out).toEqual([]);
@@ -175,9 +175,68 @@ describe('combat manager (spec/combat.md 37–67)', () => {
     expect(parseCombat(doc).round).toBe(2);
     expect(names(doc, players)).toEqual(['p_a', 'p_b', '|3']);
     // «Повернути» gives the turn back.
-    const undone = apply(doc, undoRemoveUpdate(r!.removed));
+    const undone = apply(doc, undoRemoveUpdate(r!.removed, parseCombat(doc)));
     expect(parseCombat(undone).turn).toBe('p_c');
     expect(parseCombat(undone).round).toBe(1);
+  });
+
+  describe('«Повернути» keeps a passed turn (75)', () => {
+    const players = roster('a', 'b', 'c');
+    const round2 = () => apply(start('a', 'b', 'c'), { round: 2, turn: 'p_a' });
+
+    it('FIX-01: remove the current card, «Наступний хід», «Повернути» → card back, turn and round stay', () => {
+      let doc = round2();
+      let v = view(doc, players);
+      const r = removeUpdate(v.c, v.visible, 'p_a')!;
+      doc = apply(doc, r.update);
+      expect(parseCombat(doc).turn).toBe('p_b');
+      v = view(doc, players);
+      doc = apply(doc, nextTurnUpdate(v.c, v.visible));
+      const undone = apply(doc, undoRemoveUpdate(r.removed, parseCombat(doc)));
+      expect(names(undone, players)).toEqual(['p_c', '|3', 'p_a', 'p_b']);
+      expect(parseCombat(undone).turn).toBe('p_c');
+      expect(parseCombat(undone).round).toBe(2);
+    });
+
+    it('FIX-02: remove the current card, «Повернути» at once → turn and round back', () => {
+      let doc = round2();
+      const v = view(doc, players);
+      const r = removeUpdate(v.c, v.visible, 'p_a')!;
+      doc = apply(doc, r.update);
+      const undone = apply(doc, undoRemoveUpdate(r.removed, parseCombat(doc)));
+      expect(names(undone, players)).toEqual(['p_a', 'p_b', 'p_c', '|3']);
+      expect(parseCombat(undone).turn).toBe('p_a');
+      expect(parseCombat(undone).round).toBe(2);
+    });
+
+    it('removing the last card whose turn it is and passing to the next round: round stays too', () => {
+      let doc = apply(start('a', 'b', 'c'), { round: 2, turn: 'p_c' });
+      const v = view(doc, players);
+      const r = removeUpdate(v.c, v.visible, 'p_c')!;
+      doc = apply(doc, r.update);
+      expect(parseCombat(doc).round).toBe(3);
+      // Another device moved the turn by dragging (round unchanged, turn changed).
+      doc = apply(doc, { turn: 'p_b' });
+      const undone = apply(doc, undoRemoveUpdate(r.removed, parseCombat(doc)));
+      expect(parseCombat(undone).turn).toBe('p_b');
+      expect(parseCombat(undone).round).toBe(3);
+    });
+
+    it('FIX-03: remove a non-current card, «Наступний хід», «Повернути» → turn untouched', () => {
+      let doc = round2();
+      let v = view(doc, players);
+      const r = removeUpdate(v.c, v.visible, 'p_b')!;
+      expect(r.update.turn).toBeUndefined();
+      doc = apply(doc, r.update);
+      v = view(doc, players);
+      doc = apply(doc, nextTurnUpdate(v.c, v.visible));
+      const up = undoRemoveUpdate(r.removed, parseCombat(doc));
+      expect(up.turn).toBeUndefined();
+      expect(up.round).toBeUndefined();
+      const undone = apply(doc, up);
+      expect(parseCombat(undone).turn).toBe('p_c');
+      expect(names(undone, players)).toEqual(['p_c', '|3', 'p_a', 'p_b']);
+    });
   });
 
   it('CMB-10: a character added to the campaign mid-combat joins at the end; removed by the master stays out', () => {
