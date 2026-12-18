@@ -32,6 +32,7 @@ jobs:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CALLOFDUNGEONS }}
           projectId: callofdungeons
+          target: prod
 
   # The service account needs the role «Firebase Hosting Admin».
   delete_preview:
@@ -48,7 +49,7 @@ jobs:
           key="$RUNNER_TEMP/service-account.json"
           printf '%s' "$SERVICE_ACCOUNT" > "$key"
           export GOOGLE_APPLICATION_CREDENTIALS="$key"
-          out=$(npx -y firebase-tools hosting:channel:list --project callofdungeons --json || true)
+          out=$(npx -y firebase-tools hosting:channel:list --project callofdungeons --site callofdungeons --json || true)
           if [ "$(printf '%s' "$out" | jq -r '.status' 2>/dev/null)" != "success" ]; then
             echo "Не вдалося отримати список каналів:"; printf '%s\n' "$out"; rm -f "$key"; exit 1
           fi
@@ -56,6 +57,6 @@ jobs:
           if [ -z "$ids" ]; then echo "Нічого видаляти"; fi
           for id in $ids; do
             echo "Видаляю $id"
-            npx -y firebase-tools hosting:channel:delete "$id" --project callofdungeons --force
+            npx -y firebase-tools hosting:channel:delete "$id" --project callofdungeons --site callofdungeons --force
           done
           rm -f "$key"
