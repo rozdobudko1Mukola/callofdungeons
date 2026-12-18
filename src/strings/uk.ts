@@ -60,6 +60,9 @@ export const uk = {
     // Completing a link
     completing: 'Входимо…',
     errLinkNetwork: "Не вдалося увійти: немає зв'язку. Відкрийте посилання ще раз, коли з'явиться інтернет", // not in spec
+    // Sign-in link, sign in only after a tap (0.2.1, decision 77)
+    linkTitle: (email: string) => `Увійти як ${email}`,
+    errSwitch: 'Не вдалося змінити акаунт. Спробуйте ще раз', // not in spec
     // 15D
     linkFailedTitle: 'Посилання не спрацювало',
     linkFailedText: 'Посилання вже використано або застаріло. Можливо, його відкрила ваша поштова служба. Надішліть нове',

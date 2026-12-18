@@ -35,6 +35,16 @@ export async function signInLink(
   throw new Error(`No sign-in link for ${email}`);
 }
 
+/**
+ * Opens a sign-in link and confirms «Увійти як …» (0.2.1, decision 77): the
+ * code is spent only on «Увійти».
+ */
+export async function openSignInLink(page: import('@playwright/test').Page, link: string) {
+  await page.goto(link);
+  await page.getByRole('heading', { level: 1, name: /^Увійти як / }).waitFor();
+  await page.getByRole('button', { name: 'Увійти', exact: true }).click();
+}
+
 const FIRESTORE = 'http://localhost:8080/v1/projects/demo-callofdungeons/databases/(default)/documents';
 
 /** New account through the email link and «Як вас звати?»; ends on «Персонажі». */
@@ -44,7 +54,7 @@ export async function signUp(page: import('@playwright/test').Page, request: API
   await page.getByLabel('Пошта').fill(email);
   await page.getByRole('button', { name: 'Надіслати посилання для входу' }).click();
   await page.getByRole('heading', { level: 1, name: 'Перевірте пошту' }).waitFor();
-  await page.goto(await signInLink(request, baseURL, email));
+  await openSignInLink(page, await signInLink(request, baseURL, email));
   await page.getByRole('textbox', { name: 'Як вас звати?' }).fill(name);
   await page.getByRole('button', { name: 'Далі' }).click();
   await page.waitForURL(/\/characters$/);

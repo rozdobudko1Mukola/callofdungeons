@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { paths } from '../../app/paths';
 import { Banner } from '../../components/Banner/Banner';
+import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
 import { Logo } from '../../components/Logo/Logo';
@@ -14,9 +15,12 @@ import {
   signInWithGoogleIdToken,
   storedSentAt,
   storedSignInEmail,
+  switchAccountWithLink,
+  hasUnsentWrites,
 } from '../../data/authActions';
 import { authErrorKind } from '../../data/authErrors';
 import { linkSignInEmail } from '../../data/linkEmail';
+import { takeLinkSwitch } from '../../data/linkSwitch';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
 import { checkEmail } from '../../domain/text';
@@ -34,7 +38,8 @@ export const GOOGLE_PENDING_MAX_MS = 90_000;
 type View =
   | 'form' // 14
   | 'sent' // 15A
-  | 'completing' // opening a sign-in link
+  | 'link' // «Увійти як <пошта>» (0.2.1, decision 77)
+  | 'completing' // signing in after a tapped switch of account
   | 'linkFailed' // 15D
   | 'confirm'; // 15E
 
@@ -44,6 +49,21 @@ function formatSeconds(total: number): string {
   const m = Math.floor(total / 60);
   const s = total % 60;
   return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+const sameEmail = (a: string | null, b: string) => a !== null && a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** A sign-in link opened on this page: its URL and the email that completes it (null → 15E). */
+type OpenedLink = { href: string; email: string | null; switched: boolean };
+
+function openedLink(): OpenedLink | null {
+  const href = window.location.href;
+  if (!isSignInLink(href)) return null;
+  // A reload after a tapped switch of account carries the email (decision 77).
+  const switched = takeLinkSwitch(href);
+  if (switched) return { href, email: switched, switched: true };
+  // The email in the link first, then the one stored here (0.1.1).
+  return { href, email: linkSignInEmail(href, storedSignInEmail()), switched: false };
 }
 
 function emailError(reason: 'empty' | 'noAt'): string {
@@ -58,7 +78,13 @@ export default function LoginScreen() {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
 
-  const [view, setView] = useState<View>('form');
+  // Read once, before the first render: a signed-in redirect must not beat it.
+  const [link] = useState(openedLink);
+  const [view, setView] = useState<View>(() =>
+    link === null ? 'form' : link.email === null ? 'confirm' : link.switched ? 'completing' : 'link',
+  );
+  const [unsentSheet, setUnsentSheet] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -69,7 +95,7 @@ export default function LoginScreen() {
   const [google, setGoogle] = useState<GoogleState>('idle');
   const [googleError, setGoogleError] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
-  const linkUrl = useRef<string | null>(null);
+  const linkUrl = useRef<string | null>(link?.href ?? null);
 
   /** 15D: the link is used up; a new one goes to `email` (if known). */
   const showLinkFailed = useCallback((email: string | null) => {
@@ -79,33 +105,38 @@ export default function LoginScreen() {
     setView('linkFailed');
   }, []);
 
-  // ---- Sign-in link opened on this page ----
-  const linkHandled = useRef(false);
+  // ---- Sign-in link: the code is spent only on «Увійти» (decision 77) ----
+  const completeLink = useCallback(
+    (email: string) => {
+      const href = linkUrl.current;
+      if (!href) return Promise.resolve();
+      setActionError(null);
+      setBusy(true);
+      return completeLinkSignIn(href, email, false)
+        .catch((error: unknown) => {
+          const kind = authErrorKind(error);
+          if (kind === 'network') {
+            // The code is not spent: the same screen, try again with the network.
+            setView('link');
+            setActionError(t.errLinkNetwork);
+          } else if (kind === 'invalidEmail') {
+            setView('confirm');
+          } else {
+            showLinkFailed(email);
+          }
+        })
+        .finally(() => setBusy(false));
+    },
+    [showLinkFailed],
+  );
+
+  // The reload after a tapped switch of account: complete at once.
+  const switchHandled = useRef(false);
   useEffect(() => {
-    if (linkHandled.current) return;
-    linkHandled.current = true;
-    const href = window.location.href;
-    if (!isSignInLink(href)) return;
-    linkUrl.current = href;
-    // The email in the link first, then the one stored here (0.1.1).
-    const known = linkSignInEmail(href, storedSignInEmail());
-    if (!known) {
-      setView('confirm'); // 15E: no email anywhere, or the two disagree
-      return;
-    }
-    setView('completing');
-    completeLinkSignIn(href, known, false).catch((error: unknown) => {
-      const kind = authErrorKind(error);
-      if (kind === 'network') {
-        setView('form');
-        setActionError(t.errLinkNetwork);
-      } else if (kind === 'invalidEmail') {
-        setView('confirm');
-      } else {
-        showLinkFailed(known);
-      }
-    });
-  }, [showLinkFailed]);
+    if (switchHandled.current || !link?.switched || !link.email) return;
+    switchHandled.current = true;
+    void completeLink(link.email);
+  }, [link, completeLink]);
 
   const clearLinkFromUrl = useCallback(() => {
     linkUrl.current = null;
@@ -175,8 +206,16 @@ export default function LoginScreen() {
     );
   }, []);
 
+  // Signed in as another account with a link open: «Увійти як …» stays (77).
+  const otherAccount =
+    view === 'link' &&
+    link?.email != null &&
+    session.status === 'signedIn' &&
+    !sameEmail(session.user.email, link.email);
+  const signedInHere = session.status === 'signedIn' && google !== 'signingIn' && !otherAccount && !switching;
+
   // ---- Signed in: leave the login screen ----
-  if (session.status === 'signedIn' && google !== 'signingIn') {
+  if (signedInHere) {
     const p = session.profile.status;
     if (p === 'missing') return <Navigate to={paths.loginName} replace />;
     if (p === 'ready' || p === 'unknown') return <Navigate to={from ?? paths.home} replace />;
@@ -260,13 +299,40 @@ export default function LoginScreen() {
     }
   }
 
+  function switchAccount() {
+    if (!linkUrl.current || !link?.email) return;
+    setUnsentSheet(false);
+    setSwitching(true);
+    switchAccountWithLink(linkUrl.current, link.email).catch(() => {
+      setSwitching(false);
+      setActionError(t.errSwitch);
+    });
+  }
+
+  function onLinkSignIn() {
+    if (busy || !link?.email) return;
+    if (!otherAccount) {
+      void completeLink(link.email);
+      return;
+    }
+    // Another account here: the sign-out rules for unsent writes apply.
+    setBusy(true);
+    hasUnsentWrites()
+      .catch(() => false)
+      .then((unsent) => {
+        setBusy(false);
+        if (unsent) setUnsentSheet(true);
+        else switchAccount();
+      });
+  }
+
   const offlineBanner = !online && <Banner kind="offline">{t.offline}</Banner>;
   const errorBanner = actionError && <Banner kind="danger">{actionError}</Banner>;
 
   // ---- Views ----
   // Signed in, but the profile cannot be read (e.g. the database refused):
   // say so instead of waiting forever.
-  if (session.status === 'signedIn' && google !== 'signingIn' && session.profile.status === 'error') {
+  if (signedInHere && session.profile.status === 'error') {
     return (
       <main className={styles.screen}>
         <Banner kind="danger">{uk.session.error}</Banner>
@@ -277,12 +343,37 @@ export default function LoginScreen() {
     );
   }
 
-  if (view === 'completing' || (session.status === 'signedIn' && google !== 'signingIn')) {
+  if (view === 'completing' || switching || signedInHere) {
     return (
       <main className={styles.screen}>
         <p className={styles.hint} role="status">
           {t.completing}
         </p>
+      </main>
+    );
+  }
+
+  if (view === 'link' && link?.email) {
+    return (
+      <main className={styles.screen}>
+        <h1 className={`${styles.title} ${styles.truncate}`}>{t.linkTitle(link.email)}</h1>
+        {offlineBanner}
+        {errorBanner}
+        <Button block disabled={busy || !online} onClick={onLinkSignIn}>
+          {busy ? t.completing : t.signIn}
+        </Button>
+        <Button
+          variant="secondary"
+          block
+          onClick={() => {
+            clearLinkFromUrl();
+            setActionError(null);
+            setView('form');
+          }}
+        >
+          {t.backToLogin}
+        </Button>
+        {unsentSheet && <UnsentSheet onYes={switchAccount} onClose={() => setUnsentSheet(false)} />}
       </main>
     );
   }
@@ -418,5 +509,27 @@ export default function LoginScreen() {
         <p className={styles.hint}>{t.noPasswords}</p>
       </main>
     </div>
+  );
+}
+
+/** Signed in as another account with unsent changes: the «Вийти без мережі?» warning (схема 22). */
+function UnsentSheet({ onYes, onClose }: { onYes: () => void; onClose: () => void }) {
+  const p = uk.profile;
+  const cancel = useRef<HTMLButtonElement>(null);
+  return (
+    <BottomSheet title={p.unsentTitle} onClose={onClose} closeButton={false} initialFocus={cancel}>
+      <div className={styles.confirm}>
+        <p>{p.unsentText}</p>
+        <p>{p.unsentAdvice}</p>
+        <div className={styles.buttons}>
+          <Button ref={cancel} variant="secondary" onClick={onClose}>
+            {p.cancel}
+          </Button>
+          <Button variant="dangerSolid" onClick={onYes}>
+            {p.confirmAnyway}
+          </Button>
+        </div>
+      </div>
+    </BottomSheet>
   );
 }

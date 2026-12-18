@@ -11,6 +11,7 @@ export const auth = {
   createProfile: vi.fn<(uid: string, email: string, name: string) => Promise<void>>(),
   hasUnsentWrites: vi.fn<() => Promise<boolean>>(),
   signOutAndForget: vi.fn<() => Promise<void>>(),
+  switchAccountWithLink: vi.fn<(url: string, email: string) => Promise<void>>(),
 };
 
 export const gis = {
@@ -120,6 +121,7 @@ export function resetMocks() {
   auth.createProfile.mockReset().mockResolvedValue();
   auth.hasUnsentWrites.mockReset().mockResolvedValue(false);
   auth.signOutAndForget.mockReset().mockResolvedValue();
+  auth.switchAccountWithLink.mockReset().mockResolvedValue();
   gis.credential = null;
   gis.load.mockReset().mockResolvedValue({});
 }
