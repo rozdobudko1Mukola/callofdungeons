@@ -8,12 +8,14 @@ export const paths = {
   newCampaign: '/campaigns/new', // 20
   newCharacter: '/characters/new', // 21
   restore: '/characters/restore', // 24
+  restoreCampaign: '/campaigns/restore', // 0.3, decision 131
   // 1, 2. Modes «Гра» / «Збірка» are screen state, not routes (owner's decision).
   sheet: '/characters/:characterId',
   dashboard: '/campaigns/:campaignId', // 3, 20B
   readSheet: '/campaigns/:campaignId/characters/:characterId', // 26
   campaignSettings: '/campaigns/:campaignId/settings', // 4
   players: '/campaigns/:campaignId/players', // 10
+  campaignConditions: '/campaigns/:campaignId/settings/conditions', // 0.3, pattern 29
   addCharacter: '/campaigns/:campaignId/players/add', // 30
   profile: '/profile', // 22
   // 0.2 combat manager («Екрани 0.2»): the queue and, on a phone, the NPC screen.

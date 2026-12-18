@@ -76,7 +76,7 @@ describe('grip ⠿', () => {
     open();
     await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «ХП»' }));
     const d = screen.getByRole('dialog', { name: 'ХП' });
-    expect(within(d).getByText('Місце 1 з 4 у вкладці «Бій»')).toBeInTheDocument();
+    expect(within(d).getByText('Місце 1 з 4 у вкладці «Основна»')).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: 'Вище' })).toBeDisabled();
     expect(within(d).getByRole('button', { name: 'На початок' })).toBeDisabled();
     expect(within(d).getByRole('button', { name: 'Нижче' })).toBeEnabled();
@@ -104,7 +104,7 @@ describe('grip ⠿', () => {
   it('MOV-4 / tiles in the middle / «В кінець» / the three tiles written together after «Характеристики»; the menu closes', async () => {
     open();
     await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «КЗ · Ініціатива · Пас. уваж.»' }));
-    expect(screen.getByText('Місце 2 з 4 у вкладці «Бій»')).toBeInTheDocument();
+    expect(screen.getByText('Місце 2 з 4 у вкладці «Основна»')).toBeInTheDocument();
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'В кінець' }));
     const changes = vi.mocked(actions.placeBlocks).mock.lastCall![1] as OrderChange[];
     const order = Object.fromEntries(changes.map((c) => [c.kind === 'system' ? c.key : c.ref.blockId, c.order]));
@@ -118,7 +118,7 @@ describe('grip ⠿', () => {
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'В іншу вкладку…' }));
     const d = screen.getByRole('dialog', { name: 'В іншу вкладку' });
     expect(within(d).getByText('Блок стане в кінець вкладки')).toBeInTheDocument();
-    expect(within(d).queryByRole('button', { name: 'Бій' })).not.toBeInTheDocument();
+    expect(within(d).queryByRole('button', { name: 'Основна' })).not.toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: 'Нотатки' })).not.toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: 'Навички' }));
     expect(actions.placeBlocks).toHaveBeenCalledWith(
@@ -166,7 +166,7 @@ describe('grip ⠿', () => {
     expect(blockNames()).toEqual(['Старе']);
     await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «Старе»' }));
     await userEvent.click(screen.getByRole('button', { name: 'В іншу вкладку…' }));
-    await userEvent.click(within(screen.getByRole('dialog', { name: 'В іншу вкладку' })).getByRole('button', { name: 'Бій' }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'В іншу вкладку' })).getByRole('button', { name: 'Основна' }));
     expect(actions.placeBlocks).toHaveBeenCalledWith(
       'c1',
       [expect.objectContaining({ kind: 'block', ref: { sheet: 'public', tabId: 'notes', blockId: 'g1' } })],

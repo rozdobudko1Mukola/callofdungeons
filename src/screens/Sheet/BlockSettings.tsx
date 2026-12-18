@@ -20,15 +20,19 @@ type RegularProps = {
   onMode: (mode: BlockMode) => void;
   onVisible: (visible: boolean) => void;
   onDelete: () => void;
-  onClose: () => void;
+  /** Gets the title the block has now (a typed one included). */
+  onClose: (title: string) => void;
+  /** A block just added from the palette (decision 104): «Готово» at the bottom. */
+  isNew?: boolean;
 };
 
 /**
  * ⚙ of a regular block (схема 25, DESIGN_SYSTEM BlockSettingsSheet): title,
  * mode and visibility act at once, «Видалити блок» without confirmation. No
- * lock switch: the lock is on the block itself (spec розд. 3). Works offline.
+ * lock (decision 101). A new block also has «Готово»; there is no «Скасувати»
+ * (decision 104). Works offline.
  */
-export function BlockSettingsSheet({ title, typeName, mode, visible, onRename, onMode, onVisible, onDelete, onClose }: RegularProps) {
+export function BlockSettingsSheet({ title, typeName, mode, visible, onRename, onMode, onVisible, onDelete, onClose, isNew }: RegularProps) {
   const [name, setName] = useState(title);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -61,8 +65,11 @@ export function BlockSettingsSheet({ title, typeName, mode, visible, onRename, o
   // Esc closes without a blur: a valid typed title is still saved.
   const close = () => {
     const next = normalizeBlockTitle(name);
-    if (editing.current && next !== null && next !== saved.current) onRename(next);
-    onClose();
+    if (editing.current && next !== null && next !== saved.current) {
+      saved.current = next;
+      onRename(next);
+    }
+    onClose(saved.current);
   };
 
   return (
@@ -124,7 +131,6 @@ export function BlockSettingsSheet({ title, typeName, mode, visible, onRename, o
           />
         </div>
       </div>
-      <p className={styles.hint}>{t.lockHint}</p>
       {!visible && (
         <p className={styles.info}>
           <EyeOff aria-hidden="true" />
@@ -135,6 +141,11 @@ export function BlockSettingsSheet({ title, typeName, mode, visible, onRename, o
         <Trash2 aria-hidden="true" />
         {t.deleteBlock}
       </Button>
+      {isNew && (
+        <Button block className={styles.done} onClick={close}>
+          {t.done}
+        </Button>
+      )}
     </BottomSheet>
   );
 }

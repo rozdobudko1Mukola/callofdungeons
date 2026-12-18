@@ -9,11 +9,13 @@ import CharactersScreen from '../screens/Characters/CharactersScreen';
 import NewCampaignScreen from '../screens/NewCampaign/NewCampaignScreen';
 import NewCharacterScreen from '../screens/NewCharacter/NewCharacterScreen';
 import RestoreScreen from '../screens/Restore/RestoreScreen';
+import RestoreCampaignScreen from '../screens/RestoreCampaign/RestoreCampaignScreen';
 import SheetScreen from '../screens/Sheet/SheetScreen';
 import DashboardScreen from '../screens/Dashboard/DashboardScreen';
 import ReadSheetScreen from '../screens/ReadSheet/ReadSheetScreen';
 import CampaignSettingsScreen from '../screens/CampaignSettings/CampaignSettingsScreen';
 import PlayersScreen from '../screens/Players/PlayersScreen';
+import CampaignConditionsScreen from '../screens/CampaignConditions/CampaignConditionsScreen';
 import AddCharacterScreen from '../screens/AddCharacter/AddCharacterScreen';
 import ProfileScreen from '../screens/Profile/ProfileScreen';
 import CombatScreen from '../screens/Combat/CombatScreen';
@@ -38,11 +40,13 @@ export const routes: RouteObject[] = [
           { path: paths.newCampaign, element: <NewCampaignScreen /> },
           { path: paths.newCharacter, element: <NewCharacterScreen /> },
           { path: paths.restore, element: <RestoreScreen /> },
+          { path: paths.restoreCampaign, element: <RestoreCampaignScreen /> },
           { path: paths.sheet, element: <SheetScreen /> },
           { path: paths.dashboard, element: <DashboardScreen /> },
           { path: paths.readSheet, element: <ReadSheetScreen /> },
           { path: paths.campaignSettings, element: <CampaignSettingsScreen /> },
           { path: paths.players, element: <PlayersScreen /> },
+          { path: paths.campaignConditions, element: <CampaignConditionsScreen /> },
           { path: paths.addCharacter, element: <AddCharacterScreen /> },
           { path: paths.profile, element: <ProfileScreen /> },
           { path: paths.combat, element: <CombatScreen /> },

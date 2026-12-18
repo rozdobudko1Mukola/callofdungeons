@@ -3,10 +3,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { paths } from '../../app/paths';
 import { useLayout } from '../../app/useLayout';
+import { useNoPageScroll } from '../../app/useNoPageScroll';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
-import { useCampaignAppliedStates, useCharacter, usePublicSheet, type DocState } from '../../data/hooks';
+import { useCampaign, useCampaignAppliedStates, useCharacter, usePublicSheet, type DocState } from '../../data/hooks';
+import { conditionList, type ConditionList } from '../../domain/campaignConditions';
 import { useDocView } from '../../data/listView';
 import { useJustChangedBlocks } from '../../data/useJustChanged';
 import { useNow } from '../../data/useNow';
@@ -81,6 +83,10 @@ export function ReadSheetView({
         : [],
     [appliedState, characterId],
   );
+  // Descriptions of the campaign's conditions on the plates (125).
+  const campaign = useCampaign(campaignId);
+  const settings = campaign.status === 'ready' ? campaign.data.settings : null;
+  const conditionInfo = useMemo(() => (settings ? conditionList(settings) : null), [settings]);
   const retry = () => setAttempt((n) => n + 1);
 
   const row = roster.kind === 'list' ? roster.rows.find((r) => r.character.id === characterId) : undefined;
@@ -175,6 +181,7 @@ export function ReadSheetView({
       back={back}
       embedded={embedded}
       applied={applied}
+      conditionInfo={conditionInfo}
       classLevel={classLevel}
       strip={strip}
       presence={roster.kind === 'list' && roster.live && live && row ? row : null}
@@ -222,7 +229,13 @@ function Header({ back, name, sub }: { back: string | null; name?: string; sub?:
 }
 
 function Dot({ on, large }: { on: boolean; large?: boolean }) {
-  return <span className={`${styles.dot} ${on ? '' : styles.dotOff} ${large ? styles.dotLarge : ''}`} aria-hidden="true" />;
+  return (
+    <span
+      className={`${styles.dot} ${on ? '' : styles.dotOff} ${large ? styles.dotLarge : ''}`}
+      aria-hidden="true"
+      data-tip={on ? uk.readSheet.online : uk.readSheet.offline}
+    />
+  );
 }
 
 type LoadedProps = {
@@ -232,6 +245,7 @@ type LoadedProps = {
   embedded: boolean;
   /** States the master applied (⚑), shown in «Стани» (0.2). */
   applied: string[];
+  conditionInfo: ConditionList | null;
   classLevel: string;
   strip: 'offline' | 'server' | null;
   /** Live roster row of this character: the player's online status. */
@@ -243,12 +257,13 @@ type LoadedProps = {
   onRetry: () => void;
 };
 
-function LoadedSheet({ character, pub, back, embedded, applied, classLevel, strip, presence, stateTime, now, lit, onRetry }: LoadedProps) {
+function LoadedSheet({ character, pub, back, embedded, applied, conditionInfo, classLevel, strip, presence, stateTime, now, lit, onRetry }: LoadedProps) {
   const tabs = useMemo(() => readTabs(pub), [pub]);
   // Tablet: «Бій» in the left column, the other tabs on the right, as on the player's sheet.
   const windowLayout = useLayout();
   const layout = embedded ? 'phone' : windowLayout;
   const tablet = layout !== 'phone';
+  useNoPageScroll(tablet);
   const combat = tablet ? (tabs.find((x) => x.id === COMBAT_TAB) ?? tabs[0]) : undefined;
   const switchable = combat ? tabs.filter((x) => x !== combat) : tabs;
   const [tabId, setTabId] = useState(tabs[0]?.id ?? '');
@@ -264,8 +279,9 @@ function LoadedSheet({ character, pub, back, embedded, applied, classLevel, stri
       removeBlock: () => undefined,
       lit,
       applied,
+      conditionInfo,
     }),
-    [character.id, lit, applied],
+    [character.id, lit, applied, conditionInfo],
   );
 
   const lastSeen = presence?.member.lastSeenAt ?? null;

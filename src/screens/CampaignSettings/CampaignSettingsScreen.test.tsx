@@ -1,16 +1,13 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { actions, data, push, ready } from '../../test/mocks';
 import { renderApp, setOnline, signedIn } from '../../test/session';
 
 const NAME = 'Загублені копальні';
 
 function setup(meta: Partial<{ fromCache: boolean; pending: boolean }> = {}, players = 2) {
-  data.campaigns.k1 = ready(
-    { id: 'k1', name: NAME, masterUid: 'u1', settings: { distanceUnit: 'm', weightUnit: 'kg' } },
-    meta,
-  );
+  data.campaigns.k1 = ready({ id: 'k1', name: NAME, masterUid: 'u1', settings: { distanceUnit: 'm', weightUnit: 'kg' } }, meta);
   data.members.k1 = ready([
     { id: 'k1_u1', campaignId: 'k1', uid: 'u1', role: 'master', characterId: null },
     ...Array.from({ length: players }, (_, i) => ({
@@ -31,7 +28,7 @@ describe('4 «Налаштування кампанії»', () => {
     const { router } = renderApp(signedIn(), ['/campaigns/k1/settings']);
     expect(screen.getByRole('heading', { level: 1, name: 'Налаштування' })).toBeInTheDocument();
     expect(screen.getByText(NAME, { selector: 'p' })).toBeInTheDocument();
-    for (const h of ['Загальне', 'Одиниці виміру', 'Списки', 'Небезпечна зона']) {
+    for (const h of ['Загальне', 'Одиниці виміру', 'Списки']) {
       expect(screen.getByRole('heading', { level: 2, name: h })).toBeInTheDocument();
     }
     expect(nameField()).toHaveValue(NAME);
@@ -41,16 +38,16 @@ describe('4 «Налаштування кампанії»', () => {
       'aria-pressed',
       'true',
     );
-    expect(within(screen.getByRole('group', { name: 'Вага' })).getByRole('button', { name: 'кг' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(within(screen.getByRole('group', { name: 'Вага' })).getByRole('button', { name: 'кг' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('Змінюється лише підпис у листах, числа не перераховуються')).toBeInTheDocument();
-    expect(screen.getByText('Персонажі лишаться в гравців без кампанії')).toBeInTheDocument();
+    expect(screen.getByText('Персонажі лишаться в гравців у меню «Персонажі»')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Небезпечна зона' })).not.toBeInTheDocument();
     const lists = screen.getByRole('heading', { level: 2, name: 'Списки' }).closest('section') as HTMLElement;
-    expect(within(lists).getAllByRole('link').map((l) => l.getAttribute('aria-label') ?? l.textContent)).toEqual([
-      'Стани, буде у версії 0.2',
-    ]);
+    expect(
+      within(lists)
+        .getAllByRole('link')
+        .map((l) => l.getAttribute('aria-label') ?? l.textContent),
+    ).toEqual(['Стани, 14']);
     const nav = screen.getByRole('navigation', { name: 'Меню кампанії' });
     expect(within(nav).getByRole('link', { name: 'Кампанія' })).toHaveAttribute('aria-current', 'page');
     await userEvent.click(screen.getByRole('link', { name: 'Гравці, 2' }));
@@ -110,15 +107,11 @@ describe('4 «Налаштування кампанії»', () => {
     expect(actions.updateCampaign).toHaveBeenCalledWith('k1', { weightUnit: 'lb' });
   });
 
-  it('SET-6: the grey row «Стани» does nothing; no «Назви характеристик» row', async () => {
+  it('SET-6 (0.3): the row «Стани» shows the count and opens the list; no «Назви характеристик» row', async () => {
     setup();
     const { router } = renderApp(signedIn(), ['/campaigns/k1/settings']);
-    const conditions = screen.getByRole('link', { name: 'Стани, буде у версії 0.2' });
-    expect(conditions).toHaveAttribute('aria-disabled', 'true');
-    expect(within(conditions).getByText('з 0.2')).toBeInTheDocument();
-    await userEvent.click(conditions);
-    expect(router.state.location.pathname).toBe('/campaigns/k1/settings');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Стани, 14' }));
+    expect(router.state.location.pathname).toBe('/campaigns/k1/settings/conditions');
     expect(screen.queryByText('Назви характеристик')).not.toBeInTheDocument();
   });
 
@@ -126,9 +119,7 @@ describe('4 «Налаштування кампанії»', () => {
     setOnline(false);
     setup({ fromCache: true });
     renderApp(signedIn(), ['/campaigns/k1/settings']);
-    expect(
-      screen.getByText("Зміни збережемо на пристрої й синхронізуємо, коли з'явиться інтернет"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Зміни збережемо на пристрої й синхронізуємо, коли з'явиться інтернет")).toBeInTheDocument();
     expect(screen.queryByText('Зберігається автоматично')).not.toBeInTheDocument();
     await userEvent.clear(nameField());
     await userEvent.type(nameField(), 'Копальні');
@@ -268,5 +259,79 @@ describe('28C «Видалити кампанію»', () => {
     act(() => setOnline(true));
     expect(within(sheet).getByRole('alert')).toHaveTextContent('Не вдалося видалити кампанію');
     expect(within(sheet).getByRole('button', { name: 'Видалити' })).toBeEnabled();
+  });
+});
+
+describe('«Зберегти копію кампанії» (decision 131)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('CB-01: above «Видалити кампанію»; a JSON file with settings, descriptions, combat, roster; works offline', async () => {
+    setup({}, 1);
+    data.campaigns.k1.data.settings = {
+      distanceUnit: 'ft',
+      weightUnit: 'lb',
+      conditions: ['Виснаження', 'Натхненний'],
+      conditionDescriptions: { Натхненний: 'Перевага' },
+    };
+    data.campaignCharacters.k1 = ready([{ id: 'c0', name: 'Арін', className: 'Паладин', level: 3, ownerUid: 'p0', campaignId: 'k1' }]);
+    data.combats.k1 = ready({
+      round: 2,
+      turn: null,
+      entries: [
+        { kind: 'player', id: 'p_p0', uid: 'p0', order: 1, initiative: 10 },
+        {
+          kind: 'npc',
+          id: 'n1',
+          order: 2,
+          initiative: 5,
+          name: 'Гоблін',
+          hp: 7,
+          hpMax: 7,
+          ac: 15,
+          conditions: { items: [], exhaustion: 0 },
+          notes: '',
+          group: null,
+          groupIndex: null,
+        },
+      ],
+      out: [],
+    });
+    data.appliedStates.k1 = ready([{ id: 'a1', characterId: 'c0', state: 'Натхненний' }]);
+    const saved: { name: string; blob: Blob }[] = [];
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      saved.push({ name: '', blob });
+      return 'blob:test';
+    });
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved[saved.length - 1]!.name = this.download;
+    });
+    setOnline(false);
+    renderApp(signedIn(), ['/campaigns/k1/settings']);
+    const save = screen.getByRole('button', { name: 'Зберегти копію кампанії' });
+    const del = screen.getByRole('button', { name: 'Видалити кампанію' });
+    expect(save.compareDocumentPosition(del) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(save);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]!.name).toMatch(/^kampaniia-.+\.json$/);
+    const file = JSON.parse(await saved[0]!.blob.text());
+    expect(file).toMatchObject({
+      format: 'callofdungeons.campaign',
+      formatVersion: 1,
+      campaign: {
+        name: NAME,
+        settings: {
+          distanceUnit: 'ft',
+          weightUnit: 'lb',
+          conditions: ['Виснаження', 'Натхненний'],
+          conditionDescriptions: { Натхненний: 'Перевага' },
+        },
+      },
+      combat: { round: 2, out: {} },
+      roster: [{ name: 'Арін', className: 'Паладин', level: 3 }],
+      appliedStates: [{ character: 'Арін', state: 'Натхненний' }],
+    });
+    expect(Object.keys(file.combat.participants)).toEqual(['p_p0', 'n1']);
+    expect(screen.getByText('Копію кампанії збережено у файл')).toBeInTheDocument();
   });
 });

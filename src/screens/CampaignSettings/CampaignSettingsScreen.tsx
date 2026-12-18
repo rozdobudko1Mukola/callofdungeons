@@ -12,17 +12,19 @@ import { actions } from '../../data/actions';
 import { useCampaign, useCampaignMembers } from '../../data/hooks';
 import { useDocView } from '../../data/listView';
 import { useOnline } from '../../data/useOnline';
+import { conditionList, editableNames } from '../../domain/campaignConditions';
 import { LIMITS, normalizeText } from '../../domain/fields';
 import type { DistanceUnit, WeightUnit } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import { DeleteCampaignSheet } from './DeleteCampaignSheet';
+import { SaveCampaignCopy } from './SaveCampaignCopy';
 import styles from './CampaignSettingsScreen.module.css';
 
 const t = uk.campaignSettings;
 
 /**
  * 4 «Налаштування кампанії» (spec розд. 4): name saved on blur, units,
- * grey rows of later versions, «Небезпечна зона» with 28C. Works offline,
+ * grey rows of later versions, the delete button with 28C (no heading, decision 111). Works offline,
  * except deleting the campaign.
  */
 export default function CampaignSettingsScreen() {
@@ -83,6 +85,7 @@ export default function CampaignSettingsScreen() {
   const data = campaign.data;
   const players =
     members.status === 'ready' ? members.data.filter((m) => m.role === 'player' && m.characterId).length : null;
+  const conditionCount = editableNames(conditionList(data.settings)).length;
   const setDistance = (u: DistanceUnit) => {
     if (u !== data.settings.distanceUnit) actions.updateCampaign(campaignId, { distanceUnit: u }).catch(() => undefined);
   };
@@ -163,19 +166,33 @@ export default function CampaignSettingsScreen() {
             {t.lists}
           </h2>
           <div className={styles.group}>
-            <LaterRow label={t.conditions} version="0.2" />
+            <Link
+              to={paths.campaignConditions.replace(':campaignId', campaignId)}
+              className={styles.row}
+              aria-label={t.conditionsLabel(conditionCount)}
+            >
+              <span className={styles.rowLabel}>{t.conditions}</span>
+              <span className={styles.rowValue}>{conditionCount}</span>
+              <ChevronRight className={styles.chevron} aria-hidden="true" />
+            </Link>
           </div>
         </section>
 
-        <section className={`${styles.section} ${styles.bottom}`} aria-labelledby="cs-danger">
-          <h2 id="cs-danger" className={styles.sectionTitle}>
-            {t.danger}
-          </h2>
+        <div className={`${styles.section} ${styles.bottom}`}>
+          <SaveCampaignCopy
+            campaignId={campaignId}
+            name={data.name}
+            distanceUnit={data.settings.distanceUnit}
+            weightUnit={data.settings.weightUnit}
+            conditions={conditionList(data.settings)}
+          />
+        </div>
+        <div className={styles.section}>
           <Button block variant="danger" onClick={() => setConfirm(true)}>
             {t.deleteCampaign}
           </Button>
           <p className={styles.hint}>{t.deleteHint}</p>
-        </section>
+        </div>
       </div>
       {confirm && session.status === 'signedIn' && (
         <DeleteCampaignSheet
@@ -240,16 +257,6 @@ function NameField({ campaignId, name, online }: { campaignId: string; name: str
           {t.autosave}
         </p>
       )}
-    </div>
-  );
-}
-
-/** A list of a later version: grey, a tap does nothing (spec розд. 4). */
-function LaterRow({ label, version }: { label: string; version: string }) {
-  return (
-    <div className={`${styles.row} ${styles.later}`} role="link" aria-disabled="true" aria-label={uk.campaignNav.later(label, version)}>
-      <span className={styles.rowLabel}>{label}</span>
-      <span className={styles.tag}>{t.since(version)}</span>
     </div>
   );
 }

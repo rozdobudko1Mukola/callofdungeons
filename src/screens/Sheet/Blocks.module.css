@@ -76,6 +76,20 @@
   stroke-width: var(--icon-stroke);
 }
 
+/* Header marks: icons only (decision 107), the text is for screen readers and the tooltip. */
+.tagIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--ink-muted);
+}
+
+.tagIcon svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
 .note,
 .caption {
   font: var(--text-caption);
@@ -123,6 +137,64 @@
   stroke-width: var(--icon-stroke);
 }
 
+/* Chevron ˅ of a long block (рішення 16): quiet, 44 px target without growing the head. */
+.chevron {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: calc((var(--tap-min) - var(--icon-sm)) / -2) calc((var(--tap-min) - var(--icon-sm)) / -2)
+    calc((var(--tap-min) - var(--icon-sm)) / -2) 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.chevron svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
+.chevronShut svg {
+  transform: rotate(-90deg);
+}
+
+.buildHead .chevron {
+  margin: 0;
+}
+
+/* A «Список» group header that collapses its rows (рішення 16). */
+.groupToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--icon-gap);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.groupToggle svg {
+  flex: none;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  stroke-width: var(--icon-stroke);
+  color: var(--ink-muted);
+}
+
+.groupToggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
 /* ХП */
 .hpRow {
   display: flex;
@@ -164,6 +236,35 @@
 .resourceValue {
   flex: 1;
   text-align: center;
+}
+
+/* «Ресурс ±» with rows (decision 102): name on the left, «−» number «+» on the right. */
+.resourceSingle,
+.resourceRows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resourceRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap-min);
+  border-top: 1px solid var(--line);
+}
+
+.resourceRow:first-child {
+  border-top: 0;
+}
+
+.resourceRow .resourceValue {
+  flex: none;
+  min-width: calc(var(--tap-min) + var(--space-4));
+}
+
+.resourceFields {
+  margin-top: var(--space-1);
 }
 
 .bar {
@@ -520,8 +621,10 @@
   border-top: 1px solid var(--line);
 }
 
+/* Without a mark the name is indented by the mark's width (decision 111),
+   so rows stand apart from group headers. */
 .row.noMark {
-  padding-left: var(--space-1);
+  padding-left: calc(var(--tap-min) + var(--space-1));
 }
 
 .rowHeader {
@@ -714,20 +817,18 @@ button.mark {
 }
 
 .signedField {
-  display: flex;
-  gap: var(--space-1);
   min-width: 0;
 }
 
 .signedInput {
-  flex: 1;
   min-width: 0;
 }
 
-.signedField .iconButton {
-  height: auto;
-  min-height: var(--tap-min);
-  font: var(--text-heading);
+/* Error under a field (decision 110): words and the colour, not the colour alone. */
+.fieldError {
+  margin-top: var(--space-1);
+  font: var(--text-caption);
+  color: var(--danger);
 }
 
 .buildHead .iconButton + .iconButton {
@@ -909,6 +1010,35 @@ button.mark {
   cursor: pointer;
 }
 
+/* «▲ / ▼» of a list or resource row in «Збірка» (decision 103). */
+.rowMove {
+  display: inline-flex;
+  flex: none;
+}
+
+.rowMoveButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink-muted);
+}
+
+button.rowMoveButton {
+  cursor: pointer;
+}
+
+.rowMoveButton svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
 .rowDelete svg {
   width: var(--icon-sm);
   height: var(--icon-sm);
@@ -947,11 +1077,6 @@ button.mark {
   background: var(--surface);
   color: var(--ink-faint);
   cursor: not-allowed;
-}
-
-/* Lock icon in «Збірка»: amber when locked; the icon shape (lock / lock-open) also tells it. */
-.buildHead .lockOn {
-  color: var(--accent);
 }
 
 /* Palette «Додати блок» (DESIGN_SYSTEM BuildBlock, artboard «Збірка»). */
@@ -1010,11 +1135,6 @@ button.mark {
   min-width: 0;
 }
 
-.lockedTile {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
 
 .paletteBlock {
   margin-top: var(--space-2);
@@ -1100,4 +1220,13 @@ span.pip {
 
 .chipImposed .chipIcon + .chipName {
   padding-left: var(--space-1);
+}
+
+/* Description of a campaign condition (127): plain text, line breaks kept. */
+.conditionDescription {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }

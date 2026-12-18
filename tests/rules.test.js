@@ -350,6 +350,12 @@ describe('Кампанії', () => {
     }
   });
 
+  it('R-DO-06: порядок карток дашборду (settings.cardOrder) пише лише майстер', async () => {
+    await assertSucceeds(updateDoc(doc(as('alice'), 'campaigns/c1'), { 'settings.cardOrder': ['bob'] }));
+    await assertFails(updateDoc(doc(as('bob'), 'campaigns/c1'), { 'settings.cardOrder': ['bob'] }));
+    await assertFails(updateDoc(doc(as('carol'), 'campaigns/c1'), { 'settings.cardOrder': [] }));
+  });
+
   it('R-STL-06: нова кампанія — з описами чи без; понад 30 станів не створюється', async () => {
     const make = (id, s) => {
       const db = as('dave');

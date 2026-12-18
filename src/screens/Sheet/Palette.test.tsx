@@ -1,6 +1,5 @@
-// «Збірка», plan 3c: the palette «Додати блок», lock icons and
-// «Заблокувати статичні дані й перейти до гри» (spec розд. 3; DATA_MODEL
-// розд. 3 «Замок»), grid cells and slot levels of new blocks.
+// «Збірка», plan 3c: the palette «Додати блок», «Перейти до гри» without
+// a lock (decision 101), grid cells and slot levels of new blocks.
 // Test-case format: ID / preconditions / steps / expected.
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -63,15 +62,15 @@ function addLands() {
 }
 
 describe('palette «Додати блок»', () => {
-  it('PAL-1 / «Збірка» / open «Бій» / six types as buttons, «Список записів · з 0.5» grey and not a button; «Гра» has no palette', async () => {
+  it('PAL-1 / «Збірка» / open «Бій» / six types as buttons, «Список записів · з 0.6» grey and not a button; «Гра» has no palette', async () => {
     open();
     const palette = region('Додати блок');
     const buttons = within(palette).getAllByRole('button');
     expect(buttons.map((b) => b.textContent)).toEqual(['Число', 'Ресурс ±', 'Слоти', 'Сітка', 'Текст', 'Список']);
-    expect(within(palette).getByText('Список записів · з 0.5').tagName).toBe('SPAN');
+    expect(within(palette).getByText('Список записів · з 0.6').tagName).toBe('SPAN');
     await userEvent.click(screen.getByRole('button', { name: 'Гра' }));
     expect(screen.queryByRole('region', { name: 'Додати блок' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Заблокувати статичні дані й перейти до гри' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Перейти до гри' })).not.toBeInTheDocument();
   });
 
   it('PAL-2 / «Бій» with blocks at order 0–5 / «Ресурс ±» / public block at the end, title «Ресурс», dynamic, unlocked, empty; ⚙ opens for it', async () => {
@@ -81,8 +80,8 @@ describe('palette «Додати блок»', () => {
     expect(actions.addBlock).toHaveBeenCalledWith(
       'c1',
       { sheet: 'public', tabId: 'combat', blockId: expect.stringMatching(/^b[0-9a-f]{18}$/) },
-      { title: 'Бій', order: 0 },
-      { type: 'resource', title: 'Ресурс', order: 6, mode: 'dynamic', locked: false, data: { current: 0, max: 0 } },
+      { title: 'Основна', order: 0 },
+      { type: 'resource', title: 'Ресурс', order: 6, mode: 'dynamic', locked: false, data: { rows: [{ name: '', current: 0, max: 0 }] } },
     );
     // The fake hooks are not live: a mode round trip re-renders the screen as the next snapshot would.
     await userEvent.click(screen.getByRole('button', { name: 'Гра' }));
@@ -92,6 +91,40 @@ describe('palette «Додати блок»', () => {
     expect(within(d).getByRole('textbox', { name: 'Назва' })).toHaveValue('Ресурс');
     expect(within(d).getByRole('button', { name: 'Динамічний', pressed: true })).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: 'Так', pressed: true })).toBeInTheDocument();
+  });
+
+  it('PT-08 (104) / «Збірка» / palette «Число» → «Готово»; then ⚙ of an existing block / toast «Блок «Число» додано»; no «Готово» for an old block', async () => {
+    addLands();
+    open();
+    await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Число»' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Гра' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Збірка' }));
+    const d = screen.getByRole('dialog');
+    expect(within(d).queryByRole('button', { name: 'Скасувати' })).not.toBeInTheDocument();
+    await userEvent.click(within(d).getByRole('button', { name: 'Готово' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Блок «Число» додано')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Налаштування блока «Характеристики»' }));
+    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Готово' })).not.toBeInTheDocument();
+  });
+
+  it('PT-08b (104) / new block, renamed / X / toast with the new name', async () => {
+    addLands();
+    vi.mocked(actions.changeBlockProps).mockImplementation(async (_c, ref: BlockRef, props) => {
+      const pub = structuredClone(data.publicSheets.c1.data) as PublicSheet;
+      Object.assign(pub.tabs[ref.tabId]!.blocks[ref.blockId]!, props);
+      data.publicSheets.c1 = ready(pub);
+    });
+    open();
+    await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Текст»' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Гра' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Збірка' }));
+    const name = within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Назва' });
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Нотатки бою');
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Закрити' }));
+    expect(screen.getByText('Блок «Нотатки бою» додано')).toBeInTheDocument();
   });
 
   it('PAL-3 / any tab / every type / defaults by type: resource and slots dynamic, the rest static; empty values', async () => {
@@ -117,7 +150,7 @@ describe('palette «Додати блок»', () => {
     expect(screen.getByText('Додайте блок')).toBeInTheDocument();
     const palette = region('Додати блок');
     expect(within(palette).getAllByRole('button').map((b) => b.textContent)).toEqual(['Текст']);
-    expect(within(palette).queryByText('Список записів · з 0.5')).not.toBeInTheDocument();
+    expect(within(palette).queryByText('Список записів · з 0.6')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Текст»' }));
     expect(actions.addBlock).toHaveBeenCalledWith(
       'c1',
@@ -144,78 +177,34 @@ describe('palette «Додати блок»', () => {
   });
 });
 
-describe('lock icon on the block', () => {
-  it('LCK-1 / static «Характеристики», dynamic list / lock icon / static: lock-open, tap locks; locked: tap unlocks; dynamic and ХП, «Стани»: no lock', async () => {
-    const pub = sheet((s) => {
-      s.tabs.combat!.blocks.dyn = block({ type: 'list', title: 'Спорядження', order: 6, mode: 'dynamic', data: { items: [] } });
-    });
-    const { unmount } = open(pub);
-    await userEvent.click(within(region('Характеристики')).getByRole('button', { name: 'Заблокувати «Характеристики»' }));
-    expect(actions.changeBlockProps).toHaveBeenLastCalledWith('c1', { sheet: 'public', tabId: 'combat', blockId: 'abil' }, { locked: true });
-    expect(within(region('Спорядження')).queryByRole('button', { name: /Заблокувати|Розблокувати/ })).not.toBeInTheDocument();
-    expect(within(region('ХП')).queryByRole('button', { name: /Заблокувати|Розблокувати/ })).not.toBeInTheDocument();
-    expect(within(region('Стани')).queryByRole('button', { name: /Заблокувати|Розблокувати/ })).not.toBeInTheDocument();
-    unmount();
-
-    open(sheet((s) => (s.tabs.combat!.blocks.abil!.locked = true)));
-    await userEvent.click(within(region('Характеристики')).getByRole('button', { name: 'Розблокувати «Характеристики»' }));
-    expect(actions.changeBlockProps).toHaveBeenLastCalledWith('c1', expect.objectContaining({ blockId: 'abil' }), { locked: false });
-  });
-
-  it('LCK-2 / КЗ · Ініціатива · Пас. уваж. / one lock icon / locks all three; locked: values only, note, tap unlocks', async () => {
-    const { unmount } = open();
-    const title = 'КЗ · Ініціатива · Пас. уваж.';
-    await userEvent.click(within(region(title)).getByRole('button', { name: `Заблокувати «${title}»` }));
-    expect(actions.setSystemLocked).toHaveBeenLastCalledWith('c1', ['ac', 'initiativeBonus', 'passivePerception'], true);
-    unmount();
-
+describe('no lock since 0.3 (decision 101)', () => {
+  it('PT-03 / blocks locked before 0.3 / «Збірка» / no lock icon, fields editable, the edit is saved', async () => {
     open(
       sheet((s) => {
+        s.tabs.combat!.blocks.abil!.locked = true;
         s.system.ac.locked = true;
         s.system.initiativeBonus.locked = true;
         s.system.passivePerception.locked = true;
-        s.system.ac.data.value = 16;
       }),
     );
-    const tiles = region(title);
-    expect(within(tiles).queryByRole('textbox')).not.toBeInTheDocument();
-    expect(tiles).toHaveTextContent('16');
-    expect(tiles).toHaveTextContent('Заблоковано: розблокуйте, щоб змінити');
-    await userEvent.click(within(tiles).getByRole('button', { name: `Розблокувати «${title}»` }));
-    expect(actions.setSystemLocked).toHaveBeenLastCalledWith('c1', ['ac', 'initiativeBonus', 'passivePerception'], false);
+    expect(screen.queryByRole('button', { name: /Заблокувати|Розблокувати/ })).not.toBeInTheDocument();
+    const tiles = region('КЗ · Ініціатива · Пас. уваж.');
+    const ac = within(tiles).getAllByRole('textbox')[0]!;
+    await userEvent.clear(ac);
+    await userEvent.type(ac, '16{Enter}');
+    expect(actions.changeSystemValue).toHaveBeenLastCalledWith('c1', 'ac', 16);
+    expect(within(region('Характеристики')).getAllByRole('textbox').length).toBeGreaterThan(0);
   });
-});
 
-describe('«Заблокувати статичні дані й перейти до гри»', () => {
-  it('LCK-3 / static blocks in both sheets, one already locked, one dynamic / the button / one batch with the unlocked static ones, then «Гра»', async () => {
-    const pub = sheet((s) => {
-      s.tabs.combat!.blocks.abil!.locked = true;
-      s.tabs.combat!.blocks.dyn = block({ type: 'resource', title: 'Ки', order: 6, mode: 'dynamic', data: { current: 1, max: 2 } });
-    });
-    const priv: PrivateSheet = {
-      schemaVersion: 1,
-      tabs: { notes: { title: 'Нотатки', order: 2, blocks: { p1: block({ title: 'Особисті нотатки' }) } } },
-    };
-    open(pub, priv);
-    await userEvent.click(screen.getByRole('button', { name: 'Заблокувати статичні дані й перейти до гри' }));
-    expect(actions.lockStatic).toHaveBeenCalledTimes(1);
-    const targets = vi.mocked(actions.lockStatic).mock.lastCall![1];
-    expect([...targets.system].sort()).toEqual(['ac', 'initiativeBonus', 'passivePerception']);
-    expect(targets.regular).toEqual(
-      expect.arrayContaining([
-        { sheet: 'public', tabId: 'skills', blockId: 'skills' },
-        { sheet: 'private', tabId: 'notes', blockId: 'p1' },
-      ]),
-    );
-    expect(targets.regular).toHaveLength(2);
+  it('PT-04 / «Збірка», online and offline / «Перейти до гри» / «Гра», nothing written', async () => {
+    const { unmount } = open();
+    await userEvent.click(screen.getByRole('button', { name: 'Перейти до гри' }));
     expect(screen.getByRole('button', { name: 'Гра', pressed: true })).toBeInTheDocument();
-  });
-
-  it('LCK-4 / offline / the button / batch still sent (queued), «Гра» opens', async () => {
+    expect(actions.changeBlockProps).not.toHaveBeenCalled();
+    unmount();
     setOnline(false);
     open();
-    await userEvent.click(screen.getByRole('button', { name: 'Заблокувати статичні дані й перейти до гри' }));
-    expect(actions.lockStatic).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Перейти до гри' }));
     expect(screen.getByRole('button', { name: 'Гра', pressed: true })).toBeInTheDocument();
   });
 });

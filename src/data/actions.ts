@@ -2,7 +2,7 @@
 // replace this module (src/test/setup.ts).
 
 import { db } from './firebase';
-import { createCampaign, deleteCampaign, updateCampaign } from './batches/campaign';
+import { createCampaign, createCampaignFromBackup, deleteCampaign, updateCampaign, updateCardOrder, updateConditionList } from './batches/campaign';
 import { addCharacter, lookupCode, removePlayer } from './batches/players';
 import { changeDisplayName } from './batches/profile';
 import { applyState, endCombat, removeAppliedState, startCombat, updateCombat } from './batches/combat';
@@ -14,11 +14,9 @@ import {
   changeDeathSaves,
   changeSystemValue,
   deleteBlock,
-  lockStatic,
   moveBlock,
   placeBlocks,
   restoreBlock,
-  setSystemLocked,
 } from './batches/sheet';
 
 type Rest<F> = F extends (db: never, ...rest: infer R) => infer T ? (...rest: R) => T : never;
@@ -29,7 +27,10 @@ const bind =
 
 export const actions = {
   createCampaign: bind(createCampaign),
+  createCampaignFromBackup: bind(createCampaignFromBackup),
   updateCampaign: bind(updateCampaign),
+  updateConditionList: bind(updateConditionList),
+  updateCardOrder: bind(updateCardOrder),
   deleteCampaign: bind(deleteCampaign),
   removePlayer: bind(removePlayer),
   lookupCode: bind(lookupCode),
@@ -48,8 +49,6 @@ export const actions = {
   moveBlock: bind(moveBlock),
   placeBlocks: bind(placeBlocks),
   addBlock: bind(addBlock),
-  setSystemLocked: bind(setSystemLocked),
-  lockStatic: bind(lockStatic),
   changeDisplayName: bind(changeDisplayName),
   startCombat: bind(startCombat),
   updateCombat: bind(updateCombat),

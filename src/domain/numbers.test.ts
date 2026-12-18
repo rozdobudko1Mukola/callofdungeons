@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canIncrease, changePair, flipSign, limitToMax } from './numbers';
+import { canIncrease, changePair, limitToMax } from './numbers';
 
 describe('limitToMax', () => {
   it('N-02: 40 with max 31 is saved as 31', () => expect(limitToMax(40, 31)).toBe(31));
@@ -35,10 +35,3 @@ describe('changePair', () => {
   });
 });
 
-describe('flipSign', () => {
-  it('N-07: 2 → −2 → 2; 0 stays 0', () => {
-    expect(flipSign(2)).toBe(-2);
-    expect(flipSign(-2)).toBe(2);
-    expect(Object.is(flipSign(0), 0)).toBe(true);
-  });
-});

@@ -8,12 +8,16 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   assertFails,
+  assertSucceeds,
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { Timestamp, doc, getDoc, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { addCharacter, lookupCode, removePlayer } from '../src/data/batches/players';
-import { createCampaign, deleteCampaign, updateCampaign } from '../src/data/batches/campaign';
+import { createCampaign, createCampaignFromBackup, deleteCampaign, updateCampaign, updateConditionList } from '../src/data/batches/campaign';
+import { readCampaignBackup } from '../src/domain/campaignBackup';
+import { campaignBackupFile } from '../src/test/campaignBackupFixture';
+import { conditionList, saveListCondition } from '../src/domain/campaignConditions';
 import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from '../src/data/batches/character';
 import { addCondition } from '../src/domain/conditions';
 import { changeDisplayName } from '../src/data/batches/profile';
@@ -24,13 +28,11 @@ import {
   changeSystemValue,
   addBlock,
   deleteBlock,
-  lockStatic,
   moveBlock,
   placeBlocks,
   restoreBlock,
-  setSystemLocked,
 } from '../src/data/batches/sheet';
-import { findTarget, moveToTab, newBlock, reorder, sheetTabs, tabMovePlan, unlockedStatic, type MoveTarget } from '../src/domain/blocks';
+import { findTarget, moveToTab, newBlock, reorder, sheetTabs, tabMovePlan, type MoveTarget } from '../src/domain/blocks';
 import { newPublicSheet } from '../src/domain/sheet';
 import { parseCharacterCode } from '../src/domain/parse';
 import { isValidCode } from '../src/domain/code';
@@ -114,6 +116,50 @@ describe('create', () => {
     const { id } = await newCampaign();
     await updateCampaign(as('alice'), id, { name: 'Копальні', distanceUnit: 'ft', weightUnit: 'lb' });
     expect(await read(`campaigns/${id}`)).toMatchObject({ name: 'Копальні', settings: { distanceUnit: 'ft', weightUnit: 'lb' } });
+  });
+
+  it('B-CMP-03 / campaign of alice / conditions list: describe, rename, 31st / accepted, then rejected', async () => {
+    const { id } = await newCampaign();
+    const stored = conditionList((await read(`campaigns/${id}`))!.settings);
+    let list = saveListCondition(stored, 'Отруєний', 'Отрута', '– раз\n– два');
+    await updateConditionList(as('alice'), id, list);
+    const after = conditionList((await read(`campaigns/${id}`))!.settings);
+    expect(after.conditions).toContain('Отрута');
+    expect(after.conditions).not.toContain('Отруєний');
+    expect(after.descriptions).toEqual({ Отрута: '– раз\n– два' });
+    list = { conditions: Array.from({ length: 31 }, (_, i) => `С${i}`), descriptions: {} };
+    await expect(updateConditionList(as('alice'), id, list)).rejects.toThrow();
+    await expect(updateConditionList(as('bob'), id, stored)).rejects.toThrow();
+  });
+
+  it('B-CMP-04 / CB-01 file / restore as alice twice / two new campaigns, one batch each: settings, descriptions, NPC-only combat, no players', async () => {
+    const check = readCampaignBackup(campaignBackupFile());
+    if (!check.ok) throw new Error(check.reason);
+    const a = createCampaignFromBackup(as('alice'), { uid: 'alice', displayName: 'Аліса', plan: check.plan });
+    const b = createCampaignFromBackup(as('alice'), { uid: 'alice', displayName: 'Аліса', plan: check.plan });
+    await assertSucceeds(a.committed);
+    await assertSucceeds(b.committed);
+    expect(a.id).not.toBe(b.id);
+    expect(await read(`campaigns/${a.id}`)).toMatchObject({
+      name: 'Загублені копальні',
+      masterUid: 'alice',
+      settings: {
+        distanceUnit: 'ft',
+        weightUnit: 'lb',
+        conditions: ['Виснаження', 'Отруєний', 'Натхненний'],
+        conditionDescriptions: { Натхненний: 'Перевага на\nодин кидок' },
+      },
+    });
+    expect(await read(`memberships/${a.id}_alice`)).toMatchObject({ role: 'master', characterId: null });
+    const combat = parseCombat((await read(`campaigns/${a.id}/combat/current`))!);
+    expect(combat.round).toBe(3);
+    expect(combat.turn).toBe('n1');
+    expect(combat.entries.map((e) => e.kind)).toEqual(['npc', 'npc']);
+    // The master keeps the combat after the restore.
+    await updateCombat(as('alice'), a.id, { round: 4 });
+    // Bob cannot make himself master of a campaign with a combat.
+    const bob = createCampaignFromBackup(as('bob'), { uid: 'alice', displayName: 'Аліса', plan: check.plan });
+    await assertFails(bob.committed);
   });
 
   it('B-CHR-01 / bob / create character / character + code + public sheet, no campaign, zeros', async () => {
@@ -306,16 +352,16 @@ describe('edit character', () => {
     await assertFails(getDoc(doc(as('alice'), `characters/${c.id}/sheet/private`)));
     expect((await getDoc(doc(as('alice'), pubPath))).data()?.tabs.skills).toBeUndefined();
 
-    // «Характеристики» shares «Бій» with system blocks: the tab stays public.
+    // «Характеристики» shares «Основна» with system blocks: the tab stays public.
     const combat = (await read(pubPath))?.tabs.combat.blocks;
     const abilId = Object.keys(combat)[0]!;
     await moveBlock(as('bob'), c.id, {
       ref: { sheet: 'public', tabId: 'combat', blockId: abilId },
       block: combat[abilId],
-      tab: { title: 'Бій', order: 0 },
+      tab: { title: 'Основна', order: 0 },
       dropPublicTab: false,
     });
-    expect((await read(pubPath))?.tabs.combat).toEqual({ title: 'Бій', order: 0, blocks: {} });
+    expect((await read(pubPath))?.tabs.combat).toEqual({ title: 'Основна', order: 0, blocks: {} });
 
     // Private → public: the tab comes back with its title and order.
     await moveBlock(as('bob'), c.id, { ref: { sheet: 'private', tabId: 'skills', blockId }, block, tab, dropPublicTab: false });
@@ -350,49 +396,36 @@ describe('edit character', () => {
     );
   });
 
-  it('B-LCK-01 / bob, new sheet / lock icons, then «Заблокувати статичні дані…» / static system and regular blocks locked in one batch, both sheets; dynamic lock refused', async () => {
+  it('B-LCK-02 (0.3, decision 101) / bob, blocks locked before 0.3 / edit them, switch one to dynamic / all accepted', async () => {
     const c = await newCharacter('bob');
     const pubPath = `characters/${c.id}/sheet/public`;
-    const privPath = `characters/${c.id}/sheet/private`;
-    await setSystemLocked(as('bob'), c.id, ['ac', 'initiativeBonus', 'passivePerception'], true);
-    let sys = (await read(pubPath))?.system;
-    expect([sys.ac.locked, sys.initiativeBonus.locked, sys.passivePerception.locked]).toEqual([true, true, true]);
-    await setSystemLocked(as('bob'), c.id, ['ac', 'initiativeBonus', 'passivePerception'], false);
-
-    // ХП and «Стани» are dynamic: the rules refuse a lock on them.
-    await assertFails(setSystemLocked(as('bob'), c.id, ['hp'], true));
-    await assertFails(setSystemLocked(as('bob'), c.id, ['conditions'], true));
-
+    const pub0 = await read(pubPath);
+    const abilId = Object.keys(pub0?.tabs.combat.blocks)[0]!;
     await admin((db) =>
-      setDoc(doc(db, privPath), {
-        schemaVersion: 1,
-        tabs: {
-          notes: {
-            title: 'Нотатки',
-            order: 2,
-            blocks: { p1: newBlock('text', 'Особисті нотатки', 0), p2: newBlock('slots', 'Слоти', 1) },
-          },
-        },
+      updateDoc(doc(db, pubPath), {
+        'system.ac.locked': true,
+        [`tabs.combat.blocks.${abilId}.locked`]: true,
       }),
     );
-    const pub = (await read(pubPath)) as Parameters<typeof unlockedStatic>[0];
-    const priv = (await read(privPath)) as Parameters<typeof unlockedStatic>[1];
-    const targets = unlockedStatic(pub, priv);
-    expect(targets.regular).toHaveLength(3); // «Характеристики», «Навички», «Особисті нотатки»
-    await lockStatic(as('bob'), c.id, targets);
+    const ref = { sheet: 'public' as const, tabId: 'combat', blockId: abilId };
+    await assertSucceeds(changeSystemValue(as('bob'), c.id, 'ac', 17));
+    await assertSucceeds(changeBlockData(as('bob'), c.id, ref, { cells: [{ name: 'СИЛ', value: '16', note: '+3' }] }));
+    await assertSucceeds(changeBlockProps(as('bob'), c.id, ref, { mode: 'dynamic', locked: false }));
+  });
 
-    const after = await read(pubPath);
-    sys = after?.system;
-    expect([sys.ac.locked, sys.initiativeBonus.locked, sys.passivePerception.locked, sys.hp.locked, sys.conditions.locked]).toEqual([
-      true, true, true, false, false,
-    ]);
-    expect(Object.values(after?.tabs.combat.blocks).map((b) => (b as { locked: boolean }).locked)).toEqual([true]);
-    expect(Object.values(after?.tabs.skills.blocks).map((b) => (b as { locked: boolean }).locked)).toEqual([true]);
-    const p = (await read(privPath))?.tabs.notes.blocks;
-    expect([p.p1.locked, p.p2.locked]).toEqual([true, false]);
-    // Nothing left to lock: no write at all.
-    await lockStatic(as('bob'), c.id, unlockedStatic((await read(pubPath)) as typeof pub, (await read(privPath)) as typeof priv));
-    await assertFails(lockStatic(as('alice'), c.id, targets));
+  it('B-RR-01 (0.3, decision 102) / bob, old «Ресурс ±» {current, max} / edit writes {rows} / accepted, whole data replaced; alice refused', async () => {
+    const c = await newCharacter('bob');
+    const pubPath = `characters/${c.id}/sheet/public`;
+    const ref = { sheet: 'public' as const, tabId: 'skills', blockId: 'r1' };
+    const old = { ...newBlock('resource', 'Ки', 9), data: { current: 2, max: 4 } };
+    await addBlock(as('bob'), c.id, ref, { title: 'Навички', order: 1 }, old);
+    const rows = [
+      { name: '', current: 1, max: 4 },
+      { name: 'Золото', current: 120, max: 0 },
+    ];
+    await assertSucceeds(changeBlockData(as('bob'), c.id, ref, { rows }));
+    expect((await read(pubPath))?.tabs.skills.blocks.r1.data).toEqual({ rows });
+    await assertFails(changeBlockData(as('alice'), c.id, ref, { rows: [] }));
   });
 
   it('B-MOV-01 / bob, new sheet, a tab with only private blocks / grip ⠿: up, to top, tiles and HP to another tab, private block to another tab / orders and tabs in one batch, hidden tab never public; alice refused', async () => {

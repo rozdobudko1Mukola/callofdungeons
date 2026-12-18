@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { BlockRef, MoveTarget } from '../../domain/blocks';
+import type { ConditionList } from '../../domain/campaignConditions';
 import type { Block } from '../../domain/types';
 
 /** «Гра», «Збірка», or the master's read-only sheet (26): nothing changes the sheet. */
@@ -26,6 +27,8 @@ export type SheetContextValue = {
   lit?: Set<string>;
   /** States the master applied (⚑, 0.2): filled chips in «Стани», read-only. */
   applied?: string[];
+  /** The campaign's conditions list with descriptions (0.3, 125); null without a campaign. */
+  conditionInfo?: ConditionList | null;
 };
 
 export const SheetContext = createContext<SheetContextValue>({

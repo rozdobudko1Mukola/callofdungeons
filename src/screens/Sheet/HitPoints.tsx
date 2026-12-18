@@ -1,6 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { hpLevel } from '../../domain/blocks';
+import { hpMinusChange } from '../../domain/sheet';
 import { canIncrease } from '../../domain/numbers';
 import type { HpData } from '../../domain/types';
 import { actions } from '../../data/actions';
@@ -13,7 +14,8 @@ import styles from './Blocks.module.css';
 type Props = { hp: HpData };
 
 /**
- * ХП (DESIGN_SYSTEM HitPoints): ± change the current HP by 1, a tap on the
+ * ХП (DESIGN_SYSTEM HitPoints): «−» lowers temp HP first, then current
+ * (рішення 17); «+» raises current only, a tap on the
  * number opens the exact value. Never below 0; never above a set max
  * (рішення 11: max 0 = no limit; a lower max lowers current in the same
  * write; temp HP has no limit). HP above 0 resets death saves in the same write.
@@ -60,6 +62,7 @@ export function HitPoints({ hp }: Props) {
       </BlockFrame>
     );
   }
+  const minus = hpMinusChange(hp);
   return (
     <BlockFrame title={uk.sheet.hp} tags={['visible']}>
       <div className={styles.hpRow}>
@@ -67,8 +70,8 @@ export function HitPoints({ hp }: Props) {
           type="button"
           className={styles.iconButton}
           aria-label={uk.sheet.hpMinus}
-          disabled={hp.current <= 0}
-          onClick={() => change({ current: hp.current - 1 })}
+          disabled={minus === null}
+          onClick={() => minus && change(minus)}
         >
           <Minus aria-hidden="true" />
         </button>

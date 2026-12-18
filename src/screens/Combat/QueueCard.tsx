@@ -21,6 +21,8 @@ type Common = {
   onMenu: () => void;
   onGripDown: (e: ReactPointerEvent<HTMLElement>) => void;
   dragging: boolean;
+  /** Changed place after «Сортувати» (105): a short highlight. */
+  lit?: boolean;
 };
 
 export type Chip = { name: string; imposed: boolean };
@@ -96,7 +98,7 @@ export function PlayerQueueCard({
         <span className={styles.cl}>{uk.home.classLevel(c.className, c.level)}</span>
         {common.turn && <span className={styles.tag}>{t.turnTag}</span>}
         <span className={`${styles.cl} ${styles.status}`}>
-          <span className={`${styles.dot} ${grey ? styles.dotOff : ''}`} aria-hidden="true" />
+          <span className={`${styles.dot} ${grey ? styles.dotOff : ''}`} aria-hidden="true" data-tip={grey ? t.offline : t.online} />
           {time}
         </span>
       </span>
@@ -178,9 +180,17 @@ function CardFrame({
   onMenu,
   onGripDown,
   dragging,
+  lit,
   children,
 }: Common & { off: boolean; name: string; label: string; initiative: React.ReactNode; children: React.ReactNode }) {
-  const cls = [styles.card, turn ? styles.turn : '', off ? styles.off : '', selected ? styles.selected : '', dragging ? styles.dragging : '']
+  const cls = [
+    styles.card,
+    turn ? styles.turn : '',
+    off ? styles.off : '',
+    selected ? styles.selected : '',
+    dragging ? styles.dragging : '',
+    lit ? styles.sortLit : '',
+  ]
     .filter(Boolean)
     .join(' ');
   return (
@@ -214,7 +224,7 @@ function Chips({ chips }: { chips: Chip[] }) {
   return (
     <span className={styles.chips}>
       {chips.map((c) => (
-        <span key={`${c.imposed ? 'i' : 'o'}:${c.name}`} className={`${styles.chip} ${c.imposed ? styles.chipImposed : ''}`} title={c.name}>
+        <span key={`${c.imposed ? 'i' : 'o'}:${c.name}`} className={`${styles.chip} ${c.imposed ? styles.chipImposed : ''}`}>
           {c.imposed && <IconSpiral stroke={1.75} aria-hidden="true" />}
           <span className={styles.chipText}>{c.name}</span>
         </span>

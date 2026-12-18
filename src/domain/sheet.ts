@@ -12,6 +12,8 @@ export const CAMPAIGN_SCHEMA_VERSION = 1;
 
 /** Tab ids of the starting sheet. */
 export const COMBAT_TAB = 'combat';
+/** Label of the system tab, whatever title is stored (decision 109). */
+export const COMBAT_TAB_TITLE = 'Основна';
 export const SKILLS_TAB = 'skills';
 export const NOTES_TAB = 'notes';
 
@@ -102,7 +104,7 @@ export function newPublicSheet(newId: () => string = newBlockId): PublicSheet {
     schemaVersion: SHEET_SCHEMA_VERSION,
     system,
     tabs: {
-      [COMBAT_TAB]: { title: 'Бій', order: 0, blocks: { [newId()]: abilitiesBlock() } },
+      [COMBAT_TAB]: { title: COMBAT_TAB_TITLE, order: 0, blocks: { [newId()]: abilitiesBlock() } },
       [SKILLS_TAB]: { title: 'Навички', order: 1, blocks: { [newId()]: skillsBlock() } },
       [NOTES_TAB]: { title: 'Нотатки', order: 2, blocks: {} },
     },
@@ -159,6 +161,16 @@ export function summaryFromSystem(system: SystemBlocks): CharacterSummary {
  * New HP values. When current HP becomes greater than 0, death saves are
  * reset in the same write (spec розд. 3; rules reject the write otherwise).
  */
+/**
+ * The HP «−» (рішення 17): lowers temporary HP by 1 first; when it is 0,
+ * lowers current HP. Null when there is nothing to lower.
+ */
+export function hpMinusChange(hp: Pick<HpData, 'current' | 'temp'>): Partial<Pick<HpData, 'current' | 'temp'>> | null {
+  if (hp.temp > 0) return { temp: hp.temp - 1 };
+  if (hp.current > 0) return { current: hp.current - 1 };
+  return null;
+}
+
 export function nextHp(old: HpData, change: Partial<Pick<HpData, 'current' | 'max' | 'temp'>>): HpData {
   // Current HP is never above a set max (рішення 11); temp HP has no limit.
   const next = { ...changePair(old, change), deathSaves: { ...old.deathSaves } };

@@ -1,8 +1,9 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { data, push, ready } from '../../test/mocks';
+import { actions, data, push, ready } from '../../test/mocks';
 import { renderApp, setOnline, setViewport, signedIn } from '../../test/session';
+import { fireEvent } from '@testing-library/react';
 
 const NOW = new Date(2026, 11, 17, 21, 5).getTime();
 
@@ -34,13 +35,18 @@ const character = (id: string, name: string, over: object = {}) => ({
   ...over,
 });
 
-const master = { id: 'k1_u1', campaignId: 'k1', uid: 'u1', role: 'master', displayName: 'Мукола', characterId: null, joinedAt: null, lastSeenAt: null };
+const master = {
+  id: 'k1_u1',
+  campaignId: 'k1',
+  uid: 'u1',
+  role: 'master',
+  displayName: 'Мукола',
+  characterId: null,
+  joinedAt: null,
+  lastSeenAt: null,
+};
 
-function setup(
-  members: object[],
-  characters: object[],
-  meta: Partial<{ fromCache: boolean; pending: boolean }> = {},
-) {
+function setup(members: object[], characters: object[], meta: Partial<{ fromCache: boolean; pending: boolean }> = {}) {
   data.campaigns.k1 = ready({ id: 'k1', name: 'Загублені копальні', masterUid: 'u1', settings: {} }, meta);
   data.members.k1 = ready([master, ...members], meta);
   data.campaignCharacters.k1 = ready(characters, meta);
@@ -62,7 +68,10 @@ describe('3 «Дашборд майстра»', () => {
         member('p1', 'c1', { joinedAt: new Date(NOW - 3_600_000) }),
         member('p2', 'c2', { joinedAt: new Date(NOW - 60_000), lastSeenAt: new Date(NOW - 3_600_000 * 0.4) }),
       ],
-      [character('c1', 'Арін'), character('c2', 'Тарн', { className: 'Жрець', summary: { hp: 21, hpMax: 35, ac: 17, passivePerception: 14 } })],
+      [
+        character('c1', 'Арін'),
+        character('c2', 'Тарн', { className: 'Жрець', summary: { hp: 21, hpMax: 35, ac: 17, passivePerception: 14 } }),
+      ],
     );
     renderApp(signedIn(), ['/campaigns/k1']);
     expect(screen.getByRole('heading', { level: 1, name: 'Загублені копальні' })).toBeInTheDocument();
@@ -180,8 +189,8 @@ describe('3 «Дашборд майстра»', () => {
     // CMB-12: no combat → no marker.
     expect(within(nav).getByRole('link', { name: 'Бій' })).not.toHaveAttribute('aria-disabled');
     expect(within(nav).queryByTestId('combat-marker')).toBeNull();
-    await userEvent.click(within(nav).getByRole('link', { name: 'Нотатки, буде у версії 0.4' }));
-    await userEvent.click(within(nav).getByRole('link', { name: 'Бестіарій, буде у версії 0.4' }));
+    await userEvent.click(within(nav).getByRole('link', { name: 'Нотатки, буде у версії 0.5' }));
+    await userEvent.click(within(nav).getByRole('link', { name: 'Бестіарій, буде у версії 0.5' }));
     expect(router.state.location.pathname).toBe('/campaigns/k1');
     await userEvent.click(within(nav).getByRole('link', { name: 'Кампанія' }));
     expect(router.state.location.pathname).toBe('/campaigns/k1/settings');
@@ -217,15 +226,13 @@ describe('⚑ on the dashboard cards (0.2.1, decision 72)', () => {
 
   it('APS-21-01: filled chips with the spiral, in the order applied; read «…, накладений»; only this character', () => {
     setup([member('p1', 'c1'), member('p2', 'c2')], [character('c1', 'Арін'), character('c2', 'Тарн')]);
-    data.appliedStates.k1 = ready([
-      applied('s2', 'c1', 'Позначений', NOW - 1_000),
-      applied('s1', 'c1', 'Отруєний', NOW - 5_000),
-    ]);
+    data.appliedStates.k1 = ready([applied('s2', 'c1', 'Позначений', NOW - 1_000), applied('s1', 'c1', 'Отруєний', NOW - 5_000)]);
     renderApp(signedIn(), ['/campaigns/k1']);
     const arin = screen.getByRole('link', { name: /^Арін/ });
     expect(arin).toHaveAccessibleName(/КЗ 16, Пас\. уваж\. 13, Отруєний, накладений, Позначений, накладений$/);
-    const chips = arin.querySelectorAll('[title]');
-    expect([...chips].map((c) => c.getAttribute('title'))).toEqual(['Отруєний', 'Позначений']);
+    // No native title since 0.3: the desktop tooltip shows a cut name (decision 108).
+    const chips = arin.querySelectorAll('.chip');
+    expect([...chips].map((c) => c.textContent)).toEqual(['Отруєний', 'Позначений']);
     expect(chips[0]!.querySelector('svg')).not.toBeNull();
     expect(screen.getByRole('link', { name: /^Тарн/ })).not.toHaveAccessibleName(/накладений/);
   });
@@ -238,15 +245,158 @@ describe('⚑ on the dashboard cards (0.2.1, decision 72)', () => {
     data.appliedStates.k1 = ready([]);
     act(() => push());
     expect(screen.getByRole('link', { name: /^Арін/ })).not.toHaveAccessibleName(/накладений/);
-    expect(screen.queryByTitle('Отруєний')).toBeNull();
+    expect(screen.queryByText('Отруєний')).toBeNull();
   });
 
-  it('a long name keeps the full text for the title and the screen reader', () => {
+  it('a long name keeps the full text for the tooltip and the screen reader', () => {
     const long = 'Під дією дуже довгого закляття';
     setup([member('p1', 'c1')], [character('c1', 'Арін')]);
     data.appliedStates.k1 = ready([applied('s1', 'c1', long, NOW)], { fromCache: true });
     renderApp(signedIn(), ['/campaigns/k1']);
     expect(screen.getByRole('link', { name: new RegExp(`${long}, накладений`) })).toBeInTheDocument();
-    expect(screen.getByTitle(long)).toHaveTextContent(long);
+    expect(screen.getByText(long)).toHaveTextContent(long);
+  });
+
+  it('P2-07 (81): ⋮ on a card → «Стани ⚑» → apply; ⚑ on the card; the card link still opens the sheet', async () => {
+    setup([member('p1', 'c1')], [character('c1', 'Арін')]);
+    const { router } = renderApp(signedIn(), ['/campaigns/k1']);
+    await userEvent.click(screen.getByRole('button', { name: 'Меню: Арін' }));
+    const menu = screen.getByRole('dialog', { name: 'Арін' });
+    expect(within(menu).queryByRole('button', { name: 'Прибрати з бою' })).not.toBeInTheDocument();
+    await userEvent.click(within(menu).getByRole('button', { name: 'Стани ⚑' }));
+    const sheet = screen.getByRole('dialog', { name: 'Стани ⚑ · Арін' });
+    await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Отруєний' }));
+    expect(actions.applyState).toHaveBeenCalledWith({
+      campaignId: 'k1',
+      characterId: 'c1',
+      ownerUid: 'p1',
+      state: 'Отруєний',
+      masterUid: 'u1',
+    });
+    data.appliedStates.k1 = ready([{ id: 's1', characterId: 'c1', ownerUid: 'p1', state: 'Отруєний', appliedAt: new Date() }]);
+    push();
+    expect(await within(sheet).findByRole('checkbox', { name: 'Отруєний', checked: true })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Арін, .*Отруєний, накладений/ })).toBeInTheDocument();
+    // P2-08: removing works the same way (offline it waits in the queue).
+    await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Отруєний' }));
+    expect(actions.removeAppliedState).toHaveBeenCalledWith('k1', 's1');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Закрити' }));
+    await userEvent.click(screen.getByRole('link', { name: /^Арін/ }));
+    expect(router.state.location.pathname).toBe('/campaigns/k1/characters/c1');
+  });
+
+  it('P2 (81): a player removed while the menu is open — the menu goes with the card', async () => {
+    setup([member('p1', 'c1')], [character('c1', 'Арін')]);
+    renderApp(signedIn(), ['/campaigns/k1']);
+    await userEvent.click(screen.getByRole('button', { name: 'Меню: Арін' }));
+    expect(screen.getByRole('dialog', { name: 'Арін' })).toBeInTheDocument();
+    data.members.k1 = ready([master]);
+    data.campaignCharacters.k1 = ready([]);
+    act(() => push());
+    expect(screen.queryByRole('dialog', { name: 'Арін' })).not.toBeInTheDocument();
+  });
+
+  it('CB-03: a campaign restored on this device: «У копії були: …» once', async () => {
+    setup([], []);
+    localStorage.setItem('cod.restoredRoster.k1', JSON.stringify(['Арін', 'Лілея']));
+    const first = renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.getByText('У копії були: Арін, Лілея.')).toBeInTheDocument();
+    expect(screen.getByText('Додайте їх знову за кодами персонажів')).toBeInTheDocument();
+    first.unmount();
+    renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.queryByText(/У копії були/)).not.toBeInTheDocument();
+  });
+
+  describe('0.3 card order and layout (21, 129, 130)', () => {
+    const three = () =>
+      setup(
+        [
+          member('p1', 'c1', { joinedAt: new Date(NOW - 3_000_000) }),
+          member('p2', 'c2', { joinedAt: new Date(NOW - 2_000_000) }),
+          member('p3', 'c3', { joinedAt: new Date(NOW - 1_000_000) }),
+        ],
+        [character('c1', 'Арін'), character('c2', 'Борін'), character('c3', 'Віра')],
+      );
+    const names = () =>
+      screen
+        .getAllByRole('link')
+        .filter((a) => a.getAttribute('href')?.startsWith('/campaigns/k1/characters/'))
+        .map((a) => a.getAttribute('aria-label')!.split(',')[0]);
+
+    it('DO-02, DO-07: the stored order of uids; a new player first', () => {
+      three();
+      data.campaigns.k1.data.settings = { cardOrder: ['p1', 'p3'] };
+      renderApp(signedIn(), ['/campaigns/k1']);
+      expect(names()).toEqual(['Борін', 'Арін', 'Віра']);
+    });
+
+    it('DO-03: ⋮ → «Нижче» on the first card writes the order once; the menu stays open', async () => {
+      three();
+      renderApp(signedIn(), ['/campaigns/k1']);
+      expect(names()).toEqual(['Віра', 'Борін', 'Арін']);
+      await userEvent.click(screen.getByRole('button', { name: 'Меню: Віра' }));
+      const menu = screen.getByRole('dialog', { name: 'Віра' });
+      expect(within(menu).getByRole('button', { name: 'Вище' })).toBeDisabled();
+      await userEvent.click(within(menu).getByRole('button', { name: 'Нижче' }));
+      expect(actions.updateCardOrder).toHaveBeenCalledWith('k1', ['p2', 'p3', 'p1']);
+      expect(screen.getByRole('dialog', { name: 'Віра' })).toBeInTheDocument();
+      expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('Віра: місце 2 з 3');
+    });
+
+    it('DO-01: drag the third card to the top by the grip — one write', () => {
+      three();
+      renderApp(signedIn(), ['/campaigns/k1']);
+      const items = screen.getAllByRole('listitem');
+      items.forEach((li, i) => {
+        li.getBoundingClientRect = () =>
+          ({
+            top: i * 100,
+            left: 0,
+            width: 300,
+            height: 90,
+            bottom: i * 100 + 90,
+            right: 300,
+            x: 0,
+            y: i * 100,
+            toJSON: () => ({}),
+          }) as DOMRect;
+      });
+      const grip = items[2]!.querySelector('[class*="grip"]')!;
+      fireEvent.pointerDown(grip, { clientX: 10, clientY: 245 });
+      act(() => {
+        window.dispatchEvent(new MouseEvent('pointermove', { clientX: 10, clientY: 5 }));
+      });
+      act(() => {
+        window.dispatchEvent(new MouseEvent('pointerup'));
+      });
+      expect(actions.updateCardOrder).toHaveBeenCalledTimes(1);
+      expect(actions.updateCardOrder).toHaveBeenCalledWith('k1', ['p1', 'p3', 'p2']);
+    });
+
+    it('DO-04: header icon → «Розкладка карток» → «Сітка»: kept on this device only, no write', async () => {
+      three();
+      renderApp(signedIn(), ['/campaigns/k1']);
+      const list = screen.getByRole('list', { name: 'Картки гравців' });
+      expect(list.className).toContain('column');
+      await userEvent.click(screen.getByRole('button', { name: 'Розкладка карток' }));
+      const sheet = screen.getByRole('dialog', { name: 'Розкладка карток' });
+      expect(within(sheet).getByRole('radio', { name: 'Одна колонка' })).toHaveAttribute('aria-checked', 'true');
+      await userEvent.click(within(sheet).getByRole('radio', { name: 'Сітка' }));
+      expect(screen.getByRole('list', { name: 'Картки гравців' }).className).toContain('grid');
+      expect(localStorage.getItem('cod.dashboardLayout')).toBe('grid');
+      expect(actions.updateCardOrder).not.toHaveBeenCalled();
+    });
+
+    it('tablet without a choice: the grid; «Один рядок» scrolls sideways and takes focus', async () => {
+      setViewport(1180);
+      three();
+      renderApp(signedIn(), ['/campaigns/k1']);
+      expect(screen.getByRole('list', { name: 'Картки гравців' }).className).toContain('grid');
+      await userEvent.click(screen.getByRole('button', { name: 'Розкладка карток' }));
+      await userEvent.click(screen.getByRole('radio', { name: 'Один рядок' }));
+      const list = screen.getByRole('list', { name: 'Картки гравців' });
+      expect(list.className).toContain('row');
+      expect(list).toHaveAttribute('tabindex', '0');
+    });
   });
 });

@@ -369,3 +369,69 @@ describe('Combat manager (0.2)', () => {
     expect(within(panel).queryByRole('heading', { name: 'Ватажок' })).toBeNull();
   });
 });
+
+describe('0.3 playtest fixes in combat (99, 105, 106, 111)', () => {
+  it('PT-01 / PT-02 (99) / NPC 100 / 100 / tap HP, 50; 70; 120; «аб» / 50, 70, 100 (clamped); letters: error, nothing written', async () => {
+    const doc = started({ participants: { ...started().participants, n1: npc('Огр', 3, { hp: 100, hpMax: 100 }) } });
+    setup(doc);
+    const live = liveCombat(doc);
+    renderApp(signedIn(), ['/campaigns/k1/combat/npc/n1']);
+    const typeHp = async (text: string) => {
+      await userEvent.click(screen.getByRole('button', { name: /^ХП \d+ з 100\. Ввести точне значення$/ }));
+      const f = screen.getByRole('textbox', { name: 'Поточні ХП' });
+      expect(f).toHaveAttribute('inputmode', 'numeric');
+      await userEvent.clear(f);
+      await userEvent.type(f, `${text}{Enter}`);
+    };
+    await typeHp('50');
+    expect(live.get().entries.find((e) => e.id === 'n1')).toMatchObject({ hp: 50, hpMax: 100 });
+    await typeHp('70');
+    expect(live.get().entries.find((e) => e.id === 'n1')).toMatchObject({ hp: 70 });
+    await typeHp('120');
+    expect(live.get().entries.find((e) => e.id === 'n1')).toMatchObject({ hp: 100, hpMax: 100 });
+    const calls = actions.updateCombat.mock.calls.length;
+    await typeHp('аб');
+    expect(screen.getByRole('alert')).toHaveTextContent('Введіть ціле число');
+    expect(actions.updateCombat).toHaveBeenCalledTimes(calls);
+    expect(screen.getByRole('textbox', { name: 'ХП макс.' })).toBeInTheDocument();
+  });
+
+  it('PT-10 (106) / NPC screen / trash «Прибрати з бою» / removed, queue with «Повернути»; NPC ⋮ has no «Прибрати з бою»; queue card ⋮ has it', async () => {
+    const doc = started({ participants: { ...started().participants, n1: npc('Гоблін', 3) } });
+    setup(doc);
+    const live = liveCombat(doc);
+    const { router } = renderApp(signedIn(), ['/campaigns/k1/combat/npc/n1']);
+    await userEvent.click(screen.getByRole('button', { name: 'Меню НПС' }));
+    const menu = screen.getByRole('dialog', { name: 'Гоблін' });
+    expect(within(menu).queryByRole('button', { name: 'Прибрати з бою' })).not.toBeInTheDocument();
+    expect(menu).not.toHaveTextContent('Повернути можна 5 с.');
+    await userEvent.click(within(menu).getByRole('button', { name: 'Закрити' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Прибрати з бою' }));
+    expect(router.state.location.pathname).toBe('/campaigns/k1/combat');
+    expect(live.get().entries.map((e) => e.id)).not.toContain('n1');
+    expect(screen.getByRole('button', { name: 'Повернути' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Меню: Арін' }));
+    expect(within(screen.getByRole('dialog', { name: 'Арін' })).getByRole('button', { name: 'Прибрати з бою' })).toBeInTheDocument();
+  });
+
+  it('PT-09 (105) / queue out of order / sort / moved cards lit, no toast, SR text; sorted queue: no light', async () => {
+    const doc = started({
+      participants: { ...started().participants, n1: npc('Гоблін', 3, { initiative: 20 }) },
+    });
+    setup(doc);
+    liveCombat(doc);
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    await userEvent.click(screen.getByRole('button', { name: 'Сортувати за ініціативою' }));
+    const cards = screen.getAllByTestId('queue-card');
+    const lit = cards.filter((c) => c.className.includes('sortLit'));
+    expect(lit.length).toBeGreaterThan(0);
+    expect(screen.getByText('Чергу відсортовано за ініціативою')).toHaveClass('visually-hidden');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('PT-14 (111) / queue / look / the initiative plate says «ІНІЦ»', () => {
+    setup(started({ participants: { ...started().participants, n1: npc('Гоблін', 3) } }));
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    expect(screen.getAllByText('ІНІЦ').length).toBeGreaterThan(0);
+  });
+});

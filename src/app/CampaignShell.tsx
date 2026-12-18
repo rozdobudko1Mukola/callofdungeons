@@ -59,7 +59,7 @@ export function CampaignShell({
   const combat = useCombat(active ? campaignId : null);
   const running = combat.status === 'ready';
   return (
-    <div className={`${styles.shell} ${grid || wide ? styles.wide : ''}`}>
+    <div className={`${styles.shell} ${grid || wide ? '' : styles.column}`}>
       <header className={styles.header}>
         <Link to={back?.to ?? paths.campaigns} className={styles.back} aria-label={back?.label ?? uk.dashboard.back}>
           <ArrowLeft aria-hidden="true" />
@@ -97,7 +97,7 @@ export function CampaignNav({
   return (
     <nav className={styles.nav} aria-label={t.label}>
       <NavItem icon={Users} label={t.players} to={paths.dashboard.replace(':campaignId', campaignId)} current={active === 'players'} />
-      <LaterItem icon={NotebookPen} label={t.notes} version="0.4" />
+      <LaterItem icon={NotebookPen} label={t.notes} version="0.5" />
       <NavItem
         icon={Settings}
         label={t.campaign}
@@ -111,7 +111,7 @@ export function CampaignNav({
         current={active === 'combat'}
         marker={isRunning ? t.combatRunning : undefined}
       />
-      <LaterItem icon={Skull} label={t.bestiary} version="0.4" />
+      <LaterItem icon={Skull} label={t.bestiary} version="0.5" />
     </nav>
   );
 }

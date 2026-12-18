@@ -122,7 +122,7 @@ test('DL-09, DL-10, DL-12 (рішення 90, 14): drag between «Бій» and t
   tabletOnly(page);
   await signUp(page, request, baseURL!, 'Олег');
   const id = await newCharacter(page, 'Нір');
-  const left = page.getByRole('region', { name: 'Колонка «Бій»' });
+  const left = page.getByRole('region', { name: 'Колонка «Основна»' });
 
   await addText(page, 'Навички', 'А');
   // А into «Бій», above «Характеристики».
