@@ -14,7 +14,8 @@ import {
 } from '@firebase/rules-unit-testing';
 import { Timestamp, doc, getDoc, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { addCharacter, lookupCode, removePlayer } from '../src/data/batches/players';
-import { createCampaign, deleteCampaign, updateCampaign } from '../src/data/batches/campaign';
+import { createCampaign, deleteCampaign, updateCampaign, updateConditionList } from '../src/data/batches/campaign';
+import { conditionList, saveListCondition } from '../src/domain/campaignConditions';
 import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from '../src/data/batches/character';
 import { addCondition } from '../src/domain/conditions';
 import { changeDisplayName } from '../src/data/batches/profile';
@@ -113,6 +114,20 @@ describe('create', () => {
     const { id } = await newCampaign();
     await updateCampaign(as('alice'), id, { name: 'Копальні', distanceUnit: 'ft', weightUnit: 'lb' });
     expect(await read(`campaigns/${id}`)).toMatchObject({ name: 'Копальні', settings: { distanceUnit: 'ft', weightUnit: 'lb' } });
+  });
+
+  it('B-CMP-03 / campaign of alice / conditions list: describe, rename, 31st / accepted, then rejected', async () => {
+    const { id } = await newCampaign();
+    const stored = conditionList((await read(`campaigns/${id}`))!.settings);
+    let list = saveListCondition(stored, 'Отруєний', 'Отрута', '– раз\n– два');
+    await updateConditionList(as('alice'), id, list);
+    const after = conditionList((await read(`campaigns/${id}`))!.settings);
+    expect(after.conditions).toContain('Отрута');
+    expect(after.conditions).not.toContain('Отруєний');
+    expect(after.descriptions).toEqual({ Отрута: '– раз\n– два' });
+    list = { conditions: Array.from({ length: 31 }, (_, i) => `С${i}`), descriptions: {} };
+    await expect(updateConditionList(as('alice'), id, list)).rejects.toThrow();
+    await expect(updateConditionList(as('bob'), id, stored)).rejects.toThrow();
   });
 
   it('B-CHR-01 / bob / create character / character + code + public sheet, no campaign, zeros', async () => {
