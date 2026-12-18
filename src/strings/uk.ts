@@ -369,7 +369,6 @@ export const uk = {
     unitsHint: 'Змінюється лише підпис у листах, числа не перераховуються',
     lists: 'Списки',
     conditions: 'Стани',
-    abilityNames: 'Назви характеристик',
     /** Tag of a later row: «з 0.2». */
     since: (version: string) => `з ${version}`,
     danger: 'Небезпечна зона',
