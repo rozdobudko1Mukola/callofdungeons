@@ -87,6 +87,15 @@ export function updateConditionList(db: Firestore, campaignId: string, list: Con
 }
 
 /**
+ * Order of the dashboard cards (0.3, decisions 21, 129): player uids in the
+ * campaign, shared by the master's devices. Offline it waits in the queue;
+ * two devices offline — the last write wins.
+ */
+export function updateCardOrder(db: Firestore, campaignId: string, uids: string[]): Promise<void> {
+  return updateDoc(doc(db, 'campaigns', campaignId), { 'settings.cardOrder': uids });
+}
+
+/**
  * Scenario 6: each player is removed by its own batch with
  * `unlinkReason: campaignDeleted`, then the master membership and the campaign
  * go in one batch. Reads from the server (needs the network). A repeated call

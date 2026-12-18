@@ -259,6 +259,11 @@ export const uk = {
   },
   // Master dashboard (spec розд. 5, схеми 3, 20B; «Екрани 0.1» група 3).
   dashboard: {
+    layout: 'Розкладка карток',
+    layouts: { column: 'Одна колонка', grid: 'Сітка', row: 'Один рядок' },
+    /** Screen readers after «Вище» / «Нижче» or a drop: «Арін: місце 2 з 5». */
+    cardPlace: (name: string, n: number, count: number) => `${name}: місце ${n} з ${count}`, // not in spec
+    cards: 'Картки гравців', // not in spec
     back: 'На головний екран',
     master: 'Майстер',
     loading: 'завантажуємо…',
