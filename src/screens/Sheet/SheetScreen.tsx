@@ -35,7 +35,6 @@ import {
   type Reorder,
   type SheetItem,
   type TabView,
-  unlockedStatic,
 } from '../../domain/blocks';
 import { backupFileName, makeBackup } from '../../domain/backup';
 import { COMBAT_TAB, newBlockId } from '../../domain/sheet';
@@ -248,11 +247,8 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
     track(actions.addBlock(character.id, { sheet: 'public', tabId: tab.id, blockId }, { title: tab.title, order: tab.order }, block));
     setSettings({ kind: 'block', tabId: tab.id, blockId });
   };
-  // «Заблокувати статичні дані й перейти до гри»: one batch, then «Гра».
-  const lockAndPlay = () => {
-    track(actions.lockStatic(character.id, unlockedStatic(pub, priv)));
-    setMode('play');
-  };
+  // «Перейти до гри» only switches the mode; nothing is written (decision 101).
+  const toPlay = () => setMode('play');
 
   // A drop in «Збірка» (0.2.1): one batch, the same write as the menu; works offline.
   const dropBlock = ({ target, toTabId, column, index }: Drop) => {
@@ -389,7 +385,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
               </main>
               {mode === 'build' && (
                 <div className={styles.pinnedRight}>
-                  <Button onClick={lockAndPlay}>{t.lockAll}</Button>
+                  <Button onClick={toPlay}>{t.toPlay}</Button>
                 </div>
               )}
             </div>
@@ -404,8 +400,8 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
             </main>
             {mode === 'build' && (
               <div className={styles.pinned}>
-                <Button block onClick={lockAndPlay}>
-                  {t.lockAll}
+                <Button block onClick={toPlay}>
+                  {t.toPlay}
                 </Button>
               </div>
             )}

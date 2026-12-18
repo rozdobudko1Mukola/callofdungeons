@@ -1,5 +1,5 @@
 import { IconShieldHalf } from '@tabler/icons-react';
-import { lockableSystemKeys, signed, type SystemKey } from '../../domain/blocks';
+import { signed, type SystemKey } from '../../domain/blocks';
 import type { SystemBlocks } from '../../domain/types';
 import { actions } from '../../data/actions';
 import { uk } from '../../strings/uk';
@@ -31,9 +31,6 @@ export function StatTiles({ keys, system }: Props) {
 
   if (mode === 'build') {
     const title = tiles.map((k) => LABEL[k]).join(' · ');
-    // The three static tiles share one lock icon: locked when all of them are.
-    const lockable = lockableSystemKeys(system, tiles);
-    const locked = lockable.length > 0 && lockable.every((k) => system[k].locked);
     return (
       <BuildFrame
         title={title}
@@ -41,37 +38,18 @@ export function StatTiles({ keys, system }: Props) {
         dashed
         onMove={() => openMove({ kind: 'system', keys: tiles })}
         onSettings={() => openSettings({ kind: 'system', keys: tiles })}
-        lock={
-          lockable.length > 0
-            ? { locked, onToggle: () => track(actions.setSystemLocked(characterId, lockable, !locked)) }
-            : undefined
-        }
       >
-        {locked ? (
-          <>
-            <div className={styles.fields3}>
-              {tiles.map((k) => (
-                <p key={k} className={styles.lockedTile}>
-                  <span className={styles.caption}>{FIELD[k]}</span>
-                  <span className={styles.numMd}>{k === 'initiativeBonus' ? signed(value(k)) : value(k)}</span>
-                </p>
-              ))}
-            </div>
-            <p className={styles.note}>{uk.sheet.lockedNote}</p>
-          </>
-        ) : (
-          <div className={styles.fields3}>
-            {tiles.map((k) => (
-              <NumberField
-                key={k}
-                label={FIELD[k]}
-                value={value(k)}
-                signed={k === 'initiativeBonus'}
-                onCommit={(v) => track(actions.changeSystemValue(characterId, k, v))}
-              />
-            ))}
-          </div>
-        )}
+        <div className={styles.fields3}>
+          {tiles.map((k) => (
+            <NumberField
+              key={k}
+              label={FIELD[k]}
+              value={value(k)}
+              signed={k === 'initiativeBonus'}
+              onCommit={(v) => track(actions.changeSystemValue(characterId, k, v))}
+            />
+          ))}
+        </div>
       </BuildFrame>
     );
   }

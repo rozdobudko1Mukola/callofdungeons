@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { parseInteger } from '../../domain/blocks';
-import { flipSign, limitToMax } from '../../domain/numbers';
+import { parseInteger, parseSignedInput, signed as withSign } from '../../domain/blocks';
+import { limitToMax } from '../../domain/numbers';
 import { uk } from '../../strings/uk';
 import styles from './Blocks.module.css';
 
@@ -9,9 +9,10 @@ type Props = {
   value: number;
   onCommit: (value: number) => void;
   /**
-   * Signed field (бонус ініціативи): shows «+3» and has a «±» button, since
-   * the numeric keyboard of a phone has no minus. Unsigned fields take
-   * 0 and up only (рішення 9).
+   * Signed field (бонус ініціативи, decision 110): the ordinary keyboard, no
+   * «±»; «+3», «3», «−2», «-2» are taken, empty is 0, anything else is an
+   * error under the field and the stored value stays. Shows «+3», «−2», «0».
+   * Unsigned fields take 0 and up only (рішення 9).
    */
   signed?: boolean;
   /** Current / max pair (рішення 11): a larger typed value is saved as the max. 0 = no limit. */
@@ -21,7 +22,7 @@ type Props = {
   className?: string;
 };
 
-const show = (n: number, signed?: boolean) => (signed && n >= 0 ? `+${n}` : String(n));
+const show = (n: number, signed?: boolean) => (signed ? withSign(n) : String(n));
 
 /**
  * Number field of the «Збірка» (DESIGN_SYSTEM BuildBlock `pp-field`): label
@@ -31,9 +32,9 @@ const show = (n: number, signed?: boolean) => (signed && n >= 0 ? `+${n}` : Stri
 export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus, onDone, className }: Props) {
   const id = useId();
   const [text, setText] = useState(show(value, signed));
+  const [error, setError] = useState(false);
   const focused = useRef(false);
-  // The number the field shows now: «±» right after a typed value flips that
-  // one, before the stored value comes back from the database.
+  // The number the field shows now, before the stored value comes back from the database.
   const shown = useRef(value);
 
   // A change from another device shows unless the field is being edited.
@@ -52,8 +53,15 @@ export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus
   };
 
   const commit = () => {
+    if (signed) {
+      const n = parseSignedInput(text);
+      setError(n === null);
+      if (n === null) setText(show(shown.current, signed));
+      else save(n);
+      return;
+    }
     const n = parseInteger(text);
-    if (n === null || (!signed && n < 0)) setText(show(shown.current, signed));
+    if (n === null || n < 0) setText(show(shown.current, signed));
     else save(limitToMax(n, max));
   };
 
@@ -63,8 +71,10 @@ export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus
       <input
         id={id}
         className={styles.fieldInput}
-        inputMode="numeric"
+        inputMode={signed ? 'text' : 'numeric'}
         pattern={signed ? undefined : '[0-9]*'}
+        aria-invalid={error || undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         enterKeyHint="done"
         autoComplete="off"
         value={text}
@@ -73,7 +83,10 @@ export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus
           focused.current = true;
           e.currentTarget.select();
         }}
-        onChange={(e) => setText(e.target.value.slice(0, 8))}
+        onChange={(e) => {
+          setText(e.target.value.slice(0, 8));
+          setError(false);
+        }}
         onBlur={() => {
           focused.current = false;
           commit();
@@ -94,14 +107,11 @@ export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus
   return (
     <div className={`${styles.signedField} ${className ?? ''}`}>
       {field}
-      <button
-        type="button"
-        className={styles.iconButton}
-        aria-label={uk.sheet.flipSign}
-        onClick={() => save(flipSign(shown.current))}
-      >
-        <span aria-hidden="true">±</span>
-      </button>
+      {error && (
+        <p id={`${id}-error`} className={styles.fieldError} role="alert">
+          {uk.sheet.errInteger}
+        </p>
+      )}
     </div>
   );
 }

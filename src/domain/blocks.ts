@@ -2,7 +2,7 @@
 // the public and the private sheet are merged by `tabId`; system blocks are
 // placed in their tab by `tabId` and `order`. Pure functions, no Firebase.
 
-import { COMBAT_TAB, NOTES_TAB } from './sheet';
+import { COMBAT_TAB, COMBAT_TAB_TITLE, NOTES_TAB } from './sheet';
 import type { Block, BlockType, Column, ConditionsData, PrivateSheet, PublicSheet, SystemBlocks, Tab } from './types';
 
 type Data = Record<string, unknown>;
@@ -154,8 +154,10 @@ export function sheetTabs(pub: PublicSheet, priv: PrivateSheet | null): TabView[
   const tabs = new Map<string, TabView>();
   const addTab = (id: string, t: Tab) => {
     const known = tabs.get(id);
-    if (!known) tabs.set(id, { id, title: t.title, order: t.order, items: [] });
-    else if (!known.title) known.title = t.title;
+    // The system tab is «Основна» by its id, whatever title is stored (decision 109).
+    const title = id === COMBAT_TAB ? COMBAT_TAB_TITLE : t.title;
+    if (!known) tabs.set(id, { id, title, order: t.order, items: [] });
+    else if (!known.title) known.title = title;
   };
   const addBlocks = (sheet: 'public' | 'private', id: string, t: Tab) => {
     const view = tabs.get(id)!;
@@ -203,9 +205,18 @@ export function groupTiles(items: SheetItem[]): RowItem[] {
   return out;
 }
 
-/** Initiative bonus with a sign: «+3», «+0», «−1». */
+/** Initiative bonus with a sign: «+3», «0», «−1» (decision 110). */
 export function signed(n: number): string {
-  return n < 0 ? `−${Math.abs(n)}` : `+${n}`;
+  return n < 0 ? `−${Math.abs(n)}` : n > 0 ? `+${n}` : '0';
+}
+
+/**
+ * The initiative bonus as typed (decision 110): «+3» and «3» → 3, «−2» and
+ * «-2» → −2, empty → 0; anything else → null (error, the old value stays).
+ */
+export function parseSignedInput(raw: string): number | null {
+  if (raw.trim() === '') return 0;
+  return parseInteger(raw);
 }
 
 /** HP bar level (DESIGN_SYSTEM HitPoints): over 50% ok, 25–50% mid, below 25% low. */
@@ -356,36 +367,6 @@ export function removeSlotLevel(d: unknown, level: string): SlotsData {
 /** Whether «+ рівень» can add one more level. */
 export function canAddSlotLevel(d: unknown): boolean {
   return slotLevels(d).every((l) => Number(l.level) < SLOT_MAX_LEVEL);
-}
-
-/** System blocks that can be locked: the static ones (КЗ, ініціатива, пас. уваж.); ХП and «Стани» are dynamic. */
-export function lockableSystemKeys(system: Partial<SystemBlocks>, keys: readonly SystemKey[]): SystemKey[] {
-  return keys.filter((k) => system[k]?.mode === 'static');
-}
-
-export type LockTargets = { system: SystemKey[]; regular: BlockRef[] };
-
-/**
- * «Заблокувати статичні дані й перейти до гри»: every static block of the
- * sheet that is not locked yet, in both documents (DATA_MODEL розд. 3).
- */
-export function unlockedStatic(pub: PublicSheet, priv: PrivateSheet | null): LockTargets {
-  const system = (Object.keys(obj(pub.system)) as SystemKey[]).filter((k) => {
-    const b = obj((pub.system as Partial<SystemBlocks>)[k]);
-    return SYSTEM_ORDER.includes(k) && b.mode === 'static' && b.locked !== true;
-  });
-  const regular: BlockRef[] = [];
-  const scan = (sheet: BlockRef['sheet'], tabs: Record<string, Tab> | undefined) => {
-    for (const [tabId, t] of Object.entries(obj(tabs))) {
-      for (const [blockId, raw] of Object.entries(obj(obj(t).blocks))) {
-        const b = readBlock(raw);
-        if (b && b.mode === 'static' && !b.locked) regular.push({ sheet, tabId, blockId });
-      }
-    }
-  };
-  scan('public', pub.tabs);
-  scan('private', priv?.tabs);
-  return { system, regular };
 }
 
 // ---------- reordering and columns (plan 0.1, п. 3c, part 2; 0.2.1 free layout) ----------

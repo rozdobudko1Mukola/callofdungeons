@@ -124,7 +124,6 @@ export function BlockSettingsSheet({ title, typeName, mode, visible, onRename, o
           />
         </div>
       </div>
-      <p className={styles.hint}>{t.lockHint}</p>
       {!visible && (
         <p className={styles.info}>
           <EyeOff aria-hidden="true" />

@@ -83,7 +83,7 @@ describe('readTabs (26: hidden tabs are absent)', () => {
     pub.tabs.empty = { title: 'Порожня', order: 9, blocks: {} };
     pub.tabs.notes!.blocks = {};
     const tabs = readTabs(pub).map((t) => t.title);
-    expect(tabs).toContain('Бій');
+    expect(tabs).toContain('Основна');
     expect(tabs).toContain('Навички');
     expect(tabs).not.toContain('Порожня');
     expect(tabs).not.toContain('Нотатки');

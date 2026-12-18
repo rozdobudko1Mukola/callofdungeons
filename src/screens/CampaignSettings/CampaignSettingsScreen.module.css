@@ -14,7 +14,7 @@
   gap: var(--space-2);
 }
 
-/* «Небезпечна зона» sits at the bottom of a short screen. */
+/* The delete button sits at the bottom of a short screen. */
 .bottom {
   margin-top: auto;
 }

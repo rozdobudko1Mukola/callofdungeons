@@ -18,7 +18,7 @@ describe('starting sheet (spec розд. 3, схема 31)', () => {
       expect(s.system[k].systemRole).toBe(k);
       expect(s.system[k].locked).toBe(false);
     }
-    expect(s.tabs[COMBAT_TAB]?.title).toBe('Бій');
+    expect(s.tabs[COMBAT_TAB]?.title).toBe('Основна');
   });
 
   it('SHEET-2: order ХП, КЗ, Ініціатива, Пас. уваж., Стани; ХП dynamic, the rest static', () => {
@@ -33,7 +33,7 @@ describe('starting sheet (spec розд. 3, схема 31)', () => {
   it('SHEET-3 (v30): tabs «Бій», «Навички», «Нотатки»; «Нотатки» empty', () => {
     const { tabs } = newPublicSheet();
     expect(Object.entries(tabs).map(([id, t]) => [id, t.title, t.order])).toEqual([
-      [COMBAT_TAB, 'Бій', 0],
+      [COMBAT_TAB, 'Основна', 0],
       [SKILLS_TAB, 'Навички', 1],
       [NOTES_TAB, 'Нотатки', 2],
     ]);

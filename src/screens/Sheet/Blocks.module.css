@@ -76,6 +76,20 @@
   stroke-width: var(--icon-stroke);
 }
 
+/* Header marks: icons only (decision 107), the text is for screen readers and the tooltip. */
+.tagIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--ink-muted);
+}
+
+.tagIcon svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
 .note,
 .caption {
   font: var(--text-caption);
@@ -520,8 +534,10 @@
   border-top: 1px solid var(--line);
 }
 
+/* Without a mark the name is indented by the mark's width (decision 111),
+   so rows stand apart from group headers. */
 .row.noMark {
-  padding-left: var(--space-1);
+  padding-left: calc(var(--tap-min) + var(--space-1));
 }
 
 .rowHeader {
@@ -714,20 +730,18 @@ button.mark {
 }
 
 .signedField {
-  display: flex;
-  gap: var(--space-1);
   min-width: 0;
 }
 
 .signedInput {
-  flex: 1;
   min-width: 0;
 }
 
-.signedField .iconButton {
-  height: auto;
-  min-height: var(--tap-min);
-  font: var(--text-heading);
+/* Error under a field (decision 110): words and the colour, not the colour alone. */
+.fieldError {
+  margin-top: var(--space-1);
+  font: var(--text-caption);
+  color: var(--danger);
 }
 
 .buildHead .iconButton + .iconButton {
@@ -949,11 +963,6 @@ button.mark {
   cursor: not-allowed;
 }
 
-/* Lock icon in «Збірка»: amber when locked; the icon shape (lock / lock-open) also tells it. */
-.buildHead .lockOn {
-  color: var(--accent);
-}
-
 /* Palette «Додати блок» (DESIGN_SYSTEM BuildBlock, artboard «Збірка»). */
 .palette {
   display: flex;
@@ -1010,11 +1019,6 @@ button.mark {
   min-width: 0;
 }
 
-.lockedTile {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
 
 .paletteBlock {
   margin-top: var(--space-2);

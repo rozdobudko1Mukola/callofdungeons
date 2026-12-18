@@ -2,7 +2,7 @@
 // work offline: Firestore queues the write and the snapshot shows it at once.
 
 import { deleteField, doc, FieldPath, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
-import type { BlockRef, LockTargets, OrderChange, SystemKey, TabMovePlan } from '../../domain/blocks';
+import type { BlockRef, OrderChange, TabMovePlan } from '../../domain/blocks';
 import { SHEET_SCHEMA_VERSION } from '../../domain/sheet';
 import type { Block } from '../../domain/types';
 
@@ -126,32 +126,6 @@ export function addBlock(
     { tabs: { [ref.tabId]: { title: tab.title, order: tab.order, blocks: { [ref.blockId]: block } } } },
     { merge: true },
   );
-}
-
-/** Lock icon on static system blocks (КЗ · Ініціатива · Пас. уваж. share one icon). */
-export function setSystemLocked(db: Firestore, characterId: string, keys: SystemKey[], locked: boolean): Promise<void> {
-  const pairs: unknown[] = [];
-  for (const k of keys) pairs.push(new FieldPath('system', k, 'locked'), locked);
-  const [first, value, ...more] = pairs as [FieldPath, unknown, ...unknown[]];
-  return updateDoc(sheetDoc(db, characterId, 'public'), first, value, ...more);
-}
-
-/**
- * «Заблокувати статичні дані й перейти до гри»: `locked: true` on every
- * static block of both documents in one batch (DATA_MODEL розд. 3).
- * Nothing to lock: no write.
- */
-export function lockStatic(db: Firestore, characterId: string, targets: LockTargets): Promise<void> {
-  if (targets.system.length === 0 && targets.regular.length === 0) return Promise.resolve();
-  const updates: Record<BlockRef['sheet'], unknown[]> = { public: [], private: [] };
-  for (const k of targets.system) updates.public.push(new FieldPath('system', k, 'locked'), true);
-  for (const ref of targets.regular) updates[ref.sheet].push(blockPath(ref, 'locked'), true);
-  const batch = writeBatch(db);
-  for (const sheet of ['public', 'private'] as const) {
-    const [first, value, ...more] = updates[sheet] as [FieldPath, unknown, ...unknown[]];
-    if (first) batch.update(sheetDoc(db, characterId, sheet), first, value, ...more);
-  }
-  return batch.commit();
 }
 
 /**

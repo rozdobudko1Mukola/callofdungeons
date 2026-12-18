@@ -177,7 +177,7 @@ export const uk = {
     turnNow: (name: string) => `Хід: ${name}`,
     separator: (n: number) => `РАУНД ${n}`,
     separatorLabel: (n: number) => `Далі раунд ${n}`,
-    initiativeShort: 'ІН',
+    initiativeShort: 'ІНІЦ',
     initiativeOf: (name: string) => `Ініціатива ${name}`,
     initiativeEmpty: 'не введено',
     npc: 'НПС',
@@ -371,9 +371,8 @@ export const uk = {
     conditions: 'Стани',
     /** Tag of a later row: «з 0.2». */
     since: (version: string) => `з ${version}`,
-    danger: 'Небезпечна зона',
     deleteCampaign: 'Видалити кампанію',
-    deleteHint: 'Персонажі лишаться в гравців без кампанії',
+    deleteHint: 'Персонажі лишаться в гравців у меню «Персонажі»',
     offlineLead: 'Немає мережі.',
     offlineText: "Зміни збережемо на пристрої й синхронізуємо, коли з'явиться інтернет",
     errorTitle: 'Не вдалося відкрити налаштування',
@@ -508,7 +507,7 @@ export const uk = {
     level: 'Рівень',
     race: 'Раса',
     cardHint: 'Клас, рівень і раса видно на картці персонажа й на дашборді майстра',
-    info: "Лист створиться з ХП, КЗ, пас. уваж. і бонусом ініціативи, усі зі значенням 0. Відкриється в режимі «Збірка». Код персонажа з'явиться в меню листа ≡",
+    info: "Лист створиться з ХП, КЗ, пас. уваж. і бонусом ініціативи зі значенням 0. Змінити їх можна в режимі «Збірка», у ньому лист і відкриється. Код персонажа з'явиться в меню листа ≡",
     submit: 'Створити персонажа',
     offlineLead: 'Немає мережі.',
     offlineText: "Персонажа збережено на пристрої, він синхронізується, коли з'явиться інтернет",
@@ -531,7 +530,7 @@ export const uk = {
     play: 'Гра',
     build: 'Збірка',
     tabsLabel: 'Вкладки листа',
-    buildSub: 'збираєте лист',
+    buildSub: 'Редагувати лист',
     loading: 'Завантаження з пристрою, потім з мережі',
     errorTitle: 'Не вдалося відкрити лист',
     errorText: "Лист ще не збережено на цьому пристрої, а мережі немає. Підключіться й спробуйте ще раз",
@@ -560,9 +559,10 @@ export const uk = {
     tileFields: { ac: 'КЗ', initiativeBonus: 'бонус ініц.', passivePerception: 'пас. уваж.' },
     typeNames: { hp: 'ресурс ±', tiles: 'числа' },
     // Block tags (DESIGN_SYSTEM Block).
-    tagVisible: 'видно майстру',
-    tagStatic: 'статичний',
-    tagPrivate: 'приховано від майстра',
+    // Header marks are icons only (decision 107): screen reader and desktop tooltip.
+    tagVisible: 'Видно майстру',
+    tagStatic: 'Статичний: у грі не змінюється',
+    tagPrivate: 'Приховано від майстра',
     /** Read-only sheet (26): a block the player has just changed, 5 s. */
     justChanged: 'щойно змінилось',
     // ХП (HitPoints).
@@ -607,7 +607,7 @@ export const uk = {
     slotsLeftLabel: (lvl: string, left: number, total: number) => `${lvl} рівень: доступно ${left} з ${total}`, // screen reader
     slotSpend: (lvl: string) => `${lvl} рівень: витратити слот`, // screen reader only, not in spec
     slotReturn: (lvl: string) => `${lvl} рівень: повернути слот`, // screen reader only, not in spec
-    flipSign: 'Змінити знак', // screen reader only (spec/sheet.md «Клавіатура числових полів»)
+    errInteger: 'Введіть ціле число', // states-text.md «Межі»
     minus: (title: string) => `${title}: мінус 1`, // screen reader only
     plus: (title: string) => `${title}: плюс 1`, // screen reader only
     // List rows (DESIGN_SYSTEM ListRows, v12).
@@ -642,7 +642,6 @@ export const uk = {
     yes: 'Так',
     no: 'Ні',
     hiddenHint: 'Майстер не бачить цей блок',
-    lockHint: 'Замок вмикається іконкою замка на блоці або кнопкою «Заблокувати статичні дані й перейти до гри»',
     privateInfo: 'Блок приватний: його немає на пристрої майстра. Вкладку, де всі блоки приватні, майстер не бачить.',
     deleteBlock: 'Видалити блок',
     locked: 'заблок.',
@@ -675,7 +674,6 @@ export const uk = {
     dragDropped: 'Покладено',
     dragCancelled: 'Скасовано',
     dragInstructions: 'Пробіл — підняти блок, стрілки — вибрати місце, пробіл — покласти, Esc — скасувати. Торкання відкриває меню переміщення.',
-    lockedNote: 'Заблоковано: розблокуйте, щоб змінити', // not in spec
     // Values in «Збірка» (not in spec: field names).
     numberValue: 'значення',
     resourceFields: { current: 'поточні', max: 'макс.' },
@@ -709,9 +707,7 @@ export const uk = {
     addBlockLabel: (type: string, tab?: string) => `Додати блок «${type}»${tab ? ` у «${tab}»` : ''}`, // screen reader only
     recordsLater: 'Список записів · з 0.6',
     // Locks (spec розд. 3; DESIGN_SYSTEM BuildBlock: lock / lock-open).
-    lockBlock: (title: string) => `Заблокувати «${title}»`, // screen reader only
-    unlockBlock: (title: string) => `Розблокувати «${title}»`, // screen reader only
-    lockAll: 'Заблокувати статичні дані й перейти до гри',
+    toPlay: 'Перейти до гри',
     // Grid cells and slot levels in «Збірка» (not in spec, proposed in the PR).
     newCell: (n: number) => `Клітинка ${n}`,
     addCell: 'клітинка',

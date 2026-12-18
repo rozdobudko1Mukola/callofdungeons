@@ -22,7 +22,7 @@ const t = uk.campaignSettings;
 
 /**
  * 4 «Налаштування кампанії» (spec розд. 4): name saved on blur, units,
- * grey rows of later versions, «Небезпечна зона» with 28C. Works offline,
+ * grey rows of later versions, the delete button with 28C (no heading, decision 111). Works offline,
  * except deleting the campaign.
  */
 export default function CampaignSettingsScreen() {
@@ -167,15 +167,12 @@ export default function CampaignSettingsScreen() {
           </div>
         </section>
 
-        <section className={`${styles.section} ${styles.bottom}`} aria-labelledby="cs-danger">
-          <h2 id="cs-danger" className={styles.sectionTitle}>
-            {t.danger}
-          </h2>
+        <div className={`${styles.section} ${styles.bottom}`}>
           <Button block variant="danger" onClick={() => setConfirm(true)}>
             {t.deleteCampaign}
           </Button>
           <p className={styles.hint}>{t.deleteHint}</p>
-        </section>
+        </div>
       </div>
       {confirm && session.status === 'signedIn' && (
         <DeleteCampaignSheet

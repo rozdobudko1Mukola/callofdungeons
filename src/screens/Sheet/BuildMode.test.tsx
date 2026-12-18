@@ -87,7 +87,7 @@ describe('BuildBlock: ⚙ and × (схема 25)', () => {
     expect(within(d).getByRole('button', { name: 'Статичний', pressed: true })).toBeInTheDocument();
     expect(d).toHaveTextContent('У грі лише показ');
     expect(within(d).getByRole('button', { name: 'Так', pressed: true })).toBeInTheDocument();
-    expect(d).toHaveTextContent('Замок вмикається іконкою замка на блоці');
+    expect(d).not.toHaveTextContent('Замок');
     expect(within(d).queryByRole('switch')).not.toBeInTheDocument();
 
     const name = within(d).getByRole('textbox', { name: 'Назва' });
@@ -105,10 +105,9 @@ describe('BuildBlock: ⚙ and × (схема 25)', () => {
     expect(name).toHaveValue('а'.repeat(30));
   });
 
-  it('BLD-3 / static locked block / mode «Динамічний» / mode and lock off in one write', async () => {
+  it('BLD-3 / static block locked before 0.3 / mode «Динамічний» / editable; mode and `locked: false` in one write (rules)', async () => {
     open(sheet((s) => (s.tabs.combat!.blocks.abil!.locked = true)));
-    expect(region('Характеристики')).toHaveTextContent('Заблоковано: розблокуйте, щоб змінити');
-    expect(within(region('Характеристики')).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(within(region('Характеристики')).getAllByRole('textbox').length).toBeGreaterThan(0);
     await userEvent.click(screen.getByRole('button', { name: 'Налаштування блока «Характеристики»' }));
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Динамічний' }));
     expect(actions.changeBlockProps).toHaveBeenLastCalledWith('c1', expect.objectContaining({ blockId: 'abil' }), {
@@ -124,8 +123,8 @@ describe('BuildBlock: ⚙ and × (схема 25)', () => {
     expect(actions.moveBlock).toHaveBeenLastCalledWith('c1', {
       ref: { sheet: 'public', tabId: 'combat', blockId: 'abil' },
       block: expect.objectContaining({ title: 'Характеристики', type: 'grid' }),
-      tab: { title: 'Бій', order: 0 },
-      dropPublicTab: false, // system blocks stay in «Бій»
+      tab: { title: 'Основна', order: 0 },
+      dropPublicTab: false, // system blocks stay in «Основна»
     });
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Закрити' }));
 
@@ -143,7 +142,7 @@ describe('BuildBlock: ⚙ and × (схема 25)', () => {
     open(sheet(), priv);
     await userEvent.click(screen.getByRole('tab', { name: 'Нотатки' }));
     const block = region('Особисті нотатки');
-    expect(within(block).getByText('приховано від майстра')).toBeInTheDocument();
+    expect(within(block).getByRole('img', { name: 'Приховано від майстра' })).toBeInTheDocument();
     expect(within(block).getByRole('textbox', { name: 'Особисті нотатки' })).toHaveValue('Борг Кайлу 20 зм.');
     await userEvent.click(within(block).getByRole('button', { name: 'Налаштування блока «Особисті нотатки»' }));
     const d = dialog();

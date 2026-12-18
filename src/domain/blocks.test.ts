@@ -7,6 +7,7 @@ import {
   listData,
   nextMark,
   parseInteger,
+  parseSignedInput,
   sheetTabs,
   signed,
   slotLevels,
@@ -25,7 +26,7 @@ const block = (over: object) => ({ type: 'text', title: 'Т', order: 0, mode: 'd
 describe('sheet view', () => {
   it('BLK-1: new sheet: «Бій» with HP, tiles, «Стани», «Характеристики»; «Навички»; «Нотатки» empty', () => {
     const tabs = sheetTabs(newPublicSheet(), null);
-    expect(tabs.map((t) => t.title)).toEqual(['Бій', 'Навички', 'Нотатки']);
+    expect(tabs.map((t) => t.title)).toEqual(['Основна', 'Навички', 'Нотатки']);
     expect(tabs[0]!.items.map((i) => (i.kind === 'system' ? i.key : i.block.title))).toEqual([
       'hp',
       'ac',
@@ -135,8 +136,17 @@ describe('values', () => {
     expect(parseInteger('-2')).toBe(-2);
     for (const bad of ['', '2.5', 'abc', '1e3', '--1']) expect(parseInteger(bad)).toBeNull();
     expect(signed(3)).toBe('+3');
-    expect(signed(0)).toBe('+0');
+    expect(signed(0)).toBe('0');
     expect(signed(-1)).toBe('−1');
+  });
+
+  it('PT-12 (110): initiative bonus as typed: «+3», «3», «−2», «-2»; empty is 0; letters are null', () => {
+    expect(parseSignedInput('+3')).toBe(3);
+    expect(parseSignedInput('3')).toBe(3);
+    expect(parseSignedInput('−2')).toBe(-2);
+    expect(parseSignedInput('-2')).toBe(-2);
+    expect(parseSignedInput('  ')).toBe(0);
+    expect(parseSignedInput('x')).toBeNull();
   });
 });
 
@@ -202,20 +212,6 @@ describe('palette and locks (plan 3c)', () => {
     const twelve = Array.from({ length: 12 }, () => ({ name: 'a', value: '', note: '' }));
     expect(b.addGridCell(twelve, 'b')).toHaveLength(12);
     expect(b.addGridCell([], 'Клітинка 1')).toEqual([{ name: 'Клітинка 1', value: '', note: '' }]);
-  });
-
-  it('unlockedStatic: static system and regular blocks not locked yet; ХП, «Стани» and dynamic blocks never', () => {
-    let n = 0;
-    const pub = newPublicSheet(() => `b${n++}`);
-    pub.system.ac.locked = true;
-    pub.tabs.notes!.blocks.r = b.newBlock('resource', 'Ки', 0);
-    const t = b.unlockedStatic(pub, { schemaVersion: 1, tabs: { notes: { title: 'Нотатки', order: 2, blocks: { p: b.newBlock('text', 'P', 1) } } } });
-    expect(t.system.sort()).toEqual(['initiativeBonus', 'passivePerception']);
-    expect(t.regular).toEqual([
-      { sheet: 'public', tabId: 'combat', blockId: 'b0' },
-      { sheet: 'public', tabId: 'skills', blockId: 'b1' },
-      { sheet: 'private', tabId: 'notes', blockId: 'p' },
-    ]);
   });
 });
 

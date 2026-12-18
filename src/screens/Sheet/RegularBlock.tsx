@@ -41,7 +41,7 @@ type Save = (data: Record<string, unknown>) => void;
 /**
  * A regular block. «Гра»: dynamic blocks change here, static ones only show
  * (spec розд. 3 «Режими»). «Збірка»: every value is typed, ⚙ and × on the
- * block; a locked block only shows. No formulas: the player types every number.
+ * block. No formulas: the player types every number.
  */
 export function RegularBlock({ block, blockRef }: Props) {
   const { characterId, mode, track, openSettings, openMove, removeBlock, lit } = useSheet();
@@ -61,23 +61,9 @@ export function RegularBlock({ block, blockRef }: Props) {
         onMove={() => openMove({ kind: 'block', tabId: blockRef.tabId, blockId: blockRef.blockId })}
         onSettings={() => openSettings({ kind: 'block', tabId: blockRef.tabId, blockId: blockRef.blockId })}
         onDelete={() => removeBlock(blockRef, block)}
-        lock={
-          block.mode === 'static'
-            ? {
-                locked: block.locked,
-                onToggle: () => track(actions.changeBlockProps(characterId, blockRef, { locked: !block.locked })),
-              }
-            : undefined
-        }
       >
-        {block.locked ? (
-          <>
-            <PlayBody block={block} editable={false} save={save} />
-            <p className={styles.note}>{uk.sheet.lockedNote}</p>
-          </>
-        ) : (
-          <BuildBody block={block} save={save} />
-        )}
+        {/* `locked` is not read since 0.3 (decision 101): every block is edited here. */}
+        <BuildBody block={block} save={save} />
       </BuildFrame>
     );
   }
@@ -167,7 +153,7 @@ function PlayBody({ block, editable, save }: { block: Block; editable: boolean; 
   }
 }
 
-/** Every value of an unlocked block, typed in «Збірка». */
+/** Every value of a block, typed in «Збірка». */
 function BuildBody({ block, save }: { block: Block; save: Save }) {
   const title = block.title;
   switch (block.type) {
