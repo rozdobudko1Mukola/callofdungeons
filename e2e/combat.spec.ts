@@ -117,6 +117,9 @@ test('CMB-E1: start, add NPC batch, initiative, ⚑, next turn, reload, end with
   await expect.poll(() => readDoc(request, `campaigns/${campaignId}/combat/current`)).toBeNull();
   // Applied states stay after the combat.
   expect(await readDoc(request, `campaigns/${campaignId}/appliedStates/${appliedStateId(ch, 'Отруєний')}`)).not.toBeNull();
+  // APS-21-01: the dashboard card shows ⚑ after the combat (0.2.1, decision 72).
+  await page.getByRole('navigation', { name: 'Меню кампанії' }).getByRole('link', { name: 'Гравці' }).click();
+  await expect(page.getByRole('link', { name: /^Арін, .*Отруєний, накладений/ })).toBeVisible();
 });
 
 test('CMB-E2 (CMB-08): offline master — start, add NPC, reload; synced on reconnect', async ({ page, context, request, baseURL }) => {

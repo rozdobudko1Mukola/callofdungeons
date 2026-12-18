@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { newPublicSheet } from '../../domain/sheet';
 import type { PublicSheet } from '../../domain/types';
-import { actions, data, ready } from '../../test/mocks';
+import { actions, data, push, ready } from '../../test/mocks';
 import { renderApp, setOnline, signedIn } from '../../test/session';
 
 const character = (over: object = {}) => ({
@@ -535,5 +535,52 @@ describe('0.1.1 numeric fields: keyboards and max (рішення 9, 11)', () =>
     await userEvent.clear(temp);
     await userEvent.type(temp, '50{Enter}');
     expect(actions.changeHp).toHaveBeenLastCalledWith('c1', expect.anything(), { temp: 50 });
+  });
+});
+
+describe('tap on ⚑ on the own sheet (0.2.1, decisions 73, 79)', () => {
+  function withApplied(states: string[], meta: object = {}) {
+    data.campaigns.k1 = ready({ id: 'k1', name: 'Тіні Ейрдейлу', settings: {} }, meta);
+    data.characters.c1 = ready(character({ campaignId: 'k1' }), meta);
+    data.publicSheets.c1 = ready(sheet(), meta);
+    data.privateSheets.c1 = { status: 'missing', fromCache: false, pending: false };
+    data.appliedStates.k1 = ready(
+      states.map((state, i) => ({ id: `s${i}`, characterId: 'c1', ownerUid: 'u1', state, appliedAt: new Date(i) })),
+      meta,
+    );
+    return renderApp(signedIn(), ['/characters/c1']);
+  }
+
+  it('APS-21-04: the sheet shows the name only; nothing to remove', async () => {
+    withApplied(['Отруєний']);
+    const chip = screen.getByRole('button', { name: 'Отруєний, накладений' });
+    expect(screen.queryByRole('button', { name: /Прибрати стан Отруєний/ })).toBeNull();
+    await userEvent.click(chip);
+    const dialog = screen.getByRole('dialog', { name: 'Отруєний' });
+    expect(within(dialog).getAllByRole('button')).toHaveLength(1); // only ✕
+    expect(dialog.textContent).toBe('Отруєний');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Закрити' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('APS-21-05: the master removes the state while the sheet is open → the sheet closes, the chip is gone', async () => {
+    withApplied(['Отруєний', 'Позначений']);
+    await userEvent.click(screen.getByRole('button', { name: 'Отруєний, накладений' }));
+    expect(screen.getByRole('dialog', { name: 'Отруєний' })).toBeInTheDocument();
+    data.appliedStates.k1 = ready([{ id: 's1', characterId: 'c1', ownerUid: 'u1', state: 'Позначений', appliedAt: new Date(1) }]);
+    act(() => push());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Отруєний, накладений' })).toBeNull();
+  });
+
+  it('APS-21-06: offline from the cache the tap works', async () => {
+    setOnline(false);
+    try {
+      withApplied(['Отруєний'], { fromCache: true });
+      await userEvent.click(screen.getByRole('button', { name: 'Отруєний, накладений' }));
+      expect(screen.getByRole('dialog', { name: 'Отруєний' })).toBeInTheDocument();
+    } finally {
+      setOnline(true);
+    }
   });
 });
