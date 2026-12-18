@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signInLink, uniqueEmail, waitForServiceWorker } from './emulator';
+import { openSignInLink, signInLink, uniqueEmail, waitForServiceWorker } from './emulator';
 
 const SEND = 'Надіслати посилання для входу';
 
@@ -20,7 +20,7 @@ test('AU-4, AU-5, AU-10: email link → name → home; next launch offline opens
   await requestLink(page, email);
   await expect(page.getByRole('button', { name: /Надіслати ще раз · 1:00|Надіслати ще раз · 0:5\d/ })).toBeDisabled();
 
-  await page.goto(await signInLink(request, baseURL!, email));
+  await openSignInLink(page, await signInLink(request, baseURL!, email));
   await expect(page).toHaveURL(/\/login\/name$/);
   const name = page.getByRole('textbox', { name: 'Як вас звати?' });
   await page.getByRole('button', { name: 'Далі' }).click();

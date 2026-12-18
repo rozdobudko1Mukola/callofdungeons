@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { readDoc, signInLink, signUp } from './emulator';
+import { openSignInLink, readDoc, signInLink, signUp } from './emulator';
 
 const str = (doc: { fields: Record<string, unknown> } | null, key: string) =>
   (doc?.fields[key] as { stringValue?: string } | undefined)?.stringValue;
@@ -74,7 +74,7 @@ test('PRF-E1 (схема 22, сценарії 12, 16): rename in one batch; unse
   await page.getByLabel('Пошта').fill(email);
   await page.getByRole('button', { name: 'Надіслати посилання для входу' }).click();
   await page.getByRole('heading', { level: 1, name: 'Перевірте пошту' }).waitFor();
-  await page.goto(await signInLink(request, baseURL!, email));
+  await openSignInLink(page, await signInLink(request, baseURL!, email));
   await page.waitForURL(/\/characters$/);
   await expect(page.getByRole('link', { name: /^Арін/ })).toBeVisible();
   await page.getByRole('navigation', { name: 'Головне меню' }).getByRole('link', { name: 'Кампанії' }).click();

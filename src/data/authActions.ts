@@ -21,6 +21,7 @@ import { normalizeDisplayName } from '../domain/text';
 import { authErrorKind, emailMismatchError } from './authErrors';
 import { forgetDeviceKeys } from './deviceKeys';
 import { continueUrlFor } from './linkEmail';
+import { markLinkSwitch } from './linkSwitch';
 import { auth, db } from './firebase';
 
 export const USER_SCHEMA_VERSION = 1;
@@ -119,13 +120,8 @@ export async function hasUnsentWrites(): Promise<boolean> {
   return !(await Promise.race([sent, late]));
 }
 
-/**
- * «Вийти» (схема 22, DATA_MODEL сценарій 16): signs out, then clears the
- * Firestore device cache and the app's own keys, so the next person on this
- * device sees nothing of this account. Unsent writes are dropped (the user
- * was warned). The page reloads onto the login screen with a fresh Firestore.
- */
-export async function signOutAndForget(): Promise<void> {
+/** Signs out and clears the Firestore device cache and the app's own keys. */
+async function forgetAccount(): Promise<void> {
   await signOut(auth);
   try {
     await terminate(db);
@@ -135,5 +131,26 @@ export async function signOutAndForget(): Promise<void> {
     // keep this account's data from the next user; the reload below goes on.
   }
   forgetDeviceKeys();
+}
+
+/**
+ * «Вийти» (схема 22, DATA_MODEL сценарій 16): signs out, then clears the
+ * Firestore device cache and the app's own keys, so the next person on this
+ * device sees nothing of this account. Unsent writes are dropped (the user
+ * was warned). The page reloads onto the login screen with a fresh Firestore.
+ */
+export async function signOutAndForget(): Promise<void> {
+  await forgetAccount();
   window.location.replace('/login');
+}
+
+/**
+ * «Увійти» on «Увійти як …» while signed in as another account (decision 77):
+ * signs out like «Вийти» (the caller warned about unsent writes), then reloads
+ * the link; the fresh page completes the sign-in with `email`.
+ */
+export async function switchAccountWithLink(url: string, email: string): Promise<void> {
+  await forgetAccount();
+  markLinkSwitch(url, email);
+  window.location.replace(url);
 }

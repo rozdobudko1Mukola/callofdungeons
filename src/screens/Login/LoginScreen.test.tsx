@@ -1,8 +1,9 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { auth, fbError, gis } from '../../test/mocks';
 import { renderApp, setOnline, signedIn, signedOut } from '../../test/session';
+import { markLinkSwitch } from '../../data/linkSwitch';
 import { GOOGLE_RETURN_GRACE_MS } from './LoginScreen';
 
 const SEND = 'Надіслати посилання для входу';
@@ -13,6 +14,8 @@ function emailField() {
 
 afterEach(() => {
   vi.useRealTimers();
+  sessionStorage.clear();
+  setOnline(true);
 });
 
 describe('LoginScreen (14, 15A–15E)', () => {
@@ -96,13 +99,105 @@ describe('LoginScreen (14, 15A–15E)', () => {
     expect(emailField()).toHaveValue('name@example.com');
   });
 
-  it('AU-4: link opened on the same device completes with the stored email', async () => {
+  it('AU-4, AL-01, AL-02: link on the same device shows «Увійти як …»; the code is spent only on «Увійти»', async () => {
+    auth.isSignInLink.mockReturnValue(true);
+    auth.storedSignInEmail.mockReturnValue('name@example.com');
+    auth.completeLinkSignIn.mockReturnValue(new Promise(() => undefined));
+    const user = userEvent.setup();
+    renderApp(signedOut, ['/login']);
+    expect(screen.getByRole('heading', { level: 1, name: 'Увійти як name@example.com' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Повернутися до входу' })).toBeEnabled();
+    expect(auth.completeLinkSignIn).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Увійти' }));
+    expect(auth.completeLinkSignIn).toHaveBeenCalledTimes(1);
+    expect(auth.completeLinkSignIn.mock.calls[0]?.[1]).toBe('name@example.com');
+    expect(auth.completeLinkSignIn.mock.calls[0]?.[2]).toBe(false);
+    expect(screen.getByRole('button', { name: 'Входимо…' })).toBeDisabled();
+  });
+
+  it('AL-01: a long email is truncated by CSS; the heading keeps the full text', () => {
+    auth.isSignInLink.mockReturnValue(true);
+    const long = `${'a'.repeat(60)}@example.com`;
+    auth.storedSignInEmail.mockReturnValue(long);
+    renderApp(signedOut, ['/login']);
+    const heading = screen.getByRole('heading', { level: 1, name: `Увійти як ${long}` });
+    expect(heading.className).toMatch(/truncate/);
+  });
+
+  it('AL-06: offline — «Увійти» off under «Вхід потребує інтернету», nothing spent; on with the network back', async () => {
+    setOnline(false);
     auth.isSignInLink.mockReturnValue(true);
     auth.storedSignInEmail.mockReturnValue('name@example.com');
     renderApp(signedOut, ['/login']);
-    await waitFor(() => expect(auth.completeLinkSignIn).toHaveBeenCalledTimes(1));
-    expect(auth.completeLinkSignIn.mock.calls[0]?.[1]).toBe('name@example.com');
-    expect(auth.completeLinkSignIn.mock.calls[0]?.[2]).toBe(false);
+    expect(screen.getByText('Вхід потребує інтернету. Підключіться й спробуйте ще раз')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Увійти' })).toBeDisabled();
+    act(() => setOnline(true));
+    await userEvent.click(screen.getByRole('button', { name: 'Увійти' }));
+    expect(auth.completeLinkSignIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('network error on «Увійти»: the same screen with the error, the link can be tried again', async () => {
+    auth.isSignInLink.mockReturnValue(true);
+    auth.storedSignInEmail.mockReturnValue('name@example.com');
+    auth.completeLinkSignIn.mockRejectedValueOnce(fbError('auth/network-request-failed'));
+    renderApp(signedOut, ['/login?mode=signIn&oobCode=x']);
+    await userEvent.click(screen.getByRole('button', { name: 'Увійти' }));
+    expect(await screen.findByText(/Не вдалося увійти: немає зв'язку/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Увійти як name@example.com' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Увійти' }));
+    expect(auth.completeLinkSignIn).toHaveBeenCalledTimes(2);
+  });
+
+  it('«Повернутися до входу» leaves the link without spending it', async () => {
+    auth.isSignInLink.mockReturnValue(true);
+    auth.storedSignInEmail.mockReturnValue('name@example.com');
+    const { router } = renderApp(signedOut, ['/login?mode=signIn&oobCode=x']);
+    await userEvent.click(screen.getByRole('button', { name: 'Повернутися до входу' }));
+    expect(router.state.location.search).toBe('');
+    expect(screen.getByRole('button', { name: SEND })).toBeInTheDocument();
+    expect(auth.completeLinkSignIn).not.toHaveBeenCalled();
+  });
+
+  it('already signed in as the same account: the link goes home, nothing asked or spent', () => {
+    auth.isSignInLink.mockReturnValue(true);
+    auth.storedSignInEmail.mockReturnValue('M@example.com');
+    const { router } = renderApp(signedIn(), ['/login?mode=signIn&oobCode=x']);
+    expect(router.state.location.pathname).not.toMatch(/^\/login/);
+    expect(screen.queryByRole('heading', { name: /^Увійти як/ })).toBeNull();
+    expect(auth.completeLinkSignIn).not.toHaveBeenCalled();
+  });
+
+  it('signed in as another account: «Увійти як …»; the switch happens only after the tap', async () => {
+    auth.isSignInLink.mockReturnValue(true);
+    auth.storedSignInEmail.mockReturnValue('name@example.com');
+    const { router } = renderApp(signedIn(), ['/login?mode=signIn&oobCode=x']);
+    expect(screen.getByRole('heading', { level: 1, name: 'Увійти як name@example.com' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(auth.switchAccountWithLink).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Увійти' }));
+    await waitFor(() => expect(auth.switchAccountWithLink).toHaveBeenCalledWith(window.location.href, 'name@example.com'));
+    expect(auth.completeLinkSignIn).not.toHaveBeenCalled();
+  });
+
+  it('signed in as another account with unsent changes: «Вийти без мережі?» first', async () => {
+    auth.isSignInLink.mockReturnValue(true);
+    auth.storedSignInEmail.mockReturnValue('name@example.com');
+    auth.hasUnsentWrites.mockResolvedValue(true);
+    renderApp(signedIn(), ['/login?mode=signIn&oobCode=x']);
+    await userEvent.click(screen.getByRole('button', { name: 'Увійти' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Вийти без мережі?' });
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Скасувати' }));
+    expect(auth.switchAccountWithLink).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Увійти' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Все одно вийти' }));
+    expect(auth.switchAccountWithLink).toHaveBeenCalledTimes(1);
+  });
+
+  it('the reload after a tapped switch completes the sign-in at once', async () => {
+    auth.isSignInLink.mockReturnValue(true);
+    markLinkSwitch(window.location.href, 'name@example.com');
+    renderApp(signedOut, ['/login']);
+    await waitFor(() => expect(auth.completeLinkSignIn).toHaveBeenCalledWith(window.location.href, 'name@example.com', false));
     expect(screen.getByRole('status')).toHaveTextContent('Входимо…');
   });
 
@@ -127,6 +222,7 @@ describe('LoginScreen (14, 15A–15E)', () => {
     auth.completeLinkSignIn.mockRejectedValue(fbError('auth/invalid-action-code'));
     const user = userEvent.setup();
     const { router } = renderApp(signedOut, ['/login?mode=signIn&oobCode=x']);
+    await user.click(screen.getByRole('button', { name: 'Увійти' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Посилання не спрацювало' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Повернутися до входу' }));
     expect(router.state.location.search).toBe('');
@@ -140,6 +236,8 @@ describe('LoginScreen (14, 15A–15E)', () => {
     window.history.replaceState(null, '', '/login?email=name%40example.com&mode=signIn&oobCode=x');
     try {
       renderApp(signedOut, ['/login?email=name%40example.com&mode=signIn&oobCode=x']);
+      expect(screen.getByRole('heading', { level: 1, name: 'Увійти як name@example.com' })).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Увійти' }));
       await waitFor(() => expect(auth.completeLinkSignIn).toHaveBeenCalledTimes(1));
       expect(auth.completeLinkSignIn.mock.calls[0]?.[1]).toBe('name@example.com');
       expect(auth.completeLinkSignIn.mock.calls[0]?.[2]).toBe(false);
@@ -171,11 +269,14 @@ describe('LoginScreen (14, 15A–15E)', () => {
     auth.storedSentAt.mockReturnValue(start - 20_000);
     auth.completeLinkSignIn.mockRejectedValue(fbError('auth/invalid-action-code'));
     const { router } = renderApp(signedOut, ['/login?mode=signIn&oobCode=x']);
+    fireEvent.click(screen.getByRole('button', { name: 'Увійти' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Посилання не спрацювало' })).toBeInTheDocument();
     expect(
       screen.getByText('Посилання вже використано або застаріло. Можливо, його відкрила ваша поштова служба. Надішліть нове'),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Надіслати ще раз · 0:40' })).toBeDisabled();
+    // Let the timer effect start before the clock moves (slow CI runners).
+    await act(async () => undefined);
     act(() => vi.advanceTimersByTime(40_000));
     const resend = screen.getByRole('button', { name: 'Надіслати ще раз' });
     expect(resend).toBeEnabled();

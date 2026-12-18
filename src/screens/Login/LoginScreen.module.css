@@ -25,6 +25,31 @@
   color: var(--ink);
 }
 
+/* «Увійти як <пошта>»: a long email ends in an ellipsis; screen readers get the full text. */
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Bottom-sheet warning «Вийти без мережі?» on «Увійти як …». */
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.confirm p {
+  margin: 0;
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+
 .tagline,
 .hint {
   font: var(--text-caption);
