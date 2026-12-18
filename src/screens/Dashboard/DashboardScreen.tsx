@@ -1,5 +1,5 @@
 import { IconSpiral } from '@tabler/icons-react';
-import { Check, EllipsisVertical, GripVertical, LayoutGrid, Plus, RotateCw } from 'lucide-react';
+import { Check, EllipsisVertical, GripVertical, Info, LayoutGrid, Plus, RotateCw } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { CampaignShell } from '../../app/CampaignShell';
@@ -14,6 +14,7 @@ import { actions } from '../../data/actions';
 import { toggleAppliedState } from '../../data/appliedToggle';
 import { useCardLayout, type CardLayout } from '../../data/dashboardLayout';
 import { useCampaign, useCampaignAppliedStates } from '../../data/hooks';
+import { forgetRestoredRoster, readRestoredRoster } from '../../data/restoredRoster';
 import { useRoster, type RosterRow } from '../../data/useRoster';
 import { useJustChanged } from '../../data/useJustChanged';
 import { useNow } from '../../data/useNow';
@@ -49,6 +50,12 @@ export default function DashboardScreen() {
   // Layout of this device (21): the default follows the screen.
   const [chosenLayout, setLayout] = useCardLayout();
   const cardLayout: CardLayout = chosenLayout ?? (layout === 'phone' ? 'column' : 'grid');
+  // «У копії були: …» once on a campaign restored from a file on this device (decision 131).
+  const [hadPlayers] = useState(() => readRestoredRoster(campaignId));
+  useEffect(() => {
+    if (hadPlayers.length > 0) forgetRestoredRoster(campaignId);
+  }, [campaignId, hadPlayers]);
+  const hadPlayersNote = hadPlayers.length > 0 && <HadPlayers names={hadPlayers} />;
   // «Арін: місце 2 з 5» for screen readers after a move.
   const [announce, setAnnounce] = useState('');
 
@@ -109,13 +116,16 @@ export default function DashboardScreen() {
         {...shell}
         sub={sub}
         banners={
-          offline ? (
-            <Banner kind="offline">
-              <b>{t.offlineLead}</b> {t.offlineEmptyText}
-            </Banner>
-          ) : (
-            strip === 'server' && <ServerStrip syncedAt={syncedAt} now={now} onRetry={retry} />
-          )
+          <>
+            {offline ? (
+              <Banner kind="offline">
+                <b>{t.offlineLead}</b> {t.offlineEmptyText}
+              </Banner>
+            ) : (
+              strip === 'server' && <ServerStrip syncedAt={syncedAt} now={now} onRetry={retry} />
+            )}
+            {hadPlayersNote}
+          </>
         }
       >
         <EmptyState title={t.emptyTitle} text={offline ? t.emptyOfflineText : t.emptyText}>
@@ -164,13 +174,16 @@ export default function DashboardScreen() {
         </button>
       }
       banners={
-        strip === 'offline' ? (
-          <Banner kind="offline">
-            <b>{t.offlineLead}</b> {t.offlineText}
-          </Banner>
-        ) : (
-          strip === 'server' && <ServerStrip syncedAt={syncedAt} now={now} onRetry={retry} />
-        )
+        <>
+          {strip === 'offline' ? (
+            <Banner kind="offline">
+              <b>{t.offlineLead}</b> {t.offlineText}
+            </Banner>
+          ) : (
+            strip === 'server' && <ServerStrip syncedAt={syncedAt} now={now} onRetry={retry} />
+          )}
+          {hadPlayersNote}
+        </>
       }
     >
       <CardList
@@ -476,5 +489,17 @@ function LayoutSheet({ value, onChange, onClose }: { value: CardLayout; onChange
         ))}
       </div>
     </BottomSheet>
+  );
+}
+
+/** «У копії були: …» (decision 131): the roster of the file, a hint only. */
+function HadPlayers({ names }: { names: string[] }) {
+  return (
+    <p className={styles.hadPlayers} role="status">
+      <Info aria-hidden="true" />
+      <span>
+        <b>{uk.campaignBackup.hadPlayers(names.join(', '))}.</b> {uk.campaignBackup.hadPlayersHint}
+      </span>
+    </p>
   );
 }

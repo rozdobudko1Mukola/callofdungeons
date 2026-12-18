@@ -14,7 +14,9 @@ import {
 } from '@firebase/rules-unit-testing';
 import { Timestamp, doc, getDoc, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { addCharacter, lookupCode, removePlayer } from '../src/data/batches/players';
-import { createCampaign, deleteCampaign, updateCampaign, updateConditionList } from '../src/data/batches/campaign';
+import { createCampaign, createCampaignFromBackup, deleteCampaign, updateCampaign, updateConditionList } from '../src/data/batches/campaign';
+import { readCampaignBackup } from '../src/domain/campaignBackup';
+import { campaignBackupFile } from '../src/test/campaignBackupFixture';
 import { conditionList, saveListCondition } from '../src/domain/campaignConditions';
 import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from '../src/data/batches/character';
 import { addCondition } from '../src/domain/conditions';
@@ -128,6 +130,36 @@ describe('create', () => {
     list = { conditions: Array.from({ length: 31 }, (_, i) => `С${i}`), descriptions: {} };
     await expect(updateConditionList(as('alice'), id, list)).rejects.toThrow();
     await expect(updateConditionList(as('bob'), id, stored)).rejects.toThrow();
+  });
+
+  it('B-CMP-04 / CB-01 file / restore as alice twice / two new campaigns, one batch each: settings, descriptions, NPC-only combat, no players', async () => {
+    const check = readCampaignBackup(campaignBackupFile());
+    if (!check.ok) throw new Error(check.reason);
+    const a = createCampaignFromBackup(as('alice'), { uid: 'alice', displayName: 'Аліса', plan: check.plan });
+    const b = createCampaignFromBackup(as('alice'), { uid: 'alice', displayName: 'Аліса', plan: check.plan });
+    await assertSucceeds(a.committed);
+    await assertSucceeds(b.committed);
+    expect(a.id).not.toBe(b.id);
+    expect(await read(`campaigns/${a.id}`)).toMatchObject({
+      name: 'Загублені копальні',
+      masterUid: 'alice',
+      settings: {
+        distanceUnit: 'ft',
+        weightUnit: 'lb',
+        conditions: ['Виснаження', 'Отруєний', 'Натхненний'],
+        conditionDescriptions: { Натхненний: 'Перевага на\nодин кидок' },
+      },
+    });
+    expect(await read(`memberships/${a.id}_alice`)).toMatchObject({ role: 'master', characterId: null });
+    const combat = parseCombat((await read(`campaigns/${a.id}/combat/current`))!);
+    expect(combat.round).toBe(3);
+    expect(combat.turn).toBe('n1');
+    expect(combat.entries.map((e) => e.kind)).toEqual(['npc', 'npc']);
+    // The master keeps the combat after the restore.
+    await updateCombat(as('alice'), a.id, { round: 4 });
+    // Bob cannot make himself master of a campaign with a combat.
+    const bob = createCampaignFromBackup(as('bob'), { uid: 'alice', displayName: 'Аліса', plan: check.plan });
+    await assertFails(bob.committed);
   });
 
   it('B-CHR-01 / bob / create character / character + code + public sheet, no campaign, zeros', async () => {

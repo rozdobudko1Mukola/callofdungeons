@@ -93,6 +93,7 @@ export const actions = {
   applyState: vi.fn(),
   updateConditionList: vi.fn(),
   updateCardOrder: vi.fn(),
+  createCampaignFromBackup: vi.fn(),
   removeAppliedState: vi.fn(),
 };
 

@@ -2,7 +2,7 @@
 // replace this module (src/test/setup.ts).
 
 import { db } from './firebase';
-import { createCampaign, deleteCampaign, updateCampaign, updateCardOrder, updateConditionList } from './batches/campaign';
+import { createCampaign, createCampaignFromBackup, deleteCampaign, updateCampaign, updateCardOrder, updateConditionList } from './batches/campaign';
 import { addCharacter, lookupCode, removePlayer } from './batches/players';
 import { changeDisplayName } from './batches/profile';
 import { applyState, endCombat, removeAppliedState, startCombat, updateCombat } from './batches/combat';
@@ -27,6 +27,7 @@ const bind =
 
 export const actions = {
   createCampaign: bind(createCampaign),
+  createCampaignFromBackup: bind(createCampaignFromBackup),
   updateCampaign: bind(updateCampaign),
   updateConditionList: bind(updateConditionList),
   updateCardOrder: bind(updateCardOrder),

@@ -14,7 +14,9 @@ import {
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
+import type { CampaignRestorePlan } from '../../domain/campaignBackup';
 import type { ConditionList } from '../../domain/campaignConditions';
+import { COMBAT_SCHEMA_VERSION } from '../../domain/combat';
 import type { DistanceUnit, WeightUnit } from '../../domain/types';
 import { CAMPAIGN_SCHEMA_VERSION, DEFAULT_ABILITY_NAMES, DEFAULT_CONDITIONS } from '../../domain/sheet';
 import { membershipId } from './ids';
@@ -72,6 +74,54 @@ export function updateCampaign(
   if (change.distanceUnit) data['settings.distanceUnit'] = change.distanceUnit;
   if (change.weightUnit) data['settings.weightUnit'] = change.weightUnit;
   return updateDoc(doc(db, 'campaigns', campaignId), data);
+}
+
+/**
+ * Restore from a campaign copy (0.3, decision 131): a NEW campaign, the
+ * master membership and the combat (monsters, NPCs, round) in one batch —
+ * all or nothing. No players, no applied states. Works offline like
+ * creating a campaign.
+ */
+export function createCampaignFromBackup(
+  db: Firestore,
+  input: { uid: string; displayName: string; plan: CampaignRestorePlan },
+): Created {
+  const { plan } = input;
+  const ref = doc(collection(db, 'campaigns'));
+  const batch = writeBatch(db);
+  batch.set(ref, {
+    name: plan.name,
+    masterUid: input.uid,
+    settings: {
+      distanceUnit: plan.distanceUnit,
+      weightUnit: plan.weightUnit,
+      abilityNames: DEFAULT_ABILITY_NAMES,
+      conditions: plan.conditions.conditions,
+      conditionDescriptions: plan.conditions.descriptions,
+    },
+    createdAt: serverTimestamp(),
+    schemaVersion: CAMPAIGN_SCHEMA_VERSION,
+  });
+  batch.set(doc(db, 'memberships', membershipId(ref.id, input.uid)), {
+    campaignId: ref.id,
+    uid: input.uid,
+    role: 'master',
+    displayName: input.displayName,
+    characterId: null,
+    joinedAt: serverTimestamp(),
+    lastSeenAt: serverTimestamp(),
+  });
+  if (plan.combat) {
+    batch.set(doc(db, 'campaigns', ref.id, 'combat', 'current'), {
+      round: plan.combat.round,
+      turn: plan.combat.turn,
+      participants: plan.combat.participants,
+      out: {},
+      startedAt: serverTimestamp(),
+      schemaVersion: COMBAT_SCHEMA_VERSION,
+    });
+  }
+  return { id: ref.id, committed: batch.commit() };
 }
 
 /**
