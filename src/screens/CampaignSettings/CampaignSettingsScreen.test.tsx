@@ -31,7 +31,7 @@ describe('4 «Налаштування кампанії»', () => {
     const { router } = renderApp(signedIn(), ['/campaigns/k1/settings']);
     expect(screen.getByRole('heading', { level: 1, name: 'Налаштування' })).toBeInTheDocument();
     expect(screen.getByText(NAME, { selector: 'p' })).toBeInTheDocument();
-    for (const h of ['Загальне', 'Одиниці виміру', 'Списки', 'Небезпечна зона']) {
+    for (const h of ['Загальне', 'Одиниці виміру', 'Списки']) {
       expect(screen.getByRole('heading', { level: 2, name: h })).toBeInTheDocument();
     }
     expect(nameField()).toHaveValue(NAME);
@@ -46,10 +46,11 @@ describe('4 «Налаштування кампанії»', () => {
       'true',
     );
     expect(screen.getByText('Змінюється лише підпис у листах, числа не перераховуються')).toBeInTheDocument();
-    expect(screen.getByText('Персонажі лишаться в гравців без кампанії')).toBeInTheDocument();
+    expect(screen.getByText('Персонажі лишаться в гравців у меню «Персонажі»')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Небезпечна зона' })).not.toBeInTheDocument();
     const lists = screen.getByRole('heading', { level: 2, name: 'Списки' }).closest('section') as HTMLElement;
     expect(within(lists).getAllByRole('link').map((l) => l.getAttribute('aria-label') ?? l.textContent)).toEqual([
-      'Стани, буде у версії 0.2',
+      'Стани, буде у версії 0.3',
     ]);
     const nav = screen.getByRole('navigation', { name: 'Меню кампанії' });
     expect(within(nav).getByRole('link', { name: 'Кампанія' })).toHaveAttribute('aria-current', 'page');
@@ -113,9 +114,9 @@ describe('4 «Налаштування кампанії»', () => {
   it('SET-6: the grey row «Стани» does nothing; no «Назви характеристик» row', async () => {
     setup();
     const { router } = renderApp(signedIn(), ['/campaigns/k1/settings']);
-    const conditions = screen.getByRole('link', { name: 'Стани, буде у версії 0.2' });
+    const conditions = screen.getByRole('link', { name: 'Стани, буде у версії 0.3' });
     expect(conditions).toHaveAttribute('aria-disabled', 'true');
-    expect(within(conditions).getByText('з 0.2')).toBeInTheDocument();
+    expect(within(conditions).getByText('з 0.3')).toBeInTheDocument();
     await userEvent.click(conditions);
     expect(router.state.location.pathname).toBe('/campaigns/k1/settings');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

@@ -1,4 +1,4 @@
-import { Eye, EyeOff, GripVertical, Lock, LockOpen, Settings, X } from 'lucide-react';
+import { Eye, EyeOff, GripVertical, Lock, Settings, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { uk } from '../../strings/uk';
 import { useDragHandle } from './dragHandle';
@@ -8,7 +8,7 @@ export type FrameTag = 'visible' | 'static' | 'private';
 
 type Props = {
   title: string;
-  /** Static blocks have a dashed frame and the word «статичний» (not only the line). */
+  /** Static blocks have a dashed frame and the lock mark (not only the line). */
   dashed?: boolean;
   tags?: FrameTag[];
   /** Icon before the label (КЗ, слоти, смерть-рятунки). */
@@ -28,6 +28,18 @@ const TAGS: Record<FrameTag, { icon: ReactNode; text: string }> = {
   private: { icon: <EyeOff aria-hidden="true" />, text: uk.sheet.tagPrivate },
 };
 
+/**
+ * A header mark: an icon only, no words (decision 107). The screen reader
+ * reads the text; on desktop the same text is the hover tooltip.
+ */
+function FrameMark({ tag }: { tag: FrameTag }) {
+  return (
+    <span className={styles.tagIcon} role="img" aria-label={TAGS[tag].text} data-tip={TAGS[tag].text}>
+      {TAGS[tag].icon}
+    </span>
+  );
+}
+
 /** Block of the sheet in «Гра» (DESIGN_SYSTEM Block). */
 export function BlockFrame({ title, dashed, tags = [], icon, danger, aside, children, labelId, lit }: Props) {
   return (
@@ -42,10 +54,7 @@ export function BlockFrame({ title, dashed, tags = [], icon, danger, aside, chil
           <span className={styles.labelText}>{title}</span>
         </h2>
         {tags.map((t) => (
-          <span key={t} className={styles.tag}>
-            {TAGS[t].icon}
-            {TAGS[t].text}
-          </span>
+          <FrameMark key={t} tag={t} />
         ))}
         {lit && <JustChanged />}
         {aside}
@@ -72,18 +81,15 @@ type BuildProps = {
   onSettings?: () => void;
   /** ×: deletes at once, «Повернути» in the toast. System blocks have none. */
   onDelete?: () => void;
-  /** Lock icon: only a static block has one (spec розд. 3). */
-  lock?: { locked: boolean; onToggle: () => void };
   children: ReactNode;
 };
 
 /**
  * Block in «Збірка» (DESIGN_SYSTEM BuildBlock): title and type, ⚙ and ×,
- * then the value fields. The lock icon shows the state
- * (`lock` locked, `lock-open` unlocked); a tap toggles it. The grip ⠿
+ * then the value fields. No lock toggle since 0.3 (decision 101). The grip ⠿
  * opens the move menu; on a tablet it also lifts the block (0.2.1).
  */
-export function BuildFrame({ title, typeName, dashed, tags = [], onMove, onSettings, onDelete, lock, children }: BuildProps) {
+export function BuildFrame({ title, typeName, dashed, tags = [], onMove, onSettings, onDelete, children }: BuildProps) {
   return (
     <section className={`${styles.block} ${dashed ? styles.dashed : ''}`} aria-label={title}>
       <div className={styles.buildHead}>
@@ -91,16 +97,6 @@ export function BuildFrame({ title, typeName, dashed, tags = [], onMove, onSetti
         <h2 className={styles.buildName}>
           <b>{title}</b> <span className={styles.buildType}>{typeName}</span>
         </h2>
-        {lock && (
-          <button
-            type="button"
-            className={`${styles.iconButton} ${lock.locked ? styles.lockOn : ''}`}
-            aria-label={lock.locked ? uk.sheet.unlockBlock(title) : uk.sheet.lockBlock(title)}
-            onClick={lock.onToggle}
-          >
-            {lock.locked ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
-          </button>
-        )}
         {onSettings && (
           <button
             type="button"
@@ -121,10 +117,7 @@ export function BuildFrame({ title, typeName, dashed, tags = [], onMove, onSetti
       {tags.length > 0 && (
         <div className={styles.buildTags}>
           {tags.map((t) => (
-            <span key={t} className={styles.tag}>
-              {TAGS[t].icon}
-              {TAGS[t].text}
-            </span>
+            <FrameMark key={t} tag={t} />
           ))}
         </div>
       )}

@@ -56,9 +56,24 @@ export default function NpcScreen() {
   }
 
   const conditionList = campaign.status === 'ready' ? campaign.data.settings.conditions : DEFAULT_CONDITIONS;
+  // «Прибрати з бою» (106): the trash in the header; the queue shows «Повернути» for 5 s.
+  const remove = () => {
+    const r = removeUpdate(c, visible, entry.id);
+    setMenu(false);
+    if (!r) return;
+    write(r.update);
+    navigate(toQueue, { state: { removed: r.removed } });
+  };
   return (
     <div className={styles.npcScreen}>
-      <NpcEditor entry={entry} conditionList={conditionList} write={write} back={back} onMenu={() => setMenu(true)} />
+      <NpcEditor
+        entry={entry}
+        conditionList={conditionList}
+        write={write}
+        back={back}
+        onMenu={() => setMenu(true)}
+        onRemove={remove}
+      />
       <CampaignNav campaignId={campaignId} active="combat" running />
       {menu && (
         <CardMenuSheet
@@ -69,14 +84,8 @@ export default function NpcScreen() {
           onStates={() => undefined}
           onUp={() => write(moveUpdate(visible, entry.id, -1))}
           onDown={() => write(moveUpdate(visible, entry.id, 1))}
-          onRemove={() => {
-            const r = removeUpdate(c, visible, entry.id);
-            setMenu(false);
-            if (!r) return;
-            write(r.update);
-            // The queue shows «Повернути» for 5 s.
-            navigate(toQueue, { state: { removed: r.removed } });
-          }}
+          canRemove={false}
+          onRemove={remove}
           onClose={() => setMenu(false)}
         />
       )}

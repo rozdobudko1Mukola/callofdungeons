@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { parseInteger } from '../../domain/blocks';
-import { flipSign, limitToMax } from '../../domain/numbers';
+import { parseInteger, parseSignedInput, signed as withSign } from '../../domain/blocks';
+import { limitToMax } from '../../domain/numbers';
 import { uk } from '../../strings/uk';
 import styles from './Blocks.module.css';
 
@@ -9,9 +9,10 @@ type Props = {
   value: number;
   onCommit: (value: number) => void;
   /**
-   * Signed field (бонус ініціативи): shows «+3» and has a «±» button, since
-   * the numeric keyboard of a phone has no minus. Unsigned fields take
-   * 0 and up only (рішення 9).
+   * Signed field (бонус ініціативи, decision 110): the ordinary keyboard, no
+   * «±»; «+3», «3», «−2», «-2» are taken, empty is 0, anything else is an
+   * error under the field and the stored value stays. Shows «+3», «−2», «0».
+   * Unsigned fields take 0 and up only (рішення 9).
    */
   signed?: boolean;
   /** Current / max pair (рішення 11): a larger typed value is saved as the max. 0 = no limit. */
@@ -19,41 +20,54 @@ type Props = {
   autoFocus?: boolean;
   onDone?: () => void;
   className?: string;
+  /**
+   * Max of a «Ресурс ±» row (decision 102): 0 shows as an empty field with
+   * the grey placeholder, a typed 0 or an empty field saves 0 (no limit).
+   */
+  emptyZero?: { placeholder: string };
 };
 
-const show = (n: number, signed?: boolean) => (signed && n >= 0 ? `+${n}` : String(n));
+const show = (n: number, signed?: boolean, emptyZero?: boolean) => (signed ? withSign(n) : emptyZero && n === 0 ? '' : String(n));
 
 /**
  * Number field of the «Збірка» (DESIGN_SYSTEM BuildBlock `pp-field`): label
  * on top, the number below. Saves on blur or Enter; a value that is not an
  * integer (or negative in an unsigned field) goes back to the stored one.
  */
-export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus, onDone, className }: Props) {
+export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus, onDone, className, emptyZero }: Props) {
   const id = useId();
-  const [text, setText] = useState(show(value, signed));
+  const ez = emptyZero !== undefined;
+  const [text, setText] = useState(show(value, signed, ez));
+  const [error, setError] = useState(false);
   const focused = useRef(false);
-  // The number the field shows now: «±» right after a typed value flips that
-  // one, before the stored value comes back from the database.
+  // The number the field shows now, before the stored value comes back from the database.
   const shown = useRef(value);
 
   // A change from another device shows unless the field is being edited.
   useEffect(() => {
     if (!focused.current) {
       shown.current = value;
-      setText(show(value, signed));
+      setText(show(value, signed, ez));
     }
-  }, [value, signed]);
+  }, [value, signed, ez]);
 
   const save = (n: number) => {
     const before = shown.current;
     shown.current = n;
-    setText(show(n, signed));
+    setText(show(n, signed, ez));
     if (n !== before) onCommit(n);
   };
 
   const commit = () => {
-    const n = parseInteger(text);
-    if (n === null || (!signed && n < 0)) setText(show(shown.current, signed));
+    if (signed) {
+      const n = parseSignedInput(text);
+      setError(n === null);
+      if (n === null) setText(show(shown.current, signed, ez));
+      else save(n);
+      return;
+    }
+    const n = ez && text.trim() === '' ? 0 : parseInteger(text);
+    if (n === null || n < 0) setText(show(shown.current, signed, ez));
     else save(limitToMax(n, max));
   };
 
@@ -63,17 +77,23 @@ export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus
       <input
         id={id}
         className={styles.fieldInput}
-        inputMode="numeric"
+        inputMode={signed ? 'text' : 'numeric'}
         pattern={signed ? undefined : '[0-9]*'}
+        aria-invalid={error || undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         enterKeyHint="done"
         autoComplete="off"
         value={text}
+        placeholder={emptyZero?.placeholder}
         autoFocus={autoFocus}
         onFocus={(e) => {
           focused.current = true;
           e.currentTarget.select();
         }}
-        onChange={(e) => setText(e.target.value.slice(0, 8))}
+        onChange={(e) => {
+          setText(e.target.value.slice(0, 8));
+          setError(false);
+        }}
         onBlur={() => {
           focused.current = false;
           commit();
@@ -82,7 +102,7 @@ export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape') {
-            setText(show(shown.current, signed));
+            setText(show(shown.current, signed, ez));
             focused.current = false;
             onDone?.();
           }
@@ -94,14 +114,11 @@ export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus
   return (
     <div className={`${styles.signedField} ${className ?? ''}`}>
       {field}
-      <button
-        type="button"
-        className={styles.iconButton}
-        aria-label={uk.sheet.flipSign}
-        onClick={() => save(flipSign(shown.current))}
-      >
-        <span aria-hidden="true">±</span>
-      </button>
+      {error && (
+        <p id={`${id}-error`} className={styles.fieldError} role="alert">
+          {uk.sheet.errInteger}
+        </p>
+      )}
     </div>
   );
 }

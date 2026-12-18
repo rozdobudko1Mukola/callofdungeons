@@ -1,7 +1,12 @@
 import { Circle, Diamond, Minus, Plus, Sparkles, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   addGridCell,
+  addResourceRow,
+  changeResourceRow,
+  moveItemAt,
+  RESOURCE_LIMITS,
+  type ResourceRow,
   addSlotLevel,
   canAddSlotLevel,
   changeSlotUsed,
@@ -23,7 +28,7 @@ import {
   type ListRow,
 } from '../../domain/blocks';
 import { GRID_LIMITS, LIST_LIMITS, normalizeListValue, normalizeText } from '../../domain/fields';
-import { canIncrease, changePair } from '../../domain/numbers';
+import { canIncrease } from '../../domain/numbers';
 import { limitChars } from '../../domain/text';
 import type { Block } from '../../domain/types';
 import { actions } from '../../data/actions';
@@ -31,6 +36,7 @@ import { uk } from '../../strings/uk';
 import { BlockFrame, BuildFrame, type FrameTag } from './BlockFrame';
 import { CommitInput } from './CommitInput';
 import { ListBuild } from './ListBuild';
+import { RowMove, useMoveFocus, type MoveFocus } from './RowMove';
 import { NumberField } from './NumberField';
 import { useSheet } from './sheetContext';
 import styles from './Blocks.module.css';
@@ -41,7 +47,7 @@ type Save = (data: Record<string, unknown>) => void;
 /**
  * A regular block. «Гра»: dynamic blocks change here, static ones only show
  * (spec розд. 3 «Режими»). «Збірка»: every value is typed, ⚙ and × on the
- * block; a locked block only shows. No formulas: the player types every number.
+ * block. No formulas: the player types every number.
  */
 export function RegularBlock({ block, blockRef }: Props) {
   const { characterId, mode, track, openSettings, openMove, removeBlock, lit } = useSheet();
@@ -61,23 +67,9 @@ export function RegularBlock({ block, blockRef }: Props) {
         onMove={() => openMove({ kind: 'block', tabId: blockRef.tabId, blockId: blockRef.blockId })}
         onSettings={() => openSettings({ kind: 'block', tabId: blockRef.tabId, blockId: blockRef.blockId })}
         onDelete={() => removeBlock(blockRef, block)}
-        lock={
-          block.mode === 'static'
-            ? {
-                locked: block.locked,
-                onToggle: () => track(actions.changeBlockProps(characterId, blockRef, { locked: !block.locked })),
-              }
-            : undefined
-        }
       >
-        {block.locked ? (
-          <>
-            <PlayBody block={block} editable={false} save={save} />
-            <p className={styles.note}>{uk.sheet.lockedNote}</p>
-          </>
-        ) : (
-          <BuildBody block={block} save={save} />
-        )}
+        {/* `locked` is not read since 0.3 (decision 101): every block is edited here. */}
+        <BuildBody block={block} save={save} />
       </BuildFrame>
     );
   }
@@ -109,39 +101,8 @@ function PlayBody({ block, editable, save }: { block: Block; editable: boolean; 
         <p className={styles.numMd}>{value}</p>
       );
     }
-    case 'resource': {
-      const r = resourceData(block.data);
-      return (
-        <div className={styles.hpRow}>
-          {editable && (
-            <button
-              type="button"
-              className={styles.iconButton}
-              aria-label={uk.sheet.minus(title)}
-              disabled={r.current <= 0}
-              onClick={() => save({ ...r, current: r.current - 1 })}
-            >
-              <Minus aria-hidden="true" />
-            </button>
-          )}
-          <p className={styles.resourceValue}>
-            <span className={styles.numMd}>{r.current}</span>
-            <small className={styles.hpMax}> / {r.max}</small>
-          </p>
-          {editable && (
-            <button
-              type="button"
-              className={styles.iconButton}
-              aria-label={uk.sheet.plus(title)}
-              disabled={!canIncrease(r.current, r.max)}
-              onClick={() => save({ ...r, current: r.current + 1 })}
-            >
-              <Plus aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      );
-    }
+    case 'resource':
+      return <ResourcePlay title={title} rows={resourceData(block.data).rows} editable={editable} onSave={(rows) => save({ rows })} />;
     case 'slots':
       return <Slots block={block} editable={editable} onSave={save} />;
     case 'grid': {
@@ -167,7 +128,7 @@ function PlayBody({ block, editable, save }: { block: Block; editable: boolean; 
   }
 }
 
-/** Every value of an unlocked block, typed in «Збірка». */
+/** Every value of a block, typed in «Збірка». */
 function BuildBody({ block, save }: { block: Block; save: Save }) {
   const title = block.title;
   switch (block.type) {
@@ -175,20 +136,8 @@ function BuildBody({ block, save }: { block: Block; save: Save }) {
       return (
         <NumberField label={uk.sheet.numberValue} value={numberData(block.data).value} onCommit={(value) => save({ value })} />
       );
-    case 'resource': {
-      const r = resourceData(block.data);
-      return (
-        <div className={styles.fields2}>
-          <NumberField
-            label={uk.sheet.resourceFields.current}
-            value={r.current}
-            max={r.max}
-            onCommit={(current) => save(changePair(r, { current }))}
-          />
-          <NumberField label={uk.sheet.resourceFields.max} value={r.max} onCommit={(max) => save(changePair(r, { max }))} />
-        </div>
-      );
-    }
+    case 'resource':
+      return <ResourceBuild rows={resourceData(block.data).rows} onSave={(rows) => save({ rows })} />;
     case 'slots':
       return <SlotsBuild data={block.data} save={save} />;
     case 'grid':
@@ -198,6 +147,156 @@ function BuildBody({ block, save }: { block: Block; save: Save }) {
     case 'list':
       return <ListBuild items={listData(block.data).items} onSave={(items) => save({ items })} />;
   }
+}
+
+/**
+ * «Ресурс ±» in «Гра» (decision 102): each row with its own «−» / «+» in a
+ * dynamic block. No max: «Золото 120», no «/»; with a max: «Ки 3 / 5» and
+ * «+» off at the max. One unnamed row (a block from before 0.3) looks as before.
+ */
+function ResourcePlay({
+  title,
+  rows,
+  editable,
+  onSave,
+}: {
+  title: string;
+  rows: ResourceRow[];
+  editable: boolean;
+  onSave: (rows: ResourceRow[]) => void;
+}) {
+  const single = rows.length === 1 && rows[0]!.name === '';
+  return (
+    <ul className={single ? styles.resourceSingle : styles.resourceRows}>
+      {rows.map((r, i) => {
+        const label = r.name || title;
+        const set = (current: number) => onSave(changeResourceRow(rows, i, { current }));
+        return (
+          <li key={i} className={single ? styles.hpRow : styles.resourceRow}>
+            {!single && <span className={styles.rowName}>{r.name}</span>}
+            {editable && (
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label={uk.sheet.minus(label)}
+                disabled={r.current <= 0}
+                onClick={() => set(r.current - 1)}
+              >
+                <Minus aria-hidden="true" />
+              </button>
+            )}
+            <p className={styles.resourceValue}>
+              <span className={styles.numMd}>{r.current}</span>
+              {r.max > 0 && <small className={styles.hpMax}> / {r.max}</small>}
+            </p>
+            {editable && (
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label={uk.sheet.plus(label)}
+                disabled={!canIncrease(r.current, r.max)}
+                onClick={() => set(r.current + 1)}
+              >
+                <Plus aria-hidden="true" />
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * «Ресурс ±» rows in «Збірка» (decisions 102, 116): name up to 30, current,
+ * max (empty = «без межі»), «▲ / ▼» like «Список», × while more than one row
+ * is left; «+ рядок» off at 20. One write per change, offline too.
+ */
+function ResourceBuild({ rows, onSave }: { rows: ResourceRow[]; onSave: (rows: ResourceRow[]) => void }) {
+  const full = rows.length >= RESOURCE_LIMITS.rows;
+  const listRef = useRef<HTMLUListElement>(null);
+  const [moveFocus, setMoveFocus] = useState<MoveFocus>(null);
+  const clearFocus = useCallback(() => setMoveFocus(null), []);
+  useMoveFocus(listRef, moveFocus, rows, clearFocus);
+  const limitId = useId();
+  const change = (i: number, c: Partial<ResourceRow>) => onSave(changeResourceRow(rows, i, c));
+  return (
+    <>
+      <ul className={styles.rows} ref={listRef}>
+        {rows.map((r, i) => {
+          const label = r.name || uk.sheet.rowLabel(i + 1);
+          return (
+            <li key={i} className={styles.buildRow}>
+              <div className={styles.buildLine}>
+                <CommitInput
+                  className={styles.rowField}
+                  aria-label={uk.sheet.rowNameLabel(i + 1)}
+                  placeholder={uk.sheet.rowName}
+                  value={r.name}
+                  maxChars={RESOURCE_LIMITS.name}
+                  onCommit={(text) => {
+                    const name = normalizeText(text, RESOURCE_LIMITS.name);
+                    if (name !== r.name) change(i, { name });
+                    return name;
+                  }}
+                />
+                <RowMove
+                  index={i}
+                  count={rows.length}
+                  onMove={(dir) => {
+                    setMoveFocus({ index: i + dir, dir });
+                    onSave(moveItemAt(rows, i, dir));
+                  }}
+                />
+                {rows.length > 1 ? (
+                  <button
+                    type="button"
+                    className={styles.rowDelete}
+                    aria-label={uk.sheet.deleteRow(label)}
+                    onClick={() => onSave(rows.filter((_, j) => j !== i))}
+                  >
+                    <X aria-hidden="true" />
+                  </button>
+                ) : (
+                  <span className={styles.rowDelete} aria-hidden="true" />
+                )}
+              </div>
+              <div className={`${styles.fields2} ${styles.resourceFields}`}>
+                <NumberField
+                  label={uk.sheet.resourceFields.current}
+                  value={r.current}
+                  max={r.max}
+                  onCommit={(current) => change(i, { current })}
+                />
+                <NumberField
+                  label={uk.sheet.resourceFields.max}
+                  value={r.max}
+                  emptyZero={{ placeholder: uk.sheet.noLimit }}
+                  onCommit={(max) => change(i, { max })}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <button
+        type="button"
+        className={styles.addButton}
+        aria-label={uk.sheet.addRowLabel}
+        aria-describedby={full ? limitId : undefined}
+        disabled={full}
+        onClick={() => onSave(addResourceRow(rows))}
+      >
+        <Plus aria-hidden="true" />
+        {uk.sheet.addRow}
+      </button>
+      {full && (
+        <p id={limitId} className={styles.note}>
+          {uk.sheet.resourceLimit}
+        </p>
+      )}
+    </>
+  );
 }
 
 /** Cells of a grid in «Збірка»: name 1–30, value 0–10, note 0–30 (owner's decision 17.12.2026). */

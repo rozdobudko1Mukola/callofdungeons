@@ -468,6 +468,14 @@ export function parseSmallInt(raw: string, min = -NPC_NUMBER_MAX): number | null
  * initiative (44). At the start of round 1 the turn goes to the new first.
  */
 export function sortUpdate(c: Combat, visible: Entry[]): Data {
+  return sortResult(c, visible).update;
+}
+
+/**
+ * Sort (105) with the cards that changed place: ids whose position in the
+ * stored order is different after sorting. Same order → none (no highlight).
+ */
+export function sortResult(c: Combat, visible: Entry[]): { update: Data; moved: string[] } {
   type Unit = { key: number; pos: number; items: Entry[] };
   const units: Unit[] = [];
   const byGroup = new Map<string, Unit>();
@@ -490,7 +498,20 @@ export function sortUpdate(c: Combat, visible: Entry[]): Data {
   const update = ordersUpdate(sorted);
   const atStart = c.round === 1 && visible.length > 0 && currentEntry(c, visible)?.id === visible[0]?.id;
   if (atStart && sorted[0]) update.turn = sorted[0].id;
-  return update;
+  const moved = sorted.filter((e, i) => visible[i]?.id !== e.id).map((e) => e.id);
+  return { update, moved };
+}
+
+/**
+ * Current HP of an NPC typed in its field (99): whole number, 0 up to the
+ * max; more than the max becomes the max. Empty or not a number → null
+ * (error, the stored value stays). No max: nothing to set.
+ */
+export function npcHpTyped(e: NpcEntry, raw: string): number | null {
+  if (e.hpMax === null) return null;
+  const v = parseSmallInt(raw, 0);
+  if (v === null || v === undefined) return null;
+  return Math.min(v, e.hpMax);
 }
 
 /** Writes orders 1…n for the given stored order. */

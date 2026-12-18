@@ -25,7 +25,3 @@ export function changePair<T extends { current: number; max: number }>(
   return { ...next, current: limitToMax(next.current, next.max) };
 }
 
-/** «±»: 2 → −2 → 2; 0 stays 0 (never −0). */
-export function flipSign(n: number): number {
-  return n === 0 ? 0 : -n;
-}

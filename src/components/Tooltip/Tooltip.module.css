@@ -1,0 +1,22 @@
+/* Hover tooltip on desktop (decision 108): DESIGN_SYSTEM colours, above everything. */
+.tooltip {
+  position: fixed;
+  z-index: 100;
+  max-width: min(320px, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: var(--text-caption);
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+
+.below {
+  transform: translate(-50%, var(--space-1));
+}
+
+.above {
+  transform: translate(-50%, calc(-100% - var(--space-1)));
+}

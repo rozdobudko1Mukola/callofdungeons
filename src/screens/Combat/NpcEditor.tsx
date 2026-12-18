@@ -1,5 +1,5 @@
-import { ArrowLeft, EllipsisVertical, Minus, Plus, X } from 'lucide-react';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { ArrowLeft, EllipsisVertical, Minus, Plus, Trash2, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Field } from '../../components/Field/Field';
 import { hpLevel } from '../../domain/blocks';
 import { removeCondition } from '../../domain/conditions';
@@ -8,6 +8,7 @@ import {
   isDown,
   NPC_NAME_MAX,
   npcHpStep,
+  npcHpTyped,
   npcMaxUpdate,
   parseSmallInt,
   type NpcEntry,
@@ -25,9 +26,10 @@ type Data = Record<string, unknown>;
 
 /**
  * NPC screen (54): everything editable at once and saved by itself — name,
- * HP «−/+», max HP, AC, initiative, conditions, master's notes. An empty name
- * shows an error and keeps the stored one. Used on the phone screen and in the
- * tablet panel (55).
+ * HP «−/+» and a tap on «current / max» for the exact current HP (99), max
+ * HP, AC, initiative, conditions, master's notes. An empty name shows an
+ * error and keeps the stored one. The red trash «Прибрати з бою» (106) is in
+ * the header. Used on the phone screen and in the tablet panel (55).
  */
 export function NpcEditor({
   entry,
@@ -35,6 +37,7 @@ export function NpcEditor({
   write,
   back,
   onMenu,
+  onRemove,
 }: {
   entry: NpcEntry;
   conditionList: string[];
@@ -42,6 +45,8 @@ export function NpcEditor({
   /** Phone: «Назад» to the queue. The tablet panel has none. */
   back?: () => void;
   onMenu: () => void;
+  /** «Прибрати з бою» (106): the queue shows «Повернути» for 5 s. */
+  onRemove: () => void;
 }) {
   const field = (key: string) => `participants.${entry.id}.${key}`;
   const [nameError, setNameError] = useState<string | null>(null);
@@ -66,6 +71,9 @@ export function NpcEditor({
           <h1 className={styles.title}>{entry.name}</h1>
           <p className={styles.sub}>{t.npcSub(entry.initiative === null ? dash : String(entry.initiative))}</p>
         </div>
+        <button type="button" className={`${styles.iconButton} ${styles.removeButton}`} aria-label={t.remove} onClick={onRemove}>
+          <Trash2 aria-hidden="true" />
+        </button>
         <button type="button" className={styles.iconButton} aria-label={t.npcMenu} aria-haspopup="dialog" onClick={onMenu}>
           <EllipsisVertical aria-hidden="true" />
         </button>
@@ -107,10 +115,7 @@ export function NpcEditor({
             >
               <Minus aria-hidden="true" />
             </button>
-            <span className={styles.hpValue} aria-live="polite">
-              <span className={styles.hpNow}>{entry.hpMax === null ? dash : (entry.hp ?? entry.hpMax)}</span>
-              <span className={styles.hpMax}> / {entry.hpMax ?? dash}</span>
-            </span>
+            <NpcHpValue key={`hp:${entry.id}`} entry={entry} onSave={(hp) => write({ [field('hp')]: hp })} />
             <button
               type="button"
               className={styles.hpButton}
@@ -178,10 +183,97 @@ export function NpcEditor({
   );
 }
 
+/**
+ * «current / max» of an NPC (99): a tap opens the current HP field (numeric
+ * keyboard). More than the max becomes the max; empty or letters show the
+ * error under the field and the stored value stays. No max: only shows.
+ */
+function NpcHpValue({ entry, onSave }: { entry: NpcEntry; onSave: (hp: number) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState(false);
+  const [text, setText] = useState('');
+  const done = useRef(false);
+  const id = useId();
+  const current = entry.hp ?? entry.hpMax;
+  const value = (
+    <>
+      <span className={styles.hpNow}>{entry.hpMax === null ? dash : current}</span>
+      <span className={styles.hpMax}> / {entry.hpMax ?? dash}</span>
+    </>
+  );
+  if (entry.hpMax === null) {
+    return (
+      <span className={styles.hpValue} aria-live="polite">
+        {value}
+      </span>
+    );
+  }
+  const commit = () => {
+    if (done.current) return;
+    done.current = true;
+    setEditing(false);
+    const hp = npcHpTyped(entry, text);
+    setError(hp === null);
+    if (hp !== null && hp !== current) onSave(hp);
+  };
+  return (
+    <span className={styles.hpValue} aria-live="polite">
+      {editing ? (
+        <span className={styles.hpField}>
+          <label className="visually-hidden" htmlFor={id}>
+            {t.hpCurrent}
+          </label>
+          <input
+            id={id}
+            className={styles.hpInput}
+            inputMode="numeric"
+            pattern="[0-9]*"
+            enterKeyHint="done"
+            autoComplete="off"
+            autoFocus
+            value={text}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => setText(e.target.value.slice(0, 4))}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commit();
+              if (e.key === 'Escape') {
+                done.current = true;
+                setEditing(false);
+              }
+            }}
+          />
+          <span className={styles.hpMax}> / {entry.hpMax}</span>
+        </span>
+      ) : (
+        <button
+          type="button"
+          className={styles.hpTap}
+          aria-label={t.hpValue(current ?? 0, entry.hpMax)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          onClick={() => {
+            done.current = false;
+            setError(false);
+            setText(String(current ?? ''));
+            setEditing(true);
+          }}
+        >
+          {value}
+        </button>
+      )}
+      {error && (
+        <span id={`${id}-error`} className={styles.hpError} role="alert">
+          {t.errHp}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function ConditionChip({ name, onRemove }: { name: string; onRemove: () => void }) {
   return (
     <li className={styles.chip}>
-      <span className={styles.chipText} title={name}>
+      <span className={styles.chipText}>
         {name}
       </span>
       <button type="button" className={styles.chipX} aria-label={t.removeCondition(name)} onClick={onRemove}>

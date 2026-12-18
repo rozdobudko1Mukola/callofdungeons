@@ -170,6 +170,7 @@ export const uk = {
     enterInitiative: 'введіть ініціативу гравців',
     selected: (name: string) => `вибрано: ${name}`,
     sort: 'Сортувати за ініціативою',
+    sorted: 'Чергу відсортовано за ініціативою', // screen reader only (105)
     end: 'Завершити бій',
     next: 'Наступний хід',
     queue: 'Черга бою',
@@ -177,7 +178,7 @@ export const uk = {
     turnNow: (name: string) => `Хід: ${name}`,
     separator: (n: number) => `РАУНД ${n}`,
     separatorLabel: (n: number) => `Далі раунд ${n}`,
-    initiativeShort: 'ІН',
+    initiativeShort: 'ІНІЦ',
     initiativeOf: (name: string) => `Ініціатива ${name}`,
     initiativeEmpty: 'не введено',
     npc: 'НПС',
@@ -198,7 +199,6 @@ export const uk = {
     down: 'Нижче',
     remove: 'Прибрати з бою',
     removeHintPlayer: 'Гравець лишається в кампанії. Повернути можна 5 с або через «+».',
-    removeHintNpc: 'Повернути можна 5 с.',
     removed: (name: string) => `${name}: прибрано з бою`,
     undo: 'Повернути',
     // «Додати в бій» (63).
@@ -217,6 +217,10 @@ export const uk = {
     errNameLong: 'Не більше 40 знаків',
     errNumber: 'Ціле число від −999 до 999',
     errNumberPositive: 'Ціле число від 0 до 999',
+    // Current HP of an NPC by a tap on «current / max» (decision 99).
+    hpCurrent: 'Поточні ХП',
+    hpValue: (cur: number, max: number) => `ХП ${cur} з ${max}. Ввести точне значення`, // screen reader only
+    errHp: 'Введіть ціле число', // states-text.md «Межі»
     batchHint: (names: string[]) =>
       names.length > 1
         ? `Буде ${names.map((n) => `«${n}»`).join(', ')}: у кожного свої ХП, ініціатива спільна. Порожні поля покажуться «—».`
@@ -369,11 +373,10 @@ export const uk = {
     unitsHint: 'Змінюється лише підпис у листах, числа не перераховуються',
     lists: 'Списки',
     conditions: 'Стани',
-    /** Tag of a later row: «з 0.2». */
+    /** Tag of a later row: «з 0.3». */
     since: (version: string) => `з ${version}`,
-    danger: 'Небезпечна зона',
     deleteCampaign: 'Видалити кампанію',
-    deleteHint: 'Персонажі лишаться в гравців без кампанії',
+    deleteHint: 'Персонажі лишаться в гравців у меню «Персонажі»',
     offlineLead: 'Немає мережі.',
     offlineText: "Зміни збережемо на пристрої й синхронізуємо, коли з'явиться інтернет",
     errorTitle: 'Не вдалося відкрити налаштування',
@@ -508,7 +511,7 @@ export const uk = {
     level: 'Рівень',
     race: 'Раса',
     cardHint: 'Клас, рівень і раса видно на картці персонажа й на дашборді майстра',
-    info: "Лист створиться з ХП, КЗ, пас. уваж. і бонусом ініціативи, усі зі значенням 0. Відкриється в режимі «Збірка». Код персонажа з'явиться в меню листа ≡",
+    info: "Лист створиться з ХП, КЗ, пас. уваж. і бонусом ініціативи зі значенням 0. Змінити їх можна в режимі «Збірка», у ньому лист і відкриється. Код персонажа з'явиться в меню листа ≡",
     submit: 'Створити персонажа',
     offlineLead: 'Немає мережі.',
     offlineText: "Персонажа збережено на пристрої, він синхронізується, коли з'явиться інтернет",
@@ -531,7 +534,7 @@ export const uk = {
     play: 'Гра',
     build: 'Збірка',
     tabsLabel: 'Вкладки листа',
-    buildSub: 'збираєте лист',
+    buildSub: 'Редагувати лист',
     loading: 'Завантаження з пристрою, потім з мережі',
     errorTitle: 'Не вдалося відкрити лист',
     errorText: "Лист ще не збережено на цьому пристрої, а мережі немає. Підключіться й спробуйте ще раз",
@@ -560,9 +563,10 @@ export const uk = {
     tileFields: { ac: 'КЗ', initiativeBonus: 'бонус ініц.', passivePerception: 'пас. уваж.' },
     typeNames: { hp: 'ресурс ±', tiles: 'числа' },
     // Block tags (DESIGN_SYSTEM Block).
-    tagVisible: 'видно майстру',
-    tagStatic: 'статичний',
-    tagPrivate: 'приховано від майстра',
+    // Header marks are icons only (decision 107): screen reader and desktop tooltip.
+    tagVisible: 'Видно майстру',
+    tagStatic: 'Статичний: у грі не змінюється',
+    tagPrivate: 'Приховано від майстра',
     /** Read-only sheet (26): a block the player has just changed, 5 s. */
     justChanged: 'щойно змінилось',
     // ХП (HitPoints).
@@ -607,7 +611,7 @@ export const uk = {
     slotsLeftLabel: (lvl: string, left: number, total: number) => `${lvl} рівень: доступно ${left} з ${total}`, // screen reader
     slotSpend: (lvl: string) => `${lvl} рівень: витратити слот`, // screen reader only, not in spec
     slotReturn: (lvl: string) => `${lvl} рівень: повернути слот`, // screen reader only, not in spec
-    flipSign: 'Змінити знак', // screen reader only (spec/sheet.md «Клавіатура числових полів»)
+    errInteger: 'Введіть ціле число', // states-text.md «Межі»
     minus: (title: string) => `${title}: мінус 1`, // screen reader only
     plus: (title: string) => `${title}: плюс 1`, // screen reader only
     // List rows (DESIGN_SYSTEM ListRows, v12).
@@ -642,7 +646,6 @@ export const uk = {
     yes: 'Так',
     no: 'Ні',
     hiddenHint: 'Майстер не бачить цей блок',
-    lockHint: 'Замок вмикається іконкою замка на блоці або кнопкою «Заблокувати статичні дані й перейти до гри»',
     privateInfo: 'Блок приватний: його немає на пристрої майстра. Вкладку, де всі блоки приватні, майстер не бачить.',
     deleteBlock: 'Видалити блок',
     locked: 'заблок.',
@@ -650,6 +653,8 @@ export const uk = {
     systemInfo:
       'Системний блок (ХП, КЗ, пас. уваж., бонус ініціативи, стани): назву, режим і видимість змінити не можна, видалити теж. Майстер бачить його на дашборді.',
     deleted: (title: string) => `Блок «${title}» видалено`,
+    added: (title: string) => `Блок «${title}» додано`, // decision 104
+    done: 'Готово',
     undo: 'Повернути',
     // Grip ⠿ and its menu (plan 0.1, п. 3c; owner's decision 17.12.2026). Not on the canvas.
     moveLabel: (title: string) => `Перемістити блок «${title}»`,
@@ -675,7 +680,6 @@ export const uk = {
     dragDropped: 'Покладено',
     dragCancelled: 'Скасовано',
     dragInstructions: 'Пробіл — підняти блок, стрілки — вибрати місце, пробіл — покласти, Esc — скасувати. Торкання відкриває меню переміщення.',
-    lockedNote: 'Заблоковано: розблокуйте, щоб змінити', // not in spec
     // Values in «Збірка» (not in spec: field names).
     numberValue: 'значення',
     resourceFields: { current: 'поточні', max: 'макс.' },
@@ -700,6 +704,8 @@ export const uk = {
     addRowLabel: 'Додати рядок', // screen reader only
     addHeaderLabel: 'Додати заголовок', // screen reader only
     listLimit: 'Не більше 50 рядків',
+    resourceLimit: 'Не більше 20 рядків', // decision 116
+    noLimit: 'без межі', // empty max of a «Ресурс ±» row (decision 102)
     // Palette «Додати блок» (spec розд. 3; owner's decision 17.12.2026: the title is the type name).
     addBlockTitle: 'Додати блок',
     addBlockTo: (tab: string) => `Додати блок у «${tab}»`, // tablet: two palettes at once
@@ -707,11 +713,9 @@ export const uk = {
     paletteChips: { number: 'Число', resource: 'Ресурс ±', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список' },
     newBlockTitles: { number: 'Число', resource: 'Ресурс', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список' },
     addBlockLabel: (type: string, tab?: string) => `Додати блок «${type}»${tab ? ` у «${tab}»` : ''}`, // screen reader only
-    recordsLater: 'Список записів · з 0.5',
+    recordsLater: 'Список записів · з 0.6',
     // Locks (spec розд. 3; DESIGN_SYSTEM BuildBlock: lock / lock-open).
-    lockBlock: (title: string) => `Заблокувати «${title}»`, // screen reader only
-    unlockBlock: (title: string) => `Розблокувати «${title}»`, // screen reader only
-    lockAll: 'Заблокувати статичні дані й перейти до гри',
+    toPlay: 'Перейти до гри',
     // Grid cells and slot levels in «Збірка» (not in spec, proposed in the PR).
     newCell: (n: number) => `Клітинка ${n}`,
     addCell: 'клітинка',

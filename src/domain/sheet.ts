@@ -12,6 +12,8 @@ export const CAMPAIGN_SCHEMA_VERSION = 1;
 
 /** Tab ids of the starting sheet. */
 export const COMBAT_TAB = 'combat';
+/** Label of the system tab, whatever title is stored (decision 109). */
+export const COMBAT_TAB_TITLE = 'Основна';
 export const SKILLS_TAB = 'skills';
 export const NOTES_TAB = 'notes';
 
@@ -102,7 +104,7 @@ export function newPublicSheet(newId: () => string = newBlockId): PublicSheet {
     schemaVersion: SHEET_SCHEMA_VERSION,
     system,
     tabs: {
-      [COMBAT_TAB]: { title: 'Бій', order: 0, blocks: { [newId()]: abilitiesBlock() } },
+      [COMBAT_TAB]: { title: COMBAT_TAB_TITLE, order: 0, blocks: { [newId()]: abilitiesBlock() } },
       [SKILLS_TAB]: { title: 'Навички', order: 1, blocks: { [newId()]: skillsBlock() } },
       [NOTES_TAB]: { title: 'Нотатки', order: 2, blocks: {} },
     },

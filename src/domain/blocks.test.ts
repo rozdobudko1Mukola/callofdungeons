@@ -7,6 +7,11 @@ import {
   listData,
   nextMark,
   parseInteger,
+  parseSignedInput,
+  resourceData,
+  addResourceRow,
+  changeResourceRow,
+  moveItemAt,
   sheetTabs,
   signed,
   slotLevels,
@@ -25,7 +30,7 @@ const block = (over: object) => ({ type: 'text', title: 'Т', order: 0, mode: 'd
 describe('sheet view', () => {
   it('BLK-1: new sheet: «Бій» with HP, tiles, «Стани», «Характеристики»; «Навички»; «Нотатки» empty', () => {
     const tabs = sheetTabs(newPublicSheet(), null);
-    expect(tabs.map((t) => t.title)).toEqual(['Бій', 'Навички', 'Нотатки']);
+    expect(tabs.map((t) => t.title)).toEqual(['Основна', 'Навички', 'Нотатки']);
     expect(tabs[0]!.items.map((i) => (i.kind === 'system' ? i.key : i.block.title))).toEqual([
       'hp',
       'ac',
@@ -135,8 +140,17 @@ describe('values', () => {
     expect(parseInteger('-2')).toBe(-2);
     for (const bad of ['', '2.5', 'abc', '1e3', '--1']) expect(parseInteger(bad)).toBeNull();
     expect(signed(3)).toBe('+3');
-    expect(signed(0)).toBe('+0');
+    expect(signed(0)).toBe('0');
     expect(signed(-1)).toBe('−1');
+  });
+
+  it('PT-12 (110): initiative bonus as typed: «+3», «3», «−2», «-2»; empty is 0; letters are null', () => {
+    expect(parseSignedInput('+3')).toBe(3);
+    expect(parseSignedInput('3')).toBe(3);
+    expect(parseSignedInput('−2')).toBe(-2);
+    expect(parseSignedInput('-2')).toBe(-2);
+    expect(parseSignedInput('  ')).toBe(0);
+    expect(parseSignedInput('x')).toBeNull();
   });
 });
 
@@ -202,20 +216,6 @@ describe('palette and locks (plan 3c)', () => {
     const twelve = Array.from({ length: 12 }, () => ({ name: 'a', value: '', note: '' }));
     expect(b.addGridCell(twelve, 'b')).toHaveLength(12);
     expect(b.addGridCell([], 'Клітинка 1')).toEqual([{ name: 'Клітинка 1', value: '', note: '' }]);
-  });
-
-  it('unlockedStatic: static system and regular blocks not locked yet; ХП, «Стани» and dynamic blocks never', () => {
-    let n = 0;
-    const pub = newPublicSheet(() => `b${n++}`);
-    pub.system.ac.locked = true;
-    pub.tabs.notes!.blocks.r = b.newBlock('resource', 'Ки', 0);
-    const t = b.unlockedStatic(pub, { schemaVersion: 1, tabs: { notes: { title: 'Нотатки', order: 2, blocks: { p: b.newBlock('text', 'P', 1) } } } });
-    expect(t.system.sort()).toEqual(['initiativeBonus', 'passivePerception']);
-    expect(t.regular).toEqual([
-      { sheet: 'public', tabId: 'combat', blockId: 'b0' },
-      { sheet: 'public', tabId: 'skills', blockId: 'b1' },
-      { sheet: 'private', tabId: 'notes', blockId: 'p' },
-    ]);
   });
 });
 
@@ -459,5 +459,18 @@ describe('free layout: columns of the right part (0.2.1, decisions 86–92)', ()
   it('DL-12 / drop at its own place / nothing to write', () => {
     const t = tab(skills([['a', 1], ['b', 2]]));
     expect(b.dropUnit([t], target('b'), 'skills', 2, 0)).toEqual([]);
+  });
+
+  it('RR (102, 116): resource rows — old shape is one unnamed row; add up to 20; a max below the current clamps it', () => {
+    expect(resourceData({ current: 2, max: 4 })).toEqual({ rows: [{ name: '', current: 2, max: 4 }] });
+    expect(resourceData({ rows: [{ name: 'Ки', current: 1, max: 0 }] })).toEqual({ rows: [{ name: 'Ки', current: 1, max: 0 }] });
+    const twenty = Array.from({ length: 20 }, () => ({ name: '', current: 0, max: 0 }));
+    expect(addResourceRow(twenty)).toHaveLength(20);
+    expect(addResourceRow([])).toEqual([{ name: '', current: 0, max: 0 }]);
+    const rows = [{ name: 'Ки', current: 4, max: 5 }];
+    expect(changeResourceRow(rows, 0, { max: 3 })).toEqual([{ name: 'Ки', current: 3, max: 3 }]);
+    expect(changeResourceRow(rows, 0, { max: 0, current: 40 })).toEqual([{ name: 'Ки', current: 40, max: 0 }]);
+    expect(moveItemAt(['a', 'b', 'c'], 2, -1)).toEqual(['a', 'c', 'b']);
+    expect(moveItemAt(['a', 'b'], 0, -1)).toEqual(['a', 'b']);
   });
 });

@@ -51,9 +51,9 @@ describe('1 «Гра», 31, states of the sheet', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Арін' })).toBeInTheDocument();
     expect(screen.getByText('Паладин 3 · людина · Тіні Ейрдейлу')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Гра', pressed: true })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Бій', selected: true })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Основна', selected: true })).toBeInTheDocument();
     expect(within(region('ХП')).getByRole('button', { name: 'ХП 24 з 31. Ввести точне значення' })).toBeInTheDocument();
-    expect(within(region('ХП')).getByText('видно майстру')).toBeInTheDocument();
+    expect(within(region('ХП')).getByRole('img', { name: 'Видно майстру' })).toBeInTheDocument();
     expect(region('КЗ')).toHaveTextContent('16');
     expect(region('Ініціатива')).toHaveTextContent('+3');
     expect(region('Пас. уваж.')).toHaveTextContent('13');
@@ -241,9 +241,10 @@ describe('regular blocks in «Гра»', () => {
       };
     });
 
-  it('RB-1: static blocks only show, with the word «статичний»; dynamic ones change', async () => {
+  it('RB-1 / PT-05: static blocks only show, with the lock icon (no words); dynamic ones change', async () => {
     open(withBlocks());
-    expect(within(region('Характеристики')).getByText('статичний')).toBeInTheDocument();
+    expect(within(region('Характеристики')).getByRole('img', { name: 'Статичний: у грі не змінюється' })).toBeInTheDocument();
+    expect(region('Характеристики')).not.toHaveTextContent('статичний');
     expect(region('Характеристики')).toHaveTextContent('СИЛ+215');
     expect(within(region('Золото')).queryByRole('textbox')).not.toBeInTheDocument();
 
@@ -258,7 +259,7 @@ describe('regular blocks in «Гра»', () => {
     expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { '1': { total: 4, used: 1 } });
 
     await userEvent.click(within(region('Кості здоров’я')).getByRole('button', { name: 'Кості здоров’я: мінус 1' }));
-    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { current: 1, max: 3 });
+    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { rows: [{ name: '', current: 1, max: 3 }] });
 
     // A dynamic list changes its numbers in «Гра»; a row written before v30 (plain text)
     // is a row without mark and is written in the new shape on the first change.
@@ -295,7 +296,7 @@ describe('regular blocks in «Гра»', () => {
     renderApp(signedIn(), ['/characters/c1']);
     await userEvent.click(screen.getByRole('tab', { name: 'Нотатки' }));
     const block = region('Особисті');
-    expect(within(block).getByText('приховано від майстра')).toBeInTheDocument();
+    expect(within(block).getByRole('img', { name: 'Приховано від майстра' })).toBeInTheDocument();
     await userEvent.click(within(block).getByRole('button', { name: 'Борг: володіння' }));
     expect(actions.changeBlockData).toHaveBeenCalledWith('c1', { sheet: 'private', tabId: 'notes', blockId: 'p' }, {
       items: [{ kind: 'row', mark: 'expertise', name: 'Борг', value: '' }],
@@ -308,9 +309,9 @@ describe('31, 32: minimal block set and list rows (spec розд. 3, v30)', () =
 
   it('LST-1 (31): «Бій» has empty «Характеристики» after «Стани»; tabs «Бій», «Навички», «Нотатки»', () => {
     open(sheet());
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Бій', 'Навички', 'Нотатки']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Основна', 'Навички', 'Нотатки']);
     const abil = region('Характеристики');
-    expect(within(abil).getByText('статичний')).toBeInTheDocument();
+    expect(within(abil).getByRole('img', { name: 'Статичний: у грі не змінюється' })).toBeInTheDocument();
     expect(abil).toHaveTextContent('СИЛ——СПР——СТА——ІНТ——МУД——ХАР——');
   });
 
@@ -345,7 +346,7 @@ describe('31, 32: minimal block set and list rows (spec розд. 3, v30)', () =
     expect(last.items.find((i) => i.name === 'Атлетика')).toEqual({ kind: 'row', mark: 'none', name: 'Атлетика', value: '−1' });
   });
 
-  it('LST-4: a locked static list does not change in «Збірка»; a number over 10 characters is cut', async () => {
+  it('LST-4: a static list locked before 0.3 is edited in «Збірка» (decision 101); a number over 10 characters is cut', async () => {
     open(
       sheet((s) => {
         s.tabs.skills!.blocks = {
@@ -357,11 +358,8 @@ describe('31, 32: minimal block set and list rows (spec розд. 3, v30)', () =
       { mode: 'build' },
     );
     await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
-    expect(within(region('Рятунки')).getByRole('img', { name: 'СИЛ: експертиза' })).toBeInTheDocument();
-    expect(within(region('Рятунки')).queryByRole('button', { name: /СИЛ/ })).not.toBeInTheDocument();
-    expect(within(region('Рятунки')).queryByRole('textbox')).not.toBeInTheDocument();
-    expect(region('Рятунки')).toHaveTextContent('+5');
-    expect(region('Рятунки')).toHaveTextContent('Заблоковано: розблокуйте, щоб змінити');
+    expect(within(region('Рятунки')).getAllByRole('textbox').length).toBeGreaterThan(0);
+    expect(region('Рятунки')).not.toHaveTextContent('Заблоковано');
     // A row without mark: no mark icon and no hint under the list.
     const langs = region('Мови');
     expect(within(langs).queryByRole('img')).not.toBeInTheDocument();
@@ -374,11 +372,64 @@ describe('31, 32: minimal block set and list rows (spec розд. 3, v30)', () =
   });
 });
 
+describe('«▲ / ▼» in «Список» (decision 103)', () => {
+  const three = () =>
+    sheet((s) => {
+      s.tabs.skills!.blocks = {
+        l: {
+          type: 'list',
+          title: 'Мови',
+          order: 0,
+          mode: 'dynamic',
+          locked: false,
+          data: {
+            items: [
+              { kind: 'header', name: 'Рідні' },
+              { kind: 'row', mark: null, name: 'Загальна', value: '' },
+              { kind: 'row', mark: null, name: 'Ельфійська', value: '' },
+            ],
+          },
+        },
+      };
+    });
+
+  it('PT-06 / list with a header and 2 rows / last row «▲» / one write, rows swapped; first has no «▲», last no «▼», slots kept', async () => {
+    open(three(), {}, { mode: 'build' });
+    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
+    const rows = within(region('Мови')).getAllByRole('listitem');
+    expect(within(rows[0]!).queryByRole('button', { name: 'Вище' })).not.toBeInTheDocument();
+    expect(within(rows[0]!).getByRole('button', { name: 'Нижче' })).toBeInTheDocument();
+    expect(within(rows[2]!).getByRole('button', { name: 'Вище' })).toBeInTheDocument();
+    expect(within(rows[2]!).queryByRole('button', { name: 'Нижче' })).not.toBeInTheDocument();
+    // The empty slot stays, so the other button does not shift.
+    expect(rows[2]!.querySelectorAll('[data-move-index] > *')).toHaveLength(2);
+
+    await userEvent.click(within(rows[2]!).getByRole('button', { name: 'Вище' }));
+    expect(actions.changeBlockData).toHaveBeenCalledTimes(1);
+    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.objectContaining({ blockId: 'l' }), {
+      items: [
+        { kind: 'header', name: 'Рідні' },
+        { kind: 'row', mark: null, name: 'Ельфійська', value: '' },
+        { kind: 'row', mark: null, name: 'Загальна', value: '' },
+      ],
+    });
+  });
+
+  it('PT-06b / header first / «▼» on the header / the header moves down like a row', async () => {
+    open(three(), {}, { mode: 'build' });
+    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
+    const rows = within(region('Мови')).getAllByRole('listitem');
+    await userEvent.click(within(rows[0]!).getByRole('button', { name: 'Нижче' }));
+    const items = (vi.mocked(actions.changeBlockData).mock.lastCall![2] as { items: { name: string }[] }).items;
+    expect(items.map((i) => i.name)).toEqual(['Загальна', 'Рідні', 'Ельфійська']);
+  });
+});
+
 describe('2 «Збірка» (system blocks)', () => {
   it('BU-1: a new sheet opens in «Збірка»; HP and tiles are typed into fields', async () => {
     open(sheet(), {}, { mode: 'build' });
     expect(screen.getByRole('button', { name: 'Збірка', pressed: true })).toBeInTheDocument();
-    expect(screen.getByText('Паладин 3 · збираєте лист')).toBeInTheDocument();
+    expect(screen.getByText('Паладин 3 · Редагувати лист')).toBeInTheDocument();
     const max = screen.getByRole('textbox', { name: 'макс.' });
     await userEvent.clear(max);
     await userEvent.type(max, '40{Enter}');
@@ -389,7 +440,7 @@ describe('2 «Збірка» (system blocks)', () => {
     await userEvent.type(init, '−1');
     await userEvent.tab();
     expect(actions.changeSystemValue).toHaveBeenLastCalledWith('c1', 'initiativeBonus', -1);
-    expect(init).toHaveValue('-1');
+    expect(init).toHaveValue('−1');
     // No death saves in «Збірка»; «Стани» is the same block.
     expect(screen.getByRole('region', { name: 'Стани' })).toBeInTheDocument();
   });
@@ -477,25 +528,34 @@ describe('0.1.1 numeric fields: keyboards and max (рішення 9, 11)', () =>
     const max = within(region('Кі')).getByRole('textbox', { name: 'макс.' });
     await userEvent.clear(max);
     await userEvent.type(max, '1{Enter}');
-    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { current: 1, max: 1 });
+    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { rows: [{ name: '', current: 1, max: 1 }] });
   });
 
-  it('N-07 / initiative bonus +2 / tap «±» twice / −2, then 2; 0 stays 0', async () => {
+  it('PT-12 / N-07 (110) / initiative bonus 2 / type «+3», «-2», «», «x» / shows «+3», «−2», «0»; «x»: error, old value; no «±»', async () => {
     open(sheet((s) => (s.system.initiativeBonus.data.value = 2)), {}, { mode: 'build' });
-    const flip = screen.getByRole('button', { name: 'Змінити знак' });
+    expect(screen.queryByRole('button', { name: 'Змінити знак' })).not.toBeInTheDocument();
     const init = screen.getByRole('textbox', { name: 'бонус ініц.' });
-    await userEvent.click(flip);
-    expect(actions.changeSystemValue).toHaveBeenLastCalledWith('c1', 'initiativeBonus', -2);
-    expect(init).toHaveValue('-2');
-    await userEvent.click(flip);
-    expect(actions.changeSystemValue).toHaveBeenLastCalledWith('c1', 'initiativeBonus', 2);
     expect(init).toHaveValue('+2');
-    // A typed value is flipped at once, before the database answers.
-    await userEvent.clear(init);
-    await userEvent.type(init, '0');
-    await userEvent.click(flip);
-    expect(init).toHaveValue('+0');
+    const enter = async (text: string) => {
+      await userEvent.clear(init);
+      if (text) await userEvent.type(init, text);
+      await userEvent.tab();
+    };
+    await enter('+3');
+    expect(actions.changeSystemValue).toHaveBeenLastCalledWith('c1', 'initiativeBonus', 3);
+    expect(init).toHaveValue('+3');
+    await enter('-2');
+    expect(actions.changeSystemValue).toHaveBeenLastCalledWith('c1', 'initiativeBonus', -2);
+    expect(init).toHaveValue('−2');
+    await enter('');
     expect(actions.changeSystemValue).toHaveBeenLastCalledWith('c1', 'initiativeBonus', 0);
+    expect(init).toHaveValue('0');
+    const calls = vi.mocked(actions.changeSystemValue).mock.calls.length;
+    await enter('x');
+    expect(screen.getByRole('alert')).toHaveTextContent('Введіть ціле число');
+    expect(init).toHaveAttribute('aria-invalid', 'true');
+    expect(init).toHaveValue('0');
+    expect(actions.changeSystemValue).toHaveBeenCalledTimes(calls);
   });
 
   it('N-08 / «Збірка» / HP, КЗ, пас. уваж. / numeric keyboard with digits only; a negative or text is not saved', async () => {
@@ -506,7 +566,7 @@ describe('0.1.1 numeric fields: keyboards and max (рішення 9, 11)', () =>
       expect(f).toHaveAttribute('pattern', '[0-9]*');
     }
     const init = screen.getByRole('textbox', { name: 'бонус ініц.' });
-    expect(init).toHaveAttribute('inputmode', 'numeric');
+    expect(init).toHaveAttribute('inputmode', 'text'); // decision 110: ordinary keyboard
     expect(init).not.toHaveAttribute('pattern');
     const ac = screen.getByRole('textbox', { name: 'КЗ' });
     await userEvent.clear(ac);

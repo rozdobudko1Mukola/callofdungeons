@@ -9,7 +9,7 @@ const t = uk.sheet;
 
 /**
  * «Додати блок» at the end of the tab in «Збірка» (spec розд. 3, artboard
- * «Збірка»): six types; «Список записів» shows as a later version (0.5),
+ * «Збірка»): six types; «Список записів» shows as a later version (0.6),
  * grey and not a button. On a tablet two tabs are open at once (left column
  * and right part), so the title names the tab (artboard «Збірка на планшеті»).
  * In «Нотатки» only «Текст» (decision 14).

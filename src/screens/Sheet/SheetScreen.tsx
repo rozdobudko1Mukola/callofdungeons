@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { paths } from '../../app/paths';
 import { saveTextFile } from '../../app/saveFile';
 import { useLayout } from '../../app/useLayout';
+import { useNoPageScroll } from '../../app/useNoPageScroll';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
@@ -35,7 +36,6 @@ import {
   type Reorder,
   type SheetItem,
   type TabView,
-  unlockedStatic,
 } from '../../domain/blocks';
 import { backupFileName, makeBackup } from '../../domain/backup';
 import { COMBAT_TAB, newBlockId } from '../../domain/sheet';
@@ -186,6 +186,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   // the right (spec розд. 3, DESIGN_SYSTEM розд. 8).
   const layout = useLayout();
   const tablet = layout !== 'phone';
+  useNoPageScroll(tablet);
   const combat = tablet ? (tabs.find((x) => x.id === COMBAT_TAB) ?? tabs[0]) : undefined;
   const switchable = combat ? tabs.filter((x) => x !== combat) : tabs;
   const [tabId, setTabId] = useState(tabs[0]?.id ?? '');
@@ -204,7 +205,8 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
     setFailed(false);
     write.catch(() => setFailed(true));
   }, []);
-  const [settings, setSettings] = useState<SettingsTarget | null>(null);
+  // `isNew`: ⚙ opened by the palette for the block just added (decision 104).
+  const [settings, setSettings] = useState<(SettingsTarget & { isNew?: boolean }) | null>(null);
   const [moving, setMoving] = useState<MoveTarget | null>(null);
   const deleted = useUndo();
   const notice = useNotice();
@@ -246,13 +248,10 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
     // Column with fewer blocks, equal → left (decision 92); «Бій» has none.
     const block = newBlock(type, t.newBlockTitles[type], endOrder(tab), newBlockColumn(tab));
     track(actions.addBlock(character.id, { sheet: 'public', tabId: tab.id, blockId }, { title: tab.title, order: tab.order }, block));
-    setSettings({ kind: 'block', tabId: tab.id, blockId });
+    setSettings({ kind: 'block', tabId: tab.id, blockId, isNew: true });
   };
-  // «Заблокувати статичні дані й перейти до гри»: one batch, then «Гра».
-  const lockAndPlay = () => {
-    track(actions.lockStatic(character.id, unlockedStatic(pub, priv)));
-    setMode('play');
-  };
+  // «Перейти до гри» only switches the mode; nothing is written (decision 101).
+  const toPlay = () => setMode('play');
 
   // A drop in «Збірка» (0.2.1): one batch, the same write as the menu; works offline.
   const dropBlock = ({ target, toTabId, column, index }: Drop) => {
@@ -389,7 +388,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
               </main>
               {mode === 'build' && (
                 <div className={styles.pinnedRight}>
-                  <Button onClick={lockAndPlay}>{t.lockAll}</Button>
+                  <Button onClick={toPlay}>{t.toPlay}</Button>
                 </div>
               )}
             </div>
@@ -404,8 +403,8 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
             </main>
             {mode === 'build' && (
               <div className={styles.pinned}>
-                <Button block onClick={lockAndPlay}>
-                  {t.lockAll}
+                <Button block onClick={toPlay}>
+                  {t.toPlay}
                 </Button>
               </div>
             )}
@@ -413,7 +412,15 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
         )}
       </div>
       {mode === 'build' && settings && (
-        <Settings target={settings} tabs={tabs} pub={pub} onClose={() => setSettings(null)} />
+        <Settings
+          target={settings}
+          tabs={tabs}
+          pub={pub}
+          onClose={(title) => {
+            setSettings(null);
+            if (settings.isNew && title !== undefined) notice.show(t.added(title));
+          }}
+        />
       )}
       {mode === 'build' && moving && (
         <Move
@@ -533,7 +540,18 @@ const SYSTEM_TITLES = { hp: t.hp, ac: t.ac, initiativeBonus: t.initiative, passi
  * ⚙ of the block it was opened for, found again in the live sheet: a block
  * deleted or moved on another device closes it or follows it.
  */
-function Settings({ target, tabs, pub, onClose }: { target: SettingsTarget; tabs: TabView[]; pub: PublicSheet; onClose: () => void }) {
+function Settings({
+  target,
+  tabs,
+  pub,
+  onClose,
+}: {
+  target: SettingsTarget & { isNew?: boolean };
+  tabs: TabView[];
+  pub: PublicSheet;
+  /** `title`: the regular block's title at closing; none for a system block. */
+  onClose: (title?: string) => void;
+}) {
   const { characterId, track, removeBlock } = useSheet();
 
   if (target.kind === 'system') {
@@ -544,7 +562,7 @@ function Settings({ target, tabs, pub, onClose }: { target: SettingsTarget; tabs
         title={target.keys.map((k) => SYSTEM_TITLES[k]).join(' · ')}
         typeName={tiles ? t.typeNames.tiles : t.blockTypes[first?.type ?? 'list']}
         mode={first?.mode ?? 'dynamic'}
-        onClose={onClose}
+        onClose={() => onClose()}
       />
     );
   }
@@ -577,6 +595,7 @@ function Settings({ target, tabs, pub, onClose }: { target: SettingsTarget; tabs
       }}
       onDelete={() => removeBlock(ref, block)}
       onClose={onClose}
+      isNew={target.isNew}
     />
   );
 }

@@ -29,7 +29,7 @@ test('SHEET-E1 (схема 31, 2, 1): new sheet opens in «Збірка»; HP ty
 
   // Opens in «Збірка» with the system blocks as fields.
   await expect(page.getByRole('button', { name: 'Збірка', pressed: true })).toBeVisible();
-  await expect(page.getByText('Паладин 1 · збираєте лист')).toBeVisible();
+  await expect(page.getByText('Паладин 1 · Редагувати лист')).toBeVisible();
   await page.getByRole('textbox', { name: 'макс.' }).fill('31');
   await page.getByRole('textbox', { name: 'КЗ' }).fill('16');
   await page.getByRole('textbox', { name: 'бонус ініц.' }).fill('3');
@@ -161,7 +161,7 @@ test('SHEET-E3 (розд. 3 v30, схеми 31, 32): minimal block set; a mark s
   await signUp(page, request, baseURL!, 'Ірина');
   const id = await newCharacter(page, 'Тала');
 
-  await expect(page.getByRole('tab')).toHaveText(['Бій', 'Навички', 'Нотатки']);
+  await expect(page.getByRole('tab')).toHaveText(['Основна', 'Навички', 'Нотатки']);
   await expect(page.getByRole('region', { name: 'Характеристики' }).getByRole('textbox', { name: 'Клітинка 1, назва' })).toHaveValue('СИЛ');
   await page.getByRole('tab', { name: 'Навички' }).click();
   const block = page.getByRole('region', { name: 'Навички' });
@@ -223,7 +223,7 @@ test('SHEET-E4 (схема 25, розд. 3): ⚙ hides a block from the master; 
   // The dialog is named after the block, so after the rename it is «Вміння».
   await page.getByRole('dialog', { name: 'Вміння' }).getByRole('button', { name: 'Закрити' }).click();
   const skills = page.getByRole('region', { name: 'Вміння' });
-  await expect(skills.getByText('приховано від майстра')).toBeVisible();
+  await expect(skills.getByRole('img', { name: 'Приховано від майстра' })).toBeVisible();
   await expect.poll(() => tabsOf(`characters/${id}/sheet/public`)).toEqual(['combat', 'notes']);
   await expect.poll(() => tabsOf(`characters/${id}/sheet/private`)).toEqual(['skills']);
 
@@ -234,7 +234,7 @@ test('SHEET-E4 (схема 25, розд. 3): ⚙ hides a block from the master; 
   await expect(skills.getByRole('switch', { name: 'Злам замків: позначка' })).toBeChecked();
 
   // Delete «Характеристики» and bring it back.
-  await page.getByRole('tab', { name: 'Бій' }).click();
+  await page.getByRole('tab', { name: 'Основна' }).click();
   await page.getByRole('button', { name: 'Видалити блок «Характеристики»' }).click();
   await expect(page.getByRole('region', { name: 'Характеристики' })).toBeHidden();
   await expect(page.getByRole('status').filter({ hasText: 'Блок «Характеристики» видалено' })).toBeVisible();
@@ -243,7 +243,7 @@ test('SHEET-E4 (схема 25, розд. 3): ⚙ hides a block from the master; 
   await expect(page.getByRole('button', { name: 'Повернути' })).toBeHidden();
 });
 
-test('SHEET-E5 (розд. 3, план 3c): a block from the palette, slots in «Гра»; «Заблокувати статичні дані й перейти до гри» locks static blocks', async ({
+test('SHEET-E5 (розд. 3, план 3c; PT-04): a block from the palette, slots in «Гра»; «Перейти до гри» writes no lock', async ({
   page,
   request,
   baseURL,
@@ -275,25 +275,21 @@ test('SHEET-E5 (розд. 3, план 3c): a block from the palette, slots in «
     })
     .toEqual([[{ stringValue: 'Слоти заклять' }, { integerValue: '2' }]]);
 
-  // Lock everything static and go to «Гра»; the dynamic slots stay usable.
-  await page.getByRole('button', { name: 'Заблокувати статичні дані й перейти до гри' }).click();
+  // «Перейти до гри» only switches the mode (decision 101); the dynamic slots stay usable.
+  await page.getByRole('button', { name: 'Перейти до гри' }).click();
   await expect(page.getByRole('button', { name: 'Гра', pressed: true })).toBeVisible();
   // Slot «−» / «+» (рішення 11): «+» is off while all slots are available.
   await expect(page.getByRole('button', { name: '1 рівень: повернути слот' })).toBeDisabled();
   await page.getByRole('button', { name: '1 рівень: витратити слот' }).click();
   await expect(page.getByLabel('1 рівень: доступно 1 з 2')).toBeVisible();
   await expect(page.getByRole('button', { name: '1 рівень: повернути слот' })).toBeEnabled();
-  await expect
-    .poll(async () => field(await readDoc(request, pubPath), ['system', 'ac', 'locked']))
-    .toEqual({ booleanValue: true });
+  expect(field(await readDoc(request, pubPath), ['system', 'ac', 'locked'])).toEqual({ booleanValue: false });
 
-  // Back in «Збірка»: «Характеристики» shows its lock; a tap unlocks it.
+  // Back in «Збірка»: no lock icon, «Характеристики» is editable at once.
   await page.getByRole('button', { name: 'Збірка' }).click();
-  await page.getByRole('tab', { name: 'Бій' }).click();
+  await page.getByRole('tab', { name: 'Основна' }).click();
   const abil = page.getByRole('region', { name: 'Характеристики' });
-  await expect(abil).toContainText('Заблоковано: розблокуйте, щоб змінити');
-  await abil.getByRole('button', { name: 'Розблокувати «Характеристики»' }).click();
-  await expect(abil.getByRole('button', { name: 'Заблокувати «Характеристики»' })).toBeVisible();
+  await expect(abil.getByRole('button', { name: /Заблокувати|Розблокувати/ })).toHaveCount(0);
   await expect(abil.getByRole('textbox', { name: 'Клітинка 1, назва' })).toHaveValue('СИЛ');
 });
 
@@ -314,11 +310,11 @@ test('SHEET-E6 (план 3c, частина 2): grip ⠿ moves «Характе�
   // «Характеристики» up twice: above «Стани» and the tiles; the menu stays open.
   await page.getByRole('button', { name: 'Перемістити блок «Характеристики»' }).click();
   const menu = page.getByRole('dialog', { name: 'Характеристики' });
-  await expect(menu.getByText('Місце 4 з 4 у вкладці «Бій»')).toBeVisible();
+  await expect(menu.getByText('Місце 4 з 4 у вкладці «Основна»')).toBeVisible();
   await menu.getByRole('button', { name: 'Вище' }).click();
-  await expect(menu.getByText('Місце 3 з 4 у вкладці «Бій»')).toBeVisible();
+  await expect(menu.getByText('Місце 3 з 4 у вкладці «Основна»')).toBeVisible();
   await menu.getByRole('button', { name: 'Вище' }).click();
-  await expect(menu.getByText('Місце 2 з 4 у вкладці «Бій»')).toBeVisible();
+  await expect(menu.getByText('Місце 2 з 4 у вкладці «Основна»')).toBeVisible();
   await menu.getByRole('button', { name: 'Закрити' }).click();
   expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініціатива · Пас. уваж.', 'Стани']);
 
@@ -352,19 +348,19 @@ test('SHEET-E7 (план 3d, розд. 3 «Планшет»): «Бій» in the 
   await signUp(page, request, baseURL!, 'Олег');
   const id = await newCharacter(page, 'Нір');
   const pubPath = `characters/${id}/sheet/public`;
-  const left = page.getByRole('region', { name: 'Колонка «Бій»' });
+  const left = page.getByRole('region', { name: 'Колонка «Основна»' });
 
   // «Збірка»: the left column is editable (fields, grips, its own palette).
-  await expect(left.getByText('Колонка «Бій»')).toBeVisible();
+  await expect(left.getByText('Колонка «Основна»')).toBeVisible();
   await left.getByRole('textbox', { name: 'макс.' }).fill('20');
   await left.getByRole('textbox', { name: 'макс.' }).press('Enter');
   await expect(page.getByRole('region', { name: 'Додати блок у «Навички»' })).toBeVisible();
-  await left.getByRole('button', { name: 'Додати блок «Число» у «Бій»' }).click();
+  await left.getByRole('button', { name: 'Додати блок «Число» у «Основна»' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Закрити' }).click();
   await expect(left.getByRole('button', { name: 'Перемістити блок «Число»' })).toBeVisible();
 
-  // «Гра»: «Бій» stays visible while the right part switches tabs.
-  await page.getByRole('button', { name: 'Заблокувати статичні дані й перейти до гри' }).click();
+  // «Гра»: «Основна» stays visible while the right part switches tabs.
+  await page.getByRole('button', { name: 'Перейти до гри' }).click();
   expect(await page.getByRole('tab').allTextContents()).toEqual(['Навички', 'Нотатки']);
   const hp = left.getByRole('region', { name: 'ХП' });
   await hp.getByRole('button', { name: 'Плюс 1 ХП' }).click();
@@ -406,7 +402,7 @@ test('C-01, C-04, C-06 (0.1.1): «Дані персонажа» in «Збірк�
   await dialog.getByRole('textbox', { name: /Рівень/ }).fill('5');
   await dialog.getByRole('button', { name: 'Зберегти' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText('Паладин 5 · збираєте лист')).toBeVisible();
+  await expect(page.getByText('Паладин 5 · Редагувати лист')).toBeVisible();
   await expect.poll(meta).toBe('Паладин 5 Паладин 5');
 
   // Offline: visible at once, synced later; both documents change together.
@@ -414,7 +410,7 @@ test('C-01, C-04, C-06 (0.1.1): «Дані персонажа» in «Збірк�
   await header.click();
   await dialog.getByRole('textbox', { name: /Клас/ }).fill('Жрець');
   await dialog.getByRole('button', { name: 'Зберегти' }).click();
-  await expect(page.getByText('Жрець 5 · збираєте лист')).toBeVisible();
+  await expect(page.getByText('Жрець 5 · Редагувати лист')).toBeVisible();
   await context.setOffline(false);
   await expect.poll(meta, { timeout: 15_000 }).toBe('Жрець 5 Жрець 5');
 

@@ -14,11 +14,9 @@ import {
   changeDeathSaves,
   changeSystemValue,
   deleteBlock,
-  lockStatic,
   moveBlock,
   placeBlocks,
   restoreBlock,
-  setSystemLocked,
 } from './batches/sheet';
 
 type Rest<F> = F extends (db: never, ...rest: infer R) => infer T ? (...rest: R) => T : never;
@@ -48,8 +46,6 @@ export const actions = {
   moveBlock: bind(moveBlock),
   placeBlocks: bind(placeBlocks),
   addBlock: bind(addBlock),
-  setSystemLocked: bind(setSystemLocked),
-  lockStatic: bind(lockStatic),
   changeDisplayName: bind(changeDisplayName),
   startCombat: bind(startCombat),
   updateCombat: bind(updateCombat),

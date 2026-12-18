@@ -249,7 +249,7 @@
   }
 }
 
-/* «Заблокувати статичні дані й перейти до гри», pinned at the bottom in «Збірка» (DESIGN_SYSTEM розд. 8). */
+/* «Перейти до гри», pinned at the bottom in «Збірка» (DESIGN_SYSTEM розд. 8). */
 .pinned {
   position: sticky;
   bottom: 0;
@@ -266,6 +266,8 @@
 .tabletScreen {
   height: 100dvh;
   min-height: 0;
+  /* Decision 113: whatever does not fit is clipped, the columns scroll. */
+  overflow: hidden;
 }
 
 .columns {
@@ -363,7 +365,7 @@
   transform: scale(var(--drag-scale));
 }
 
-/* «Заблокувати статичні дані й перейти до гри» at the bottom of the right part, on the right. */
+/* «Перейти до гри» at the bottom of the right part, on the right. */
 .pinnedRight {
   display: flex;
   justify-content: flex-end;

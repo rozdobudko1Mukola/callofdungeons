@@ -12,6 +12,8 @@
   --surface-raised: #28221c;
   --line: #3e362d;
   --line-strong: #7a6a56;
+  /* Desktop, outside the work area (decision 112): a little darker than bg. */
+  --bg-outside: #0d0b09;
   --ink: #f2eadf;
   --ink-muted: #b9ad9c;
   --ink-faint: #8c8172;
@@ -84,10 +86,17 @@
   --tablet-left-col: 380px;
   --tablet-portrait-left-col: 320px;
   --service-col-max: 560px;
+  /* Desktop frame (decision 112): the work area is at most this wide, centered. */
+  --frame-max: 1280px;
 
   /* Motion (0.2.1, drag in «Збірка», design/tokens.md): off with «Зменшити рух». */
   --shadow-lift: 0 6px 24px rgb(0 0 0 / 0.45);
   --motion-move: 200ms;
+  /* Cards moved by «Сортувати» fade from the accent ground (decision 105). */
+  --motion-highlight: 1500ms;
   --drag-scale: 1.03;
   --drag-hold: 250ms;
+
+  /* Desktop frame ornament (decision 112): brick of «Кам'яна брама», barely seen. */
+  --frame-ornament-opacity: 0.35;
 }

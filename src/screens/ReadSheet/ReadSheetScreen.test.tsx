@@ -96,7 +96,7 @@ describe('26 «Лист для читання»', () => {
     expect(screen.queryByRole('button', { name: 'Гра' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Збірка' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Меню листа' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Бій', 'Навички', 'Закляття']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Основна', 'Навички', 'Закляття']);
     await userEvent.click(screen.getByRole('link', { name: 'До дашборду' }));
     expect(router.state.location.pathname).toBe('/campaigns/k1');
   });
@@ -177,7 +177,7 @@ describe('26 «Лист для читання»', () => {
     // The last block of «Закляття» hidden too: the public tab is dropped in the same write.
     update(sheet((s) => delete s.tabs.spells));
     expect(screen.queryByRole('tab', { name: 'Закляття' })).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Бій', selected: true })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Основна', selected: true })).toBeInTheDocument();
     expect(screen.queryByText(/Закляття/)).not.toBeInTheDocument();
 
     // Shown again.
@@ -296,7 +296,7 @@ describe('26 «Лист для читання»', () => {
     setViewport(1180);
     setup();
     renderApp(signedIn(), [PATH]);
-    const left = region('Колонка «Бій»');
+    const left = region('Колонка «Основна»');
     expect(within(left).getByRole('region', { name: 'ХП' })).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Навички', 'Закляття']);
     expect(within(left).queryAllByRole('button')).toEqual([]);
@@ -338,7 +338,7 @@ describe('26 «Лист для читання»', () => {
       const h1 = screen.getByRole('heading', { level: 1, name: 'Лія' });
       const ac = region('КЗ');
       const conditions = region('Стани');
-      const tab = screen.getByRole('tab', { name: 'Бій' });
+      const tab = screen.getByRole('tab', { name: 'Основна' });
       const hp = region('ХП');
 
       update(sheet((s) => (s.system.hp.data.current = 8)));
@@ -351,7 +351,7 @@ describe('26 «Лист для читання»', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'Лія' })).toBe(h1);
       expect(region('КЗ')).toBe(ac);
       expect(region('Стани')).toBe(conditions);
-      expect(screen.getByRole('tab', { name: 'Бій' })).toBe(tab);
+      expect(screen.getByRole('tab', { name: 'Основна' })).toBe(tab);
       expect(ac.className).not.toContain('lit');
     });
 
