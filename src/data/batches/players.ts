@@ -47,7 +47,9 @@ export async function removePlayer(
 /**
  * Scenarios 3 and 3a: add the character behind `code` to the campaign. With
  * `replacing` (the player already has a character here) the old one is
- * unlinked with `unlinkReason: replaced` in the same batch.
+ * unlinked with `unlinkReason: replaced` in the same batch. Applied states
+ * the incoming character may have left in this campaign from an earlier
+ * participation are deleted in the same batch too (0.2.1, decision 78).
  */
 export async function addCharacter(
   db: Firestore,
@@ -79,6 +81,7 @@ export async function addCharacter(
   }
   batch.update(doc(db, 'characters', code.characterId), { campaignId, unlinkReason: null });
   batch.update(doc(db, 'characterCodes', code.code), { campaignId });
+  await resetAppliedStatesInBatch(db, batch, campaignId, code.characterId);
   return batch.commit();
 }
 

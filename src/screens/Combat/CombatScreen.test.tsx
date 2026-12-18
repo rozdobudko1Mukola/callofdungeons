@@ -1,7 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { parseCombat, newCombatData } from '../../domain/combat';
+import { act } from 'react';
+import { DELETE, parseCombat, newCombatData } from '../../domain/combat';
 import { actions, data, push, ready } from '../../test/mocks';
 import { renderApp, setViewport, signedIn } from '../../test/session';
 
@@ -35,7 +36,10 @@ const character = (id: string, name: string, className = 'Паладин') => ({
 
 const master = { id: 'k1_u1', campaignId: 'k1', uid: 'u1', role: 'master', displayName: 'М', characterId: null, joinedAt: null, lastSeenAt: null };
 
-function setup(combat: Record<string, unknown> | null, players = [['arin', 'Арін'], ['borin', 'Борін']] as const) {
+function setup(
+  combat: Record<string, unknown> | null,
+  players: ReadonlyArray<readonly [string, string]> = [['arin', 'Арін'], ['borin', 'Борін']],
+) {
   data.campaigns.k1 = ready({
     id: 'k1',
     name: 'Копальні',
@@ -66,6 +70,37 @@ const started = (over: Record<string, unknown> = {}) => {
   const d = newCombatData([{ uid: 'arin' }, { uid: 'borin' }]);
   return { ...d, ...over } as Record<string, unknown> & { participants: Record<string, unknown> };
 };
+
+/**
+ * Makes `updateCombat` act like Firestore with latency compensation: the
+ * update is applied to the stored document and the snapshot fires at once.
+ */
+function liveCombat(doc: Record<string, unknown>) {
+  let current = structuredClone(doc);
+  actions.updateCombat.mockImplementation((_id: string, update: Record<string, unknown>) => {
+    const next = structuredClone(current);
+    for (const [path, value] of Object.entries(update)) {
+      const keys = path.split('.');
+      let at = next;
+      for (const k of keys.slice(0, -1)) {
+        if (!at[k] || typeof at[k] !== 'object') at[k] = {};
+        at = at[k] as Record<string, unknown>;
+      }
+      const last = keys[keys.length - 1] ?? '';
+      if (value === DELETE) delete at[last];
+      else at[last] = structuredClone(value);
+    }
+    current = next;
+    data.combats.k1 = ready(parseCombat(current));
+    push();
+    return Promise.resolve();
+  });
+  return {
+    /** A change made on another device. */
+    remote: (update: Record<string, unknown>) => act(() => void actions.updateCombat(null, update)),
+    get: () => parseCombat(current),
+  };
+}
 
 const lastUpdate = () => actions.updateCombat.mock.calls.at(-1)?.[1] as Record<string, unknown>;
 
@@ -122,8 +157,81 @@ describe('Combat manager (0.2)', () => {
     expect(within(sheet).getByRole('button', { name: 'Нижче' })).toBeEnabled();
     await userEvent.click(within(sheet).getByRole('button', { name: 'Прибрати з бою' }));
     expect(lastUpdate()).toMatchObject({ 'out.arin': true, turn: 'p_borin' });
+  });
+
+  const threePlayers = [['a', 'А'], ['b', 'Б'], ['v', 'В']] as const;
+  const round2 = () => ({ ...newCombatData([{ uid: 'a' }, { uid: 'b' }, { uid: 'v' }]), round: 2 });
+
+  it('FIX-02: remove the current card, «Повернути» at once → turn and round back', async () => {
+    const doc = round2();
+    setup(doc, threePlayers);
+    const live = liveCombat(doc);
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    await userEvent.click(screen.getByRole('button', { name: 'Меню: А' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Прибрати з бою' }));
+    expect(live.get().turn).toBe('p_b');
     await userEvent.click(screen.getByRole('button', { name: 'Повернути' }));
-    expect(lastUpdate()).toMatchObject({ turn: 'p_arin', 'participants.p_arin': { kind: 'player', uid: 'arin', order: 1 } });
+    expect(lastUpdate()).toMatchObject({ turn: 'p_a', round: 2, 'participants.p_a': { kind: 'player', uid: 'a', order: 1 } });
+    expect(live.get().turn).toBe('p_a');
+  });
+
+  it('FIX-01: remove the current card, «Наступний хід», «Повернути» → card back, turn stays on В, round 2', async () => {
+    const doc = round2();
+    setup(doc, threePlayers);
+    const live = liveCombat(doc);
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    await userEvent.click(screen.getByRole('button', { name: 'Меню: А' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Прибрати з бою' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Наступний хід' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Повернути' }));
+    const c = live.get();
+    expect(c.entries.map((e) => e.id)).toEqual(['p_a', 'p_b', 'p_v']);
+    expect(c.turn).toBe('p_v');
+    expect(c.round).toBe(2);
+    expect(lastUpdate().turn).toBeUndefined();
+  });
+
+  it('turn changed on another device during the 5 s → «Повернути» keeps that turn', async () => {
+    const doc = round2();
+    setup(doc, threePlayers);
+    const live = liveCombat(doc);
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    await userEvent.click(screen.getByRole('button', { name: 'Меню: А' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Прибрати з бою' }));
+    live.remote({ turn: 'p_v' });
+    await userEvent.click(screen.getByRole('button', { name: 'Повернути' }));
+    expect(live.get().turn).toBe('p_v');
+    expect(live.get().entries).toHaveLength(3);
+  });
+
+  it('FIX-04: «Нижче» ×3 keeps the menu open; at the end «Нижче» is off and focus is on «Вище»', async () => {
+    const five = [['a', 'А'], ['b', 'Б'], ['v', 'В'], ['g', 'Г'], ['d', 'Д']] as const;
+    const doc = newCombatData(five.map(([uid]) => ({ uid })));
+    setup(doc, five);
+    const live = liveCombat(doc);
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    await userEvent.click(screen.getByRole('button', { name: 'Меню: Б' }));
+    const sheet = screen.getByRole('dialog', { name: 'Б' });
+    for (let i = 0; i < 3; i++) await userEvent.click(within(sheet).getByRole('button', { name: 'Нижче' }));
+    expect(live.get().entries.map((e) => e.id)).toEqual(['p_a', 'p_v', 'p_g', 'p_d', 'p_b']);
+    expect(screen.getByRole('dialog', { name: 'Б' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Нижче' })).toBeDisabled();
+    expect(within(sheet).getByRole('button', { name: 'Вище' })).toHaveFocus();
+    // The queue under the sheet changed at once.
+    const cards = screen.getAllByTestId('queue-card');
+    expect(cards.at(-1)).toHaveTextContent('Б');
+  });
+
+  it('FIX-05: NPC screen — «Вище» changes the order, the menu stays open', async () => {
+    const doc = started({ participants: { ...started().participants, n1: npc('Гоблін', 3) } });
+    setup(doc);
+    const live = liveCombat(doc);
+    renderApp(signedIn(), ['/campaigns/k1/combat/npc/n1']);
+    await userEvent.click(screen.getByRole('button', { name: 'Меню НПС' }));
+    const sheet = screen.getByRole('dialog', { name: 'Гоблін' });
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Вище' }));
+    expect(live.get().entries.map((e) => e.id)).toEqual(['p_arin', 'n1', 'p_borin']);
+    expect(screen.getByRole('dialog', { name: 'Гоблін' })).toBeInTheDocument();
   });
 
   it('CMB-28, CMB-26, CMB-27: «+» — only «НПС або монстр» when all players are in; empty name is an error; «Додати 3»', async () => {

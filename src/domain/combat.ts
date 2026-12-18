@@ -298,7 +298,18 @@ export function nextTurnUpdate(c: Combat, visible: Entry[]): Data | null {
 
 // ---------- removing and returning ----------
 
-export type Removed = { entry: Entry; turn: string | null; round: number; wasTurn: boolean };
+/**
+ * What «Повернути» needs: the entry, the turn and round before the removal and
+ * the turn and round right after it (75).
+ */
+export type Removed = {
+  entry: Entry;
+  turn: string | null;
+  round: number;
+  wasTurn: boolean;
+  afterTurn: string | null;
+  afterRound: number;
+};
 
 /**
  * «Прибрати з бою» (37): a player goes to `out`, an NPC is deleted. If it was
@@ -311,20 +322,28 @@ export function removeUpdate(c: Combat, visible: Entry[], id: string): { update:
   if (entry.kind === 'player') update[`out.${entry.uid}`] = true;
   const cur = currentEntry(c, visible);
   const wasTurn = cur?.id === id;
+  let afterTurn = c.turn;
+  let afterRound = c.round;
   if (wasTurn) {
     const rest = visible.filter((e) => e.id !== id);
     const next = rest.length === 0 ? { turn: null, round: c.round } : nextTurnFrom(c.entries, rest, id, c.round);
     update.turn = next.turn;
     if (next.round !== c.round) update.round = next.round;
+    afterTurn = next.turn;
+    afterRound = next.round;
   }
-  return { update, removed: { entry, turn: c.turn, round: c.round, wasTurn } };
+  return { update, removed: { entry, turn: c.turn, round: c.round, wasTurn, afterTurn, afterRound } };
 }
 
-/** «Повернути» within 5 s: the old place, initiative and turn. */
-export function undoRemoveUpdate(r: Removed): Data {
+/**
+ * «Повернути» within 5 s: the old place with all values. The turn and round
+ * go back only when the combat still has the ones set right after the removal;
+ * if the turn moved since (next turn, sort, drag, another device), they stay (75).
+ */
+export function undoRemoveUpdate(r: Removed, now: Combat): Data {
   const update: Data = { [`participants.${r.entry.id}`]: entryData(r.entry) };
   if (r.entry.kind === 'player') update[`out.${r.entry.uid}`] = DELETE;
-  if (r.wasTurn) {
+  if (r.wasTurn && now.turn === r.afterTurn && now.round === r.afterRound) {
     update.turn = r.entry.id;
     update.round = r.round;
   }
