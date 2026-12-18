@@ -17,6 +17,7 @@ import {
   endOrder,
   findTarget,
   groupTiles,
+  canGoToTab,
   moveToTab,
   newBlock,
   modeChange,
@@ -334,7 +335,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
                   </p>
                 )}
                 <TabBlocks tab={combat} system={pub.system} onBuild={() => setMode('build')} />
-                {mode === 'build' && <Palette tabTitle={combat.title} onAdd={(type) => addBlock(combat, type)} />}
+                {mode === 'build' && <Palette tabId={combat.id} tabTitle={combat.title} onAdd={(type) => addBlock(combat, type)} />}
               </section>
             )}
             <div className={styles.right}>
@@ -346,7 +347,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
                 aria-labelledby={tab ? `tab-${tab.id}` : undefined}
               >
                 {/* «+ Додати блок» at the top of the right part, above the tab's blocks (0.1.1). */}
-                {tab && mode === 'build' && <Palette tabTitle={tab.title} onAdd={(type) => addBlock(tab, type)} />}
+                {tab && mode === 'build' && <Palette tabId={tab.id} tabTitle={tab.title} onAdd={(type) => addBlock(tab, type)} />}
                 {tab && <TabBlocks tab={tab} system={pub.system} grid onBuild={() => setMode('build')} />}
               </main>
               {mode === 'build' && (
@@ -361,7 +362,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
             <TabList tabs={switchable} selected={tab} onSelect={setTabId} />
             <main className={styles.main} id="sheet-tabpanel" role="tabpanel" aria-labelledby={tab ? `tab-${tab.id}` : undefined}>
               {tab && <TabBlocks tab={tab} system={pub.system} onBuild={() => setMode('build')} />}
-              {tab && mode === 'build' && <Palette onAdd={(type) => addBlock(tab, type)} />}
+              {tab && mode === 'build' && <Palette tabId={tab.id} onAdd={(type) => addBlock(tab, type)} />}
             </main>
             {mode === 'build' && (
               <div className={styles.pinned}>
@@ -585,7 +586,9 @@ function Move({ target, tabs, pub, priv, onMoved, onClose }: MoveProps) {
       index={index}
       count={count}
       tabTitle={tab.title}
-      otherTabs={tabs.filter((x) => x.id !== tab.id).map((x) => ({ id: x.id, title: x.title }))}
+      otherTabs={tabs
+        .filter((x) => x.id !== tab.id && canGoToTab(row.kind === 'block' ? row.block.type : null, x.id))
+        .map((x) => ({ id: x.id, title: x.title }))}
       onReorder={onReorder}
       onToTab={onToTab}
       onClose={onClose}

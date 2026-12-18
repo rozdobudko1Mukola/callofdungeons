@@ -253,8 +253,8 @@ test('SHEET-E5 (розд. 3, план 3c): a block from the palette, slots in «
   const id = await newCharacter(page, 'Нір');
   const pubPath = `characters/${id}/sheet/public`;
 
-  // «Слоти» from the palette in «Нотатки»: ⚙ opens at once, the player names it.
-  await page.getByRole('tab', { name: 'Нотатки' }).click();
+  // «Слоти» from the palette in «Навички» («Нотатки» take text only, decision 14): ⚙ opens at once, the player names it.
+  await page.getByRole('tab', { name: 'Навички' }).click();
   await page.getByRole('button', { name: 'Додати блок «Слоти»' }).click();
   const settings = page.getByRole('dialog', { name: 'Слоти' });
   await expect(settings.getByRole('button', { name: 'Динамічний', pressed: true })).toBeVisible();
@@ -267,9 +267,11 @@ test('SHEET-E5 (розд. 3, план 3c): a block from the palette, slots in «
   await slots.getByRole('textbox', { name: '1 рів.' }).press('Enter');
   await expect
     .poll(async () => {
-      const blocks = (field(await readDoc(request, pubPath), ['tabs', 'notes', 'blocks']) ?? {}) as Record<string, unknown>;
+      const blocks = (field(await readDoc(request, pubPath), ['tabs', 'skills', 'blocks']) ?? {}) as Record<string, unknown>;
       const at = (k: string, path: string[]) => field({ fields: blocks }, [k, ...path]);
-      return Object.keys(blocks).map((k) => [at(k, ['title']), at(k, ['data', '1', 'total'])]);
+      return Object.keys(blocks)
+        .filter((k) => (at(k, ['type']) as { stringValue?: string } | undefined)?.stringValue === 'slots')
+        .map((k) => [at(k, ['title']), at(k, ['data', '1', 'total'])]);
     })
     .toEqual([[{ stringValue: 'Слоти заклять' }, { integerValue: '2' }]]);
 
@@ -295,7 +297,7 @@ test('SHEET-E5 (розд. 3, план 3c): a block from the palette, slots in «
   await expect(abil.getByRole('textbox', { name: 'Клітинка 1, назва' })).toHaveValue('СИЛ');
 });
 
-test('SHEET-E6 (план 3c, частина 2): grip ⠿ moves «Характеристики» up and «Стани» to «Нотатки»; the order survives a reload', async ({
+test('SHEET-E6 (план 3c, частина 2): grip ⠿ moves «Характеристики» up and «Стани» to «Навички»; the order survives a reload', async ({
   page,
   request,
   baseURL,
@@ -320,20 +322,22 @@ test('SHEET-E6 (план 3c, частина 2): grip ⠿ moves «Характе�
   await menu.getByRole('button', { name: 'Закрити' }).click();
   expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініціатива · Пас. уваж.', 'Стани']);
 
-  // «Стани» to «Нотатки»: the system block changes tab.
+  // «Стани» to «Навички»: the system block changes tab; «Нотатки» is not offered (decision 14).
   await page.getByRole('button', { name: 'Перемістити блок «Стани»' }).click();
   await page.getByRole('button', { name: 'В іншу вкладку…' }).click();
-  await page.getByRole('dialog', { name: 'В іншу вкладку' }).getByRole('button', { name: 'Нотатки' }).click();
-  await expect(page.getByText('«Стани» перенесено у вкладку «Нотатки»')).toBeVisible();
+  const tabsStep = page.getByRole('dialog', { name: 'В іншу вкладку' });
+  await expect(tabsStep.getByRole('button', { name: 'Нотатки' })).toHaveCount(0);
+  await tabsStep.getByRole('button', { name: 'Навички' }).click();
+  await expect(page.getByText('«Стани» перенесено у вкладку «Навички»')).toBeVisible();
   await expect
     .poll(async () => field(await readDoc(request, pubPath), ['system', 'conditions', 'tabId']))
-    .toEqual({ stringValue: 'notes' });
+    .toEqual({ stringValue: 'skills' });
 
   await page.reload();
   await page.getByRole('button', { name: 'Збірка' }).click();
   expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініціатива · Пас. уваж.']);
-  await page.getByRole('tab', { name: 'Нотатки' }).click();
-  expect(await grips()).toEqual(['Стани']);
+  await page.getByRole('tab', { name: 'Навички' }).click();
+  expect(await grips()).toEqual(['Навички', 'Стани']);
   // In «Гра» the block works in its new tab.
   await page.getByRole('button', { name: 'Гра' }).click();
   await expect(page.getByRole('button', { name: /стан/ }).first()).toBeVisible();
