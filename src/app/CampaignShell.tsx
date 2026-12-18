@@ -59,7 +59,7 @@ export function CampaignShell({
   const combat = useCombat(active ? campaignId : null);
   const running = combat.status === 'ready';
   return (
-    <div className={`${styles.shell} ${grid || wide ? styles.wide : ''}`}>
+    <div className={`${styles.shell} ${grid || wide ? '' : styles.column}`}>
       <header className={styles.header}>
         <Link to={back?.to ?? paths.campaigns} className={styles.back} aria-label={back?.label ?? uk.dashboard.back}>
           <ArrowLeft aria-hidden="true" />

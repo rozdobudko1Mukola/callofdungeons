@@ -371,8 +371,8 @@
   text-overflow: ellipsis;
 }
 
-/* Phone grid (two narrow columns): the class goes under the name, the values wrap; nothing leaves the card. */
-@media (max-width: 767px) {
+/* Narrow grid cards (phone: 2 columns, tablet portrait: 3): the class goes under the name, the values wrap; nothing leaves the card. */
+@media (max-width: 1023px) {
   .grid .top {
     flex-wrap: wrap;
     row-gap: 0;
