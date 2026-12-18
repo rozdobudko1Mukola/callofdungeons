@@ -185,3 +185,10 @@
 | 18.12.2026 | **Рішення 65.** «Завершити бій» з вікном підтвердження, без «Повернути» (замінює 41) | `spec/combat.md`, `DECISIONS.md`, `tasks/0.2-combat.md`, `spec/navigation.md` |
 | 18.12.2026 | **Рішення 66.** Без бонусу ініціативи на картці гравця (змінює 48) | `spec/combat.md`, `DECISIONS.md`, `tasks/0.2-combat.md` |
 | 18.12.2026 | **Рішення 67.** Нічия ініціативи не підсвічується | `spec/combat.md`, `DECISIONS.md`, `tasks/0.2-combat.md` |
+| 18.12.2026 | Бій 0.2 зроблено (PR #61): правила v3 відкривають `combat/current` і `appliedStates`, тести R-CMB-01–08, R-APS-01–08 | `data/collections.md`, `data/code-rules.md`, `RULES_TESTS.md`, `ROADMAP.md`, `tasks/0.2-combat.md` |
+| 18.12.2026 | **Рішення 68.** Накладений стан у 0.2 — лише назва; поля раундів і нотатки є в базі, порожні | `spec/combat.md`, `DECISIONS.md`, `ROADMAP.md` |
+| 18.12.2026 | **Рішення 69.** «Повернути» 5 с і для НПС | `spec/combat.md`, `DECISIONS.md` |
+| 18.12.2026 | **Рішення 70.** Пачка НПС після сортування — на місці найбільшої ініціативи в пачці | `spec/combat.md`, `DECISIONS.md` |
+| 18.12.2026 | **Рішення 71.** Тексти бою поза специфікацією затверджено як є | `design/states-text.md`, `spec/combat.md` |
+| 18.12.2026 | **Рішення 72.** ⚑ на картках дашборду — у 0.2.1 | `spec/combat.md`, `DECISIONS.md`, `ROADMAP.md`, `tasks/0.2.1-applied-states.md` |
+| 18.12.2026 | **Рішення 73.** Натиск на накладений стан — у 0.2.1; що він показує — питання 36 | `spec/combat.md`, `DECISIONS.md`, `ROADMAP.md`, `OPEN_QUESTIONS.md`, `tasks/0.2.1-applied-states.md` |

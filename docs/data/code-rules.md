@@ -18,7 +18,7 @@ Moved from `CLAUDE.md` (17.12.2026). English for Claude Code. Details: `collecti
    - delete character: both sheets + character + code;
    - change display name: user + all own memberships + all own codes (codes found via own characters' `characterCode`, listing codes is forbidden).
 7. **Delete campaign order:** each player as a separate «remove» batch with `unlinkReason: campaignDeleted`, then master membership + campaign. A repeated delete must finish an interrupted one.
-8. Applied states (`appliedStates`), combat, notes, log, bestiary are fully closed in 0.1. The player's own states (block «Стани», `system.conditions`) are 0.1.
+8. Combat (`combat/current`) and applied states (`appliedStates`) are open from 0.2: combat read/write by the campaign master only; applied states written by the master, read by the owner only with a query on `ownerUid`. Removing a player, replacing a character and deleting a campaign reset the character's applied states in the same batch (states are fetched from the server first). Notes, log and bestiary stay closed until 0.4. The player's own states (block «Стани», `system.conditions`) are 0.1.
 9. Master queries for characters/memberships **must filter by `campaignId`**.
 10. **Hiding is done by rules, not UI:** private blocks go to `sheet/private`, which the master cannot read. Never fetch hidden data and filter it in the UI.
 11. Field limits (UI and rules count the same way, by characters): campaign name 1–60, person/character name 1–40, class 0–40, race 0–30, level integer 1–20. Trim edge spaces before writing; empty after trim = empty.
