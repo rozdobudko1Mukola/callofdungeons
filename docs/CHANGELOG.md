@@ -192,3 +192,4 @@
 | 18.12.2026 | **Рішення 71.** Тексти бою поза специфікацією затверджено як є | `design/states-text.md`, `spec/combat.md` |
 | 18.12.2026 | **Рішення 72.** ⚑ на картках дашборду — у 0.2.1 | `spec/combat.md`, `DECISIONS.md`, `ROADMAP.md`, `tasks/0.2.1-applied-states.md` |
 | 18.12.2026 | **Рішення 73.** Натиск на накладений стан — у 0.2.1; що він показує — питання 36 | `spec/combat.md`, `DECISIONS.md`, `ROADMAP.md`, `OPEN_QUESTIONS.md`, `tasks/0.2.1-applied-states.md` |
+| 18.12.2026 | **Рішення 74.** Версія 0.2 — лише менеджер бою, випущена; решта фіч 0.2 — у версіях 0.2.x. Супутньо: `data/` приведено до правил v3 (бій і накладені стани відкриті) | `releases/0.2.md`, `ROADMAP.md`, `CLAUDE.md`, `data/collections.md`, `data/access.md` |
