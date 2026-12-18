@@ -3,7 +3,9 @@
 // the owner reads (розд. 5.10).
 
 import { collection, doc, query, where } from 'firebase/firestore';
+import { parseCombat, type Combat } from '../../domain/combat';
 import {
+  parseAppliedState,
   parseCampaign,
   parseCharacter,
   parseCharacterCode,
@@ -12,6 +14,7 @@ import {
   parsePublicSheet,
 } from '../../domain/parse';
 import type {
+  AppliedState,
   Campaign,
   Character,
   CharacterCodeDoc,
@@ -101,5 +104,41 @@ export function usePrivateSheet(characterId: string | null, attempt = 0): DocSta
     characterId && `characters/${characterId}/sheet/private#${attempt}`,
     () => doc(db, 'characters', characterId as string, 'sheet', 'private'),
     (_id, data) => parsePrivateSheet(data),
+  );
+}
+
+/** Master: the combat of the campaign (0.2). Players are refused by the rules. */
+export function useCombat(campaignId: string | null, attempt = 0): DocState<Combat> {
+  return useDocSnapshot(
+    campaignId && `campaigns/${campaignId}/combat/current#${attempt}`,
+    () => doc(db, 'campaigns', campaignId as string, 'combat', 'current'),
+    (_id, data) => parseCombat(data),
+  );
+}
+
+/** Master: all applied states of the campaign (0.2). */
+export function useCampaignAppliedStates(campaignId: string | null): ListState<AppliedState> {
+  return useQuerySnapshot(
+    campaignId && `campaigns/${campaignId}/appliedStates`,
+    () => collection(db, 'campaigns', campaignId as string, 'appliedStates'),
+    parseAppliedState,
+  );
+}
+
+/** Owner: states applied to own character (the query filters by `ownerUid`, as the rules ask). */
+export function useMyAppliedStates(
+  campaignId: string | null,
+  uid: string | null,
+  characterId: string | null,
+): ListState<AppliedState> {
+  return useQuerySnapshot(
+    campaignId && uid && characterId ? `campaigns/${campaignId}/appliedStates?ownerUid=${uid}&characterId=${characterId}` : null,
+    () =>
+      query(
+        collection(db, 'campaigns', campaignId as string, 'appliedStates'),
+        where('ownerUid', '==', uid),
+        where('characterId', '==', characterId),
+      ),
+    parseAppliedState,
   );
 }

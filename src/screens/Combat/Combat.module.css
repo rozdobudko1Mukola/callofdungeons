@@ -1,0 +1,737 @@
+/* Combat manager («Екрани 0.2»: Main, Npc, Tablet, sheets). Values from tokens;
+   sizes the canvas draws in px are built from tokens (FAB 56 = tap + space-3,
+   initiative box 52 = tap + space-2, grip 28 = space-6 + space-1). */
+
+/* ---------- header and toolbar ---------- */
+
+.iconButton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.iconButton svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+}
+
+.endButton {
+  flex: none;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--danger);
+  font: var(--text-button);
+  cursor: pointer;
+}
+
+.nextButton {
+  min-height: calc(var(--tap-min) + var(--space-1));
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: auto 0;
+}
+
+/* ---------- queue ---------- */
+
+.queue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  /* Room so the «+» never covers the last card (63). */
+  padding: 0 0 calc(var(--tap-min) + var(--space-3) + var(--space-6));
+  list-style: none;
+}
+
+.queueItem {
+  display: block;
+}
+
+.separator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1);
+  font: var(--text-label);
+  letter-spacing: var(--label-letter-spacing);
+  color: var(--accent);
+}
+
+.separator::before,
+.separator::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line-strong);
+}
+
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: var(--player-card-min-h);
+  padding: var(--space-3) var(--space-1) var(--space-3) 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Whose turn (59): 2 px accent frame, the size stays. */
+.turn {
+  border: 2px solid var(--accent);
+  padding: calc(var(--space-3) - 1px) calc(var(--space-1) - 1px) calc(var(--space-3) - 1px) 0;
+}
+
+/* Player offline / not live, NPC at 0 HP: dashed, muted (59). */
+.off {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: transparent;
+}
+
+.off .nm,
+.off .v {
+  color: var(--ink-muted);
+}
+
+.off .bar > i {
+  background: var(--ink-faint);
+}
+
+.selected {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.dragging {
+  border-color: var(--focus);
+  background: var(--surface-raised);
+}
+
+.grip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--space-6) + var(--space-1));
+  min-height: var(--card-min-h);
+  margin-right: calc(-1 * var(--space-1));
+  color: var(--ink-faint);
+  cursor: grab;
+  touch-action: none;
+}
+
+.grip svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
+/* Initiative box on the left (59, 66). */
+.ini {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: calc(var(--tap-min) + var(--space-2));
+  min-height: calc(var(--tap-min) + var(--space-4) + var(--space-1));
+  padding: var(--space-1) 0;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font: inherit;
+}
+
+button.ini {
+  cursor: pointer;
+}
+
+.ini b {
+  font: var(--text-num-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.ini small {
+  font: var(--text-label);
+  letter-spacing: var(--label-letter-spacing);
+  color: var(--ink-muted);
+}
+
+.iniEmpty {
+  border-style: dashed;
+  background: transparent;
+}
+
+.iniEmpty b {
+  color: var(--ink-muted);
+}
+
+.iniDim {
+  border-color: var(--line-strong);
+  background: transparent;
+}
+
+.iniDim b {
+  color: var(--ink-muted);
+}
+
+.iniInput {
+  text-align: center;
+  font: var(--text-num-md);
+  border-width: 2px;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 2px 0 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.more {
+  composes: iconButton;
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.r1 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--space-6);
+}
+
+.nm {
+  min-width: 0;
+  font: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cl {
+  flex: none;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.dot {
+  flex: none;
+  width: calc(var(--space-2) + 2px);
+  height: calc(var(--space-2) + 2px);
+  border-radius: var(--radius-pill);
+  background: var(--online);
+}
+
+.dotOff {
+  border: 1.5px solid var(--ink-faint);
+  background: transparent;
+}
+
+.tag {
+  flex: none;
+  padding: 2px var(--space-1);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  font: var(--text-label);
+  letter-spacing: var(--label-letter-spacing);
+  color: var(--accent);
+}
+
+.tagMuted {
+  border-color: var(--line-strong);
+  color: var(--ink-muted);
+}
+
+.bar {
+  display: block;
+  height: var(--bar-h);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+}
+
+.bar > i {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--hp-ok);
+}
+
+.mid > i {
+  background: var(--hp-mid);
+}
+
+.low > i {
+  background: var(--hp-low);
+}
+
+.r3 {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.v {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* Conditions on the card (60): chips wrap, display only. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-height: var(--space-6);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font: var(--text-caption);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.chip svg {
+  flex: none;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.chipText {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chipImposed {
+  border-color: var(--imposed);
+  background: var(--imposed);
+}
+
+/* ---------- «+» ---------- */
+
+.fab {
+  position: absolute;
+  right: var(--space-4);
+  bottom: calc(var(--bottom-nav-h) + var(--space-4));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--tap-min) + var(--space-3));
+  height: calc(var(--tap-min) + var(--space-3));
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.5);
+  cursor: pointer;
+}
+
+.fab svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+}
+
+/* ---------- tablet: queue left, panel right (51) ---------- */
+
+.split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--space-4);
+}
+
+.queueColumn {
+  position: relative;
+  flex: none;
+  width: var(--tablet-left-col);
+  overflow-y: auto;
+}
+
+.queueColumn .fab {
+  position: sticky;
+  bottom: var(--space-4);
+  margin-left: auto;
+  margin-top: calc(-1 * (var(--tap-min) + var(--space-3)));
+}
+
+.panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.panelEmpty {
+  margin: auto;
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+/* ---------- sheets ---------- */
+
+.srow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--settings-row-min-h);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: var(--text-heading);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.srow:last-of-type {
+  border-bottom: 0;
+}
+
+.srow:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.srow svg {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+}
+
+.srowDanger {
+  color: var(--danger);
+}
+
+.srowText {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.srowHint {
+  flex: none;
+  margin-left: auto;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.sheetList {
+  overflow-y: auto;
+}
+
+.sheetLabel {
+  margin: var(--space-4) 0 var(--space-1);
+  font: var(--text-label);
+  letter-spacing: var(--label-letter-spacing);
+  color: var(--ink-muted);
+}
+
+.check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.checkOn {
+  border-color: var(--imposed);
+  background: var(--imposed);
+}
+
+.check svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.hint {
+  margin: var(--space-2) 0 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.center {
+  text-align: center;
+}
+
+.sheetText {
+  margin: 0 0 var(--space-4);
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.sheetActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: var(--space-1);
+  font: var(--text-caption);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stepButton {
+  composes: iconButton;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-raised);
+}
+
+.stepButton:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.stepValue {
+  min-width: calc(var(--tap-min) + var(--space-4) + var(--space-1));
+  text-align: center;
+  font: var(--text-num-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+/* ---------- NPC screen (54) ---------- */
+
+.npcScreen {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: var(--service-col-max);
+  margin: 0 auto;
+}
+
+.npc {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.npcHeader {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--header-h);
+  padding: var(--space-2);
+}
+
+.npcHeaderPad {
+  width: var(--space-2);
+}
+
+.heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font: var(--text-title-xl);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sub {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.npcBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-4) var(--space-4);
+}
+
+.hpBlock {
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.hpHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.blockLabel {
+  font: var(--text-label);
+  letter-spacing: var(--label-letter-spacing);
+  color: var(--ink-muted);
+}
+
+.hpRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+}
+
+.hpButton {
+  composes: iconButton;
+  width: calc(var(--tap-min) + var(--space-3));
+  height: calc(var(--tap-min) + var(--space-3));
+  border: 1px solid var(--line-strong);
+  background: var(--surface-raised);
+}
+
+.hpButton:disabled {
+  color: var(--ink-faint);
+  border-color: var(--line);
+  cursor: default;
+}
+
+.hpValue {
+  flex: 1;
+  text-align: center;
+}
+
+.hpNow {
+  font: var(--text-num-xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.hpMax {
+  font: var(--text-num-md);
+  color: var(--ink-muted);
+}
+
+.editChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editChips .chip {
+  min-height: var(--tap-min);
+  padding-right: 0;
+  font: var(--text-button);
+  font-weight: 600;
+}
+
+.editChips .chipAdd {
+  padding-right: var(--space-3);
+  border-style: dashed;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.chipX {
+  composes: iconButton;
+}
+
+.chipX svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+}
+
+.textarea {
+  min-height: calc(var(--player-card-min-h) - var(--space-2));
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: var(--text-body);
+  font-size: 16px;
+  resize: vertical;
+}

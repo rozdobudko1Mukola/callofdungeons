@@ -1,6 +1,7 @@
 /* Master's campaign screens: header, content, bottom menu (DESIGN_SYSTEM
    Header, BottomNav). Same frame as HomeShell. */
 .shell {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -60,6 +61,13 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.toolbar {
+  flex: none;
+  display: flex;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-2);
 }
 
 .banners {
@@ -150,4 +158,16 @@
 .later {
   color: var(--ink-faint);
   cursor: default;
+}
+
+/* «Іде бій» (decision 50): a red dot on «Бій», the name says it too. */
+.marker {
+  position: absolute;
+  top: var(--space-2);
+  left: calc(50% + var(--space-2));
+  width: var(--space-3);
+  height: var(--space-3);
+  border: 2px solid var(--surface);
+  border-radius: var(--radius-pill);
+  background: var(--danger);
 }

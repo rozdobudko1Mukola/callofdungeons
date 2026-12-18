@@ -67,6 +67,18 @@ vi.mock('../data/hooks', async () => {
       useLive();
       return id ? (m.data.publicSheets[id] ?? loading) : loading;
     },
+    useCombat: (id: string | null) => {
+      useLive();
+      return id ? (m.data.combats[id] ?? loading) : loading;
+    },
+    useCampaignAppliedStates: (id: string | null) => {
+      useLive();
+      return id ? (m.data.appliedStates[id] ?? { status: 'ready', data: [], fromCache: false, pending: false }) : loading;
+    },
+    useMyAppliedStates: (id: string | null) => {
+      useLive();
+      return id ? (m.data.appliedStates[id] ?? { status: 'ready', data: [], fromCache: false, pending: false }) : loading;
+    },
     usePrivateSheet: (id: string | null) => {
       m.privateSheetReads.push(id);
       return id ? (m.data.privateSheets[id] ?? loading) : loading;

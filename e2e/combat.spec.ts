@@ -1,0 +1,197 @@
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { newPublicSheet } from '../src/domain/sheet';
+import { appliedStateId } from '../src/domain/combat';
+import { readDoc, signUp, uniqueCode, uniqueId, waitForServiceWorker, writeDoc } from './emulator';
+
+// The player's device is played by admin writes on the emulator; the master's
+// device reads and writes through the access rules.
+async function campaignWithPlayer(page: Page, request: APIRequestContext, baseURL: string) {
+  const player = uniqueId('playerC');
+  const ch = uniqueId('chC');
+  await signUp(page, request, baseURL, 'Мукола');
+  await page.getByRole('navigation', { name: 'Головне меню' }).getByRole('link', { name: 'Кампанії' }).click();
+  await page.getByRole('button', { name: 'Створити кампанію' }).click();
+  await page.getByRole('textbox', { name: /Назва/ }).fill('Загублені копальні');
+  await page.getByRole('button', { name: 'Створити кампанію' }).click();
+  await expect(page.getByText('Майстер · 0 гравців')).toBeVisible();
+  const campaignId = page.url().split('/').at(-1)!;
+  const now = new Date();
+  await writeDoc(request, `characters/${ch}`, {
+    ownerUid: player,
+    characterCode: uniqueCode(),
+    campaignId,
+    unlinkReason: null,
+    name: 'Арін',
+    className: 'Паладин',
+    level: 3,
+    race: '',
+    summary: { hp: 24, hpMax: 31, ac: 16, passivePerception: 13, initiativeBonus: 2 },
+    lastChangedAt: now,
+    createdAt: now,
+    schemaVersion: 1,
+  });
+  await writeDoc(request, `characters/${ch}/sheet/public`, JSON.parse(JSON.stringify(newPublicSheet())));
+  await writeDoc(request, `memberships/${campaignId}_${player}`, {
+    campaignId,
+    uid: player,
+    role: 'player',
+    displayName: 'Оля',
+    characterId: ch,
+    joinedAt: now,
+    lastSeenAt: now,
+  });
+  await expect(page.getByRole('link', { name: /^Арін, Паладин 3/ })).toBeVisible();
+  return { campaignId, ch, player };
+}
+
+test('CMB-E1: start, add NPC batch, initiative, ⚑, next turn, reload, end with confirmation', async ({ page, request, baseURL }) => {
+  const { campaignId, ch } = await campaignWithPlayer(page, request, baseURL!);
+
+  // CMB-12: «Бій» without combat.
+  const nav = page.getByRole('navigation', { name: 'Меню кампанії' });
+  await nav.getByRole('link', { name: 'Бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Бою немає' })).toBeVisible();
+
+  // CMB-01.
+  await page.getByRole('button', { name: 'Почати бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Бій, іде бій' })).toBeVisible();
+  await expect(page.getByTestId('queue-card')).toHaveCount(1);
+
+  // Initiative on the player card.
+  await page.getByRole('button', { name: 'Ініціатива Арін: не введено' }).click();
+  await page.getByRole('textbox', { name: 'Ініціатива Арін' }).fill('15');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Ініціатива Арін: 15' })).toBeVisible();
+
+  // CMB-26.
+  await page.getByRole('button', { name: 'Додати в бій' }).click();
+  await page.getByRole('button', { name: 'НПС або монстр' }).click();
+  await page.getByRole('textbox', { name: 'Назва' }).fill('Гоблін');
+  await page.getByRole('button', { name: 'Більше' }).click();
+  await page.getByRole('textbox', { name: 'ХП макс.' }).fill('7');
+  await page.getByRole('textbox', { name: 'Ініціатива' }).fill('18');
+  await page.getByRole('button', { name: 'Додати 2' }).click();
+  await expect(page.getByTestId('queue-card')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: /^Гоблін 1, НПС, Ініціатива 18, ХП 7 \/ 7/ })).toBeVisible();
+
+  // Sort: goblins first; round 1 not started, so the turn goes to Гоблін 1.
+  await page.getByRole('button', { name: 'Сортувати за ініціативою' }).click();
+  await expect(page.getByTestId('queue-card').first()).toContainText('Гоблін 1');
+  await expect(page.getByTestId('queue-card').first()).toContainText('ХІД');
+
+  // CMB-21: «Стани ⚑» → the state is written for the player.
+  await page.getByRole('button', { name: 'Меню: Арін' }).click();
+  await page.getByRole('button', { name: 'Стани ⚑' }).click();
+  await page.getByRole('checkbox', { name: 'Отруєний' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Отруєний', checked: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Закрити' }).click();
+  await expect(page.getByRole('button', { name: /^Арін, .*Отруєний \(накладений\)/ })).toBeVisible();
+  await expect
+    .poll(async () => (await readDoc(request, `campaigns/${campaignId}/appliedStates/${appliedStateId(ch, 'Отруєний')}`))?.fields.state)
+    .toEqual({ stringValue: 'Отруєний' });
+
+  // Next turn twice: Гоблін 2, then Арін.
+  await page.getByRole('button', { name: 'Наступний хід' }).click();
+  await page.getByRole('button', { name: 'Наступний хід' }).click();
+  await expect(page.getByTestId('queue-card').first()).toContainText('Арін');
+
+  // Saved: a reload shows the same combat (CMB-08 online part).
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
+  await expect(page.getByTestId('queue-card')).toHaveCount(3);
+  await expect(page.getByTestId('queue-card').first()).toContainText('Арін');
+
+  // Last of the round → round 2.
+  await page.getByRole('button', { name: 'Наступний хід' }).click();
+  await expect(page.getByRole('heading', { name: 'Раунд 2' })).toBeVisible();
+
+  // CMB-07.
+  await page.getByRole('button', { name: 'Завершити бій' }).click();
+  await page.getByRole('button', { name: 'Ні', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Раунд 2' })).toBeVisible();
+  await page.getByRole('button', { name: 'Завершити бій' }).click();
+  await page.getByRole('button', { name: 'Так, завершити' }).click();
+  await expect(page.getByRole('heading', { name: 'Бою немає' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Бій, іде бій' })).toHaveCount(0);
+  await expect.poll(() => readDoc(request, `campaigns/${campaignId}/combat/current`)).toBeNull();
+  // Applied states stay after the combat.
+  expect(await readDoc(request, `campaigns/${campaignId}/appliedStates/${appliedStateId(ch, 'Отруєний')}`)).not.toBeNull();
+});
+
+test('CMB-E2 (CMB-08): offline master — start, add NPC, reload; synced on reconnect', async ({ page, context, request, baseURL }) => {
+  const { campaignId } = await campaignWithPlayer(page, request, baseURL!);
+  await waitForServiceWorker(page);
+  await page.getByRole('navigation', { name: 'Меню кампанії' }).getByRole('link', { name: 'Бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Бою немає' })).toBeVisible();
+
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Почати бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
+  await page.getByRole('button', { name: 'Додати в бій' }).click();
+  await page.getByRole('button', { name: 'НПС або монстр' }).click();
+  await page.getByRole('textbox', { name: 'Назва' }).fill('Вовк');
+  await page.getByRole('button', { name: 'Додати 1' }).click();
+  await expect(page.getByTestId('queue-card')).toHaveCount(2);
+  expect(await readDoc(request, `campaigns/${campaignId}/combat/current`)).toBeNull();
+
+  await page.goto(`/campaigns/${campaignId}/combat`);
+  await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Вовк, НПС/ })).toBeVisible();
+  await expect(page.getByText('Немає мережі.')).toBeVisible();
+
+  await context.setOffline(false);
+  await expect
+    .poll(async () => Object.keys(((await readDoc(request, `campaigns/${campaignId}/combat/current`))?.fields.participants as { mapValue?: { fields?: object } })?.mapValue?.fields ?? {}).length, {
+      timeout: 15_000,
+    })
+    .toBe(2);
+});
+
+test('CMB-E3: the queue stays after «Почати бій» with several players; own conditions load', async ({ page, request, baseURL }) => {
+  const { campaignId } = await campaignWithPlayer(page, request, baseURL!);
+  const player = uniqueId('playerD');
+  const ch = uniqueId('chD');
+  const now = new Date();
+  await writeDoc(request, `characters/${ch}`, {
+    ownerUid: player,
+    characterCode: uniqueCode(),
+    campaignId,
+    unlinkReason: null,
+    name: 'Лія',
+    className: 'Чарівниця',
+    level: 3,
+    race: '',
+    summary: { hp: 18, hpMax: 18, ac: 12, passivePerception: 11, initiativeBonus: 3 },
+    lastChangedAt: now,
+    createdAt: now,
+    schemaVersion: 1,
+  });
+  const sheet = JSON.parse(JSON.stringify(newPublicSheet()));
+  sheet.system.conditions.data.items = ['Отруєний'];
+  await writeDoc(request, `characters/${ch}/sheet/public`, sheet);
+  await writeDoc(request, `memberships/${campaignId}_${player}`, {
+    campaignId,
+    uid: player,
+    role: 'player',
+    displayName: 'Ніна',
+    characterId: ch,
+    joinedAt: now,
+    lastSeenAt: now,
+  });
+  await expect(page.getByRole('link', { name: /^Лія, Чарівниця 3/ })).toBeVisible();
+
+  await page.getByRole('navigation', { name: 'Меню кампанії' }).getByRole('link', { name: 'Бій' }).click();
+  await page.getByRole('button', { name: 'Почати бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
+  await expect(page.getByTestId('queue-card')).toHaveCount(2);
+  await expect(page.getByTestId('queue-card').filter({ hasText: 'Отруєний' })).toHaveCount(1);
+  // The combat must not fall back to «Бою немає» once the server answers.
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
+  await page.getByRole('button', { name: 'Додати в бій' }).click();
+  await page.getByRole('button', { name: 'НПС або монстр' }).click();
+  await page.getByRole('textbox', { name: 'Назва' }).fill('Гоблін');
+  await page.getByRole('button', { name: 'Додати 1' }).click();
+  await expect(page.getByTestId('queue-card')).toHaveCount(3);
+});

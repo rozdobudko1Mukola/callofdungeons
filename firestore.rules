@@ -5,7 +5,7 @@ rules_version = '2';
 //  - системні блоки лежать у розділі `system` відкритого листа (hp, ac, passivePerception, initiativeBonus,
 //    (v2) conditions — блок «Стани» з власними станами гравця);
 //  - unlinkReason пише лише майстер; повідомлення на новому пристрої не показується.
-// Усе, чого немає в 0.1 (накладені стани, бій, нотатки, журнал, бестіарій), заборонено.
+// v3 (18.12.2026, 0.2): відкрито накладені стани й бій. Нотатки, журнал і бестіарій заборонені.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -94,9 +94,51 @@ service cloud.firestore {
 
       allow delete: if signedIn() && oldData().masterUid == me();
 
-      // 0.2–0.4 — ще не відкрито.
-      match /appliedStates/{id} { allow read, write: if false; }
-      match /combat/{id} { allow read, write: if false; }
+      // ---------- накладені стани (0.2) ----------
+      // Накладає й знімає лише майстер кампанії; власник персонажа лише читає свої
+      // (запит гравця — з фільтром ownerUid). Стан належить персонажу кампанії, а не бою.
+      match /appliedStates/{sid} {
+        allow read: if signedIn() && (isMasterOf(cid) || oldData().ownerUid == me());
+
+        allow create, update: if signedIn() && isMasterOf(cid) && validAppliedState(newData());
+
+        allow delete: if signedIn() && isMasterOf(cid);
+
+        function validAppliedState(d) {
+          let ch = get(charDoc(d.characterId)).data;
+          return d.keys().hasOnly(['characterId', 'ownerUid', 'state', 'appliedByUid', 'appliedAt', 'rounds', 'note', 'schemaVersion'])
+            && d.keys().hasAll(['characterId', 'ownerUid', 'state', 'appliedByUid', 'appliedAt'])
+            && d.characterId is string
+            && validText(d.state, 1, 30)
+            && d.appliedByUid == me()
+            && d.appliedAt is timestamp
+            && (orNull(d, 'rounds') == null || (d.rounds is int && d.rounds >= 1 && d.rounds <= 999))
+            && (orNull(d, 'note') == null || validText(d.note, 0, 200))
+            // Лише на персонажа цієї кампанії; власник дублюється правильно.
+            && ch.campaignId == cid
+            && ch.ownerUid == d.ownerUid;
+        }
+      }
+
+      // ---------- бій (0.2) ----------
+      // Один документ `current` на кампанію; читає й пише лише майстер (рішення 40, 47).
+      // Учасників словником правила не перебирають: поля учасника перевіряє застосунок.
+      match /combat/{id} {
+        allow read, delete: if signedIn() && id == 'current' && isMasterOf(cid);
+
+        allow create, update: if signedIn() && id == 'current' && isMasterOf(cid) && validCombat(newData());
+
+        function validCombat(d) {
+          return d.keys().hasOnly(['round', 'turn', 'participants', 'out', 'startedAt', 'schemaVersion'])
+            && d.keys().hasAll(['round', 'turn', 'participants', 'out', 'schemaVersion'])
+            && d.round is int && d.round >= 1 && d.round <= 9999
+            && (d.turn == null || d.turn is string)
+            && d.participants is map && d.participants.size() <= 100
+            && d.out is map;
+        }
+      }
+
+      // 0.4 — ще не відкрито.
       match /notes/{id} { allow read, write: if false; }
       match /log/{id} { allow read, write: if false; }
     }

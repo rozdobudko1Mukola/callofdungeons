@@ -10,7 +10,7 @@ import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { Segmented } from '../../components/Segmented/Segmented';
 import { Toast } from '../../components/Toast/Toast';
 import { actions } from '../../data/actions';
-import { useCampaign, useCharacter, usePrivateSheet, usePublicSheet } from '../../data/hooks';
+import { useCampaign, useCharacter, useMyAppliedStates, usePrivateSheet, usePublicSheet } from '../../data/hooks';
 import { useDocView } from '../../data/listView';
 import { useOnline } from '../../data/useOnline';
 import {
@@ -184,6 +184,12 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   const [tabId, setTabId] = useState(tabs[0]?.id ?? '');
   const tab = switchable.find((x) => x.id === tabId) ?? switchable[0];
   const campaign = useCampaign(character.campaignId);
+  // States the master applied (⚑, 0.2): read-only in «Стани».
+  const appliedState = useMyAppliedStates(character.campaignId, character.ownerUid, character.id);
+  const applied = useMemo(
+    () => (appliedState.status === 'ready' ? appliedState.data.map((a) => a.state) : []),
+    [appliedState],
+  );
   const [failed, setFailed] = useState(false);
   const showSynced = useSyncedStrip(synced);
 
@@ -241,8 +247,8 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   };
 
   const context = useMemo(
-    () => ({ characterId: character.id, mode, track, openSettings: setSettings, openMove: setMoving, removeBlock }),
-    [character.id, mode, track, removeBlock],
+    () => ({ characterId: character.id, mode, track, openSettings: setSettings, openMove: setMoving, removeBlock, applied }),
+    [character.id, mode, track, removeBlock, applied],
   );
 
   const classLevel = uk.home.classLevel(character.className, character.level);

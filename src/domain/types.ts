@@ -126,3 +126,14 @@ export type PrivateSheet = {
   schemaVersion: number;
   tabs: Record<string, Tab>;
 };
+
+// ---------- 0.2: applied states ----------
+
+/** `campaigns/{id}/appliedStates/{stateId}`: a state the master applied (⚑). */
+export type AppliedState = {
+  id: string;
+  characterId: string;
+  ownerUid: string;
+  state: string;
+  appliedAt: Time;
+};

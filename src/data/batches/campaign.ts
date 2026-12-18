@@ -18,6 +18,7 @@ import type { DistanceUnit, WeightUnit } from '../../domain/types';
 import { CAMPAIGN_SCHEMA_VERSION, DEFAULT_ABILITY_NAMES, DEFAULT_CONDITIONS } from '../../domain/sheet';
 import { membershipId } from './ids';
 import { removePlayerBatch } from './players';
+import { deleteCombatInBatch, resetAppliedStatesInBatch } from './combat';
 
 export type Created = {
   id: string;
@@ -100,12 +101,14 @@ export async function deleteCampaign(db: Firestore, campaignId: string, masterUi
         characterCode,
         reason: 'campaignDeleted',
       });
+      await resetAppliedStatesInBatch(db, batch, campaignId, characterId);
     } else {
       batch.delete(m.ref);
     }
     await batch.commit();
   }
   const last = writeBatch(db);
+  deleteCombatInBatch(db, last, campaignId);
   last.delete(doc(db, 'memberships', membershipId(campaignId, masterUid)));
   last.delete(doc(db, 'campaigns', campaignId));
   await last.commit();

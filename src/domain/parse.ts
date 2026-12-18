@@ -2,6 +2,7 @@
 // written by an older app version must not crash a screen.
 
 import type {
+  AppliedState,
   Campaign,
   Character,
   CharacterCodeDoc,
@@ -117,4 +118,14 @@ export function parsePublicSheet(d: Data): PublicSheet {
 
 export function parsePrivateSheet(d: Data): PrivateSheet {
   return { schemaVersion: num(d.schemaVersion, 1), tabs: parseTabs(d.tabs) };
+}
+
+export function parseAppliedState(id: string, d: Data): AppliedState {
+  return {
+    id,
+    characterId: str(d.characterId),
+    ownerUid: str(d.ownerUid),
+    state: str(d.state),
+    appliedAt: toTime(d.appliedAt),
+  };
 }
