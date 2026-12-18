@@ -21,6 +21,8 @@ type Common = {
   onMenu: () => void;
   onGripDown: (e: ReactPointerEvent<HTMLElement>) => void;
   dragging: boolean;
+  /** Changed place after «Сортувати» (105): a short highlight. */
+  lit?: boolean;
 };
 
 export type Chip = { name: string; imposed: boolean };
@@ -178,9 +180,17 @@ function CardFrame({
   onMenu,
   onGripDown,
   dragging,
+  lit,
   children,
 }: Common & { off: boolean; name: string; label: string; initiative: React.ReactNode; children: React.ReactNode }) {
-  const cls = [styles.card, turn ? styles.turn : '', off ? styles.off : '', selected ? styles.selected : '', dragging ? styles.dragging : '']
+  const cls = [
+    styles.card,
+    turn ? styles.turn : '',
+    off ? styles.off : '',
+    selected ? styles.selected : '',
+    dragging ? styles.dragging : '',
+    lit ? styles.sortLit : '',
+  ]
     .filter(Boolean)
     .join(' ');
   return (

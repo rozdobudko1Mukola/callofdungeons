@@ -88,6 +88,8 @@
   /* Motion (0.2.1, drag in «Збірка», design/tokens.md): off with «Зменшити рух». */
   --shadow-lift: 0 6px 24px rgb(0 0 0 / 0.45);
   --motion-move: 200ms;
+  /* Cards moved by «Сортувати» fade from the accent ground (decision 105). */
+  --motion-highlight: 1500ms;
   --drag-scale: 1.03;
   --drag-hold: 250ms;
 }

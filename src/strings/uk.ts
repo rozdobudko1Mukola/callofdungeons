@@ -170,6 +170,7 @@ export const uk = {
     enterInitiative: 'введіть ініціативу гравців',
     selected: (name: string) => `вибрано: ${name}`,
     sort: 'Сортувати за ініціативою',
+    sorted: 'Чергу відсортовано за ініціативою', // screen reader only (105)
     end: 'Завершити бій',
     next: 'Наступний хід',
     queue: 'Черга бою',
@@ -198,7 +199,6 @@ export const uk = {
     down: 'Нижче',
     remove: 'Прибрати з бою',
     removeHintPlayer: 'Гравець лишається в кампанії. Повернути можна 5 с або через «+».',
-    removeHintNpc: 'Повернути можна 5 с.',
     removed: (name: string) => `${name}: прибрано з бою`,
     undo: 'Повернути',
     // «Додати в бій» (63).
@@ -217,6 +217,10 @@ export const uk = {
     errNameLong: 'Не більше 40 знаків',
     errNumber: 'Ціле число від −999 до 999',
     errNumberPositive: 'Ціле число від 0 до 999',
+    // Current HP of an NPC by a tap on «current / max» (decision 99).
+    hpCurrent: 'Поточні ХП',
+    hpValue: (cur: number, max: number) => `ХП ${cur} з ${max}. Ввести точне значення`, // screen reader only
+    errHp: 'Введіть ціле число', // states-text.md «Межі»
     batchHint: (names: string[]) =>
       names.length > 1
         ? `Буде ${names.map((n) => `«${n}»`).join(', ')}: у кожного свої ХП, ініціатива спільна. Порожні поля покажуться «—».`

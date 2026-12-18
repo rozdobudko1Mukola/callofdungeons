@@ -24,7 +24,7 @@ import {
   playersOut,
   queueRows,
   removeUpdate,
-  sortUpdate,
+  sortResult,
   undoRemoveUpdate,
   type Entry,
   type Removed,
@@ -100,8 +100,11 @@ export default function CombatScreen() {
   return <Running campaignId={campaignId} state={state} shell={shell} onOpenNpc={(id) => navigate(paths.combatNpc.replace(':campaignId', campaignId).replace(':npcId', id))} />;
 }
 
+/** How long the cards moved by «Сортувати» stay lit (105). */
+const SORT_LIT_MS = 1500;
+
 type Sheet =
-  | { kind: 'menu'; id: string }
+  | { kind: 'menu'; id: string; from?: 'panel' }
   | { kind: 'states'; id: string }
   | { kind: 'add' }
   | { kind: 'addNpc' }
@@ -133,6 +136,20 @@ function Running({
     () => (location.state as { removed?: Removed } | null)?.removed ?? null,
   );
   const [announce, setAnnounce] = useState('');
+  // Sort (105): the cards that changed place are lit for a moment; no toast.
+  const [sortLit, setSortLit] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (sortLit.size === 0) return;
+    const id = setTimeout(() => setSortLit(new Set()), SORT_LIT_MS);
+    return () => clearTimeout(id);
+  }, [sortLit]);
+  const sort = () => {
+    const r = sortResult(c, visible);
+    write(r.update);
+    setSortLit(new Set(r.moved));
+    // The same words also when nothing moved, so the press is not silent.
+    setAnnounce(t.sorted);
+  };
 
   const rowByUid = useMemo(() => new Map(rows.map((r) => [r.member.uid, r])), [rows]);
   const live = roster.kind === 'list' && roster.live;
@@ -236,6 +253,7 @@ function Running({
           onMenu: () => setSheet({ kind: 'menu', id: e.id }),
           onGripDown: gripDown,
           dragging,
+          lit: sortLit.has(e.id),
         };
         if (e.kind === 'npc') return <NpcQueueCard entry={e} {...common} />;
         const row = rowByUid.get(e.uid);
@@ -272,7 +290,7 @@ function Running({
       sub={sub}
       actions={
         <>
-          <button type="button" className={styles.iconButton} aria-label={t.sort} onClick={() => write(sortUpdate(c, visible))}>
+          <button type="button" className={styles.iconButton} aria-label={t.sort} onClick={sort}>
             <ArrowDownWideNarrow aria-hidden="true" />
           </button>
           <button type="button" className={styles.endButton} onClick={() => setSheet({ kind: 'end' })}>
@@ -318,7 +336,8 @@ function Running({
                 entry={panelEntry}
                 conditionList={conditionList}
                 write={write}
-                onMenu={() => setSheet({ kind: 'menu', id: panelEntry.id })}
+                onMenu={() => setSheet({ kind: 'menu', id: panelEntry.id, from: 'panel' })}
+                onRemove={() => remove(panelEntry.id)}
               />
             ) : panelEntry?.kind === 'player' && rowByUid.get(panelEntry.uid) ? (
               <ReadSheetView
@@ -346,6 +365,7 @@ function Running({
           onStates={() => setSheet({ kind: 'states', id: menuEntry.id })}
           onUp={() => write(moveUpdate(visible, menuEntry.id, -1))}
           onDown={() => write(moveUpdate(visible, menuEntry.id, 1))}
+          canRemove={sheet.from !== 'panel'}
           onRemove={() => remove(menuEntry.id)}
           onClose={() => setSheet(null)}
         />
