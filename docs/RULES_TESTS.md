@@ -22,7 +22,7 @@ UI names and glossary terms stay in Ukrainian in quotes («Стани», «Ви�
 
 ## Run results (16.12.2026)
 
-- **All tests pass** (68 of 68 for `firestore.rules`, then 76 of 76 for `firestore.rules`), locally in Claude's environment and in GitHub Actions.
+- **All tests pass** (68 of 68 for `firestore.rules`, then 76 of 76 for `firestore.rules`), locally in Claude's environment and in GitHub Actions. 18.12.2026 (rules v3, 0.2 combat, PR #61): rules and batch tests 128 of 128.
 - **Test control:** with "allow everything for signed-in users" rules, 52 tests fail (all the deny checks) and 16 allow checks pass. So the tests do catch extra permissions.
 - **R-MEM-05, R-CHR-12:** the master's query by `campaignId` passes even though the rule reads the campaign via `get()`. A copy of `masterUid` in memberships and characters is not needed (spec question 27 closed).
 - **R-USR-03, R-CHR-05:** Cyrillic string length is counted in characters: 40 letters pass, 41 fail. The UI must count the same way (risk 16 in `DATA_MODEL`).
@@ -44,7 +44,7 @@ UI names and glossary terms stay in Ukrainian in quotes («Стани», «Ви�
    - remove player: delete membership + unlink character + code;
    - delete character: both sheets + character + code.
 7. **Deleting a campaign, order:** first each player as a separate «remove» batch with `unlinkReason: campaignDeleted`, then the master membership and the campaign itself.
-8. **Applied states (`appliedStates`), combat, notes, log and bestiary** are fully closed in 0.1. The player's own states are open in 0.1: they live in the sheet (`system.conditions`).
+8. **Combat and applied states** are open from 0.2 (rules v3): combat — campaign master only; applied states — master writes, owner reads own with a query on `ownerUid`. **Notes, log and bestiary** stay closed. The player's own states live in the sheet (`system.conditions`).
 9. **Own condition names** are not checked one by one by the rules (they cannot iterate a list): length 1–30, string type, case-insensitive duplicates and the ban on a custom «Виснаження» are enforced by the app and its tests. Each is opened with its own version.
 
 ## Test cases
@@ -155,7 +155,29 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - R-DEL-01 / alice / remove bob with `campaignDeleted`, then the master membership and c1 / success
 
 **Later versions**
-- R-FUT-01 / alice / write an applied state, combat, note, log entry, bestiary creature / all denied
+- R-FUT-01 / alice / write a note, log entry, bestiary creature / all denied (0.2: combat and applied states moved to R-CMB, R-APS)
+
+### Combat (0.2)
+
+- R-CMB-01 / master / start combat (`combat/current`) / allowed
+- R-CMB-02 / master / read, change a participant field, next turn / allowed
+- R-CMB-03 / master / end combat (delete) / allowed
+- R-CMB-04 / player of the campaign / read or write combat / denied
+- R-CMB-05 / foreign user, master of another campaign / read combat / denied
+- R-CMB-06 / master / write a combat document other than `current` / denied
+- R-CMB-07 / master / round 0 or 1.5, `turn` not a string, participants not a map, extra key, no `out` / denied
+- R-CMB-08 / master / delete the campaign with the combat in the same batch / allowed
+
+### Applied states (0.2)
+
+- R-APS-01 / master / apply a state to a character of own campaign / allowed
+- R-APS-02 / master / remove a state / allowed
+- R-APS-03 / owner / read own states with a query on `ownerUid` and one by id; write or remove / read allowed, write and remove denied
+- R-APS-04 / owner / read all states of the campaign without the filter / denied
+- R-APS-05 / foreign user / read; master of another campaign / apply / denied
+- R-APS-06 / master / apply to a character of another campaign or with a wrong `ownerUid` / denied
+- R-APS-07 / master / state empty, longer than 30 or with an edge space, `appliedByUid` not self, rounds 0, note longer than 200, extra key / denied; state of 30 / allowed
+- R-APS-08 / master / remove a player and his states in one batch / allowed
 
 ## Edge cases outside the rules (app tests)
 
