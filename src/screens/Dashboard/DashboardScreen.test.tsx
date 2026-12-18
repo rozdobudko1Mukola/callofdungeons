@@ -35,13 +35,18 @@ const character = (id: string, name: string, over: object = {}) => ({
   ...over,
 });
 
-const master = { id: 'k1_u1', campaignId: 'k1', uid: 'u1', role: 'master', displayName: 'Мукола', characterId: null, joinedAt: null, lastSeenAt: null };
+const master = {
+  id: 'k1_u1',
+  campaignId: 'k1',
+  uid: 'u1',
+  role: 'master',
+  displayName: 'Мукола',
+  characterId: null,
+  joinedAt: null,
+  lastSeenAt: null,
+};
 
-function setup(
-  members: object[],
-  characters: object[],
-  meta: Partial<{ fromCache: boolean; pending: boolean }> = {},
-) {
+function setup(members: object[], characters: object[], meta: Partial<{ fromCache: boolean; pending: boolean }> = {}) {
   data.campaigns.k1 = ready({ id: 'k1', name: 'Загублені копальні', masterUid: 'u1', settings: {} }, meta);
   data.members.k1 = ready([master, ...members], meta);
   data.campaignCharacters.k1 = ready(characters, meta);
@@ -63,7 +68,10 @@ describe('3 «Дашборд майстра»', () => {
         member('p1', 'c1', { joinedAt: new Date(NOW - 3_600_000) }),
         member('p2', 'c2', { joinedAt: new Date(NOW - 60_000), lastSeenAt: new Date(NOW - 3_600_000 * 0.4) }),
       ],
-      [character('c1', 'Арін'), character('c2', 'Тарн', { className: 'Жрець', summary: { hp: 21, hpMax: 35, ac: 17, passivePerception: 14 } })],
+      [
+        character('c1', 'Арін'),
+        character('c2', 'Тарн', { className: 'Жрець', summary: { hp: 21, hpMax: 35, ac: 17, passivePerception: 14 } }),
+      ],
     );
     renderApp(signedIn(), ['/campaigns/k1']);
     expect(screen.getByRole('heading', { level: 1, name: 'Загублені копальні' })).toBeInTheDocument();
@@ -218,10 +226,7 @@ describe('⚑ on the dashboard cards (0.2.1, decision 72)', () => {
 
   it('APS-21-01: filled chips with the spiral, in the order applied; read «…, накладений»; only this character', () => {
     setup([member('p1', 'c1'), member('p2', 'c2')], [character('c1', 'Арін'), character('c2', 'Тарн')]);
-    data.appliedStates.k1 = ready([
-      applied('s2', 'c1', 'Позначений', NOW - 1_000),
-      applied('s1', 'c1', 'Отруєний', NOW - 5_000),
-    ]);
+    data.appliedStates.k1 = ready([applied('s2', 'c1', 'Позначений', NOW - 1_000), applied('s1', 'c1', 'Отруєний', NOW - 5_000)]);
     renderApp(signedIn(), ['/campaigns/k1']);
     const arin = screen.getByRole('link', { name: /^Арін/ });
     expect(arin).toHaveAccessibleName(/КЗ 16, Пас\. уваж\. 13, Отруєний, накладений, Позначений, накладений$/);
@@ -261,7 +266,13 @@ describe('⚑ on the dashboard cards (0.2.1, decision 72)', () => {
     await userEvent.click(within(menu).getByRole('button', { name: 'Стани ⚑' }));
     const sheet = screen.getByRole('dialog', { name: 'Стани ⚑ · Арін' });
     await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Отруєний' }));
-    expect(actions.applyState).toHaveBeenCalledWith({ campaignId: 'k1', characterId: 'c1', ownerUid: 'p1', state: 'Отруєний', masterUid: 'u1' });
+    expect(actions.applyState).toHaveBeenCalledWith({
+      campaignId: 'k1',
+      characterId: 'c1',
+      ownerUid: 'p1',
+      state: 'Отруєний',
+      masterUid: 'u1',
+    });
     data.appliedStates.k1 = ready([{ id: 's1', characterId: 'c1', ownerUid: 'p1', state: 'Отруєний', appliedAt: new Date() }]);
     push();
     expect(await within(sheet).findByRole('checkbox', { name: 'Отруєний', checked: true })).toBeInTheDocument();
@@ -283,6 +294,17 @@ describe('⚑ on the dashboard cards (0.2.1, decision 72)', () => {
     data.campaignCharacters.k1 = ready([]);
     act(() => push());
     expect(screen.queryByRole('dialog', { name: 'Арін' })).not.toBeInTheDocument();
+  });
+
+  it('CB-03: a campaign restored on this device: «У копії були: …» once', async () => {
+    setup([], []);
+    localStorage.setItem('cod.restoredRoster.k1', JSON.stringify(['Арін', 'Лілея']));
+    const first = renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.getByText('У копії були: Арін, Лілея.')).toBeInTheDocument();
+    expect(screen.getByText('Додайте їх знову за кодами персонажів')).toBeInTheDocument();
+    first.unmount();
+    renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.queryByText(/У копії були/)).not.toBeInTheDocument();
   });
 
   describe('0.3 card order and layout (21, 129, 130)', () => {
@@ -326,7 +348,18 @@ describe('⚑ on the dashboard cards (0.2.1, decision 72)', () => {
       renderApp(signedIn(), ['/campaigns/k1']);
       const items = screen.getAllByRole('listitem');
       items.forEach((li, i) => {
-        li.getBoundingClientRect = () => ({ top: i * 100, left: 0, width: 300, height: 90, bottom: i * 100 + 90, right: 300, x: 0, y: i * 100, toJSON: () => ({}) }) as DOMRect;
+        li.getBoundingClientRect = () =>
+          ({
+            top: i * 100,
+            left: 0,
+            width: 300,
+            height: 90,
+            bottom: i * 100 + 90,
+            right: 300,
+            x: 0,
+            y: i * 100,
+            toJSON: () => ({}),
+          }) as DOMRect;
       });
       const grip = items[2]!.querySelector('[class*="grip"]')!;
       fireEvent.pointerDown(grip, { clientX: 10, clientY: 245 });

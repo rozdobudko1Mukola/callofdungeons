@@ -17,6 +17,7 @@ import { LIMITS, normalizeText } from '../../domain/fields';
 import type { DistanceUnit, WeightUnit } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import { DeleteCampaignSheet } from './DeleteCampaignSheet';
+import { SaveCampaignCopy } from './SaveCampaignCopy';
 import styles from './CampaignSettingsScreen.module.css';
 
 const t = uk.campaignSettings;
@@ -178,6 +179,15 @@ export default function CampaignSettingsScreen() {
         </section>
 
         <div className={`${styles.section} ${styles.bottom}`}>
+          <SaveCampaignCopy
+            campaignId={campaignId}
+            name={data.name}
+            distanceUnit={data.settings.distanceUnit}
+            weightUnit={data.settings.weightUnit}
+            conditions={conditionList(data.settings)}
+          />
+        </div>
+        <div className={styles.section}>
           <Button block variant="danger" onClick={() => setConfirm(true)}>
             {t.deleteCampaign}
           </Button>

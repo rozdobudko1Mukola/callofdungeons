@@ -9,6 +9,7 @@ import CharactersScreen from '../screens/Characters/CharactersScreen';
 import NewCampaignScreen from '../screens/NewCampaign/NewCampaignScreen';
 import NewCharacterScreen from '../screens/NewCharacter/NewCharacterScreen';
 import RestoreScreen from '../screens/Restore/RestoreScreen';
+import RestoreCampaignScreen from '../screens/RestoreCampaign/RestoreCampaignScreen';
 import SheetScreen from '../screens/Sheet/SheetScreen';
 import DashboardScreen from '../screens/Dashboard/DashboardScreen';
 import ReadSheetScreen from '../screens/ReadSheet/ReadSheetScreen';
@@ -39,6 +40,7 @@ export const routes: RouteObject[] = [
           { path: paths.newCampaign, element: <NewCampaignScreen /> },
           { path: paths.newCharacter, element: <NewCharacterScreen /> },
           { path: paths.restore, element: <RestoreScreen /> },
+          { path: paths.restoreCampaign, element: <RestoreCampaignScreen /> },
           { path: paths.sheet, element: <SheetScreen /> },
           { path: paths.dashboard, element: <DashboardScreen /> },
           { path: paths.readSheet, element: <ReadSheetScreen /> },
