@@ -5,13 +5,24 @@
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  max-width: var(--service-col-max);
-  margin: 0 auto;
 }
 
-/* Dashboard on a tablet: the full width, cards in three columns. */
-.wide {
-  max-width: none;
+/*
+ * Service screens of the campaign (settings, players, states, empty states):
+ * the content stands in the centered service column (design/layout.md), while
+ * the bottom menu keeps the frame width, as on the dashboard and in combat, so
+ * it does not jump between the menu's tabs. The padding equals the old
+ * max-width: on a phone (narrower than the column) nothing changes.
+ */
+.column .toolbar,
+.column .banners,
+.column .main,
+.column .footer {
+  padding-inline: max(var(--space-4), calc((100% - var(--service-col-max)) / 2 + var(--space-4)));
+}
+
+.column .header {
+  padding-inline: max(var(--space-2), calc((100% - var(--service-col-max)) / 2 + var(--space-2)));
 }
 
 .header {

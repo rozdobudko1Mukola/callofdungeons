@@ -102,3 +102,46 @@ test('DT-06: phone 390 px — the page scrolls as before, no frame, no tooltip',
   await page.getByRole('img', { name: 'Видно майстру' }).tap();
   await expect(page.getByTestId('tooltip')).toHaveCount(0);
 });
+
+// 0.3 tablet and desktop for all screens (decision 132, tasks/0.3-desktop-all.md).
+const box = (page: Page, selector: string) =>
+  page.locator(selector).first().evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { left: Math.round(r.left), width: Math.round(r.width) };
+  });
+
+test('DA-01 / DA-02: 1920 px — forms and campaign settings in the 560 px column, centered; the campaign menu keeps the frame width', async ({
+  page,
+  request,
+  baseURL,
+}, info) => {
+  test.skip(info.project.name !== 'tablet', 'desktop window');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await signUp(page, request, baseURL!, 'Олег');
+  await page.getByRole('navigation', { name: 'Головне меню' }).getByRole('link', { name: 'Кампанії' }).click();
+  await page.getByRole('button', { name: 'Створити кампанію' }).first().click();
+  // DA-01: the form field sits in the centered column (560 px minus the side padding).
+  const field = await box(page, 'input');
+  expect(field.width).toBeLessThanOrEqual(560);
+  expect(Math.abs(field.left + field.width / 2 - 960)).toBeLessThanOrEqual(1);
+  await page.getByRole('textbox', { name: /Назва/ }).fill('Загублені копальні');
+  await page.getByRole('button', { name: 'Створити кампанію' }).click();
+  await expect(page.getByText('Майстер · 0 гравців')).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Меню кампанії' });
+  const dashboardNav = await nav.boundingBox();
+  await nav.getByRole('link', { name: 'Кампанія' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Налаштування' })).toBeVisible();
+  // The menu does not jump between its tabs: the frame width on both.
+  expect(await nav.boundingBox()).toEqual(dashboardNav);
+  // The frame's thin line takes 1 px on each side.
+  expect(dashboardNav!.width).toBeGreaterThanOrEqual(1278);
+  const group = await box(page, 'main section');
+  expect(group.width).toBeLessThanOrEqual(560);
+  expect(Math.abs(group.left + group.width / 2 - 960)).toBeLessThanOrEqual(1);
+  // DA-02: «Стани» list and the ✎ sheet: centered, not the full width.
+  await page.getByRole('link', { name: /^Стани/ }).click();
+  await page.getByRole('button', { name: /^Змінити/ }).first().click();
+  const sheet = await page.getByRole('dialog').boundingBox();
+  expect(sheet!.width).toBeLessThanOrEqual(560);
+  expect(Math.abs(sheet!.x + sheet!.width / 2 - 960)).toBeLessThanOrEqual(1);
+});
