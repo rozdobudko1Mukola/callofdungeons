@@ -13,7 +13,9 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 // ---------- data by type (read defensively, the rules do not check it) ----------
 
 export type NumberData = { value: number };
-export type ResourceData = { current: number; max: number };
+/** A row of «Ресурс ±» (decision 102): name, current and max; `max: 0` = no limit. */
+export type ResourceRow = { name: string; current: number; max: number };
+export type ResourceData = { rows: ResourceRow[] };
 /** Spell slots: level ("1"…"9") → total and used. */
 export type SlotsData = Record<string, { total: number; used: number }>;
 /** Grid cell: name, the big value and a small note under it (both typed by the player, no formulas). */
@@ -35,9 +37,44 @@ export function numberData(d: unknown): NumberData {
   return { value: num(obj(d).value) };
 }
 
+/**
+ * «Ресурс ±» rows (decision 102). The shape before 0.3, `{current, max}`,
+ * reads as one row with an empty name; the next edit writes `{rows}` (the
+ * whole `data` in one write, never mixed).
+ */
 export function resourceData(d: unknown): ResourceData {
   const o = obj(d);
-  return { current: num(o.current), max: num(o.max) };
+  if (Array.isArray(o.rows)) {
+    return {
+      rows: o.rows.map((raw) => {
+        const r = obj(raw);
+        return { name: str(r.name), current: num(r.current), max: num(r.max) };
+      }),
+    };
+  }
+  return { rows: [{ name: '', current: num(o.current), max: num(o.max) }] };
+}
+
+/** Limits of «Ресурс ±» (decision 116): rows in a block, characters in a row name. */
+export const RESOURCE_LIMITS = { rows: 20, name: 30 } as const;
+
+/** «+ рядок» of «Ресурс ±»: an empty row without a limit; nothing past 20 rows. */
+export function addResourceRow(rows: readonly ResourceRow[]): ResourceRow[] {
+  if (rows.length >= RESOURCE_LIMITS.rows) return [...rows];
+  return [...rows, { name: '', current: 0, max: 0 }];
+}
+
+/** A row after a change of its current or max (рішення 11: current never above a set max). */
+export function changeResourceRow(
+  rows: readonly ResourceRow[],
+  index: number,
+  change: Partial<ResourceRow>,
+): ResourceRow[] {
+  return rows.map((r, i) => {
+    if (i !== index) return r;
+    const next = { ...r, ...change };
+    return next.max > 0 && next.current > next.max ? { ...next, current: next.max } : next;
+  });
 }
 
 /** Levels sorted by number; `used` kept within 0…total. */
@@ -335,7 +372,7 @@ export function newBlock(type: BlockType, title: string, order: number, column?:
   const mode = type === 'resource' || type === 'slots' ? 'dynamic' : 'static';
   const data: Record<BlockType, Record<string, unknown>> = {
     number: { value: 0 },
-    resource: { current: 0, max: 0 },
+    resource: { rows: [{ name: '', current: 0, max: 0 }] },
     slots: {},
     grid: { cells: [] },
     text: { text: '' },

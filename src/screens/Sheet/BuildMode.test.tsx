@@ -251,7 +251,10 @@ describe('values of regular blocks in «Збірка»', () => {
     const max = within(region('Кі')).getByRole('textbox', { name: 'макс.' });
     await userEvent.clear(max);
     await userEvent.type(max, '5{Enter}');
-    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.objectContaining({ blockId: 'r' }), { current: 2, max: 5 });
+    // An old {current, max} block is one row; the edit writes the new shape (decision 102).
+    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.objectContaining({ blockId: 'r' }), {
+      rows: [{ name: '', current: 2, max: 5 }],
+    });
     const lvl1 = within(region('Слоти заклять')).getByRole('textbox', { name: '1 рів.' });
     await userEvent.clear(lvl1);
     await userEvent.type(lvl1, '2{Enter}');

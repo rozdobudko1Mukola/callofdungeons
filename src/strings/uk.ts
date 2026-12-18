@@ -704,6 +704,8 @@ export const uk = {
     addRowLabel: 'Додати рядок', // screen reader only
     addHeaderLabel: 'Додати заголовок', // screen reader only
     listLimit: 'Не більше 50 рядків',
+    resourceLimit: 'Не більше 20 рядків', // decision 116
+    noLimit: 'без межі', // empty max of a «Ресурс ±» row (decision 102)
     // Palette «Додати блок» (spec розд. 3; owner's decision 17.12.2026: the title is the type name).
     addBlockTitle: 'Додати блок',
     addBlockTo: (tab: string) => `Додати блок у «${tab}»`, // tablet: two palettes at once

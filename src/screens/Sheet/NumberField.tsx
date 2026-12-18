@@ -20,18 +20,24 @@ type Props = {
   autoFocus?: boolean;
   onDone?: () => void;
   className?: string;
+  /**
+   * Max of a «Ресурс ±» row (decision 102): 0 shows as an empty field with
+   * the grey placeholder, a typed 0 or an empty field saves 0 (no limit).
+   */
+  emptyZero?: { placeholder: string };
 };
 
-const show = (n: number, signed?: boolean) => (signed ? withSign(n) : String(n));
+const show = (n: number, signed?: boolean, emptyZero?: boolean) => (signed ? withSign(n) : emptyZero && n === 0 ? '' : String(n));
 
 /**
  * Number field of the «Збірка» (DESIGN_SYSTEM BuildBlock `pp-field`): label
  * on top, the number below. Saves on blur or Enter; a value that is not an
  * integer (or negative in an unsigned field) goes back to the stored one.
  */
-export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus, onDone, className }: Props) {
+export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus, onDone, className, emptyZero }: Props) {
   const id = useId();
-  const [text, setText] = useState(show(value, signed));
+  const ez = emptyZero !== undefined;
+  const [text, setText] = useState(show(value, signed, ez));
   const [error, setError] = useState(false);
   const focused = useRef(false);
   // The number the field shows now, before the stored value comes back from the database.
@@ -41,14 +47,14 @@ export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus
   useEffect(() => {
     if (!focused.current) {
       shown.current = value;
-      setText(show(value, signed));
+      setText(show(value, signed, ez));
     }
-  }, [value, signed]);
+  }, [value, signed, ez]);
 
   const save = (n: number) => {
     const before = shown.current;
     shown.current = n;
-    setText(show(n, signed));
+    setText(show(n, signed, ez));
     if (n !== before) onCommit(n);
   };
 
@@ -56,12 +62,12 @@ export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus
     if (signed) {
       const n = parseSignedInput(text);
       setError(n === null);
-      if (n === null) setText(show(shown.current, signed));
+      if (n === null) setText(show(shown.current, signed, ez));
       else save(n);
       return;
     }
-    const n = parseInteger(text);
-    if (n === null || n < 0) setText(show(shown.current, signed));
+    const n = ez && text.trim() === '' ? 0 : parseInteger(text);
+    if (n === null || n < 0) setText(show(shown.current, signed, ez));
     else save(limitToMax(n, max));
   };
 
@@ -78,6 +84,7 @@ export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus
         enterKeyHint="done"
         autoComplete="off"
         value={text}
+        placeholder={emptyZero?.placeholder}
         autoFocus={autoFocus}
         onFocus={(e) => {
           focused.current = true;
@@ -95,7 +102,7 @@ export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape') {
-            setText(show(shown.current, signed));
+            setText(show(shown.current, signed, ez));
             focused.current = false;
             onDone?.();
           }

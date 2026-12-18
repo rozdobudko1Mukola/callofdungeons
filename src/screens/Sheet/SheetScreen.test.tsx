@@ -259,7 +259,7 @@ describe('regular blocks in «Гра»', () => {
     expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { '1': { total: 4, used: 1 } });
 
     await userEvent.click(within(region('Кості здоров’я')).getByRole('button', { name: 'Кості здоров’я: мінус 1' }));
-    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { current: 1, max: 3 });
+    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { rows: [{ name: '', current: 1, max: 3 }] });
 
     // A dynamic list changes its numbers in «Гра»; a row written before v30 (plain text)
     // is a row without mark and is written in the new shape on the first change.
@@ -528,7 +528,7 @@ describe('0.1.1 numeric fields: keyboards and max (рішення 9, 11)', () =>
     const max = within(region('Кі')).getByRole('textbox', { name: 'макс.' });
     await userEvent.clear(max);
     await userEvent.type(max, '1{Enter}');
-    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { current: 1, max: 1 });
+    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { rows: [{ name: '', current: 1, max: 1 }] });
   });
 
   it('PT-12 / N-07 (110) / initiative bonus 2 / type «+3», «-2», «», «x» / shows «+3», «−2», «0»; «x»: error, old value; no «±»', async () => {

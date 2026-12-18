@@ -4,7 +4,7 @@
 // from a newer app version is refused with its own message.
 
 import { BACKUP_FORMAT, BACKUP_VERSION } from './backup';
-import { GRID_MAX_CELLS, SLOT_MAX_LEVEL, type ListItem, type ListMark } from './blocks';
+import { GRID_MAX_CELLS, RESOURCE_LIMITS, SLOT_MAX_LEVEL, type ListItem, type ListMark } from './blocks';
 import { isValidConditions } from './conditions';
 import { BLOCK_TITLE_MAX, GRID_LIMITS, LIST_LIMITS, metaWithinLimits, type CharacterMetaInput } from './fields';
 import { COMBAT_TAB, SHEET_SCHEMA_VERSION, SYSTEM_KEYS } from './sheet';
@@ -263,9 +263,21 @@ function readData(type: BlockType, d: Data): Record<string, unknown> {
     case 'number':
       onlyKeys(d, ['value']);
       return { value: finite(d.value) };
-    case 'resource':
-      onlyKeys(d, ['current', 'max']);
-      return { current: finite(d.current), max: finite(d.max) };
+    case 'resource': {
+      // Before 0.3: {current, max}; from 0.3: {rows: [{name, current, max}]} (decision 102).
+      if (!('rows' in d)) {
+        onlyKeys(d, ['current', 'max']);
+        return { current: finite(d.current), max: finite(d.max) };
+      }
+      onlyKeys(d, ['rows']);
+      if (!Array.isArray(d.rows) || d.rows.length < 1 || d.rows.length > RESOURCE_LIMITS.rows) bad();
+      const rows = (d.rows as unknown[]).map((raw) => {
+        const r = obj(raw);
+        onlyKeys(r, ['name', 'current', 'max']);
+        return { name: text(r.name, 0, RESOURCE_LIMITS.name), current: finite(r.current), max: finite(r.max) };
+      });
+      return { rows };
+    }
     case 'slots': {
       const out: Record<string, { total: number; used: number }> = {};
       for (const [level, raw] of Object.entries(d)) {

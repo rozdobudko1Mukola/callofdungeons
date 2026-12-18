@@ -161,4 +161,26 @@ describe('restore from file (схема 24)', () => {
     expect(plan(file((f) => (f.private = null))).privateSheet).toBeNull();
     expect(plan(file((f) => (f.private.tabs = {}))).privateSheet).toBeNull();
   });
+
+  it('RR-07 (102): «Ресурс ±» restores in the old {current, max} and the new {rows} shape; a broken row is refused', () => {
+    const withResource = (d: unknown) =>
+      file((f) => {
+        f.public.tabs.skills.blocks.r = { type: 'resource', title: 'Ки', order: 9, mode: 'dynamic', locked: false, data: d };
+      });
+    expect(plan(withResource({ current: 2, max: 4 })).publicSheet.tabs.skills?.blocks.r?.data).toEqual({ current: 2, max: 4 });
+    const rows = [
+      { name: 'Ки', current: 3, max: 5 },
+      { name: 'Золото', current: 120, max: 0 },
+    ];
+    expect(plan(withResource({ rows })).publicSheet.tabs.skills?.blocks.r?.data).toEqual({ rows });
+    expect(readBackup(withResource({ rows: [] }))).toEqual({ ok: false, reason: 'bad' });
+    expect(readBackup(withResource({ rows: [{ name: 'а'.repeat(31), current: 0, max: 0 }] }))).toEqual({ ok: false, reason: 'bad' });
+    const many = Array.from({ length: 21 }, () => ({ name: '', current: 0, max: 0 }));
+    expect(readBackup(withResource({ rows: many }))).toEqual({ ok: false, reason: 'bad' });
+  });
+
+  it('PT-03 (101): a copy with locked blocks restores without error', () => {
+    const p = plan(file((f) => (f.public.system.ac.locked = true)));
+    expect(p.publicSheet.system.ac.locked).toBe(true);
+  });
 });

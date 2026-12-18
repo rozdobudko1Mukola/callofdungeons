@@ -8,6 +8,10 @@ import {
   nextMark,
   parseInteger,
   parseSignedInput,
+  resourceData,
+  addResourceRow,
+  changeResourceRow,
+  moveItemAt,
   sheetTabs,
   signed,
   slotLevels,
@@ -455,5 +459,18 @@ describe('free layout: columns of the right part (0.2.1, decisions 86–92)', ()
   it('DL-12 / drop at its own place / nothing to write', () => {
     const t = tab(skills([['a', 1], ['b', 2]]));
     expect(b.dropUnit([t], target('b'), 'skills', 2, 0)).toEqual([]);
+  });
+
+  it('RR (102, 116): resource rows — old shape is one unnamed row; add up to 20; a max below the current clamps it', () => {
+    expect(resourceData({ current: 2, max: 4 })).toEqual({ rows: [{ name: '', current: 2, max: 4 }] });
+    expect(resourceData({ rows: [{ name: 'Ки', current: 1, max: 0 }] })).toEqual({ rows: [{ name: 'Ки', current: 1, max: 0 }] });
+    const twenty = Array.from({ length: 20 }, () => ({ name: '', current: 0, max: 0 }));
+    expect(addResourceRow(twenty)).toHaveLength(20);
+    expect(addResourceRow([])).toEqual([{ name: '', current: 0, max: 0 }]);
+    const rows = [{ name: 'Ки', current: 4, max: 5 }];
+    expect(changeResourceRow(rows, 0, { max: 3 })).toEqual([{ name: 'Ки', current: 3, max: 3 }]);
+    expect(changeResourceRow(rows, 0, { max: 0, current: 40 })).toEqual([{ name: 'Ки', current: 40, max: 0 }]);
+    expect(moveItemAt(['a', 'b', 'c'], 2, -1)).toEqual(['a', 'c', 'b']);
+    expect(moveItemAt(['a', 'b'], 0, -1)).toEqual(['a', 'b']);
   });
 });

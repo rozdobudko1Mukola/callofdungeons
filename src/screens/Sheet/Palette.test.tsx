@@ -81,7 +81,7 @@ describe('palette «Додати блок»', () => {
       'c1',
       { sheet: 'public', tabId: 'combat', blockId: expect.stringMatching(/^b[0-9a-f]{18}$/) },
       { title: 'Основна', order: 0 },
-      { type: 'resource', title: 'Ресурс', order: 6, mode: 'dynamic', locked: false, data: { current: 0, max: 0 } },
+      { type: 'resource', title: 'Ресурс', order: 6, mode: 'dynamic', locked: false, data: { rows: [{ name: '', current: 0, max: 0 }] } },
     );
     // The fake hooks are not live: a mode round trip re-renders the screen as the next snapshot would.
     await userEvent.click(screen.getByRole('button', { name: 'Гра' }));
