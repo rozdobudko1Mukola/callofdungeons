@@ -32,8 +32,7 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
-  /* No shadow token yet: value from the BlockDelete artboard (proposal in the PR). */
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.45);
+  box-shadow: var(--shadow-lift);
   pointer-events: auto;
   animation: rise 160ms ease-out;
 }

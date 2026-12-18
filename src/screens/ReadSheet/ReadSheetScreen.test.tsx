@@ -303,6 +303,26 @@ describe('26 «Лист для читання»', () => {
     expect(within(screen.getByRole('tabpanel')).queryAllByRole('button')).toEqual([]);
   });
 
+  it('DL-05: tablet: the read-only sheet keeps the player\'s columns, no grips', () => {
+    setViewport(1180);
+    setup(
+      sheet((s) => {
+        s.tabs.skills = { title: 'Навички', order: 1, blocks: {} };
+        s.tabs.spells!.blocks.b1 = { ...text('Підготовлені', '', 0), column: 2 };
+        s.tabs.spells!.blocks.b2 = { ...text('Ритуали', '', 1), column: 2 };
+        s.tabs.spells!.blocks.b3 = { ...text('Свитки', '', 2), column: 1 };
+      }),
+    );
+    renderApp(signedIn(), [PATH]);
+    act(() => screen.getByRole('tab', { name: 'Закляття' }).click());
+    const panel = screen.getByRole('tabpanel');
+    const col = (name: string) => within(panel).getByRole('region', { name }).closest('[class*="column"]')!;
+    expect(col('Підготовлені')).toBe(col('Ритуали'));
+    expect(col('Свитки')).not.toBe(col('Ритуали'));
+    expect(col('Свитки').compareDocumentPosition(col('Ритуали')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(panel).queryAllByRole('button')).toEqual([]);
+  });
+
   it('RS-16: a character of another campaign opened by address is «Персонажа немає»', () => {
     setup();
     data.characters.c1 = ready(character({ campaignId: 'k2' }));

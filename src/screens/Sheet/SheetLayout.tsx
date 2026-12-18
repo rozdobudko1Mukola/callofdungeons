@@ -1,16 +1,14 @@
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
-import { conditionsData, groupTiles, type TabView } from '../../domain/blocks';
+import { splitColumns, tabUnits, type TabView, type Unit } from '../../domain/blocks';
 import { DEATH_SAVES_KEY } from '../../domain/readSheet';
 import type { SystemBlocks } from '../../domain/types';
 import { uk } from '../../strings/uk';
-import { Conditions } from './Conditions';
 import { DeathSaves } from './DeathSaves';
-import { HitPoints } from './HitPoints';
-import { RegularBlock } from './RegularBlock';
-import { StatTiles } from './StatTiles';
+import { DropColumn, SortableUnit, useDragLayout, type ContainerId } from './SheetDrag';
 import { useSheet } from './sheetContext';
 import styles from './SheetScreen.module.css';
+import { UnitView } from './UnitView';
 
 // Parts shared by the player's sheet (1, 2, 31) and the master's read-only sheet (26).
 
@@ -60,44 +58,86 @@ export function TabList({ tabs, selected, onSelect }: { tabs: TabView[]; selecte
 type TabBlocksProps = {
   tab: TabView;
   system: SystemBlocks;
-  /** Right part of a tablet: blocks in columns (two in landscape, one in portrait). */
-  grid?: boolean;
+  /**
+   * Right part of a tablet and desktop: blocks in two columns by `column`
+   * (landscape) or one (portrait); none on a phone and for «Бій» on the left.
+   */
+  columns?: 1 | 2;
+  /** Container of a drag area: «Бій» on the left or the right part. */
+  side?: 'left' | 'right';
   /** «Перейти в Збірку» on an empty tab in «Гра». */
   onBuild?: () => void;
 };
 
-export function TabBlocks({ tab, system, grid = false, onBuild }: TabBlocksProps) {
+export function TabBlocks({ tab, system, columns, side, onBuild }: TabBlocksProps) {
   const { mode, lit } = useSheet();
-  const rows = groupTiles(tab.items);
-  const hp = system.hp?.data;
-  // Death saves follow HP and the row of tiles right after it (scheme 31).
-  const hpIndex = rows.findIndex((r) => r.kind === 'system' && r.key === 'hp');
-  const deathAfter = hpIndex >= 0 && rows[hpIndex + 1]?.kind === 'tiles' ? hpIndex + 1 : hpIndex;
+  const drag = useDragLayout();
+  const units = tabUnits(tab);
 
-  if (rows.length === 0) {
-    return (
-      <EmptyState title={t.emptyTabTitle(tab.title)} text={mode === 'build' ? t.emptyTabBuild : t.emptyTabText}>
-        {mode === 'play' && onBuild && <Button onClick={onBuild}>{t.toBuild}</Button>}
-      </EmptyState>
-    );
+  // The containers of this tab and their units: from the drag area while it is open.
+  const ids: ContainerId[] = side === 'left' ? ['L'] : columns === 2 ? ['R1', 'R2'] : ['R'];
+  const lists: Unit[][] =
+    drag && side
+      ? ids.map((id) => (drag.columns[id] ?? []).map((k) => drag.units.get(k)).filter((u): u is Unit => !!u))
+      : columns === 2
+        ? splitColumns(units)
+        : [units];
+
+  const renderList = (list: Unit[]) => {
+    // Death saves follow HP and the row of tiles right after it (scheme 31).
+    const hpIndex = list.findIndex((u) => u.row.kind === 'system' && u.row.key === 'hp');
+    const deathAfter = hpIndex >= 0 && list[hpIndex + 1]?.row.kind === 'tiles' ? hpIndex + 1 : hpIndex;
+    const hp = system.hp?.data;
+    return list.map((unit, i) => {
+      const body = (
+        <>
+          <UnitView unit={unit} system={system} />
+          {mode !== 'build' && i === deathAfter && hp && hp.current === 0 && <DeathSaves hp={hp} lit={lit?.has(DEATH_SAVES_KEY)} />}
+        </>
+      );
+      return drag && side ? (
+        <SortableUnit key={unit.key} id={unit.key} className={styles.stack}>
+          {body}
+        </SortableUnit>
+      ) : (
+        <div key={unit.key} className={styles.stack}>
+          {body}
+        </div>
+      );
+    });
+  };
+
+  const empty = lists.every((l) => l.length === 0);
+  const emptyState = (
+    <EmptyState title={t.emptyTabTitle(tab.title)} text={mode === 'build' ? t.emptyTabBuild : t.emptyTabText}>
+      {mode === 'play' && onBuild && <Button onClick={onBuild}>{t.toBuild}</Button>}
+    </EmptyState>
+  );
+
+  if (!(drag && side)) {
+    if (empty) return emptyState;
+    if (columns === 2) {
+      return (
+        <div className={styles.grid}>
+          {lists.map((list, i) => (
+            <div key={i} className={styles.column}>
+              {renderList(list)}
+            </div>
+          ))}
+        </div>
+      );
+    }
+    return <div className={styles.stack}>{renderList(lists[0]!)}</div>;
   }
 
+  // A drag area: every column takes drops, an empty tab too.
   return (
-    <div className={grid ? styles.grid : styles.stack}>
-      {rows.map((row, i) => {
-        let node;
-        if (row.kind === 'tiles') node = <StatTiles keys={row.keys} system={system} />;
-        else if (row.kind === 'block') node = <RegularBlock block={row.block} blockRef={row.ref} />;
-        else if (row.key === 'hp') node = hp ? <HitPoints hp={hp} /> : null;
-        else if (row.key === 'conditions') node = <Conditions data={conditionsData(system)} />;
-        const key = row.kind === 'tiles' ? 'tiles' + i : row.kind === 'block' ? row.ref.blockId : row.key;
-        return (
-          <div key={key} className={styles.stack}>
-            {node}
-            {mode !== 'build' && i === deathAfter && hp && hp.current === 0 && <DeathSaves hp={hp} lit={lit?.has(DEATH_SAVES_KEY)} />}
-          </div>
-        );
-      })}
+    <div className={columns === 2 ? styles.grid : styles.stack}>
+      {ids.map((id, i) => (
+        <DropColumn key={id} id={id} className={`${styles.column} ${styles.dropColumn}`}>
+          {empty && i === 0 ? emptyState : renderList(lists[i]!)}
+        </DropColumn>
+      ))}
     </div>
   );
 }

@@ -1,7 +1,8 @@
-import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowUp, ArrowUpToLine, ChevronRight } from 'lucide-react';
+import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowLeftToLine, ArrowRightToLine, ArrowUp, ArrowUpToLine, ChevronRight } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import type { Reorder } from '../../domain/blocks';
+import type { Column } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import styles from './MoveSheet.module.css';
 
@@ -14,6 +15,12 @@ type Props = {
   index: number;
   count: number;
   tabTitle: string;
+  /**
+   * Landscape tablet and desktop, a tab of the right part (decision 88): the
+   * place is within the block's column, and «У ліву колонку» / «У праву
+   * колонку» move it to the bottom of the other one.
+   */
+  column?: { current: Column; onMove: (column: Column) => void };
   /** Tabs the block can go to (every tab but its own). */
   otherTabs: { id: string; title: string }[];
   onReorder: (how: Reorder) => void;
@@ -26,7 +33,7 @@ type Props = {
  * dragging). «Вище» and «Нижче» keep the menu open, so the block can go
  * several places; the place line follows the live sheet. Works offline.
  */
-export function MoveSheet({ title, index, count, tabTitle, otherTabs, onReorder, onToTab, onClose }: Props) {
+export function MoveSheet({ title, index, count, tabTitle, column, otherTabs, onReorder, onToTab, onClose }: Props) {
   const [step, setStep] = useState<'menu' | 'tabs'>('menu');
   const first = index === 0;
   const last = index === count - 1;
@@ -52,7 +59,7 @@ export function MoveSheet({ title, index, count, tabTitle, otherTabs, onReorder,
   return (
     <BottomSheet title={title} onClose={onClose}>
       <p className={styles.place} aria-live="polite">
-        {t.movePlace(index + 1, count, tabTitle)}
+        {column ? t.movePlaceColumn(column.current, index + 1, count, tabTitle) : t.movePlace(index + 1, count, tabTitle)}
       </p>
       <div className={styles.list}>
         <Row icon={<ArrowUp aria-hidden="true" />} disabled={first} onClick={() => onReorder('up')}>
@@ -67,6 +74,16 @@ export function MoveSheet({ title, index, count, tabTitle, otherTabs, onReorder,
         <Row icon={<ArrowDownToLine aria-hidden="true" />} disabled={last} onClick={() => onReorder('bottom')}>
           {t.moveBottom}
         </Row>
+        {column && (
+          <>
+            <Row icon={<ArrowLeftToLine aria-hidden="true" />} disabled={column.current === 1} onClick={() => column.onMove(1)}>
+              {t.moveLeftColumn}
+            </Row>
+            <Row icon={<ArrowRightToLine aria-hidden="true" />} disabled={column.current === 2} onClick={() => column.onMove(2)}>
+              {t.moveRightColumn}
+            </Row>
+          </>
+        )}
         <Row
           icon={<ChevronRight aria-hidden="true" />}
           disabled={otherTabs.length === 0}

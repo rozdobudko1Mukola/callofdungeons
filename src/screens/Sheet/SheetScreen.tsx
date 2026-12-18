@@ -18,7 +18,12 @@ import {
   findTarget,
   groupTiles,
   canGoToTab,
+  columnPlace,
+  dropUnit,
+  moveToColumn,
   moveToTab,
+  newBlockColumn,
+  reorderInColumn,
   newBlock,
   modeChange,
   publicTabKeepsBlocks,
@@ -34,12 +39,13 @@ import {
 } from '../../domain/blocks';
 import { backupFileName, makeBackup } from '../../domain/backup';
 import { COMBAT_TAB, newBlockId } from '../../domain/sheet';
-import type { Block, BlockType, Character, PrivateSheet, PublicSheet } from '../../domain/types';
+import type { Block, BlockType, Character, Column, PrivateSheet, PublicSheet } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import { CharacterDataSheet } from './CharacterData';
 import { BlockSettingsSheet, SystemSettingsSheet } from './BlockSettings';
 import { MoveSheet } from './MoveSheet';
 import { Palette } from './Palette';
+import { SheetDrag, type Drop } from './SheetDrag';
 import { DeleteCharacterSheet, SheetMenu } from './SheetMenu';
 import { SheetSkeleton, TabBlocks, TabList } from './SheetLayout';
 import { SheetContext, useSheet, type SettingsTarget, type SheetMode } from './sheetContext';
@@ -237,7 +243,8 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   // master, and ⚙ opens at once to give it a name (owner's decision 17.12.2026).
   const addBlock = (tab: TabView, type: BlockType) => {
     const blockId = newBlockId();
-    const block = newBlock(type, t.newBlockTitles[type], endOrder(tab));
+    // Column with fewer blocks, equal → left (decision 92); «Бій» has none.
+    const block = newBlock(type, t.newBlockTitles[type], endOrder(tab), newBlockColumn(tab));
     track(actions.addBlock(character.id, { sheet: 'public', tabId: tab.id, blockId }, { title: tab.title, order: tab.order }, block));
     setSettings({ kind: 'block', tabId: tab.id, blockId });
   };
@@ -246,6 +253,20 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
     track(actions.lockStatic(character.id, unlockedStatic(pub, priv)));
     setMode('play');
   };
+
+  // A drop in «Збірка» (0.2.1): one batch, the same write as the menu; works offline.
+  const dropBlock = ({ target, toTabId, column, index }: Drop) => {
+    const found = findTarget(tabs, target);
+    if (!found) return; // deleted on another device meanwhile
+    const changes = dropUnit(tabs, target, toTabId, column, index);
+    if (found.tab.id === toTabId) track(actions.placeBlocks(character.id, changes));
+    else {
+      const plan = tabMovePlan(pub, priv, tabs, changes, found.tab.id, toTabId);
+      track(actions.placeBlocks(character.id, changes, { fromTabId: found.tab.id, toTabId, plan }));
+    }
+  };
+  // Landscape tablet and desktop: the tabs of the right part stand in two columns.
+  const twoColumns = (tabId: string) => layout === 'landscape' && tabId !== combat?.id;
 
   const context = useMemo(
     () => ({ characterId: character.id, mode, track, openSettings: setSettings, openMove: setMoving, removeBlock, applied }),
@@ -326,6 +347,14 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
           </div>
         )}
         {tablet ? (
+          <SheetDrag
+            enabled={mode === 'build'}
+            layout={layout === 'landscape' ? 'landscape' : 'portrait'}
+            combat={combat}
+            right={tab}
+            system={pub.system}
+            onDrop={dropBlock}
+          >
           <div className={`${styles.columns} ${styles[layout]}`}>
             {combat && (
               <section className={styles.left} aria-label={t.combatColumn(combat.title)}>
@@ -334,7 +363,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
                     {t.combatColumn(combat.title)}
                   </p>
                 )}
-                <TabBlocks tab={combat} system={pub.system} onBuild={() => setMode('build')} />
+                <TabBlocks tab={combat} system={pub.system} side="left" onBuild={() => setMode('build')} />
                 {mode === 'build' && <Palette tabId={combat.id} tabTitle={combat.title} onAdd={(type) => addBlock(combat, type)} />}
               </section>
             )}
@@ -348,7 +377,15 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
               >
                 {/* «+ Додати блок» at the top of the right part, above the tab's blocks (0.1.1). */}
                 {tab && mode === 'build' && <Palette tabId={tab.id} tabTitle={tab.title} onAdd={(type) => addBlock(tab, type)} />}
-                {tab && <TabBlocks tab={tab} system={pub.system} grid onBuild={() => setMode('build')} />}
+                {tab && (
+                  <TabBlocks
+                    tab={tab}
+                    system={pub.system}
+                    columns={layout === 'landscape' ? 2 : 1}
+                    side="right"
+                    onBuild={() => setMode('build')}
+                  />
+                )}
               </main>
               {mode === 'build' && (
                 <div className={styles.pinnedRight}>
@@ -357,6 +394,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
               )}
             </div>
           </div>
+          </SheetDrag>
         ) : (
           <>
             <TabList tabs={switchable} selected={tab} onSelect={setTabId} />
@@ -380,6 +418,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
       {mode === 'build' && moving && (
         <Move
           target={moving}
+          twoColumns={twoColumns}
           tabs={tabs}
           pub={pub}
           priv={priv}
@@ -544,6 +583,8 @@ function Settings({ target, tabs, pub, onClose }: { target: SettingsTarget; tabs
 
 type MoveProps = {
   target: MoveTarget;
+  /** Whether the tab stands in two columns now (landscape tablet and desktop, not «Бій»). */
+  twoColumns: (tabId: string) => boolean;
   tabs: TabView[];
   pub: PublicSheet;
   priv: PrivateSheet | null;
@@ -556,7 +597,7 @@ type MoveProps = {
  * live sheet (a block deleted on another device closes it). New places are
  * written in one batch; works offline (DATA_MODEL розд. 3: `order`, `tabId`).
  */
-function Move({ target, tabs, pub, priv, onMoved, onClose }: MoveProps) {
+function Move({ target, twoColumns, tabs, pub, priv, onMoved, onClose }: MoveProps) {
   const { characterId, track } = useSheet();
   const found = findTarget(tabs, target);
   if (!found) return null;
@@ -569,9 +610,15 @@ function Move({ target, tabs, pub, priv, onMoved, onClose }: MoveProps) {
         ? row.keys.map((k) => SYSTEM_TITLES[k]).join(' · ')
         : SYSTEM_TITLES[row.key];
 
+  // In two columns «Вище» / «Нижче» / «На початок» / «В кінець» stay within the column (decision 88).
+  const place = twoColumns(tab.id) ? columnPlace(tab, target) : null;
   const onReorder = (how: Reorder) => {
-    track(actions.placeBlocks(characterId, reorder(tab, target, how)));
+    track(actions.placeBlocks(characterId, place ? reorderInColumn(tab, target, how) : reorder(tab, target, how)));
     if (how === 'top' || how === 'bottom') onClose();
+  };
+  const onColumn = (column: Column) => {
+    track(actions.placeBlocks(characterId, moveToColumn(tab, target, column)));
+    onClose();
   };
   const onToTab = (toTabId: string) => {
     const changes = moveToTab(tabs, target, toTabId);
@@ -583,8 +630,9 @@ function Move({ target, tabs, pub, priv, onMoved, onClose }: MoveProps) {
   return (
     <MoveSheet
       title={title}
-      index={index}
-      count={count}
+      index={place ? place.index : index}
+      count={place ? place.count : count}
+      column={place ? { current: place.column, onMove: onColumn } : undefined}
       tabTitle={tab.title}
       otherTabs={tabs
         .filter((x) => x.id !== tab.id && canGoToTab(row.kind === 'block' ? row.block.type : null, x.id))

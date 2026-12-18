@@ -320,7 +320,8 @@
   overscroll-behavior: contain;
 }
 
-/* Blocks in two columns (landscape) or one (portrait), each at its own height. */
+/* Two independent columns of the right part (landscape tablet and desktop,
+   0.2.1 «Вільна розкладка»): each block in its column, no row alignment. */
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -328,12 +329,38 @@
   gap: var(--space-2);
 }
 
-.portrait .grid {
-  grid-template-columns: minmax(0, 1fr);
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.grid > .stack {
-  min-width: 0;
+/* In «Збірка» an empty column still takes a drop. */
+.dropColumn {
+  min-height: var(--card-min-h);
+}
+
+/* The lifted card's place: a dashed frame of the same height (design/layout.md «Перетягування»). */
+.placeholder {
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+
+.placeholder > * {
+  visibility: hidden;
+}
+
+/* The lifted card follows the pointer above the sheet. */
+.lifted,
+.liftedStill {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lift);
+  cursor: grabbing;
+}
+
+.lifted {
+  transform: scale(var(--drag-scale));
 }
 
 /* «Заблокувати статичні дані й перейти до гри» at the bottom of the right part, on the right. */

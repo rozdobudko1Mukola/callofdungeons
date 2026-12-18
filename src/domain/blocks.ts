@@ -3,7 +3,7 @@
 // placed in their tab by `tabId` and `order`. Pure functions, no Firebase.
 
 import { COMBAT_TAB, NOTES_TAB } from './sheet';
-import type { Block, BlockType, ConditionsData, PrivateSheet, PublicSheet, SystemBlocks, Tab } from './types';
+import type { Block, BlockType, Column, ConditionsData, PrivateSheet, PublicSheet, SystemBlocks, Tab } from './types';
 
 type Data = Record<string, unknown>;
 const obj = (v: unknown): Data => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Data) : {});
@@ -115,8 +115,11 @@ export type SystemKey = keyof SystemBlocks;
 export type BlockRef = { sheet: 'public' | 'private'; tabId: string; blockId: string };
 
 export type SheetItem =
-  | { kind: 'system'; key: SystemKey; order: number }
-  | { kind: 'block'; ref: BlockRef; block: Block; order: number };
+  | { kind: 'system'; key: SystemKey; order: number; column?: Column }
+  | { kind: 'block'; ref: BlockRef; block: Block; order: number; column?: Column };
+
+/** `column` as stored: 1 or 2; anything else reads as «no column» (data/collections.md). */
+export const readColumn = (v: unknown): Column | undefined => (v === 1 || v === 2 ? v : undefined);
 
 export type TabView = { id: string; title: string; order: number; items: SheetItem[] };
 
@@ -126,6 +129,7 @@ function readBlock(raw: unknown): Block | null {
   const o = obj(raw);
   if (!TYPES.includes(o.type as BlockType)) return null; // unknown (later version): not shown
   const mode = o.mode === 'static' ? 'static' : 'dynamic';
+  const column = readColumn(o.column);
   return {
     type: o.type as BlockType,
     title: str(o.title),
@@ -133,6 +137,8 @@ function readBlock(raw: unknown): Block | null {
     mode,
     // A lock is possible only on a static block (CLAUDE.md розд. 5.2).
     locked: mode === 'static' && o.locked === true,
+    // Only a valid column is kept: the block object is written back whole on a move.
+    ...(column ? { column } : {}),
     data: obj(o.data),
   };
 }
@@ -155,7 +161,7 @@ export function sheetTabs(pub: PublicSheet, priv: PrivateSheet | null): TabView[
     const view = tabs.get(id)!;
     for (const [blockId, raw] of Object.entries(obj(t.blocks))) {
       const block = readBlock(raw);
-      if (block) view.items.push({ kind: 'block', ref: { sheet, tabId: id, blockId }, block, order: block.order });
+      if (block) view.items.push({ kind: 'block', ref: { sheet, tabId: id, blockId }, block, order: block.order, column: block.column });
     }
   };
   for (const [id, t] of Object.entries(pub.tabs)) addTab(id, t);
@@ -170,7 +176,7 @@ export function sheetTabs(pub: PublicSheet, priv: PrivateSheet | null): TabView[
     const tabId = b?.tabId && tabs.has(b.tabId) ? b.tabId : tabs.has(COMBAT_TAB) ? COMBAT_TAB : [...tabs.keys()][0];
     if (!tabId) continue;
     const order = b ? num(b.order) : SYSTEM_ORDER.indexOf(key);
-    tabs.get(tabId)!.items.push({ kind: 'system', key, order });
+    tabs.get(tabId)!.items.push({ kind: 'system', key, order, column: readColumn(b?.column) });
   }
 
   const itemKey = (i: SheetItem) => (i.kind === 'system' ? `0${SYSTEM_ORDER.indexOf(i.key)}` : `1${i.ref.blockId}`);
@@ -302,7 +308,7 @@ export const SLOT_MAX_LEVEL = 9;
  * type name, resource and slots are dynamic, the rest static; unlocked,
  * empty values. The caller puts it at the end of the tab (`order`).
  */
-export function newBlock(type: BlockType, title: string, order: number): Block {
+export function newBlock(type: BlockType, title: string, order: number, column?: Column): Block {
   const mode = type === 'resource' || type === 'slots' ? 'dynamic' : 'static';
   const data: Record<BlockType, Record<string, unknown>> = {
     number: { value: 0 },
@@ -312,7 +318,7 @@ export function newBlock(type: BlockType, title: string, order: number): Block {
     text: { text: '' },
     list: { items: [] },
   };
-  return { type, title, order, mode, locked: false, data: data[type] };
+  return { type, title, order, mode, locked: false, ...(column ? { column } : {}), data: data[type] };
 }
 
 /** `order` after every block of the tab, system blocks included. */
@@ -382,7 +388,7 @@ export function unlockedStatic(pub: PublicSheet, priv: PrivateSheet | null): Loc
   return { system, regular };
 }
 
-// ---------- reordering (plan 0.1, п. 3c, part 2) ----------
+// ---------- reordering and columns (plan 0.1, п. 3c, part 2; 0.2.1 free layout) ----------
 
 /**
  * One unit of «Збірка» that the grip ⠿ moves: a regular block, a system
@@ -393,10 +399,13 @@ export type MoveTarget = { kind: 'block'; tabId: string; blockId: string } | { k
 
 export type Reorder = 'up' | 'down' | 'top' | 'bottom';
 
-/** New place of one item: `order`, and for a move to another tab, the tab. */
+/**
+ * New place of one item: `order`, its `column` (tabs of the right part,
+ * decision 92) and, when it goes to another tab, that tab (`tabId`).
+ */
 export type OrderChange =
-  | { kind: 'system'; key: SystemKey; order: number; tabId?: string }
-  | { kind: 'block'; ref: BlockRef; block: Block; order: number };
+  | { kind: 'system'; key: SystemKey; order: number; column?: Column; tabId?: string }
+  | { kind: 'block'; ref: BlockRef; block: Block; order: number; column?: Column; tabId?: string };
 
 const rowHas = (row: RowItem, target: MoveTarget): boolean => {
   if (target.kind === 'block') return row.kind === 'block' && row.ref.blockId === target.blockId;
@@ -420,28 +429,172 @@ export function findTarget(tabs: readonly TabView[], target: MoveTarget): { tab:
 }
 
 /**
- * «Вище», «Нижче», «На початок», «В кінець»: the unit moves among the units
- * of its tab, then every item of the tab gets `order` = its place (0, 1, 2…).
- * Only items whose `order` changes are returned (nothing to move → empty).
+ * Tabs whose blocks stand in two columns on a landscape tablet and desktop:
+ * every tab but «Бій», which is the left column there (spec/sheet.md).
+ */
+export const usesColumns = (tabId: string): boolean => tabId !== COMBAT_TAB;
+
+/** A unit of «Збірка» with a stable key and the column it shows in. */
+export type Unit = { key: string; row: RowItem; items: SheetItem[]; column: Column };
+
+export function unitKey(row: RowItem): string {
+  if (row.kind === 'block') return `b:${row.ref.blockId}`;
+  if (row.kind === 'tiles') return `t:${[...row.keys].sort().join(',')}`;
+  return `s:${row.key}`;
+}
+
+export function unitTarget(unit: Unit): MoveTarget {
+  const { row } = unit;
+  if (row.kind === 'block') return { kind: 'block', tabId: row.ref.tabId, blockId: row.ref.blockId };
+  return { kind: 'system', keys: row.kind === 'tiles' ? row.keys : [row.key] };
+}
+
+/** Block type of the unit; null for system blocks and the tiles. */
+export const unitType = (unit: Unit): BlockType | null => (unit.row.kind === 'block' ? unit.row.block.type : null);
+
+/**
+ * Units of a tab by `order`, each with its column: the stored `column`, or
+ * without it its place among the units (odd left, even right; decision 86).
+ */
+export function tabUnits(tab: TabView): Unit[] {
+  return groupTiles(tab.items).map((row, i) => {
+    const items = rowItems(row, tab);
+    const stored = items.find((x) => x.column)?.column;
+    return { key: unitKey(row), row, items, column: stored ?? (i % 2 === 0 ? 1 : 2) };
+  });
+}
+
+/** The left and the right column of the right part, each by `order`. */
+export function splitColumns(units: readonly Unit[]): [Unit[], Unit[]] {
+  return [units.filter((u) => u.column === 1), units.filter((u) => u.column === 2)];
+}
+
+/** Column of a new block: the one with fewer blocks, equal → left (decision 92). None for «Бій». */
+export function newBlockColumn(tab: TabView | undefined): Column | undefined {
+  if (!tab || !usesColumns(tab.id)) return undefined;
+  const [left, right] = splitColumns(tabUnits(tab));
+  return right.length < left.length ? 2 : 1;
+}
+
+/** The column of the unit and its place there (0-based) with the count, for the move menu. */
+export function columnPlace(tab: TabView, target: MoveTarget): { column: Column; index: number; count: number } | null {
+  const units = tabUnits(tab);
+  const unit = units.find((u) => rowHas(u.row, target));
+  if (!unit) return null;
+  const peers = units.filter((u) => u.column === unit.column);
+  return { column: unit.column, index: peers.indexOf(unit), count: peers.length };
+}
+
+type Cols = ReadonlyMap<string, Column>;
+const colOf = (u: Unit, cols: Cols): Column => cols.get(u.key) ?? u.column;
+
+/**
+ * The sequence with `unit` put at place `index` of column `col` (null: one
+ * list, `index` among all units). Other units keep their relative order, so
+ * the phone order changes only for the moved unit.
+ */
+function place(seq: readonly Unit[], cols: Cols, unit: Unit, col: Column | null, index: number): Unit[] {
+  const peers = col === null ? seq : seq.filter((u) => colOf(u, cols) === col);
+  const next = [...seq];
+  if (index < peers.length) next.splice(next.indexOf(peers[Math.max(0, index)]!), 0, unit);
+  else if (peers.length > 0) next.splice(next.indexOf(peers[peers.length - 1]!) + 1, 0, unit);
+  else next.push(unit);
+  return next;
+}
+
+/**
+ * Changes that give the units of a tab the places 0, 1, 2… of `seq` and their
+ * columns (the shown column unless `cols` says otherwise). A tab of the right
+ * part gets `column` on every block that has none yet, so nothing jumps
+ * (decision 92). `arriving` units come from another tab; `keepOrder` writes
+ * only the columns (the tab a block leaves).
+ */
+function emit(tabId: string, seq: readonly Unit[], cols: Cols, arriving: ReadonlySet<string>, keepOrder = false): OrderChange[] {
+  const columns = usesColumns(tabId);
+  const out: OrderChange[] = [];
+  let next = 0;
+  for (const u of seq) {
+    const column = columns ? colOf(u, cols) : undefined;
+    const moving = arriving.has(u.key);
+    for (const item of u.items) {
+      const order = keepOrder ? item.order : next;
+      next++;
+      if (!moving && item.order === order && (column === undefined || item.column === column)) continue;
+      const extra = { ...(column !== undefined ? { column } : {}), ...(moving ? { tabId } : {}) };
+      out.push(
+        item.kind === 'system'
+          ? { kind: 'system', key: item.key, order, ...extra }
+          : { kind: 'block', ref: item.ref, block: item.block, order, ...extra },
+      );
+    }
+  }
+  return out;
+}
+
+/**
+ * «Вище», «Нижче», «На початок», «В кінець» among all units of the tab
+ * (phone, portrait tablet, «Бій»). Only items whose place changes are
+ * returned (nothing to move → empty).
  */
 export function reorder(tab: TabView, target: MoveTarget, how: Reorder): OrderChange[] {
-  const rows = groupTiles(tab.items);
-  const from = rows.findIndex((r) => rowHas(r, target));
+  const units = tabUnits(tab);
+  const from = units.findIndex((u) => rowHas(u.row, target));
   if (from < 0) return [];
-  const to = { up: from - 1, down: from + 1, top: 0, bottom: rows.length - 1 }[how];
-  if (to < 0 || to >= rows.length || to === from) return [];
-  const next = [...rows];
+  const to = { up: from - 1, down: from + 1, top: 0, bottom: units.length - 1 }[how];
+  if (to < 0 || to >= units.length || to === from) return [];
+  const next = [...units];
   const [moved] = next.splice(from, 1);
   next.splice(to, 0, moved!);
-  const changes: OrderChange[] = [];
-  next
-    .flatMap((r) => rowItems(r, tab))
-    .forEach((item, order) => {
-      if (item.order === order) return;
-      if (item.kind === 'system') changes.push({ kind: 'system', key: item.key, order });
-      else changes.push({ kind: 'block', ref: item.ref, block: item.block, order });
-    });
-  return changes;
+  return emit(tab.id, next, new Map(), new Set());
+}
+
+/** The same four moves within the unit's column (landscape tablet and desktop, decision 88). */
+export function reorderInColumn(tab: TabView, target: MoveTarget, how: Reorder): OrderChange[] {
+  const units = tabUnits(tab);
+  const unit = units.find((u) => rowHas(u.row, target));
+  if (!unit) return [];
+  const peers = units.filter((u) => u.column === unit.column);
+  const from = peers.indexOf(unit);
+  const to = { up: from - 1, down: from + 1, top: 0, bottom: peers.length - 1 }[how];
+  if (to < 0 || to >= peers.length || to === from) return [];
+  const rest = units.filter((u) => u !== unit);
+  return emit(tab.id, place(rest, new Map(), unit, unit.column, to), new Map(), new Set());
+}
+
+/** «У ліву колонку» / «У праву колонку»: the unit goes to the bottom of that column. */
+export function moveToColumn(tab: TabView, target: MoveTarget, col: Column): OrderChange[] {
+  const units = tabUnits(tab);
+  const unit = units.find((u) => rowHas(u.row, target));
+  if (!unit || unit.column === col) return [];
+  const cols = new Map([[unit.key, col]]);
+  const rest = units.filter((u) => u !== unit);
+  return emit(tab.id, place(rest, cols, unit, col, Infinity), cols, new Set());
+}
+
+/**
+ * A unit put at place `index` of column `col` (null: among all units) of a
+ * tab: a drag in «Збірка» (decisions 88–90). In another tab it is the same
+ * move as «В іншу вкладку…», at the drop place; without a column it gets the
+ * column with fewer blocks. The tab it leaves keeps its places and gets its
+ * columns written.
+ */
+export function dropUnit(tabs: readonly TabView[], target: MoveTarget, toTabId: string, col: Column | null, index: number): OrderChange[] {
+  const found = findTarget(tabs, target);
+  const dest = tabs.find((x) => x.id === toTabId);
+  if (!found || !dest) return [];
+  const source = tabUnits(found.tab);
+  const unit = source[found.index]!;
+  const rest = source.filter((u) => u !== unit);
+  if (dest.id === found.tab.id) {
+    const cols = new Map(col ? [[unit.key, col]] : []);
+    const changes = emit(dest.id, place(rest, cols, unit, col, index), cols, new Set());
+    return changes;
+  }
+  const cols = new Map([[unit.key, col ?? newBlockColumn(dest) ?? unit.column]]);
+  return [
+    ...emit(found.tab.id, rest, new Map(), new Set(), true),
+    ...emit(dest.id, place(tabUnits(dest), cols, unit, col, index), cols, new Set([unit.key])),
+  ];
 }
 
 /**
@@ -450,15 +603,8 @@ export function reorder(tab: TabView, target: MoveTarget, how: Reorder): OrderCh
  */
 export function moveToTab(tabs: readonly TabView[], target: MoveTarget, toTabId: string): OrderChange[] {
   const found = findTarget(tabs, target);
-  const dest = tabs.find((x) => x.id === toTabId);
-  if (!found || !dest || dest.id === found.tab.id) return [];
-  const row = groupTiles(found.tab.items)[found.index]!;
-  const start = endOrder(dest);
-  return rowItems(row, found.tab).map((item, i) =>
-    item.kind === 'system'
-      ? { kind: 'system', key: item.key, order: start + i, tabId: toTabId }
-      : { kind: 'block', ref: item.ref, block: item.block, order: start + i },
-  );
+  if (!found || found.tab.id === toTabId) return [];
+  return dropUnit(tabs, target, toTabId, null, Infinity);
 }
 
 /** What a move to another tab writes besides the blocks: tabs to add and to drop. */
@@ -484,13 +630,14 @@ export function tabMovePlan(
   const dest = tabs.find((x) => x.id === toTabId);
   const addTab: TabMovePlan['addTab'] = {};
   for (const sheet of ['public', 'private'] as const) {
-    const used = changes.some((c) => (c.kind === 'system' ? sheet === 'public' : c.ref.sheet === sheet));
+    const used = changes.some((c) => c.tabId === toTabId && (c.kind === 'system' ? sheet === 'public' : c.ref.sheet === sheet));
     const has = sheet === 'public' ? toTabId in obj(pub.tabs) : toTabId in obj(priv?.tabs);
     if (used && !has && dest) addTab[sheet] = { tabId: toTabId, title: dest.title, order: dest.order };
   }
+  // Only the changes that go to the other tab leave it (the rest only get their column).
   const leaving = {
-    blocks: changes.flatMap((c) => (c.kind === 'block' && c.ref.sheet === 'public' ? [c.ref.blockId] : [])),
-    system: changes.flatMap((c) => (c.kind === 'system' ? [c.key] : [])),
+    blocks: changes.flatMap((c) => (c.kind === 'block' && c.tabId && c.ref.sheet === 'public' ? [c.ref.blockId] : [])),
+    system: changes.flatMap((c) => (c.kind === 'system' && c.tabId ? [c.key] : [])),
   };
   const publicLeaves = leaving.blocks.length + leaving.system.length > 0;
   const keeps =
