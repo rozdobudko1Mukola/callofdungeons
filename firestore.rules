@@ -70,9 +70,35 @@ service cloud.firestore {
         && s.distanceUnit in ['m', 'ft']
         && s.weightUnit in ['kg', 'lb']
         && s.abilityNames is list && s.abilityNames.size() == 6
-        && s.conditions is list
-        // Назви характеристик (0.3) і стани (0.2) у 0.1 не редагуються.
-        && (old == null || (s.abilityNames == old.abilityNames && s.conditions == old.conditions));
+        // Список станів кампанії майстер редагує з 0.3 (рішення 125–128): до 30 назв.
+        // Назви (1–30, без повторів, не «Виснаження») перевіряє застосунок (ризик 21).
+        && s.conditions is list && s.conditions.size() <= 30
+        && validConditionDescriptions(s, orNull(s, 'conditionDescriptions'))
+        // Назви характеристик не редагуються.
+        && (old == null || s.abilityNames == old.abilityNames);
+    }
+
+    // Описи станів (0.3): словник назва → текст до 500 знаків, лише для назв зі списку.
+    // Необов'язковий: кампанії до 0.3 його не мають.
+    function validConditionDescriptions(s, d) {
+      return d == null || (d is map && d.keys().hasOnly(s.conditions) && validDescriptionValues(d.values()));
+    }
+
+    // Правила не мають циклів: до 30 значень перевіряються по одному.
+    function descriptionOk(v, i) {
+      return v.size() <= i || (v[i] is string && v[i].size() <= 500);
+    }
+
+    function validDescriptionValues(v) {
+      return v.size() <= 30
+        && descriptionOk(v, 0) && descriptionOk(v, 1) && descriptionOk(v, 2) && descriptionOk(v, 3)
+        && descriptionOk(v, 4) && descriptionOk(v, 5) && descriptionOk(v, 6) && descriptionOk(v, 7)
+        && descriptionOk(v, 8) && descriptionOk(v, 9) && descriptionOk(v, 10) && descriptionOk(v, 11)
+        && descriptionOk(v, 12) && descriptionOk(v, 13) && descriptionOk(v, 14) && descriptionOk(v, 15)
+        && descriptionOk(v, 16) && descriptionOk(v, 17) && descriptionOk(v, 18) && descriptionOk(v, 19)
+        && descriptionOk(v, 20) && descriptionOk(v, 21) && descriptionOk(v, 22) && descriptionOk(v, 23)
+        && descriptionOk(v, 24) && descriptionOk(v, 25) && descriptionOk(v, 26) && descriptionOk(v, 27)
+        && descriptionOk(v, 28) && descriptionOk(v, 29);
     }
 
     match /campaigns/{cid} {
