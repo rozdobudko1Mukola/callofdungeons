@@ -1,6 +1,7 @@
 import { Eye, EyeOff, GripVertical, Lock, LockOpen, Settings, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { uk } from '../../strings/uk';
+import { useDragHandle } from './dragHandle';
 import styles from './Blocks.module.css';
 
 export type FrameTag = 'visible' | 'static' | 'private';
@@ -80,7 +81,7 @@ type BuildProps = {
  * Block in «Збірка» (DESIGN_SYSTEM BuildBlock): title and type, ⚙ and ×,
  * then the value fields. The lock icon shows the state
  * (`lock` locked, `lock-open` unlocked); a tap toggles it. The grip ⠿
- * opens the move menu (a menu, no dragging: owner's decision 17.12.2026).
+ * opens the move menu; on a tablet it also lifts the block (0.2.1).
  */
 export function BuildFrame({ title, typeName, dashed, tags = [], onMove, onSettings, onDelete, lock, children }: BuildProps) {
   return (
@@ -132,15 +133,26 @@ export function BuildFrame({ title, typeName, dashed, tags = [], onMove, onSetti
   );
 }
 
-/** Grip ⠿ of a block in «Збірка» (Lucide `grip-vertical`): opens the move menu. */
+/**
+ * Grip ⠿ of a block in «Збірка» (Lucide `grip-vertical`): a tap opens the
+ * move menu; on a tablet and desktop holding it lifts the block (0.2.1,
+ * design/layout.md «Перетягування»).
+ */
 export function GripButton({ title, onClick }: { title: string; onClick: () => void }) {
+  const handle = useDragHandle();
   return (
     <button
       type="button"
+      ref={handle?.setActivatorNodeRef}
       className={styles.grip}
       aria-label={uk.sheet.moveLabel(title)}
       aria-haspopup="dialog"
-      onClick={onClick}
+      aria-describedby={handle?.attributes['aria-describedby']}
+      {...handle?.listeners}
+      onClick={() => {
+        if (handle?.clickBlocked()) return;
+        onClick();
+      }}
     >
       <GripVertical aria-hidden="true" />
     </button>

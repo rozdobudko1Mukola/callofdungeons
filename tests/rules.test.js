@@ -576,6 +576,18 @@ describe('Листи', () => {
     b.update(pub(db), { 'tabs.t1.blocks.b1': block });
     await assertSucceeds(b.commit());
   });
+
+  it('R-SHT-col: власник пише column звичайного й системного блока, майстер — ні (0.2.1)', async () => {
+    const bob = pub(as('bob'));
+    await assertSucceeds(updateDoc(bob, {
+      'tabs.t1.blocks.b2': { type: 'text', title: 'План', mode: 'static', locked: false, order: 1, column: 2, data: { text: '' } },
+    }));
+    await assertSucceeds(updateDoc(bob, { 'tabs.t1.blocks.b2.column': 1, 'tabs.t1.blocks.b2.order': 0 }));
+    await assertSucceeds(updateDoc(bob, { 'system.hp.column': 2, 'system.ac.column': 1 }));
+    const alice = pub(as('alice'));
+    await assertFails(updateDoc(alice, { 'tabs.t1.blocks.b2.column': 2 }));
+    await assertFails(updateDoc(alice, { 'system.hp.column': 1 }));
+  });
 });
 
 describe('Додавання за кодом', () => {

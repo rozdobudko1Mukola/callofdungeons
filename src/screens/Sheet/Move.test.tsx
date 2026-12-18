@@ -123,7 +123,11 @@ describe('grip ⠿', () => {
     await userEvent.click(within(d).getByRole('button', { name: 'Навички' }));
     expect(actions.placeBlocks).toHaveBeenCalledWith(
       'c1',
-      [{ kind: 'system', key: 'conditions', order: 1, tabId: 'skills' }],
+      // «Навички» gets its columns written with the move (decision 92); «Стани» at the bottom of the right one.
+      [
+        expect.objectContaining({ kind: 'block', ref: expect.objectContaining({ blockId: 'skills' }), order: 0, column: 1 }),
+        { kind: 'system', key: 'conditions', order: 1, column: 2, tabId: 'skills' },
+      ],
       { fromTabId: 'combat', toTabId: 'skills', plan: { addTab: {}, dropPublicTab: null } },
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -149,7 +153,7 @@ describe('grip ⠿', () => {
     await userEvent.click(within(screen.getByRole('dialog', { name: 'В іншу вкладку' })).getByRole('button', { name: 'Нотатки' }));
     expect(actions.placeBlocks).toHaveBeenCalledWith(
       'c1',
-      [{ kind: 'block', ref: { sheet: 'public', tabId: 'combat', blockId: 't1' }, block: expect.objectContaining({ title: 'План' }), order: 0 }],
+      [{ kind: 'block', ref: { sheet: 'public', tabId: 'combat', blockId: 't1' }, block: expect.objectContaining({ title: 'План' }), order: 0, column: 1, tabId: 'notes' }],
       expect.objectContaining({ fromTabId: 'combat', toTabId: 'notes' }),
     );
   });
@@ -194,7 +198,10 @@ describe('grip ⠿', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Навички' }));
     expect(actions.placeBlocks).toHaveBeenCalledWith(
       'c1',
-      [{ kind: 'block', ref: { sheet: 'private', tabId: 'notes', blockId: 'p1' }, block: expect.objectContaining({ title: 'Борги' }), order: 1 }],
+      [
+        expect.objectContaining({ kind: 'block', ref: expect.objectContaining({ blockId: 'skills' }), order: 0, column: 1 }),
+        { kind: 'block', ref: { sheet: 'private', tabId: 'notes', blockId: 'p1' }, block: expect.objectContaining({ title: 'Борги' }), order: 1, column: 2, tabId: 'skills' },
+      ],
       { fromTabId: 'notes', toTabId: 'skills', plan: { addTab: { private: { tabId: 'skills', title: 'Навички', order: 1 } }, dropPublicTab: null } },
     );
   });

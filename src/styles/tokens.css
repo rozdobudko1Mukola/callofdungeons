@@ -84,4 +84,10 @@
   --tablet-left-col: 380px;
   --tablet-portrait-left-col: 320px;
   --service-col-max: 560px;
+
+  /* Motion (0.2.1, drag in «Збірка», design/tokens.md): off with «Зменшити рух». */
+  --shadow-lift: 0 6px 24px rgb(0 0 0 / 0.45);
+  --motion-move: 200ms;
+  --drag-scale: 1.03;
+  --drag-hold: 250ms;
 }

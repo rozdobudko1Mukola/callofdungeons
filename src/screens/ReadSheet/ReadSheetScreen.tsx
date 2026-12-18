@@ -348,7 +348,7 @@ function LoadedSheet({ character, pub, back, embedded, applied, classLevel, stri
                 role={tab ? 'tabpanel' : undefined}
                 aria-labelledby={tab ? `tab-${tab.id}` : undefined}
               >
-                {tab && <TabBlocks tab={tab} system={pub.system} grid />}
+                {tab && <TabBlocks tab={tab} system={pub.system} columns={layout === 'landscape' ? 2 : 1} />}
               </main>
             </div>
           </div>
