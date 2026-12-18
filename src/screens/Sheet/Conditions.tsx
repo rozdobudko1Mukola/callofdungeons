@@ -40,6 +40,9 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
   const { characterId, mode, track, openSettings, openMove, lit, applied = [] } = useSheet();
   const [adding, setAdding] = useState(false);
   const [levelOpen, setLevelOpen] = useState(false);
+  // Tapped ⚑ (73, 79). Gone from `applied` (removed by the master) → the sheet closes.
+  const [openApplied, setOpenApplied] = useState<string | null>(null);
+  const shownApplied = openApplied !== null && applied.includes(openApplied) ? openApplied : null;
   const full = conditionCount(data) >= CONDITIONS_MAX;
   const empty = conditionCount(data) === 0 && applied.length === 0;
   const save = (next: ConditionsData) => track(actions.changeConditions(characterId, next));
@@ -122,7 +125,7 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
                 <RemoveButton name={name} onRemove={() => save(removeCondition(data, name))} />
               </li>
             ))}
-            <AppliedChips applied={applied} />
+            <AppliedChips applied={applied} onOpen={setOpenApplied} />
             <li className={styles.chipSlot}>{addButton}</li>
           </ul>
         </>
@@ -132,6 +135,7 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
           {uk.sheet.conditionsLimit}
         </p>
       )}
+      {shownApplied !== null && <AppliedStateSheet name={shownApplied} onClose={() => setOpenApplied(null)} />}
       {adding && <AddConditionSheet data={data} list={list} onAdd={save} onClose={() => setAdding(false)} />}
       {levelOpen && (
         <BottomSheet title={uk.sheet.exhaustionTitle} onClose={() => setLevelOpen(false)}>
@@ -198,18 +202,45 @@ function ReadConditions({ data, applied, lit }: { data: ConditionsData; applied:
   );
 }
 
-/** Applied by the master (⚑): filled `imposed`, icon `spiral`, no «×», read-only. */
-function AppliedChips({ applied }: { applied: string[] }) {
+/**
+ * Applied by the master (⚑): filled `imposed`, icon `spiral`, no «×», nothing
+ * to remove. On the player's own sheet a tap opens the state (73, 79); on the
+ * master's read-only sheet display only.
+ */
+function AppliedChips({ applied, onOpen }: { applied: string[]; onOpen?: (name: string) => void }) {
   return (
     <>
       {applied.map((name) => (
         <li key={`applied:${name}`} className={`${styles.chip} ${styles.chipRead} ${styles.chipImposed}`}>
-          <IconSpiral className={styles.chipIcon} stroke={1.75} aria-hidden="true" />
-          <span className={styles.chipName}>{name}</span>
-          <span className="visually-hidden">, {uk.combat.imposed}</span>
+          {onOpen ? (
+            <button type="button" className={styles.chipOpen} aria-haspopup="dialog" onClick={() => onOpen(name)}>
+              <IconSpiral className={styles.chipIcon} stroke={1.75} aria-hidden="true" />
+              <span className={styles.chipName}>{name}</span>
+              <span className="visually-hidden">, {uk.combat.imposed}</span>
+            </button>
+          ) : (
+            <>
+              <IconSpiral className={styles.chipIcon} stroke={1.75} aria-hidden="true" />
+              <span className={styles.chipName}>{name}</span>
+              <span className="visually-hidden">, {uk.combat.imposed}</span>
+            </>
+          )}
         </li>
       ))}
     </>
+  );
+}
+
+/**
+ * A tapped ⚑ (79): the name and its description from the campaign list. The
+ * list has no descriptions until 0.2.x, so only the name for now, with no
+ * empty description area. Read-only: nothing to remove.
+ */
+function AppliedStateSheet({ name, onClose }: { name: string; onClose: () => void }) {
+  return (
+    <BottomSheet title={name} onClose={onClose}>
+      {null}
+    </BottomSheet>
   );
 }
 

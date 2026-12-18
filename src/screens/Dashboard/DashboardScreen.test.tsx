@@ -205,3 +205,48 @@ describe('3 «Дашборд майстра»', () => {
     expect(screen.getByText(/^Майстер · 1 гравець/)).toBeInTheDocument();
   });
 });
+
+describe('⚑ on the dashboard cards (0.2.1, decision 72)', () => {
+  const applied = (id: string, characterId: string, state: string, at: number) => ({
+    id,
+    characterId,
+    ownerUid: 'p',
+    state,
+    appliedAt: new Date(at),
+  });
+
+  it('APS-21-01: filled chips with the spiral, in the order applied; read «…, накладений»; only this character', () => {
+    setup([member('p1', 'c1'), member('p2', 'c2')], [character('c1', 'Арін'), character('c2', 'Тарн')]);
+    data.appliedStates.k1 = ready([
+      applied('s2', 'c1', 'Позначений', NOW - 1_000),
+      applied('s1', 'c1', 'Отруєний', NOW - 5_000),
+    ]);
+    renderApp(signedIn(), ['/campaigns/k1']);
+    const arin = screen.getByRole('link', { name: /^Арін/ });
+    expect(arin).toHaveAccessibleName(/КЗ 16, Пас\. уваж\. 13, Отруєний, накладений, Позначений, накладений$/);
+    const chips = arin.querySelectorAll('[title]');
+    expect([...chips].map((c) => c.getAttribute('title'))).toEqual(['Отруєний', 'Позначений']);
+    expect(chips[0]!.querySelector('svg')).not.toBeNull();
+    expect(screen.getByRole('link', { name: /^Тарн/ })).not.toHaveAccessibleName(/накладений/);
+  });
+
+  it('APS-21-02: removed on another device → the chip goes away', async () => {
+    setup([member('p1', 'c1')], [character('c1', 'Арін')]);
+    data.appliedStates.k1 = ready([applied('s1', 'c1', 'Отруєний', NOW)]);
+    renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.getByRole('link', { name: /Отруєний, накладений/ })).toBeInTheDocument();
+    data.appliedStates.k1 = ready([]);
+    act(() => push());
+    expect(screen.getByRole('link', { name: /^Арін/ })).not.toHaveAccessibleName(/накладений/);
+    expect(screen.queryByTitle('Отруєний')).toBeNull();
+  });
+
+  it('a long name keeps the full text for the title and the screen reader', () => {
+    const long = 'Під дією дуже довгого закляття';
+    setup([member('p1', 'c1')], [character('c1', 'Арін')]);
+    data.appliedStates.k1 = ready([applied('s1', 'c1', long, NOW)], { fromCache: true });
+    renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.getByRole('link', { name: new RegExp(`${long}, накладений`) })).toBeInTheDocument();
+    expect(screen.getByTitle(long)).toHaveTextContent(long);
+  });
+});

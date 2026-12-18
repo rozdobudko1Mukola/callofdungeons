@@ -1082,6 +1082,22 @@ span.pip {
   margin-left: var(--space-2);
 }
 
+/* ⚑ on the player's own sheet opens the state (79): the whole chip is the button. */
+.chipOpen {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .chipImposed .chipIcon + .chipName {
   padding-left: var(--space-1);
 }

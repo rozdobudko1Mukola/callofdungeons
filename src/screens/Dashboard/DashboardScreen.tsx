@@ -1,3 +1,4 @@
+import { IconSpiral } from '@tabler/icons-react';
 import { Plus, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
@@ -8,11 +9,12 @@ import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
-import { useCampaign } from '../../data/hooks';
+import { useCampaign, useCampaignAppliedStates } from '../../data/hooks';
 import { useRoster } from '../../data/useRoster';
 import { useJustChanged } from '../../data/useJustChanged';
 import { useNow } from '../../data/useNow';
 import { useOnline } from '../../data/useOnline';
+import { appliedOf } from '../../domain/applied';
 import { hpLevel } from '../../domain/blocks';
 import { agoText, clockText, isOnlineAt, plural } from '../../domain/presence';
 import type { Character } from '../../domain/types';
@@ -31,6 +33,9 @@ export default function DashboardScreen() {
   const now = useNow();
   const campaign = useCampaign(campaignId);
   const roster = useRoster(campaignId, attempt);
+  // ⚑ on the cards (72): the master's query of the campaign's applied states; from the cache offline.
+  const appliedState = useCampaignAppliedStates(campaignId);
+  const applied = appliedState.status === 'ready' ? appliedState.data : [];
   const retry = () => setAttempt((n) => n + 1);
 
   const rows = roster.kind === 'list' ? roster.rows : [];
@@ -136,6 +141,7 @@ export default function DashboardScreen() {
           syncedAt={syncedAt}
           justChanged={lit.has(character.id)}
           withText={layout !== 'phone'}
+          applied={appliedOf(applied, character.id).map((a) => a.state)}
         />
       ))}
     </CampaignShell>
@@ -165,6 +171,7 @@ function PlayerCard({
   syncedAt,
   justChanged,
   withText,
+  applied,
 }: {
   campaignId: string;
   character: Character;
@@ -175,6 +182,8 @@ function PlayerCard({
   syncedAt: number | null;
   justChanged: boolean;
   withText: boolean;
+  /** Names of the states applied to this character (⚑), in the order applied. */
+  applied: string[];
 }) {
   const { hp, hpMax, ac, passivePerception } = c.summary;
   const bar = hpLevel(hp, hpMax);
@@ -193,6 +202,7 @@ function PlayerCard({
     `${t.hp} ${hp} / ${hpMax}${dying ? ` ${t.dying}` : ''}`,
     `${t.ac} ${ac}`,
     `${t.passivePerception} ${passivePerception}`,
+    ...applied.map((name) => `${name}, ${uk.combat.imposed}`),
     justChanged ? t.justChanged : null,
   ]
     .filter(Boolean)
@@ -230,6 +240,16 @@ function PlayerCard({
           <span className={styles.value}>{passivePerception}</span>
         </span>
       </span>
+      {applied.length > 0 && (
+        <span className={styles.chips} aria-hidden="true">
+          {applied.map((name) => (
+            <span key={name} className={styles.chip} title={name}>
+              <IconSpiral stroke={1.75} aria-hidden="true" />
+              <span className={styles.chipText}>{name}</span>
+            </span>
+          ))}
+        </span>
+      )}
     </Link>
   );
 }
