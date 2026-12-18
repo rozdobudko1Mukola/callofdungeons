@@ -161,6 +161,16 @@ export function summaryFromSystem(system: SystemBlocks): CharacterSummary {
  * New HP values. When current HP becomes greater than 0, death saves are
  * reset in the same write (spec розд. 3; rules reject the write otherwise).
  */
+/**
+ * The HP «−» (рішення 17): lowers temporary HP by 1 first; when it is 0,
+ * lowers current HP. Null when there is nothing to lower.
+ */
+export function hpMinusChange(hp: Pick<HpData, 'current' | 'temp'>): Partial<Pick<HpData, 'current' | 'temp'>> | null {
+  if (hp.temp > 0) return { temp: hp.temp - 1 };
+  if (hp.current > 0) return { current: hp.current - 1 };
+  return null;
+}
+
 export function nextHp(old: HpData, change: Partial<Pick<HpData, 'current' | 'max' | 'temp'>>): HpData {
   // Current HP is never above a set max (рішення 11); temp HP has no limit.
   const next = { ...changePair(old, change), deathSaves: { ...old.deathSaves } };

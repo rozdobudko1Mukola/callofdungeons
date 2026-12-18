@@ -6,6 +6,9 @@ import type { Block, PublicSheet } from '../../domain/types';
 import { actions, data, fbError, privateSheetReads, push, ready } from '../../test/mocks';
 import { renderApp, setOnline, setViewport, signedIn } from '../../test/session';
 
+// Collapse toggles (рішення 16, `aria-expanded`) change nothing in the sheet.
+const changeButtons = (b: HTMLElement[]) => b.filter((e) => !e.hasAttribute('aria-expanded'));
+
 const NOW = new Date(2026, 11, 17, 21, 5).getTime();
 const PATH = '/campaigns/k1/characters/c1';
 
@@ -121,12 +124,12 @@ describe('26 «Лист для читання»', () => {
     expect(within(conditions).getByText('Виснаження 2')).toBeInTheDocument();
     // The whole sheet: the only buttons are the tabs.
     const main = screen.getByRole('tabpanel');
-    expect(within(main).queryAllByRole('button')).toEqual([]);
+    expect(changeButtons(within(main).queryAllByRole('button'))).toEqual([]);
     expect(within(main).queryAllByRole('textbox')).toEqual([]);
 
     await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
     const skills = region('Навички');
-    expect(within(skills).queryAllByRole('button')).toEqual([]);
+    expect(changeButtons(within(skills).queryAllByRole('button'))).toEqual([]);
     expect(within(skills).getByRole('img', { name: 'Акробатика: без володіння' })).toBeInTheDocument();
     // Static block: the dashed frame stays, the word «статичний» does not.
     expect(within(skills).queryByText('статичний')).not.toBeInTheDocument();
@@ -299,8 +302,8 @@ describe('26 «Лист для читання»', () => {
     const left = region('Колонка «Основна»');
     expect(within(left).getByRole('region', { name: 'ХП' })).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Навички', 'Закляття']);
-    expect(within(left).queryAllByRole('button')).toEqual([]);
-    expect(within(screen.getByRole('tabpanel')).queryAllByRole('button')).toEqual([]);
+    expect(changeButtons(within(left).queryAllByRole('button'))).toEqual([]);
+    expect(changeButtons(within(screen.getByRole('tabpanel')).queryAllByRole('button'))).toEqual([]);
   });
 
   it('DL-05: tablet: the read-only sheet keeps the player\'s columns, no grips', () => {

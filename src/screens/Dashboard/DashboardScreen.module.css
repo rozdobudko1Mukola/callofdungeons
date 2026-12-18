@@ -1,4 +1,42 @@
 /* PlayerCard (DESIGN_SYSTEM розд. 6) and the dashboard error state. */
+
+/* The card link and its ⋮ (81) side by side in one grid cell: the button is not inside the link. */
+.cardWrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cardWrap > .card {
+  flex: 1;
+}
+
+.cardWrap .top {
+  padding-right: calc(var(--tap-min) - var(--space-2));
+}
+
+.more {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.more svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
 .card {
   display: flex;
   flex-direction: column;

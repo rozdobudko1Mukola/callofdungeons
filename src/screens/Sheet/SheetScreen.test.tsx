@@ -6,6 +6,9 @@ import type { PublicSheet } from '../../domain/types';
 import { actions, data, push, ready } from '../../test/mocks';
 import { renderApp, setOnline, signedIn } from '../../test/session';
 
+// Collapse toggles (рішення 16, `aria-expanded`) change nothing in the sheet.
+const changeButtons = (b: HTMLElement[]) => b.filter((e) => !e.hasAttribute('aria-expanded'));
+
 const character = (over: object = {}) => ({
   id: 'c1',
   ownerUid: 'u1',
@@ -110,6 +113,22 @@ describe('1 «Гра», 31, states of the sheet', () => {
     expect(screen.getByText('Без мережі.')).toBeInTheDocument();
     await userEvent.click(within(region('ХП')).getByRole('button', { name: 'Мінус 1 ХП' }));
     expect(actions.changeHp).toHaveBeenCalled();
+  });
+
+  it('P2-01, P2-03 (17): «−» lowers temporary HP first; «+» never touches it', async () => {
+    open(sheet((s) => (s.system.hp.data = { current: 20, max: 30, temp: 5, deathSaves: { successes: 0, failures: 0 } })));
+    await userEvent.click(within(region('ХП')).getByRole('button', { name: 'Мінус 1 ХП' }));
+    expect(actions.changeHp).toHaveBeenLastCalledWith('c1', expect.objectContaining({ current: 20, temp: 5 }), { temp: 4 });
+    await userEvent.click(within(region('ХП')).getByRole('button', { name: 'Плюс 1 ХП' }));
+    expect(actions.changeHp).toHaveBeenLastCalledWith('c1', expect.objectContaining({ temp: 5 }), { current: 21 });
+  });
+
+  it('P2 (17): current 0 with temporary HP left — «−» still lowers temporary', async () => {
+    open(sheet((s) => (s.system.hp.data = { current: 0, max: 30, temp: 2, deathSaves: { successes: 0, failures: 0 } })));
+    const minus = within(region('ХП')).getByRole('button', { name: 'Мінус 1 ХП' });
+    expect(minus).toBeEnabled();
+    await userEvent.click(minus);
+    expect(actions.changeHp).toHaveBeenLastCalledWith('c1', expect.anything(), { temp: 1 });
   });
 
   it('SH-6: the character is gone on the server: a screen with the way home', () => {
@@ -323,9 +342,59 @@ describe('31, 32: minimal block set and list rows (spec розд. 3, v30)', () =
     expect(within(block).getAllByRole('listitem')).toHaveLength(23);
     expect(within(block).getAllByRole('img', { name: /: без володіння$/ })).toHaveLength(18);
     expect(within(block).getByRole('img', { name: 'Скритність: без володіння' })).toBeInTheDocument();
-    expect(within(block).queryAllByRole('button')).toHaveLength(0);
+    expect(changeButtons(within(block).queryAllByRole('button'))).toHaveLength(0);
     expect(within(block).getAllByLabelText('порожньо')).toHaveLength(18);
     expect(within(block).getByText('○ без володіння · ● володіння · ◆ експертиза')).toBeInTheDocument();
+  });
+
+  it('P2-04, P2-05 (16): 18 rows → ˅ collapses to «Навички · 18», kept on this device only', async () => {
+    const s = sheet();
+    const view = open(s);
+    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
+    const toggle = within(region('Навички')).getByRole('button', { name: 'Згорнути Навички' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(toggle);
+    expect(region('Навички')).toHaveTextContent('Навички · 18');
+    expect(within(region('Навички')).queryAllByRole('listitem')).toHaveLength(0);
+    expect(within(region('Навички')).getByRole('button', { name: 'Розгорнути Навички' })).toHaveAttribute('aria-expanded', 'false');
+    view.unmount();
+    open(s);
+    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
+    expect(within(region('Навички')).queryAllByRole('listitem')).toHaveLength(0);
+  });
+
+  it('P2-05: on a device without the stored state the block is expanded; no write to the database', async () => {
+    open(sheet());
+    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
+    expect(within(region('Навички')).getAllByRole('listitem')).toHaveLength(23);
+    await userEvent.click(within(region('Навички')).getByRole('button', { name: 'Згорнути Навички' }));
+    expect(actions.changeBlockData).not.toHaveBeenCalled();
+  });
+
+  it('P2-06 (16): a tap on the group header «СИЛ» hides its rows only', async () => {
+    open(sheet());
+    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
+    const block = region('Навички');
+    await userEvent.click(within(block).getByRole('button', { name: 'Згорнути СИЛ' }));
+    expect(within(block).queryByText('Атлетика')).not.toBeInTheDocument();
+    expect(within(block).getByText('Акробатика')).toBeInTheDocument();
+    expect(within(block).getByRole('button', { name: 'Розгорнути СИЛ' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('P2 (16): exactly 10 rows — no ˅; the 11th row brings it', async () => {
+    const list = (n: number) => (s: PublicSheet) => {
+      const id = Object.keys(s.tabs.skills!.blocks)[0]!;
+      s.tabs.skills!.blocks[id]!.data = {
+        items: Array.from({ length: n }, (_, i) => ({ kind: 'row', mark: null, name: `Р${i + 1}`, value: '' })),
+      };
+    };
+    const view = open(sheet(list(10)));
+    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
+    expect(within(region('Навички')).queryByRole('button', { name: 'Згорнути Навички' })).not.toBeInTheDocument();
+    view.unmount();
+    open(sheet(list(11)));
+    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
+    expect(within(region('Навички')).getByRole('button', { name: 'Згорнути Навички' })).toBeInTheDocument();
   });
 
   it('LST-3: in «Збірка» a tap on the mark goes ○ → ● and writes the whole list once; the number is kept as typed', async () => {

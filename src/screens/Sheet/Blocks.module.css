@@ -137,6 +137,64 @@
   stroke-width: var(--icon-stroke);
 }
 
+/* Chevron ˅ of a long block (рішення 16): quiet, 44 px target without growing the head. */
+.chevron {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: calc((var(--tap-min) - var(--icon-sm)) / -2) calc((var(--tap-min) - var(--icon-sm)) / -2)
+    calc((var(--tap-min) - var(--icon-sm)) / -2) 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.chevron svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
+.chevronShut svg {
+  transform: rotate(-90deg);
+}
+
+.buildHead .chevron {
+  margin: 0;
+}
+
+/* A «Список» group header that collapses its rows (рішення 16). */
+.groupToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--icon-gap);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.groupToggle svg {
+  flex: none;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  stroke-width: var(--icon-stroke);
+  color: var(--ink-muted);
+}
+
+.groupToggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
 /* ХП */
 .hpRow {
   display: flex;

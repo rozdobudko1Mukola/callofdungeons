@@ -1,4 +1,4 @@
-import { Circle, Diamond, Minus, Plus, Sparkles, X } from 'lucide-react';
+import { ChevronDown, Circle, Diamond, Minus, Plus, Sparkles, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   addGridCell,
@@ -8,6 +8,7 @@ import {
   RESOURCE_LIMITS,
   type ResourceRow,
   addSlotLevel,
+  blockRowCount,
   canAddSlotLevel,
   changeSlotUsed,
   GRID_MAX_CELLS,
@@ -32,8 +33,9 @@ import { canIncrease } from '../../domain/numbers';
 import { limitChars } from '../../domain/text';
 import type { Block } from '../../domain/types';
 import { actions } from '../../data/actions';
+import { COLLAPSE_AFTER, groupKey, useCollapsed, useCollapsedSet } from '../../data/collapsed';
 import { uk } from '../../strings/uk';
-import { BlockFrame, BuildFrame, type FrameTag } from './BlockFrame';
+import { BlockFrame, BuildFrame, type Collapse, type FrameTag } from './BlockFrame';
 import { CommitInput } from './CommitInput';
 import { ListBuild } from './ListBuild';
 import { RowMove, useMoveFocus, type MoveFocus } from './RowMove';
@@ -55,6 +57,9 @@ export function RegularBlock({ block, blockRef }: Props) {
   const tags: FrameTag[] = [];
   if (block.mode === 'static') tags.push('static');
   if (blockRef.sheet === 'private') tags.push('private');
+  const [collapsed, toggle] = useCollapsed(characterId, blockRef.blockId);
+  const count = blockRowCount(block);
+  const collapse: Collapse | undefined = count > COLLAPSE_AFTER ? { collapsed, count, onToggle: toggle } : undefined;
 
   if (mode === 'build') {
     const typeName = uk.sheet.buildType(uk.sheet.blockTypes[block.type], uk.sheet.modeWords[block.mode]);
@@ -67,6 +72,7 @@ export function RegularBlock({ block, blockRef }: Props) {
         onMove={() => openMove({ kind: 'block', tabId: blockRef.tabId, blockId: blockRef.blockId })}
         onSettings={() => openSettings({ kind: 'block', tabId: blockRef.tabId, blockId: blockRef.blockId })}
         onDelete={() => removeBlock(blockRef, block)}
+        collapse={collapse}
       >
         {/* `locked` is not read since 0.3 (decision 101): every block is edited here. */}
         <BuildBody block={block} save={save} />
@@ -83,14 +89,15 @@ export function RegularBlock({ block, blockRef }: Props) {
       tags={read ? [] : tags}
       icon={block.type === 'slots' ? <Sparkles aria-hidden="true" /> : undefined}
       lit={read && lit?.has(blockRef.blockId)}
+      collapse={collapse}
     >
-      <PlayBody block={block} editable={!read && block.mode === 'dynamic'} save={save} />
+      <PlayBody block={block} blockId={blockRef.blockId} editable={!read && block.mode === 'dynamic'} save={save} />
     </BlockFrame>
   );
 }
 
 /** Values as in «Гра»: `editable` only for a dynamic block. */
-function PlayBody({ block, editable, save }: { block: Block; editable: boolean; save: Save }) {
+function PlayBody({ block, blockId, editable, save }: { block: Block; blockId: string; editable: boolean; save: Save }) {
   const title = block.title;
   switch (block.type) {
     case 'number': {
@@ -124,7 +131,7 @@ function PlayBody({ block, editable, save }: { block: Block; editable: boolean; 
       return <TextBody text={textData(block.data).text} editable={editable} label={title} onSave={(text) => save({ text })} />;
     case 'list':
       // Static: only in «Збірка»; dynamic: also in «Гра», mark and number only (spec розд. 3 «Тип «Список»»).
-      return <ListBody items={listData(block.data).items} editable={editable} onSave={(items) => save({ items })} />;
+      return <ListBody blockId={blockId} items={listData(block.data).items} editable={editable} onSave={(items) => save({ items })} />;
   }
 }
 
@@ -517,18 +524,50 @@ function TextBody({ text, editable, label, onSave }: { text: string; editable: b
  * and headers are edited in «Збірка» (ListBuild). The mark never changes the
  * number (no formulas).
  */
-function ListBody({ items, editable, onSave }: { items: ListItem[]; editable: boolean; onSave: (items: ListItem[]) => void }) {
+function ListBody({
+  blockId,
+  items,
+  editable,
+  onSave,
+}: {
+  blockId: string;
+  items: ListItem[];
+  editable: boolean;
+  onSave: (items: ListItem[]) => void;
+}) {
+  const { characterId } = useSheet();
+  const [shut, toggleGroup] = useCollapsedSet(characterId);
   const change = (i: number, row: ListRow) => onSave(items.map((it, j) => (j === i ? row : it)));
   const hasMarks = items.some((it) => it.kind === 'row' && it.mark !== null);
+  // A tap on a group header hides the rows up to the next header (рішення 16).
+  let hidden = false;
   return (
     <>
       <ul className={styles.rows}>
-        {items.map((it, i) =>
-          it.kind === 'header' ? (
-            <li key={i} className={styles.rowHeader}>
-              <h3 className={styles.label}>{it.name}</h3>
-            </li>
-          ) : (
+        {items.map((it, i) => {
+          if (it.kind === 'header') {
+            const key = groupKey(blockId, it.name);
+            hidden = shut.includes(key);
+            const label = hidden ? uk.sheet.expandLabel(it.name) : uk.sheet.collapseLabel(it.name);
+            return (
+              <li key={i} className={styles.rowHeader}>
+                <h3 className={styles.label}>
+                  <button
+                    type="button"
+                    className={styles.groupToggle}
+                    aria-expanded={!hidden}
+                    aria-label={label}
+                    onClick={() => toggleGroup(key)}
+                  >
+                    <ChevronDown aria-hidden="true" />
+                    <span className={styles.labelText}>{it.name}</span>
+                  </button>
+                </h3>
+              </li>
+            );
+          }
+          if (hidden) return null;
+          return (
             <li key={i} className={`${styles.row} ${it.mark === null ? styles.noMark : ''}`}>
               {it.mark !== null && (
                 <Mark
@@ -546,8 +585,8 @@ function ListBody({ items, editable, onSave }: { items: ListItem[]; editable: bo
                 onCommit={(value) => change(i, { ...it, value })}
               />
             </li>
-          ),
-        )}
+          );
+        })}
       </ul>
       {hasMarks && <p className={styles.marksHint}>{uk.sheet.marksHint}</p>}
     </>

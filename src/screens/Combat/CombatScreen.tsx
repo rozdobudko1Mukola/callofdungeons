@@ -12,11 +12,11 @@ import { Skeleton } from '../../components/Skeleton/Skeleton';
 import { Toast } from '../../components/Toast/Toast';
 import { actions } from '../../data/actions';
 import { useNow } from '../../data/useNow';
+import { toggleAppliedState } from '../../data/appliedToggle';
 import type { RosterRow } from '../../data/useRoster';
 import {
   addNpcsUpdate,
   addPlayerUpdate,
-  appliedStateId,
   canMove,
   currentEntry,
   dragUpdate,
@@ -206,25 +206,16 @@ function Running({
     }
   };
 
-  const toggleState = (row: RosterRow, stateName: string, on: boolean) => {
-    if (on) {
-      if (campaign.status !== 'ready') return;
-      actions
-        .applyState({
-          campaignId,
-          characterId: row.character.id,
-          ownerUid: row.member.uid,
-          state: stateName,
-          masterUid: campaign.data.masterUid,
-        })
-        .catch(() => undefined);
-    } else {
-      const found = applied.find(
-        (a) => a.characterId === row.character.id && a.state.toLocaleLowerCase('uk') === stateName.toLocaleLowerCase('uk'),
-      );
-      actions.removeAppliedState(campaignId, found?.id ?? appliedStateId(row.character.id, stateName)).catch(() => undefined);
-    }
-  };
+  const toggleState = (row: RosterRow, stateName: string, on: boolean) =>
+    toggleAppliedState({
+      campaignId,
+      masterUid: campaign.status === 'ready' ? campaign.data.masterUid : null,
+      applied,
+      characterId: row.character.id,
+      ownerUid: row.member.uid,
+      state: stateName,
+      on,
+    });
 
   const outPlayers = playersOut(c, state.players)
     .map((uid) => rowByUid.get(uid)?.character)

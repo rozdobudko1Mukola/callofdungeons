@@ -1,10 +1,13 @@
-import { Eye, EyeOff, GripVertical, Lock, Settings, X } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff, GripVertical, Lock, Settings, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { uk } from '../../strings/uk';
 import { useDragHandle } from './dragHandle';
 import styles from './Blocks.module.css';
 
 export type FrameTag = 'visible' | 'static' | 'private';
+
+/** A block with more than 10 rows (рішення 16): collapsed to the head with the count. */
+export type Collapse = { collapsed: boolean; count: number; onToggle: () => void };
 
 type Props = {
   title: string;
@@ -20,6 +23,7 @@ type Props = {
   labelId?: string;
   /** Read-only sheet (26): the player has just changed it, for 5 s (DESIGN_SYSTEM Block). */
   lit?: boolean;
+  collapse?: Collapse;
 };
 
 const TAGS: Record<FrameTag, { icon: ReactNode; text: string }> = {
@@ -41,7 +45,8 @@ function FrameMark({ tag }: { tag: FrameTag }) {
 }
 
 /** Block of the sheet in «Гра» (DESIGN_SYSTEM Block). */
-export function BlockFrame({ title, dashed, tags = [], icon, danger, aside, children, labelId, lit }: Props) {
+export function BlockFrame({ title, dashed, tags = [], icon, danger, aside, children, labelId, lit, collapse }: Props) {
+  const shut = collapse?.collapsed === true;
   return (
     <section
       className={`${styles.block} ${dashed ? styles.dashed : ''} ${danger ? styles.danger : ''} ${lit ? styles.lit : ''}`}
@@ -51,15 +56,16 @@ export function BlockFrame({ title, dashed, tags = [], icon, danger, aside, chil
       <div className={styles.head}>
         <h2 id={labelId} className={styles.label}>
           {icon}
-          <span className={styles.labelText}>{title}</span>
+          <span className={styles.labelText}>{shut ? uk.sheet.collapsedTitle(title, collapse.count) : title}</span>
         </h2>
         {tags.map((t) => (
           <FrameMark key={t} tag={t} />
         ))}
         {lit && <JustChanged />}
         {aside}
+        {collapse && <CollapseButton title={title} collapse={collapse} />}
       </div>
-      {children}
+      {!shut && children}
     </section>
   );
 }
@@ -82,6 +88,7 @@ type BuildProps = {
   /** ×: deletes at once, «Повернути» in the toast. System blocks have none. */
   onDelete?: () => void;
   children: ReactNode;
+  collapse?: Collapse;
 };
 
 /**
@@ -89,14 +96,16 @@ type BuildProps = {
  * then the value fields. No lock toggle since 0.3 (decision 101). The grip ⠿
  * opens the move menu; on a tablet it also lifts the block (0.2.1).
  */
-export function BuildFrame({ title, typeName, dashed, tags = [], onMove, onSettings, onDelete, children }: BuildProps) {
+export function BuildFrame({ title, typeName, dashed, tags = [], onMove, onSettings, onDelete, children, collapse }: BuildProps) {
+  const shut = collapse?.collapsed === true;
   return (
     <section className={`${styles.block} ${dashed ? styles.dashed : ''}`} aria-label={title}>
       <div className={styles.buildHead}>
         {onMove && <GripButton title={title} onClick={onMove} />}
         <h2 className={styles.buildName}>
-          <b>{title}</b> <span className={styles.buildType}>{typeName}</span>
+          <b>{shut ? uk.sheet.collapsedTitle(title, collapse.count) : title}</b> <span className={styles.buildType}>{typeName}</span>
         </h2>
+        {collapse && <CollapseButton title={title} collapse={collapse} />}
         {onSettings && (
           <button
             type="button"
@@ -114,14 +123,14 @@ export function BuildFrame({ title, typeName, dashed, tags = [], onMove, onSetti
           </button>
         )}
       </div>
-      {tags.length > 0 && (
+      {!shut && tags.length > 0 && (
         <div className={styles.buildTags}>
           {tags.map((t) => (
             <FrameMark key={t} tag={t} />
           ))}
         </div>
       )}
-      {children}
+      {!shut && children}
     </section>
   );
 }
@@ -148,6 +157,23 @@ export function GripButton({ title, onClick }: { title: string; onClick: () => v
       }}
     >
       <GripVertical aria-hidden="true" />
+    </button>
+  );
+}
+
+/** Chevron ˅ in the head of a long block (рішення 16): 44 px, `aria-expanded`. */
+function CollapseButton({ title, collapse }: { title: string; collapse: Collapse }) {
+  const label = collapse.collapsed ? uk.sheet.expandLabel(title) : uk.sheet.collapseLabel(title);
+  return (
+    <button
+      type="button"
+      className={`${styles.chevron} ${collapse.collapsed ? styles.chevronShut : ''}`}
+      aria-label={label}
+      aria-expanded={!collapse.collapsed}
+      data-tip={label}
+      onClick={collapse.onToggle}
+    >
+      <ChevronDown aria-hidden="true" />
     </button>
   );
 }
