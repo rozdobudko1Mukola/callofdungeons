@@ -179,6 +179,15 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - R-APS-07 / master / state empty, longer than 30 or with an edge space, `appliedByUid` not self, rounds 0, note longer than 200, extra key / denied; state of 30 / allowed
 - R-APS-08 / master / remove a player and his states in one batch / allowed
 
+### Campaign settings (0.3.1, decision 140)
+
+- R-SET-01 / alice (master) / change `settings.cardOrder` to 3 uids / allowed
+- R-SET-02 / alice / add an unknown key `settings.foo` / denied
+- R-SET-03 / alice / `cardOrder` with 100 strings; 101 strings / allowed; denied
+- R-SET-04 / alice / `cardOrder` with a number inside / denied
+- R-SET-05 / bob (player) / change `settings.cardOrder` / denied
+- R-SET-06 / alice / campaign created with only known `settings` keys (also restore from file) / allowed; with an extra key / denied
+
 ## Edge cases outside the rules (app tests)
 
 - Offline: a character or campaign created offline and rejected by the server on sync (risks 13, 15).
