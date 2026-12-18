@@ -1,0 +1,59 @@
+# Permanent preview site of a version branch (decisions 95, 96; spec/tech.md
+# «Тестування гілки версії»). Every push to version/<x.y.z> deploys to the
+# preview channel version-<x-y-z>: the URL stays the same, the channel expires
+# 30 days after the last push and the next push recreates it.
+# Uses the live Firestore and live rules. The live site is deployed only from main.
+name: Deploy version branch preview
+on:
+  push:
+    branches:
+      - 'version/**'
+permissions:
+  checks: write
+  contents: read
+concurrency:
+  group: version-preview-${{ github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  build_and_preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Channel name
+        id: channel
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          version="${BRANCH#version/}"
+          id="version-$(printf '%s' "$version" | tr -c 'a-zA-Z0-9' '-' | tr 'A-Z' 'a-z')"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        id: deploy
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CALLOFDUNGEONS }}
+          projectId: callofdungeons
+          channelId: ${{ steps.channel.outputs.id }}
+          expires: 30d
+      - name: Summary
+        env:
+          URL: ${{ steps.deploy.outputs.details_url }}
+          EXPIRES: ${{ steps.deploy.outputs.expire_time }}
+          CHANNEL: ${{ steps.channel.outputs.id }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          {
+            echo "## Попередній сайт гілки \`$BRANCH\`"
+            echo
+            echo "Канал: \`$CHANNEL\`"
+            echo
+            echo "Адреса: $URL"
+            echo
+            echo "Діє до: $EXPIRES"
+          } >> "$GITHUB_STEP_SUMMARY"
