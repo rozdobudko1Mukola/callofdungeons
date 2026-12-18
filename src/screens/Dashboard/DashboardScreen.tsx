@@ -219,7 +219,7 @@ function PlayerCard({
         <span className={styles.name}>{c.name}</span>
         <span className={styles.class}>{classLine}</span>
         <span className={styles.status}>
-          <span className={`${styles.dot} ${grey ? styles.dotOff : ''}`} aria-hidden="true" />
+          <span className={`${styles.dot} ${grey ? styles.dotOff : ''}`} aria-hidden="true" data-tip={grey ? t.offline : t.online} />
           {withText ? status : grey && time}
         </span>
       </span>
@@ -243,7 +243,7 @@ function PlayerCard({
       {applied.length > 0 && (
         <span className={styles.chips} aria-hidden="true">
           {applied.map((name) => (
-            <span key={name} className={styles.chip} title={name}>
+            <span key={name} className={styles.chip}>
               <IconSpiral stroke={1.75} aria-hidden="true" />
               <span className={styles.chipText}>{name}</span>
             </span>

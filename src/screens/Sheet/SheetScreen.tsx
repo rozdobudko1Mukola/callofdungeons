@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { paths } from '../../app/paths';
 import { saveTextFile } from '../../app/saveFile';
 import { useLayout } from '../../app/useLayout';
+import { useNoPageScroll } from '../../app/useNoPageScroll';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
@@ -185,6 +186,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   // the right (spec розд. 3, DESIGN_SYSTEM розд. 8).
   const layout = useLayout();
   const tablet = layout !== 'phone';
+  useNoPageScroll(tablet);
   const combat = tablet ? (tabs.find((x) => x.id === COMBAT_TAB) ?? tabs[0]) : undefined;
   const switchable = combat ? tabs.filter((x) => x !== combat) : tabs;
   const [tabId, setTabId] = useState(tabs[0]?.id ?? '');

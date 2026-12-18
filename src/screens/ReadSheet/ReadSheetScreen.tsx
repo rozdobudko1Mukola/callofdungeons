@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { paths } from '../../app/paths';
 import { useLayout } from '../../app/useLayout';
+import { useNoPageScroll } from '../../app/useNoPageScroll';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
@@ -222,7 +223,13 @@ function Header({ back, name, sub }: { back: string | null; name?: string; sub?:
 }
 
 function Dot({ on, large }: { on: boolean; large?: boolean }) {
-  return <span className={`${styles.dot} ${on ? '' : styles.dotOff} ${large ? styles.dotLarge : ''}`} aria-hidden="true" />;
+  return (
+    <span
+      className={`${styles.dot} ${on ? '' : styles.dotOff} ${large ? styles.dotLarge : ''}`}
+      aria-hidden="true"
+      data-tip={on ? uk.readSheet.online : uk.readSheet.offline}
+    />
+  );
 }
 
 type LoadedProps = {
@@ -249,6 +256,7 @@ function LoadedSheet({ character, pub, back, embedded, applied, classLevel, stri
   const windowLayout = useLayout();
   const layout = embedded ? 'phone' : windowLayout;
   const tablet = layout !== 'phone';
+  useNoPageScroll(tablet);
   const combat = tablet ? (tabs.find((x) => x.id === COMBAT_TAB) ?? tabs[0]) : undefined;
   const switchable = combat ? tabs.filter((x) => x !== combat) : tabs;
   const [tabId, setTabId] = useState(tabs[0]?.id ?? '');

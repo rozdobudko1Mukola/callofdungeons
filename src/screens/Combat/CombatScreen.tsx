@@ -4,6 +4,7 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { CampaignShell } from '../../app/CampaignShell';
 import { paths } from '../../app/paths';
 import { useLayout } from '../../app/useLayout';
+import { useNoPageScroll } from '../../app/useNoPageScroll';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
@@ -127,6 +128,7 @@ function Running({
   const navigate = useNavigate();
   const layout = useLayout();
   const tablet = layout !== 'phone';
+  useNoPageScroll(tablet);
   const now = useNow();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [selected, setSelected] = useState<string | null>(null);

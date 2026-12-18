@@ -273,7 +273,7 @@ function NpcHpValue({ entry, onSave }: { entry: NpcEntry; onSave: (hp: number) =
 function ConditionChip({ name, onRemove }: { name: string; onRemove: () => void }) {
   return (
     <li className={styles.chip}>
-      <span className={styles.chipText} title={name}>
+      <span className={styles.chipText}>
         {name}
       </span>
       <button type="button" className={styles.chipX} aria-label={t.removeCondition(name)} onClick={onRemove}>

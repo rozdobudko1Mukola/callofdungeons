@@ -98,7 +98,7 @@ export function PlayerQueueCard({
         <span className={styles.cl}>{uk.home.classLevel(c.className, c.level)}</span>
         {common.turn && <span className={styles.tag}>{t.turnTag}</span>}
         <span className={`${styles.cl} ${styles.status}`}>
-          <span className={`${styles.dot} ${grey ? styles.dotOff : ''}`} aria-hidden="true" />
+          <span className={`${styles.dot} ${grey ? styles.dotOff : ''}`} aria-hidden="true" data-tip={grey ? t.offline : t.online} />
           {time}
         </span>
       </span>
@@ -224,7 +224,7 @@ function Chips({ chips }: { chips: Chip[] }) {
   return (
     <span className={styles.chips}>
       {chips.map((c) => (
-        <span key={`${c.imposed ? 'i' : 'o'}:${c.name}`} className={`${styles.chip} ${c.imposed ? styles.chipImposed : ''}`} title={c.name}>
+        <span key={`${c.imposed ? 'i' : 'o'}:${c.name}`} className={`${styles.chip} ${c.imposed ? styles.chipImposed : ''}`}>
           {c.imposed && <IconSpiral stroke={1.75} aria-hidden="true" />}
           <span className={styles.chipText}>{c.name}</span>
         </span>

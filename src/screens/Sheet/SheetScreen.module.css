@@ -266,6 +266,8 @@
 .tabletScreen {
   height: 100dvh;
   min-height: 0;
+  /* Decision 113: whatever does not fit is clipped, the columns scroll. */
+  overflow: hidden;
 }
 
 .columns {

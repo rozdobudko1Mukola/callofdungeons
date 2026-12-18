@@ -1,0 +1,104 @@
+import { expect, test, type Page } from '@playwright/test';
+import { signUp } from './emulator';
+
+// Desktop after playtesting (decisions 108, 112, 113; tasks/0.3-playtest-desktop.md).
+// Run on the tablet project with a desktop window; DT-06 on the phone.
+
+async function newCharacter(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Створити персонажа' }).first().click();
+  await page.getByRole('textbox', { name: /Ім'я/ }).fill(name);
+  await page.getByRole('textbox', { name: /Клас/ }).fill('Паладин');
+  await page.getByRole('button', { name: 'Створити персонажа' }).click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+}
+
+const frame = (page: Page) =>
+  page.evaluate(() => {
+    const root = document.getElementById('root')!.getBoundingClientRect();
+    return {
+      left: root.left,
+      width: root.width,
+      body: getComputedStyle(document.body).backgroundColor,
+      root: getComputedStyle(document.getElementById('root')!).backgroundColor,
+    };
+  });
+
+/** The page itself does not scroll: no overflow at the document level. */
+const pageScrolls = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.scrollingElement!;
+    const style = getComputedStyle(document.documentElement);
+    return style.overflowY !== 'hidden' && el.scrollHeight > el.clientHeight + 1;
+  });
+
+test('DT-01 (112): 1920 px — work area 1280 px centered, darker ground outside; 1100 px — no side ground', async ({ page, request, baseURL }, info) => {
+  test.skip(info.project.name !== 'tablet', 'desktop window');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await signUp(page, request, baseURL!, 'Олег');
+  const wide = await frame(page);
+  expect(wide.width).toBe(1280);
+  expect(wide.left).toBe(320);
+  expect(wide.body).not.toBe(wide.root);
+
+  await page.setViewportSize({ width: 1100, height: 900 });
+  const narrow = await frame(page);
+  expect(narrow.left).toBe(0);
+  expect(narrow.width).toBe(1100);
+  expect(narrow.body).not.toBe(wide.body);
+});
+
+test('DT-02 (113): desktop sheet in «Збірка» with long tabs — no page scroll, «Перейти до гри» fully visible, columns scroll', async ({
+  page,
+  request,
+  baseURL,
+}, info) => {
+  test.skip(info.project.name !== 'tablet', 'desktop window');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signUp(page, request, baseURL!, 'Олег');
+  await newCharacter(page, 'Нір');
+  // «Навички» is long: the right part has to scroll inside.
+  await page.getByRole('tab', { name: 'Навички' }).click();
+  expect(await pageScrolls(page)).toBe(false);
+  const button = page.getByRole('button', { name: 'Перейти до гри' });
+  await expect(button).toBeInViewport({ ratio: 1 });
+  const panel = page.getByRole('tabpanel');
+  const scrolls = await panel.evaluate((el) => {
+    const s = el.closest('main') ?? el;
+    return s.scrollHeight > s.clientHeight;
+  });
+  expect(scrolls).toBe(true);
+
+  // «Гра»: still no page scroll.
+  await button.click();
+  expect(await pageScrolls(page)).toBe(false);
+});
+
+test('DT-03 / DT-04 (108): hover on the «Видно майстру» mark shows its text; hover on «−» shows none', async ({ browser, request, baseURL }, info) => {
+  test.skip(info.project.name !== 'tablet', 'desktop window with a mouse');
+  // A desktop browser: a mouse, no touch (the tablet profile reports no hover).
+  const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  const page = await context.newPage();
+  await signUp(page, request, baseURL!, 'Олег');
+  await newCharacter(page, 'Нір');
+  await page.getByRole('button', { name: 'Перейти до гри' }).click();
+  expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(true);
+  await page.getByRole('img', { name: 'Видно майстру' }).hover();
+  await expect(page.getByTestId('tooltip')).toHaveText('Видно майстру');
+  await page.getByRole('button', { name: 'Мінус 1 ХП' }).hover();
+  await expect(page.getByTestId('tooltip')).toHaveCount(0);
+  await context.close();
+});
+
+test('DT-06: phone 390 px — the page scrolls as before, no frame, no tooltip', async ({ page, request, baseURL }, info) => {
+  test.skip(info.project.name !== 'phone', 'phone');
+  await signUp(page, request, baseURL!, 'Олег');
+  await newCharacter(page, 'Нір');
+  await page.getByRole('tab', { name: 'Навички' }).click();
+  expect(await pageScrolls(page)).toBe(true);
+  const f = await frame(page);
+  expect(f.left).toBe(0);
+  await page.getByRole('button', { name: 'Перейти до гри' }).click();
+  await page.getByRole('tab', { name: 'Основна' }).click();
+  await page.getByRole('img', { name: 'Видно майстру' }).tap();
+  await expect(page.getByTestId('tooltip')).toHaveCount(0);
+});

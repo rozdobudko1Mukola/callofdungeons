@@ -224,8 +224,9 @@ describe('⚑ on the dashboard cards (0.2.1, decision 72)', () => {
     renderApp(signedIn(), ['/campaigns/k1']);
     const arin = screen.getByRole('link', { name: /^Арін/ });
     expect(arin).toHaveAccessibleName(/КЗ 16, Пас\. уваж\. 13, Отруєний, накладений, Позначений, накладений$/);
-    const chips = arin.querySelectorAll('[title]');
-    expect([...chips].map((c) => c.getAttribute('title'))).toEqual(['Отруєний', 'Позначений']);
+    // No native title since 0.3: the desktop tooltip shows a cut name (decision 108).
+    const chips = arin.querySelectorAll('.chip');
+    expect([...chips].map((c) => c.textContent)).toEqual(['Отруєний', 'Позначений']);
     expect(chips[0]!.querySelector('svg')).not.toBeNull();
     expect(screen.getByRole('link', { name: /^Тарн/ })).not.toHaveAccessibleName(/накладений/);
   });
@@ -238,15 +239,15 @@ describe('⚑ on the dashboard cards (0.2.1, decision 72)', () => {
     data.appliedStates.k1 = ready([]);
     act(() => push());
     expect(screen.getByRole('link', { name: /^Арін/ })).not.toHaveAccessibleName(/накладений/);
-    expect(screen.queryByTitle('Отруєний')).toBeNull();
+    expect(screen.queryByText('Отруєний')).toBeNull();
   });
 
-  it('a long name keeps the full text for the title and the screen reader', () => {
+  it('a long name keeps the full text for the tooltip and the screen reader', () => {
     const long = 'Під дією дуже довгого закляття';
     setup([member('p1', 'c1')], [character('c1', 'Арін')]);
     data.appliedStates.k1 = ready([applied('s1', 'c1', long, NOW)], { fromCache: true });
     renderApp(signedIn(), ['/campaigns/k1']);
     expect(screen.getByRole('link', { name: new RegExp(`${long}, накладений`) })).toBeInTheDocument();
-    expect(screen.getByTitle(long)).toHaveTextContent(long);
+    expect(screen.getByText(long)).toHaveTextContent(long);
   });
 });
