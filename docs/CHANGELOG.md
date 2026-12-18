@@ -215,3 +215,4 @@
 | 18.12.2026 | **Рішення 94.** Нетекстовий блок не кладеться в «Нотатки» ні перетягуванням, ні меню | `spec/sheet.md`, `tasks/0.2.1-notes-settings.md`, `tasks/0.2.1-drag-layout.md` |
 | 18.12.2026 | **Рішення 95.** Кожна версія — у гілці `version/<версія>`, PR завдань у неї, готова версія зливається в `main`; `docs/` і правила — одразу в `main` | `spec/tech.md`, `ROADMAP.md`, `CLAUDE.md`, `DECISIONS.md`, `tasks/0.2.1-version-branch.md` |
 | 18.12.2026 | **Рішення 96.** Тестування гілки версії — постійний попередній сайт на бойовій базі; зміни правил заздалегідь окремими PR у `main` | `spec/tech.md`, `DECISIONS.md`, `tasks/0.2.1-version-branch.md` |
+| 18.12.2026 | **Рішення 97.** Тестовий сайт гілок версій — окремий сайт Hosting `callofdungeons-test`, постійна адреса `callofdungeons-test.web.app` без строку дії (замість каналу `version-<версія>`); код — PR #70 | `spec/tech.md`, `DECISIONS.md`, `tasks/0.2.1-version-branch.md` |

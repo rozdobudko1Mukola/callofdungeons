@@ -60,8 +60,8 @@ Mobile first (390 px); every screen has empty, loading (skeleton), error and off
 
 ## Workflow
 
-- Branch → PR → GitHub Actions. Never commit to `main`. Task PRs target `version/<current version>` (decision 95); PRs that change `firestore.rules` go to `main` first, and only if safe for the live app. A finished version reaches `main` in one PR. Test a version on its permanent preview site (live database, `spec/tech.md`).
-- **You merge your own PR** only when every check is green, the PR has no open question for the owner and it does not weaken `firestore.rules` (those only the owner merges). After merging, check the deploy (into `main`: «Deploy to Firebase Hosting on merge»; into `version/*`: the version preview) and report.
+- Branch → PR → GitHub Actions. Never commit to `main`. Task PRs target `version/<current version>` (decision 95); PRs that change `firestore.rules` go to `main` first, and only if safe for the live app. A finished version reaches `main` in one PR. Test a version on its permanent test site `callofdungeons-test.web.app` (live database, `spec/tech.md`).
+- **You merge your own PR** only when every check is green, the PR has no open question for the owner and it does not weaken `firestore.rules` (those only the owner merges). After merging, check the deploy (into `main`: «Deploy to Firebase Hosting on merge»; into `version/*`: «Deploy version branch preview» to the test site) and report.
 - Small PRs, one task or screen group each. PR description: what changed, which `docs/spec/` sections, which acceptance criteria / test IDs are covered, open questions, proposed doc changes.
 - For every feature: acceptance criteria and edge cases — offline, deletion, foreign user, interrupted operation. Test cases: ID / preconditions / steps / expected.
 - Any change to `firestore.rules` → update `tests/rules.test.js`; all must pass on the emulator. Never weaken rules to make the app work.
