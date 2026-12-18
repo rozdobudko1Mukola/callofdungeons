@@ -6,8 +6,10 @@ import type { Block, PublicSheet } from '../../domain/types';
 import { actions, data, fbError, privateSheetReads, push, ready } from '../../test/mocks';
 import { renderApp, setOnline, setViewport, signedIn } from '../../test/session';
 
-// Collapse toggles (рішення 16, `aria-expanded`) change nothing in the sheet.
-const changeButtons = (b: HTMLElement[]) => b.filter((e) => !e.hasAttribute('aria-expanded'));
+// Collapse toggles (рішення 16, `aria-expanded`) and plates that open their
+// description (125, `aria-haspopup`) change nothing in the sheet.
+const changeButtons = (b: HTMLElement[]) =>
+  b.filter((e) => !e.hasAttribute('aria-expanded') && e.getAttribute('aria-haspopup') !== 'dialog');
 
 const NOW = new Date(2026, 11, 17, 21, 5).getTime();
 const PATH = '/campaigns/k1/characters/c1';

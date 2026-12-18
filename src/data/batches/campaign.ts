@@ -14,6 +14,7 @@ import {
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
+import type { ConditionList } from '../../domain/campaignConditions';
 import type { DistanceUnit, WeightUnit } from '../../domain/types';
 import { CAMPAIGN_SCHEMA_VERSION, DEFAULT_ABILITY_NAMES, DEFAULT_CONDITIONS } from '../../domain/sheet';
 import { membershipId } from './ids';
@@ -71,6 +72,18 @@ export function updateCampaign(
   if (change.distanceUnit) data['settings.distanceUnit'] = change.distanceUnit;
   if (change.weightUnit) data['settings.weightUnit'] = change.weightUnit;
   return updateDoc(doc(db, 'campaigns', campaignId), data);
+}
+
+/**
+ * The campaign's conditions list (0.3, decisions 125–128): names and
+ * descriptions in one write, so a rename never leaves a description behind.
+ * Offline it waits in the Firestore queue; a refusal rejects the promise.
+ */
+export function updateConditionList(db: Firestore, campaignId: string, list: ConditionList): Promise<void> {
+  return updateDoc(doc(db, 'campaigns', campaignId), {
+    'settings.conditions': list.conditions,
+    'settings.conditionDescriptions': list.descriptions,
+  });
 }
 
 /**

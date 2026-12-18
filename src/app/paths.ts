@@ -14,6 +14,7 @@ export const paths = {
   readSheet: '/campaigns/:campaignId/characters/:characterId', // 26
   campaignSettings: '/campaigns/:campaignId/settings', // 4
   players: '/campaigns/:campaignId/players', // 10
+  campaignConditions: '/campaigns/:campaignId/settings/conditions', // 0.3, pattern 29
   addCharacter: '/campaigns/:campaignId/players/add', // 30
   profile: '/profile', // 22
   // 0.2 combat manager («Екрани 0.2»): the queue and, on a phone, the NPC screen.

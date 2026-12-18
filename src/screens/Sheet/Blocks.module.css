@@ -1221,3 +1221,12 @@ span.pip {
 .chipImposed .chipIcon + .chipName {
   padding-left: var(--space-1);
 }
+
+/* Description of a campaign condition (127): plain text, line breaks kept. */
+.conditionDescription {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

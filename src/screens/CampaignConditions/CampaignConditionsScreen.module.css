@@ -1,0 +1,101 @@
+/* «Стани» of the campaign (0.3, pattern of schema 29): rows with ✎ and ✕, the name and description sheet. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap-min);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font: var(--text-body);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.icon svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
+.note {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin: auto 0;
+  text-align: center;
+}
+
+.errorIcon {
+  width: calc(var(--icon-md) * 5 / 3);
+  height: calc(var(--icon-md) * 5 / 3);
+  stroke-width: var(--icon-stroke);
+  color: var(--ink-muted);
+}
+
+.errorTitle {
+  margin: 0;
+  font: var(--text-title-md);
+  color: var(--ink);
+}
+
+.errorText {
+  margin: 0 0 var(--space-2);
+  font: var(--text-body);
+  color: var(--ink-muted);
+}

@@ -11,6 +11,7 @@ import {
   removeCondition,
   setExhaustion,
 } from '../../domain/conditions';
+import { descriptionFor, type ConditionList } from '../../domain/campaignConditions';
 import { DEFAULT_CONDITIONS } from '../../domain/sheet';
 import type { ConditionsData } from '../../domain/types';
 import { actions } from '../../data/actions';
@@ -37,19 +38,20 @@ const same = (a: string, b: string) => a.toLocaleLowerCase('uk') === b.toLocaleL
  * Exhaustion is a chip with a level; a tap on other chips does nothing.
  */
 export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
-  const { characterId, mode, track, openSettings, openMove, lit, applied = [] } = useSheet();
+  const { characterId, mode, track, openSettings, openMove, lit, applied = [], conditionInfo = null } = useSheet();
   const [adding, setAdding] = useState(false);
   const [levelOpen, setLevelOpen] = useState(false);
-  // Tapped ⚑ (73, 79). Gone from `applied` (removed by the master) → the sheet closes.
-  const [openApplied, setOpenApplied] = useState<string | null>(null);
-  const shownApplied = openApplied !== null && applied.includes(openApplied) ? openApplied : null;
+  // A tapped plate name (73, 79, 125). Gone (removed here or by the master) → the sheet closes.
+  const [openName, setOpenName] = useState<string | null>(null);
+  const shownName = openName !== null && (applied.includes(openName) || data.items.includes(openName)) ? openName : null;
   const full = conditionCount(data) >= CONDITIONS_MAX;
   const empty = conditionCount(data) === 0 && applied.length === 0;
   const save = (next: ConditionsData) => track(actions.changeConditions(characterId, next));
   // The same state own and applied shows once, as applied (spec «Накладені стани»).
   const own = data.items.filter((name) => !applied.some((a) => same(a, name)));
 
-  if (mode === 'read') return <ReadConditions data={data} applied={applied} lit={lit?.has('conditions') ?? false} />;
+  if (mode === 'read')
+    return <ReadConditions data={data} applied={applied} lit={lit?.has('conditions') ?? false} conditionInfo={conditionInfo} />;
 
   const addButton = (
     <button
@@ -121,11 +123,11 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
             )}
             {own.map((name) => (
               <li key={name} className={styles.chip}>
-                <span className={styles.chipName}>{name}</span>
+                <OwnName name={name} onOpen={setOpenName} />
                 <RemoveButton name={name} onRemove={() => save(removeCondition(data, name))} />
               </li>
             ))}
-            <AppliedChips applied={applied} onOpen={setOpenApplied} />
+            <AppliedChips applied={applied} onOpen={setOpenName} />
             <li className={styles.chipSlot}>{addButton}</li>
           </ul>
         </>
@@ -135,7 +137,7 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
           {uk.sheet.conditionsLimit}
         </p>
       )}
-      {shownApplied !== null && <AppliedStateSheet name={shownApplied} onClose={() => setOpenApplied(null)} />}
+      {shownName !== null && <ConditionInfoSheet name={shownName} list={conditionInfo} onClose={() => setOpenName(null)} />}
       {adding && <AddConditionSheet data={data} list={list} onAdd={save} onClose={() => setAdding(false)} />}
       {levelOpen && (
         <BottomSheet title={uk.sheet.exhaustionTitle} onClose={() => setLevelOpen(false)}>
@@ -159,7 +161,19 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
  * Read-only sheet (26): own conditions without ×, exhaustion with its level
  * and no picker; without conditions the line «Стани · немає».
  */
-function ReadConditions({ data, applied, lit }: { data: ConditionsData; applied: string[]; lit: boolean }) {
+function ReadConditions({
+  data,
+  applied,
+  lit,
+  conditionInfo,
+}: {
+  data: ConditionsData;
+  applied: string[];
+  lit: boolean;
+  conditionInfo: ConditionList | null;
+}) {
+  const [openName, setOpenName] = useState<string | null>(null);
+  const shownName = openName !== null && (applied.includes(openName) || data.items.includes(openName)) ? openName : null;
   const empty = conditionCount(data) === 0 && applied.length === 0;
   const own = data.items.filter((name) => !applied.some((a) => same(a, name)));
   return (
@@ -191,21 +205,22 @@ function ReadConditions({ data, applied, lit }: { data: ConditionsData; applied:
             )}
             {own.map((name) => (
               <li key={name} className={`${styles.chip} ${styles.chipRead}`}>
-                <span className={styles.chipName}>{name}</span>
+                <OwnName name={name} onOpen={setOpenName} />
               </li>
             ))}
-            <AppliedChips applied={applied} />
+            <AppliedChips applied={applied} onOpen={setOpenName} />
           </ul>
         </>
       )}
+      {shownName !== null && <ConditionInfoSheet name={shownName} list={conditionInfo} onClose={() => setOpenName(null)} />}
     </section>
   );
 }
 
 /**
  * Applied by the master (⚑): filled `imposed`, icon `spiral`, no «×», nothing
- * to remove. On the player's own sheet a tap opens the state (73, 79); on the
- * master's read-only sheet display only.
+ * to remove. A tap opens the state with its description (73, 79, 125), on the
+ * player's sheet and on the master's read-only sheet.
  */
 function AppliedChips({ applied, onOpen }: { applied: string[]; onOpen?: (name: string) => void }) {
   return (
@@ -231,15 +246,25 @@ function AppliedChips({ applied, onOpen }: { applied: string[]; onOpen?: (name: 
   );
 }
 
+/** The name of an own plate: a tap opens its sheet (125); «×» stays a separate target. */
+function OwnName({ name, onOpen }: { name: string; onOpen: (name: string) => void }) {
+  return (
+    <button type="button" className={styles.chipOpen} aria-haspopup="dialog" onClick={() => onOpen(name)}>
+      <span className={styles.chipName}>{name}</span>
+    </button>
+  );
+}
+
 /**
- * A tapped ⚑ (79): the name and its description from the campaign list. The
- * list has no descriptions until 0.2.x, so only the name for now, with no
- * empty description area. Read-only: nothing to remove.
+ * A tapped plate (79, 125): the name and its description from the campaign
+ * list (line breaks kept). Without a campaign, without the name in the list
+ * or with an empty description — the name only. Read-only.
  */
-function AppliedStateSheet({ name, onClose }: { name: string; onClose: () => void }) {
+function ConditionInfoSheet({ name, list, onClose }: { name: string; list: ConditionList | null; onClose: () => void }) {
+  const description = descriptionFor(list, name);
   return (
     <BottomSheet title={name} onClose={onClose}>
-      {null}
+      {description !== null ? <p className={styles.conditionDescription}>{description}</p> : null}
     </BottomSheet>
   );
 }

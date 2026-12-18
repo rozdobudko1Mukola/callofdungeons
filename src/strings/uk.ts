@@ -373,6 +373,8 @@ export const uk = {
     unitsHint: 'Змінюється лише підпис у листах, числа не перераховуються',
     lists: 'Списки',
     conditions: 'Стани',
+    /** Screen readers: «Стани, 14». */
+    conditionsLabel: (count: number) => `Стани, ${count}`,
     /** Tag of a later row: «з 0.3». */
     since: (version: string) => `з ${version}`,
     deleteCampaign: 'Видалити кампанію',
@@ -396,6 +398,35 @@ export const uk = {
     deleting: 'Видаляємо…',
     deleteNeedsNetwork: 'Видалення потребує інтернету',
     deleteFailed: 'Не вдалося видалити кампанію. Перевірте інтернет і спробуйте ще раз', // not in spec
+  },
+  // Campaign conditions list (spec/campaign.md «Список станів кампанії», 0.3, decisions 125–128).
+  conditionsList: {
+    title: 'Стани',
+    back: 'До налаштувань',
+    loadingLabel: 'Завантаження станів',
+    add: '+ Додати стан',
+    addLabel: 'Додати стан',
+    limit: 'Не більше 30 станів',
+    emptyTitle: 'Станів ще немає',
+    emptyText: 'Додайте стани, які накладатимете гравцям', // not in spec
+    edit: (name: string) => `Змінити ${name}`,
+    remove: (name: string) => `Видалити ${name}`,
+    hasDescription: 'є опис', // not in spec
+    sheetNew: 'Новий стан',
+    name: 'Назва',
+    namePlaceholder: 'Наприклад, Отруєний',
+    description: "Опис (необов'язково)",
+    descriptionPlaceholder: '– кожен пункт з нового рядка',
+    save: 'Зберегти',
+    errEmpty: 'Введіть назву стану', // not in spec
+    errRepeat: 'Такий стан уже є в списку', // not in spec
+    errExhaustion: 'Виснаження — окремий стан з рівнями', // not in spec
+    offlineLead: 'Немає мережі.',
+    offlineText: "Зміни збережемо на пристрої й синхронізуємо, коли з'явиться інтернет",
+    failed: 'Не вдалося зберегти список станів. Спробуйте ще раз', // not in spec
+    errorTitle: 'Не вдалося відкрити стани',
+    errorText: 'На пристрої немає збереженої копії, а сервер не відповідає. Перевірте інтернет',
+    errorRetry: 'Спробувати ще раз',
   },
   // Campaign players (spec розд. 4 «Гравці кампанії», схема 10; «Екрани 0.1» група 4).
   players: {

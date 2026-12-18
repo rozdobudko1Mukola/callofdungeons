@@ -14,6 +14,7 @@ import DashboardScreen from '../screens/Dashboard/DashboardScreen';
 import ReadSheetScreen from '../screens/ReadSheet/ReadSheetScreen';
 import CampaignSettingsScreen from '../screens/CampaignSettings/CampaignSettingsScreen';
 import PlayersScreen from '../screens/Players/PlayersScreen';
+import CampaignConditionsScreen from '../screens/CampaignConditions/CampaignConditionsScreen';
 import AddCharacterScreen from '../screens/AddCharacter/AddCharacterScreen';
 import ProfileScreen from '../screens/Profile/ProfileScreen';
 import CombatScreen from '../screens/Combat/CombatScreen';
@@ -43,6 +44,7 @@ export const routes: RouteObject[] = [
           { path: paths.readSheet, element: <ReadSheetScreen /> },
           { path: paths.campaignSettings, element: <CampaignSettingsScreen /> },
           { path: paths.players, element: <PlayersScreen /> },
+          { path: paths.campaignConditions, element: <CampaignConditionsScreen /> },
           { path: paths.addCharacter, element: <AddCharacterScreen /> },
           { path: paths.profile, element: <ProfileScreen /> },
           { path: paths.combat, element: <CombatScreen /> },
