@@ -113,16 +113,16 @@ describe('sheet on a tablet', () => {
     );
   });
 
-  it('TAB-6 / landscape, «Збірка» / move «Стани» to «Нотатки» / the menu lists «Навички» and «Нотатки»; one write', async () => {
+  it('TAB-6 / landscape, «Збірка» / move «Стани» to «Навички» / the menu lists «Навички», not «Нотатки» (decision 14); one write', async () => {
     vi.mocked(actions.placeBlocks).mockResolvedValue(undefined);
     open(1180, 'build');
     await userEvent.click(within(left()).getByRole('button', { name: 'Перемістити блок «Стани»' }));
     await userEvent.click(screen.getByRole('button', { name: 'В іншу вкладку…' }));
     const step = screen.getByRole('dialog', { name: 'В іншу вкладку' });
-    expect(within(step).getAllByRole('button').map((b) => b.textContent)).toEqual(
-      expect.arrayContaining(['Навички', 'Нотатки']),
-    );
-    await userEvent.click(within(step).getByRole('button', { name: 'Нотатки' }));
+    const names = within(step).getAllByRole('button').map((b) => b.textContent);
+    expect(names).toContain('Навички');
+    expect(names).not.toContain('Нотатки');
+    await userEvent.click(within(step).getByRole('button', { name: 'Навички' }));
     expect(actions.placeBlocks).toHaveBeenCalledTimes(1);
   });
 
@@ -159,5 +159,53 @@ describe('sheet on a tablet', () => {
     const palette = within(panel).getByRole('region', { name: 'Додати блок' });
     const block = within(panel).getByRole('region', { name: 'Навички' });
     expect(palette.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
+  it('DL-06 / DL-07 / landscape, «Збірка» / grip of «Навички» / place in its column, «У ліву колонку» off; «У праву колонку» writes the column', async () => {
+    vi.mocked(actions.placeBlocks).mockResolvedValue(undefined);
+    open(1180, 'build');
+    await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «Навички»' }));
+    const menu = screen.getByRole('dialog', { name: 'Навички' });
+    expect(within(menu).getByText('Ліва колонка, місце 1 з 1 у вкладці «Навички»')).toBeInTheDocument();
+    expect(within(menu).getByRole('button', { name: 'У ліву колонку' })).toBeDisabled();
+    await userEvent.click(within(menu).getByRole('button', { name: 'У праву колонку' }));
+    expect(actions.placeBlocks).toHaveBeenCalledWith('c1', [
+      expect.objectContaining({ kind: 'block', ref: expect.objectContaining({ blockId: 'skills' }), order: 0, column: 2 }),
+    ]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('DL-06b / «Бій» on the left, portrait tablet, phone / grip menu / no column items; the place is in the tab', async () => {
+    const { unmount } = open(1180, 'build');
+    await userEvent.click(within(left()).getByRole('button', { name: 'Перемістити блок «ХП»' }));
+    expect(screen.getByText('Місце 1 з 4 у вкладці «Бій»')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'У праву колонку' })).not.toBeInTheDocument();
+    unmount();
+    const second = open(820, 'build');
+    await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «Навички»' }));
+    expect(screen.queryByRole('button', { name: 'У праву колонку' })).not.toBeInTheDocument();
+    second.unmount();
+    open(390, 'build');
+    await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «ХП»' }));
+    expect(screen.queryByRole('button', { name: 'У ліву колонку' })).not.toBeInTheDocument();
+  });
+
+  it('DL-16 / «Навички» with one block on the left / «+ Текст» / written with `column: 2` at the bottom', async () => {
+    open(1180, 'build');
+    await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Текст» у «Навички»' }));
+    expect(vi.mocked(actions.addBlock).mock.lastCall![3]).toMatchObject({ type: 'text', order: 1, column: 2 });
+  });
+
+  it('DL-01 / DL-17 / landscape, blocks with columns / «Гра» / each block in its column, no grips', () => {
+    const pub = sheet();
+    pub.tabs.skills!.blocks.t1 = { type: 'text', title: 'Т1', order: 1, mode: 'static', locked: false, column: 1, data: { text: '' } };
+    pub.tabs.skills!.blocks.t2 = { type: 'text', title: 'Т2', order: 2, mode: 'static', locked: false, data: { text: '' } };
+    open(1180, 'play', pub);
+    const panel = screen.getByRole('tabpanel');
+    const col = (name: string) => within(panel).getByRole('region', { name }).closest('[class*="column"]');
+    // «Навички» (1st) and Т1 (`column: 1`) left; Т2 without a column, 3rd → left too.
+    expect(col('Навички')).toBe(col('Т1'));
+    expect(col('Т2')).toBe(col('Т1'));
+    expect(screen.queryAllByRole('button', { name: /^Перемістити блок/ })).toEqual([]);
   });
 });

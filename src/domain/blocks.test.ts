@@ -18,7 +18,7 @@ import {
   removeItemAt,
 } from './blocks';
 import { newPublicSheet } from './sheet';
-import type { Block, PrivateSheet, PublicSheet } from './types';
+import type { Block, Column, PrivateSheet, PublicSheet } from './types';
 
 const block = (over: object) => ({ type: 'text', title: 'Т', order: 0, mode: 'dynamic', locked: false, data: {}, ...over });
 
@@ -226,17 +226,18 @@ describe('reordering (plan 3c, part 2)', () => {
     return newPublicSheet(() => ids[n++]!);
   };
   const names = (tab: b.TabView) => tab.items.map((i) => (i.kind === 'system' ? i.key : i.block.title));
-  /** Applies the changes to a copy of the public sheet (as the write does). */
-  const apply = (pub: PublicSheet, changes: b.OrderChange[], toTabId?: string) => {
+  /** Applies the changes to a copy of the public sheet (as the write does: `tabId` moves, `column` is set). */
+  const apply = (pub: PublicSheet, changes: b.OrderChange[]) => {
     const next = structuredClone(pub);
     for (const c of changes) {
+      if (c.kind === 'block' && c.ref.sheet === 'private') continue; // the private sheet is not checked here
+      const column = c.column !== undefined ? { column: c.column } : {};
       if (c.kind === 'system') {
-        next.system[c.key].order = c.order;
-        if (toTabId) next.system[c.key].tabId = toTabId;
-      } else if (toTabId) {
+        Object.assign(next.system[c.key], { order: c.order, ...column }, c.tabId ? { tabId: c.tabId } : {});
+      } else if (c.tabId) {
         delete next.tabs[c.ref.tabId]!.blocks[c.ref.blockId];
-        next.tabs[toTabId]!.blocks[c.ref.blockId] = { ...c.block, order: c.order };
-      } else next.tabs[c.ref.tabId]!.blocks[c.ref.blockId]!.order = c.order;
+        next.tabs[c.tabId]!.blocks[c.ref.blockId] = { ...c.block, order: c.order, ...column };
+      } else Object.assign(next.tabs[c.ref.tabId]!.blocks[c.ref.blockId]!, { order: c.order, ...column });
     }
     return next;
   };
@@ -286,15 +287,19 @@ describe('reordering (plan 3c, part 2)', () => {
     let tabs = sheetTabs(pub, null);
     const toNotes = b.moveToTab(tabs, tiles, 'notes');
     expect(toNotes).toEqual([
-      { kind: 'system', key: 'ac', order: 0, tabId: 'notes' },
-      { kind: 'system', key: 'initiativeBonus', order: 1, tabId: 'notes' },
-      { kind: 'system', key: 'passivePerception', order: 2, tabId: 'notes' },
+      { kind: 'system', key: 'ac', order: 0, column: 1, tabId: 'notes' },
+      { kind: 'system', key: 'initiativeBonus', order: 1, column: 1, tabId: 'notes' },
+      { kind: 'system', key: 'passivePerception', order: 2, column: 1, tabId: 'notes' },
     ]);
-    pub = apply(pub, toNotes, 'notes');
+    pub = apply(pub, toNotes);
     tabs = sheetTabs(pub, null);
     expect(names(tabs.find((t) => t.id === 'notes')!)).toEqual(['ac', 'initiativeBonus', 'passivePerception']);
     const toSkills = b.moveToTab(tabs, abil, 'skills');
-    expect(toSkills).toMatchObject([{ kind: 'block', order: 1, ref: { tabId: 'combat', blockId: 'abil' } }]);
+    // «Навички» gets its columns (its only block stays left); the block arrives at the bottom of the right one.
+    expect(toSkills).toMatchObject([
+      { kind: 'block', order: 0, column: 1, ref: { tabId: 'skills', blockId: 'skills' } },
+      { kind: 'block', order: 1, column: 2, tabId: 'skills', ref: { tabId: 'combat', blockId: 'abil' } },
+    ]);
     expect(b.moveToTab(tabs, abil, 'combat')).toEqual([]);
   });
 
@@ -312,7 +317,7 @@ describe('reordering (plan 3c, part 2)', () => {
       dropPublicTab: null,
     });
     // HP is in «Секрети» now; going back leaves only private blocks there.
-    const there = apply(pub, changes, 'combat');
+    const there = apply(pub, changes);
     there.system.hp.tabId = 'secret';
     there.tabs.secret = { title: 'Секрети', order: 3, blocks: {} };
     tabs = sheetTabs(there, priv);
@@ -331,5 +336,128 @@ describe('reordering (plan 3c, part 2)', () => {
     const tabs = sheetTabs(pub, null);
     const changes = b.moveToTab(tabs, { kind: 'block', tabId: 'skills', blockId: 'skills' }, 'notes');
     expect(b.tabMovePlan(pub, null, tabs, changes, 'skills', 'notes')).toEqual({ addTab: {}, dropPublicTab: null });
+  });
+});
+
+describe('free layout: columns of the right part (0.2.1, decisions 86–92)', () => {
+  /** «Навички» with text blocks named by `titles`, each with the stored column (undefined: none). */
+  const skills = (blocks: [string, Column | undefined][]) => {
+    let n = 0;
+    const pub = newPublicSheet(() => ['abil', 'skills'][n++]!);
+    pub.tabs.skills!.blocks = {};
+    blocks.forEach(([title, column], i) => {
+      pub.tabs.skills!.blocks[title] = { ...b.newBlock('text', title, i), ...(column ? { column } : {}) };
+    });
+    return pub;
+  };
+  const tab = (pub: ReturnType<typeof skills>, id = 'skills') => sheetTabs(pub, null).find((x) => x.id === id)!;
+  const cols = (t: b.TabView) => b.splitColumns(b.tabUnits(t)).map((c) => c.map((u) => u.key.slice(2)));
+  const target = (title: string): b.MoveTarget => ({ kind: 'block', tabId: 'skills', blockId: title });
+  const brief = (changes: b.OrderChange[]) =>
+    changes.map((c) => [c.kind === 'block' ? c.ref.blockId : c.key, c.order, c.column, c.tabId ?? null]);
+
+  it('DL-01 / old sheet, 4 blocks without `column` / split / 1, 3 left; 2, 4 right, as before 0.2.1', () => {
+    expect(cols(tab(skills([['a', undefined], ['b', undefined], ['c', undefined], ['d', undefined]])))).toEqual([
+      ['a', 'c'],
+      ['b', 'd'],
+    ]);
+  });
+
+  it('DL-01b / stored columns, some invalid / split / by `column`, in `order`; an invalid value reads as none', () => {
+    const pub = skills([['a', 2], ['b', 2], ['c', 1], ['d', undefined]]);
+    (pub.tabs.skills!.blocks.d as unknown as { column: number }).column = 7;
+    // d has no valid column: its place (4th, even) → right.
+    expect(cols(tab(pub))).toEqual([['c'], ['a', 'b', 'd']]);
+  });
+
+  it('DL-16 / left 3, right 2 / new block column / right; equal → left; «Бій» none', () => {
+    expect(b.newBlockColumn(tab(skills([['a', 1], ['b', 1], ['c', 1], ['d', 2], ['e', 2]])))).toBe(2);
+    expect(b.newBlockColumn(tab(skills([['a', 1], ['b', 2]])))).toBe(1);
+    expect(b.newBlockColumn(tab(skills([['a', 2], ['b', 2]])))).toBe(1);
+    expect(b.newBlockColumn(tab(skills([]), 'combat'))).toBeUndefined();
+    expect(b.newBlock('text', 'T', 3, 2)).toMatchObject({ order: 3, column: 2 });
+    expect(b.newBlock('text', 'T', 3)).not.toHaveProperty('column');
+  });
+
+  it('DL-03 / old sheet a b c d / a dropped under d in the right column / one batch: every block gets its column, a at the bottom right', () => {
+    const t = tab(skills([['a', undefined], ['b', undefined], ['c', undefined], ['d', undefined]]));
+    expect(brief(b.dropUnit([t], target('a'), 'skills', 2, 2))).toEqual([
+      ['b', 0, 2, null],
+      ['c', 1, 1, null],
+      ['d', 2, 2, null],
+      ['a', 3, 2, null],
+    ]);
+  });
+
+  it('DL-04 / after DL-03 / phone order / follows `order`: b c d a, the others keep their order', () => {
+    const pub = skills([['b', 2], ['c', 1], ['d', 2], ['a', 2]]);
+    expect(tab(pub).items.map((i) => (i.kind === 'block' ? i.ref.blockId : i.key))).toEqual(['b', 'c', 'd', 'a']);
+  });
+
+  it('DL-07 / a left / «У праву колонку» / bottom of the right column; the current column gives nothing', () => {
+    const t = tab(skills([['a', 1], ['b', 2], ['c', 1], ['d', 2]]));
+    expect(brief(b.moveToColumn(t, target('a'), 2))).toEqual([
+      ['b', 0, 2, null],
+      ['c', 1, 1, null],
+      ['d', 2, 2, null],
+      ['a', 3, 2, null],
+    ]);
+    expect(b.moveToColumn(t, target('a'), 1)).toEqual([]);
+  });
+
+  it('DL-08 / right column A, B / menu of B «Вище» / B above A; the left column untouched', () => {
+    const t = tab(skills([['l1', 1], ['A', 2], ['l2', 1], ['B', 2]]));
+    const changes = b.reorderInColumn(t, target('B'), 'up');
+    expect(brief(changes)).toEqual([
+      ['B', 1, 2, null],
+      ['A', 2, 2, null],
+      ['l2', 3, 1, null],
+    ]);
+    expect(b.columnPlace(t, target('B'))).toEqual({ column: 2, index: 1, count: 2 });
+    expect(b.reorderInColumn(t, target('A'), 'up')).toEqual([]);
+  });
+
+  it('DL-09 / «Навички» on the right / dropped at place 2 of «Бій» / moves to «Бій» there; «Навички» keeps its places, gets columns', () => {
+    let n = 0;
+    const pub = newPublicSheet(() => ['abil', 'skills'][n++]!);
+    pub.tabs.skills!.blocks.t1 = b.newBlock('text', 'Т', 1);
+    const tabs = sheetTabs(pub, null);
+    const changes = b.dropUnit(tabs, { kind: 'block', tabId: 'skills', blockId: 'skills' }, 'combat', null, 1);
+    // «Бій» has no columns: ХП 0, «Навички» 1, then the tiles, «Стани», «Характеристики» renumbered.
+    expect(brief(changes)).toEqual([
+      ['t1', 1, 2, null],
+      ['skills', 1, undefined, 'combat'],
+      ['ac', 2, undefined, null],
+      ['initiativeBonus', 3, undefined, null],
+      ['passivePerception', 4, undefined, null],
+      ['conditions', 5, undefined, null],
+      ['abil', 6, undefined, null],
+    ]);
+  });
+
+  it('DL-09b / a system block in two columns / into the empty right column / `tabId` and `column` written, tiles move together', () => {
+    let n = 0;
+    const pub = newPublicSheet(() => ['abil', 'skills'][n++]!);
+    const tabs = sheetTabs(pub, null);
+    const tiles: b.MoveTarget = { kind: 'system', keys: ['ac', 'initiativeBonus', 'passivePerception'] };
+    // The right column is empty: by `order` the tiles come after «Навички» (left).
+    expect(brief(b.dropUnit(tabs, tiles, 'skills', 2, 0))).toEqual([
+      ['skills', 0, 1, null],
+      ['ac', 1, 2, 'skills'],
+      ['initiativeBonus', 2, 2, 'skills'],
+      ['passivePerception', 3, 2, 'skills'],
+    ]);
+  });
+
+  it('DL-10 / «Нотатки» / grid or system block / refused; text allowed', () => {
+    expect(b.canGoToTab('grid', 'notes')).toBe(false);
+    expect(b.canGoToTab(null, 'notes')).toBe(false);
+    expect(b.canGoToTab('text', 'notes')).toBe(true);
+    expect(b.canGoToTab('grid', 'skills')).toBe(true);
+  });
+
+  it('DL-12 / drop at its own place / nothing to write', () => {
+    const t = tab(skills([['a', 1], ['b', 2]]));
+    expect(b.dropUnit([t], target('b'), 'skills', 2, 0)).toEqual([]);
   });
 });

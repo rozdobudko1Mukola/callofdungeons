@@ -110,11 +110,14 @@ describe('palette «Додати блок»', () => {
     }
   });
 
-  it('PAL-4 / empty «Нотатки», offline / «Текст» / written at order 0 (queued offline), «Додайте блок» before', async () => {
+  it('PAL-4 / NT-01 / NT-05 / empty «Нотатки», offline / «Текст» / only «Текст» offered; written at order 0 (queued offline)', async () => {
     setOnline(false);
     open();
     await userEvent.click(screen.getByRole('tab', { name: 'Нотатки' }));
     expect(screen.getByText('Додайте блок')).toBeInTheDocument();
+    const palette = region('Додати блок');
+    expect(within(palette).getAllByRole('button').map((b) => b.textContent)).toEqual(['Текст']);
+    expect(within(palette).queryByText('Список записів · з 0.5')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Текст»' }));
     expect(actions.addBlock).toHaveBeenCalledWith(
       'c1',

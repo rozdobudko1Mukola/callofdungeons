@@ -72,12 +72,17 @@ export type BlockType = 'number' | 'resource' | 'slots' | 'grid' | 'text' | 'lis
 export type BlockMode = 'static' | 'dynamic';
 export type SystemRole = 'hp' | 'ac' | 'passivePerception' | 'initiativeBonus' | 'conditions';
 
+/** Column of a block in the right part on a landscape tablet and desktop (0.2.1): 1 left, 2 right. */
+export type Column = 1 | 2;
+
 export type Block = {
   type: BlockType;
   title: string;
   order: number;
   mode: BlockMode;
   locked: boolean;
+  /** Absent: the column follows the place by `order` (odd left, even right). */
+  column?: Column;
   data: Record<string, unknown>;
 };
 
@@ -99,6 +104,7 @@ export type SystemBlock<D> = {
   systemRole: SystemRole;
   tabId: string;
   order: number;
+  column?: Column;
   data: D;
 };
 

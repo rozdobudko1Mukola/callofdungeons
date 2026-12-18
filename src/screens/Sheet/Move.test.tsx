@@ -112,21 +112,66 @@ describe('grip ⠿', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('MOV-5 / «Стани» / «В іншу вкладку…» → «Нотатки» / system block to the end of «Нотатки» in one write; toast names the tab', async () => {
+  it('MOV-5 / NT-02 / «Стани» / «В іншу вкладку…» → «Навички» / no «Нотатки» for it; system block to the end of «Навички» in one write; toast names the tab', async () => {
     open();
     await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «Стани»' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'В іншу вкладку…' }));
     const d = screen.getByRole('dialog', { name: 'В іншу вкладку' });
     expect(within(d).getByText('Блок стане в кінець вкладки')).toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: 'Бій' })).not.toBeInTheDocument();
-    await userEvent.click(within(d).getByRole('button', { name: 'Нотатки' }));
+    expect(within(d).queryByRole('button', { name: 'Нотатки' })).not.toBeInTheDocument();
+    await userEvent.click(within(d).getByRole('button', { name: 'Навички' }));
     expect(actions.placeBlocks).toHaveBeenCalledWith(
       'c1',
-      [{ kind: 'system', key: 'conditions', order: 0, tabId: 'notes' }],
-      { fromTabId: 'combat', toTabId: 'notes', plan: { addTab: {}, dropPublicTab: null } },
+      // «Навички» gets its columns written with the move (decision 92); «Стани» at the bottom of the right one.
+      [
+        expect.objectContaining({ kind: 'block', ref: expect.objectContaining({ blockId: 'skills' }), order: 0, column: 1 }),
+        { kind: 'system', key: 'conditions', order: 1, column: 2, tabId: 'skills' },
+      ],
+      { fromTabId: 'combat', toTabId: 'skills', plan: { addTab: {}, dropPublicTab: null } },
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('«Стани» перенесено у вкладку «Нотатки»');
+    expect(screen.getByRole('status')).toHaveTextContent('«Стани» перенесено у вкладку «Навички»');
+  });
+
+  it('NT-02 / «Характеристики» in «Бій», offline / «В іншу вкладку…» / «Навички» listed, «Нотатки» not', async () => {
+    setOnline(false);
+    open();
+    await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «Характеристики»' }));
+    await userEvent.click(screen.getByRole('button', { name: 'В іншу вкладку…' }));
+    const d = screen.getByRole('dialog', { name: 'В іншу вкладку' });
+    expect(within(d).getByRole('button', { name: 'Навички' })).toBeInTheDocument();
+    expect(within(d).queryByRole('button', { name: 'Нотатки' })).not.toBeInTheDocument();
+  });
+
+  it('NT-03 / text block in «Бій» / «В іншу вкладку…» → «Нотатки» / listed; block moves to the end of «Нотатки»', async () => {
+    const pub = sheet();
+    pub.tabs.combat!.blocks.t1 = { type: 'text', title: 'План', order: 9, mode: 'static', locked: false, data: { text: '' } };
+    open(pub);
+    await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «План»' }));
+    await userEvent.click(screen.getByRole('button', { name: 'В іншу вкладку…' }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'В іншу вкладку' })).getByRole('button', { name: 'Нотатки' }));
+    expect(actions.placeBlocks).toHaveBeenCalledWith(
+      'c1',
+      [{ kind: 'block', ref: { sheet: 'public', tabId: 'combat', blockId: 't1' }, block: expect.objectContaining({ title: 'План' }), order: 0, column: 1, tabId: 'notes' }],
+      expect.objectContaining({ fromTabId: 'combat', toTabId: 'notes' }),
+    );
+  });
+
+  it('NT-04 / old sheet: grid block in «Нотатки» / open it, «В іншу вкладку…» → «Бій» / shown with its grip; moves out of «Нотатки»', async () => {
+    const pub = sheet();
+    pub.tabs.notes!.blocks.g1 = { type: 'grid', title: 'Старе', order: 0, mode: 'static', locked: false, data: { cells: [] } };
+    open(pub);
+    await userEvent.click(screen.getByRole('tab', { name: 'Нотатки' }));
+    expect(blockNames()).toEqual(['Старе']);
+    await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «Старе»' }));
+    await userEvent.click(screen.getByRole('button', { name: 'В іншу вкладку…' }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'В іншу вкладку' })).getByRole('button', { name: 'Бій' }));
+    expect(actions.placeBlocks).toHaveBeenCalledWith(
+      'c1',
+      [expect.objectContaining({ kind: 'block', ref: { sheet: 'public', tabId: 'notes', blockId: 'g1' } })],
+      expect.objectContaining({ fromTabId: 'notes', toTabId: 'combat' }),
+    );
   });
 
   it('MOV-6 / tab list / «Назад» / back to the menu without a write', async () => {
@@ -153,7 +198,10 @@ describe('grip ⠿', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Навички' }));
     expect(actions.placeBlocks).toHaveBeenCalledWith(
       'c1',
-      [{ kind: 'block', ref: { sheet: 'private', tabId: 'notes', blockId: 'p1' }, block: expect.objectContaining({ title: 'Борги' }), order: 1 }],
+      [
+        expect.objectContaining({ kind: 'block', ref: expect.objectContaining({ blockId: 'skills' }), order: 0, column: 1 }),
+        { kind: 'block', ref: { sheet: 'private', tabId: 'notes', blockId: 'p1' }, block: expect.objectContaining({ title: 'Борги' }), order: 1, column: 2, tabId: 'skills' },
+      ],
       { fromTabId: 'notes', toTabId: 'skills', plan: { addTab: { private: { tabId: 'skills', title: 'Навички', order: 1 } }, dropPublicTab: null } },
     );
   });

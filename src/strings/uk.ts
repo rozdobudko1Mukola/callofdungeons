@@ -369,7 +369,6 @@ export const uk = {
     unitsHint: 'Змінюється лише підпис у листах, числа не перераховуються',
     lists: 'Списки',
     conditions: 'Стани',
-    abilityNames: 'Назви характеристик',
     /** Tag of a later row: «з 0.2». */
     since: (version: string) => `з ${version}`,
     danger: 'Небезпечна зона',
@@ -665,6 +664,17 @@ export const uk = {
     moveTabHint: 'Блок стане в кінець вкладки',
     moveBack: 'Назад',
     moved: (title: string, tab: string) => `«${title}» перенесено у вкладку «${tab}»`,
+    // 0.2.1 free layout (spec/sheet.md «Вільна розкладка», design/layout.md «Перетягування»); proposed in the PR.
+    moveLeftColumn: 'У ліву колонку',
+    moveRightColumn: 'У праву колонку',
+    movePlaceColumn: (column: 1 | 2, n: number, count: number, tab: string) =>
+      `${column === 1 ? 'Ліва' : 'Права'} колонка, місце ${n} з ${count} у вкладці «${tab}»`,
+    dragLifted: (title: string) => `Піднято «${title}»`,
+    dragPlaceColumn: (column: 1 | 2, n: number) => `${column === 1 ? 'Ліва' : 'Права'} колонка, місце ${n}`,
+    dragPlaceTab: (tab: string, n: number) => `Вкладка «${tab}», місце ${n}`,
+    dragDropped: 'Покладено',
+    dragCancelled: 'Скасовано',
+    dragInstructions: 'Пробіл — підняти блок, стрілки — вибрати місце, пробіл — покласти, Esc — скасувати. Торкання відкриває меню переміщення.',
     lockedNote: 'Заблоковано: розблокуйте, щоб змінити', // not in spec
     // Values in «Збірка» (not in spec: field names).
     numberValue: 'значення',

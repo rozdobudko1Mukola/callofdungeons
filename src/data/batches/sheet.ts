@@ -173,15 +173,19 @@ export function placeBlocks(
   // Regular blocks that go into the destination tab, by document.
   const arriving: Record<BlockRef['sheet'], Record<string, Block>> = { public: {}, private: {} };
   for (const c of changes) {
+    // A change with `tabId` goes to the other tab; the rest get a new place (and column) where they are.
+    const moving = move && c.tabId === move.toTabId;
     if (c.kind === 'system') {
       updates.public.push(new FieldPath('system', c.key, 'order'), c.order);
-      if (move) updates.public.push(new FieldPath('system', c.key, 'tabId'), move.toTabId);
-    } else if (!move) {
+      if (c.column !== undefined) updates.public.push(new FieldPath('system', c.key, 'column'), c.column);
+      if (moving) updates.public.push(new FieldPath('system', c.key, 'tabId'), move.toTabId);
+    } else if (!moving) {
       updates[c.ref.sheet].push(blockPath(c.ref, 'order'), c.order);
+      if (c.column !== undefined) updates[c.ref.sheet].push(blockPath(c.ref, 'column'), c.column);
     } else {
       // The dropped public tab takes the old field with it (no overlapping paths in one update).
       if (!(c.ref.sheet === 'public' && dropped === c.ref.tabId)) updates[c.ref.sheet].push(blockPath(c.ref), deleteField());
-      arriving[c.ref.sheet][c.ref.blockId] = { ...c.block, order: c.order };
+      arriving[c.ref.sheet][c.ref.blockId] = { ...c.block, order: c.order, ...(c.column !== undefined ? { column: c.column } : {}) };
     }
   }
   if (move) {
