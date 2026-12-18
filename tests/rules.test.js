@@ -684,11 +684,147 @@ describe('Заміна, прибирання, видалення кампані�
   });
 });
 
-describe('Пізніші версії', () => {
-  it('R-FUT-01: стани, бій, нотатки, журнал і бестіарій закриті', async () => {
+describe('Бій (0.2)', () => {
+  const combat = (over = {}) => ({
+    round: 1,
+    turn: 'p_bob',
+    participants: {
+      p_bob: { kind: 'player', uid: 'bob', order: 1, initiative: null },
+      n1: { kind: 'npc', order: 2, initiative: 12, name: 'Гоблін 1', hp: 7, hpMax: 7, ac: 15, conditions: [], notes: '' },
+    },
+    out: {},
+    startedAt: ts,
+    schemaVersion: 1,
+    ...over,
+  });
+  const seedCombat = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'campaigns/c1/combat/current'), combat()));
+
+  it('R-CMB-01: майстер починає бій', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), 'campaigns/c1/combat/current'), combat()));
+  });
+  it('R-CMB-02: майстер читає, змінює поле учасника й наступний хід', async () => {
+    await seedCombat();
     const db = as('alice');
-    await assertFails(setDoc(doc(db, 'campaigns/c1/appliedStates/s1'), { characterId: 'ch_bob', name: 'Осліплений' }));
-    await assertFails(setDoc(doc(db, 'campaigns/c1/combat/current'), { round: 1 }));
+    await assertSucceeds(getDoc(doc(db, 'campaigns/c1/combat/current')));
+    await assertSucceeds(updateDoc(doc(db, 'campaigns/c1/combat/current'), { 'participants.n1.hp': 6 }));
+    await assertSucceeds(updateDoc(doc(db, 'campaigns/c1/combat/current'), { turn: 'n1', round: 2 }));
+  });
+  it('R-CMB-03: майстер завершує бій', async () => {
+    await seedCombat();
+    await assertSucceeds(deleteDoc(doc(as('alice'), 'campaigns/c1/combat/current')));
+  });
+  it('R-CMB-04: гравець кампанії не читає й не пише бій (CMB-09)', async () => {
+    await seedCombat();
+    const db = as('bob');
+    await assertFails(getDoc(doc(db, 'campaigns/c1/combat/current')));
+    await assertFails(updateDoc(doc(db, 'campaigns/c1/combat/current'), { round: 5 }));
+    await assertFails(deleteDoc(doc(db, 'campaigns/c1/combat/current')));
+  });
+  it('R-CMB-05: чужий користувач і майстер іншої кампанії не читають бій', async () => {
+    await seedCombat();
+    await assertFails(getDoc(doc(as('carol'), 'campaigns/c1/combat/current')));
+    await assertFails(getDoc(doc(as('dave'), 'campaigns/c1/combat/current')));
+    await assertFails(setDoc(doc(as('dave'), 'campaigns/c1/combat/current'), combat()));
+    await assertFails(getDoc(doc(anon(), 'campaigns/c1/combat/current')));
+  });
+  it('R-CMB-06: лише документ current', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'campaigns/c1/combat/second'), combat()));
+  });
+  it('R-CMB-07: неправильна форма відхиляється', async () => {
+    const db = as('alice');
+    const ref = doc(db, 'campaigns/c1/combat/current');
+    await assertFails(setDoc(ref, combat({ round: 0 })));
+    await assertFails(setDoc(ref, combat({ round: 1.5 })));
+    await assertFails(setDoc(ref, combat({ turn: 5 })));
+    await assertFails(setDoc(ref, combat({ participants: [] })));
+    await assertFails(setDoc(ref, combat({ extra: true })));
+    const { out, ...noOut } = combat();
+    await assertFails(setDoc(ref, noOut));
+  });
+  it('R-CMB-08: видалення кампанії стирає бій тим самим пакетом', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'campaigns/c1/combat/current'), combat());
+      await deleteDoc(doc(db, 'memberships/c1_bob'));
+    });
+    const db = as('alice');
+    const b = writeBatch(db);
+    b.delete(doc(db, 'campaigns/c1/combat/current'));
+    b.delete(doc(db, 'memberships/c1_alice'));
+    b.delete(doc(db, 'campaigns/c1'));
+    await assertSucceeds(b.commit());
+  });
+});
+
+describe('Накладені стани (0.2)', () => {
+  const applied = (over = {}) => ({
+    characterId: 'ch_bob',
+    ownerUid: 'bob',
+    state: 'Отруєний',
+    appliedByUid: 'alice',
+    appliedAt: ts,
+    rounds: null,
+    note: null,
+    schemaVersion: 1,
+    ...over,
+  });
+  const SID = 'campaigns/c1/appliedStates/ch_bob_s1';
+  const seedApplied = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), SID), applied()));
+
+  it('R-APS-01: майстер накладає стан на персонажа своєї кампанії', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), SID), applied()));
+    await assertSucceeds(setDoc(doc(as('alice'), SID), applied({ rounds: 3, note: 'Отрута павука' })));
+  });
+  it('R-APS-02: майстер знімає стан', async () => {
+    await seedApplied();
+    await assertSucceeds(deleteDoc(doc(as('alice'), SID)));
+  });
+  it('R-APS-03: гравець читає свої стани запитом з ownerUid, але не пише й не знімає', async () => {
+    await seedApplied();
+    const db = as('bob');
+    await assertSucceeds(getDocs(query(collection(db, 'campaigns/c1/appliedStates'), where('ownerUid', '==', 'bob'))));
+    await assertSucceeds(getDoc(doc(db, SID)));
+    await assertFails(deleteDoc(doc(db, SID)));
+    await assertFails(setDoc(doc(db, 'campaigns/c1/appliedStates/ch_bob_s2'), applied({ appliedByUid: 'bob' })));
+  });
+  it('R-APS-04: гравець не читає всі стани кампанії без фільтра', async () => {
+    await seedApplied();
+    await assertFails(getDocs(collection(as('bob'), 'campaigns/c1/appliedStates')));
+  });
+  it('R-APS-05: чужий користувач не бачить станів; майстер іншої кампанії не накладає', async () => {
+    await seedApplied();
+    await assertFails(getDoc(doc(as('carol'), SID)));
+    await assertFails(setDoc(doc(as('dave'), 'campaigns/c1/appliedStates/x'), applied({ appliedByUid: 'dave' })));
+  });
+  it('R-APS-06: лише на персонажа цієї кампанії й з правильним власником', async () => {
+    const db = as('alice');
+    await assertFails(setDoc(doc(db, 'campaigns/c1/appliedStates/x'), applied({ characterId: 'ch_carol', ownerUid: 'carol' })));
+    await assertFails(setDoc(doc(db, 'campaigns/c1/appliedStates/x'), applied({ ownerUid: 'carol' })));
+  });
+  it('R-APS-07: межі полів', async () => {
+    const db = as('alice');
+    const ref = doc(db, 'campaigns/c1/appliedStates/x');
+    await assertFails(setDoc(ref, applied({ state: '' })));
+    await assertFails(setDoc(ref, applied({ state: str(31) })));
+    await assertFails(setDoc(ref, applied({ state: ' Отруєний' })));
+    await assertFails(setDoc(ref, applied({ appliedByUid: 'bob' })));
+    await assertFails(setDoc(ref, applied({ rounds: 0 })));
+    await assertFails(setDoc(ref, applied({ note: str(201) })));
+    await assertFails(setDoc(ref, applied({ extra: 1 })));
+    await assertSucceeds(setDoc(ref, applied({ state: str(30) })));
+  });
+  it('R-APS-08: прибирання гравця скидає його стани тим самим пакетом', async () => {
+    await seedApplied();
+    const db = as('alice');
+    const b = removeBobBatch(db);
+    b.delete(doc(db, SID));
+    await assertSucceeds(b.commit());
+  });
+});
+
+describe('Пізніші версії', () => {
+  it('R-FUT-01: нотатки, журнал і бестіарій закриті', async () => {
+    const db = as('alice');
     await assertFails(setDoc(doc(db, 'campaigns/c1/notes/n1'), { text: 'Нотатка' }));
     await assertFails(setDoc(doc(db, 'campaigns/c1/log/l1'), { text: 'Запис' }));
     await assertFails(setDoc(doc(db, 'users/alice/bestiary/b1'), { name: 'Гоблін' }));

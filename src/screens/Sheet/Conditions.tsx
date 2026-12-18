@@ -1,3 +1,4 @@
+import { IconSpiral } from '@tabler/icons-react';
 import { Check, Plus, Settings, X } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import {
@@ -36,14 +37,16 @@ const same = (a: string, b: string) => a.toLocaleLowerCase('uk') === b.toLocaleL
  * Exhaustion is a chip with a level; a tap on other chips does nothing.
  */
 export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
-  const { characterId, mode, track, openSettings, openMove, lit } = useSheet();
+  const { characterId, mode, track, openSettings, openMove, lit, applied = [] } = useSheet();
   const [adding, setAdding] = useState(false);
   const [levelOpen, setLevelOpen] = useState(false);
   const full = conditionCount(data) >= CONDITIONS_MAX;
-  const empty = conditionCount(data) === 0;
+  const empty = conditionCount(data) === 0 && applied.length === 0;
   const save = (next: ConditionsData) => track(actions.changeConditions(characterId, next));
+  // The same state own and applied shows once, as applied (spec «Накладені стани»).
+  const own = data.items.filter((name) => !applied.some((a) => same(a, name)));
 
-  if (mode === 'read') return <ReadConditions data={data} lit={lit?.has('conditions') ?? false} />;
+  if (mode === 'read') return <ReadConditions data={data} applied={applied} lit={lit?.has('conditions') ?? false} />;
 
   const addButton = (
     <button
@@ -113,12 +116,13 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
                 <RemoveButton name={EXHAUSTION} onRemove={() => save(removeCondition(data, EXHAUSTION))} />
               </li>
             )}
-            {data.items.map((name) => (
+            {own.map((name) => (
               <li key={name} className={styles.chip}>
                 <span className={styles.chipName}>{name}</span>
                 <RemoveButton name={name} onRemove={() => save(removeCondition(data, name))} />
               </li>
             ))}
+            <AppliedChips applied={applied} />
             <li className={styles.chipSlot}>{addButton}</li>
           </ul>
         </>
@@ -151,8 +155,9 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
  * Read-only sheet (26): own conditions without ×, exhaustion with its level
  * and no picker; without conditions the line «Стани · немає».
  */
-function ReadConditions({ data, lit }: { data: ConditionsData; lit: boolean }) {
-  const empty = conditionCount(data) === 0;
+function ReadConditions({ data, applied, lit }: { data: ConditionsData; applied: string[]; lit: boolean }) {
+  const empty = conditionCount(data) === 0 && applied.length === 0;
+  const own = data.items.filter((name) => !applied.some((a) => same(a, name)));
   return (
     <section
       className={`${styles.block} ${empty ? styles.collapsed : ''} ${lit ? styles.lit : ''}`}
@@ -180,15 +185,31 @@ function ReadConditions({ data, lit }: { data: ConditionsData; lit: boolean }) {
                 <span className={styles.chipName}>{uk.sheet.exhaustion(data.exhaustion)}</span>
               </li>
             )}
-            {data.items.map((name) => (
+            {own.map((name) => (
               <li key={name} className={`${styles.chip} ${styles.chipRead}`}>
                 <span className={styles.chipName}>{name}</span>
               </li>
             ))}
+            <AppliedChips applied={applied} />
           </ul>
         </>
       )}
     </section>
+  );
+}
+
+/** Applied by the master (⚑): filled `imposed`, icon `spiral`, no «×», read-only. */
+function AppliedChips({ applied }: { applied: string[] }) {
+  return (
+    <>
+      {applied.map((name) => (
+        <li key={`applied:${name}`} className={`${styles.chip} ${styles.chipRead} ${styles.chipImposed}`}>
+          <IconSpiral className={styles.chipIcon} stroke={1.75} aria-hidden="true" />
+          <span className={styles.chipName}>{name}</span>
+          <span className="visually-hidden">, {uk.combat.imposed}</span>
+        </li>
+      ))}
+    </>
   );
 }
 
@@ -208,7 +229,7 @@ type SheetProps = {
 };
 
 /** «Додати стан»: the list (present ones inactive, «вже є») and «Свій стан». */
-function AddConditionSheet({ data, list, onAdd, onClose }: SheetProps) {
+export function AddConditionSheet({ data, list, onAdd, onClose }: SheetProps) {
   const [custom, setCustom] = useState('');
   const [error, setError] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);

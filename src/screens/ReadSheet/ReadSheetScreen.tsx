@@ -1,12 +1,12 @@
 import { ArrowLeft, Eye, RefreshCw, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { paths } from '../../app/paths';
 import { useLayout } from '../../app/useLayout';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
-import { useCharacter, usePublicSheet, type DocState } from '../../data/hooks';
+import { useCampaignAppliedStates, useCharacter, usePublicSheet, type DocState } from '../../data/hooks';
 import { useDocView } from '../../data/listView';
 import { useJustChangedBlocks } from '../../data/useJustChanged';
 import { useNow } from '../../data/useNow';
@@ -36,10 +36,32 @@ function denied(state: DocState<unknown>): boolean {
  * 26 «Лист для читання» (spec розд. 18, DESIGN_SYSTEM розд. 7–8): the
  * master sees the public sheet live, with nothing that changes it. The private
  * part is never subscribed to (the rules refuse it anyway): hidden blocks and
- * tabs are absent, not greyed. ← always leads to the dashboard.
+ * tabs are absent, not greyed. ← leads to the dashboard, or to the combat queue when opened from it.
  */
 export default function ReadSheetScreen() {
   const { campaignId = '', characterId = '' } = useParams();
+  const location = useLocation();
+  // Opened from a combat card (53): ← returns to the queue.
+  const fromCombat = (location.state as { from?: string } | null)?.from === 'combat';
+  const back = fromCombat ? paths.combat.replace(':campaignId', campaignId) : paths.dashboard.replace(':campaignId', campaignId);
+  return <ReadSheetView campaignId={campaignId} characterId={characterId} back={back} />;
+}
+
+/**
+ * The read-only sheet. `embedded`: in the combat panel on a tablet (55) —
+ * the phone layout, no ←.
+ */
+export function ReadSheetView({
+  campaignId,
+  characterId,
+  back: backTo,
+  embedded = false,
+}: {
+  campaignId: string;
+  characterId: string;
+  back: string;
+  embedded?: boolean;
+}) {
   const navigate = useNavigate();
   const online = useOnline();
   const now = useNow();
@@ -50,6 +72,15 @@ export default function ReadSheetScreen() {
   const pub = useDocView(pubState);
   const roster = useRoster(campaignId, attempt);
   const dashboard = paths.dashboard.replace(':campaignId', campaignId);
+  const back = embedded ? null : backTo;
+  const appliedState = useCampaignAppliedStates(campaignId);
+  const applied = useMemo(
+    () =>
+      appliedState.status === 'ready'
+        ? appliedState.data.filter((a) => a.characterId === characterId).map((a) => a.state)
+        : [],
+    [appliedState, characterId],
+  );
   const retry = () => setAttempt((n) => n + 1);
 
   const row = roster.kind === 'list' ? roster.rows.find((r) => r.character.id === characterId) : undefined;
@@ -83,7 +114,7 @@ export default function ReadSheetScreen() {
 
   if (gone) {
     return (
-      <Screen back={dashboard} bare>
+      <Screen back={back} bare>
         <main className={sheetStyles.main}>
           <div role="alert">
             <EmptyState title={t.goneTitle} text={t.goneText}>
@@ -101,7 +132,7 @@ export default function ReadSheetScreen() {
 
   if (!last && (character.kind === 'noCopy' || pub.kind === 'noCopy' || (character.kind === 'doc' && pub.kind === 'missing'))) {
     return (
-      <Screen back={dashboard} name={known?.name} sub={classLevel}>
+      <Screen back={back} name={known?.name} sub={classLevel}>
         <main className={sheetStyles.main}>
           <div className={sheetStyles.error} role="alert">
             <TriangleAlert className={sheetStyles.errorIcon} aria-hidden="true" />
@@ -121,7 +152,7 @@ export default function ReadSheetScreen() {
 
   if (!last) {
     return (
-      <Screen back={dashboard} name={known?.name} sub={[classLevel, t.loading].filter(Boolean).join(' · ')}>
+      <Screen back={back} name={known?.name} sub={[classLevel, t.loading].filter(Boolean).join(' · ')}>
         <SheetSkeleton label={t.loadingLabel} />
       </Screen>
     );
@@ -141,7 +172,9 @@ export default function ReadSheetScreen() {
     <LoadedSheet
       character={character.kind === 'doc' ? character.data : last.character}
       pub={pub.kind === 'doc' ? pub.data : last.pub}
-      back={dashboard}
+      back={back}
+      embedded={embedded}
+      applied={applied}
       classLevel={classLevel}
       strip={strip}
       presence={roster.kind === 'list' && roster.live && live && row ? row : null}
@@ -153,7 +186,7 @@ export default function ReadSheetScreen() {
   );
 }
 
-type ScreenProps = { back: string; name?: string; sub?: ReactNode; bare?: boolean; children: ReactNode };
+type ScreenProps = { back: string | null; name?: string; sub?: ReactNode; bare?: boolean; children: ReactNode };
 
 /** Header of the read-only sheet: ←, name, the line under it and «лише читання». */
 function Screen({ back, name, sub, bare, children }: ScreenProps) {
@@ -166,12 +199,14 @@ function Screen({ back, name, sub, bare, children }: ScreenProps) {
 }
 
 /** Without `name` only ← (scheme «Персонажа немає»). */
-function Header({ back, name, sub }: { back: string; name?: string; sub?: ReactNode }) {
+function Header({ back, name, sub }: { back: string | null; name?: string; sub?: ReactNode }) {
   return (
     <header className={sheetStyles.header}>
-      <Link to={back} className={sheetStyles.headerButton} aria-label={t.back}>
-        <ArrowLeft aria-hidden="true" />
-      </Link>
+      {back !== null && (
+        <Link to={back} className={sheetStyles.headerButton} aria-label={t.back}>
+          <ArrowLeft aria-hidden="true" />
+        </Link>
+      )}
       <div className={sheetStyles.who}>
         {name !== undefined && <h1 className={sheetStyles.name}>{name}</h1>}
         {sub && <p className={`${sheetStyles.sub} ${styles.sub}`}>{sub}</p>}
@@ -193,7 +228,10 @@ function Dot({ on, large }: { on: boolean; large?: boolean }) {
 type LoadedProps = {
   character: Character;
   pub: PublicSheet;
-  back: string;
+  back: string | null;
+  embedded: boolean;
+  /** States the master applied (⚑), shown in «Стани» (0.2). */
+  applied: string[];
   classLevel: string;
   strip: 'offline' | 'server' | null;
   /** Live roster row of this character: the player's online status. */
@@ -205,10 +243,11 @@ type LoadedProps = {
   onRetry: () => void;
 };
 
-function LoadedSheet({ character, pub, back, classLevel, strip, presence, stateTime, now, lit, onRetry }: LoadedProps) {
+function LoadedSheet({ character, pub, back, embedded, applied, classLevel, strip, presence, stateTime, now, lit, onRetry }: LoadedProps) {
   const tabs = useMemo(() => readTabs(pub), [pub]);
   // Tablet: «Бій» in the left column, the other tabs on the right, as on the player's sheet.
-  const layout = useLayout();
+  const windowLayout = useLayout();
+  const layout = embedded ? 'phone' : windowLayout;
   const tablet = layout !== 'phone';
   const combat = tablet ? (tabs.find((x) => x.id === COMBAT_TAB) ?? tabs[0]) : undefined;
   const switchable = combat ? tabs.filter((x) => x !== combat) : tabs;
@@ -224,8 +263,9 @@ function LoadedSheet({ character, pub, back, classLevel, strip, presence, stateT
       openMove: () => undefined,
       removeBlock: () => undefined,
       lit,
+      applied,
     }),
-    [character.id, lit],
+    [character.id, lit, applied],
   );
 
   const lastSeen = presence?.member.lastSeenAt ?? null;

@@ -1,6 +1,7 @@
 import { ArrowLeft, NotebookPen, Settings, Skull, Swords, Users, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { useCombat } from '../data/hooks';
 import { uk } from '../strings/uk';
 import { paths } from './paths';
 import styles from './CampaignShell.module.css';
@@ -13,7 +14,15 @@ type Props = {
   /** Line under the title: «Майстер · 5 гравців, 3 онлайн». */
   sub: ReactNode;
   /** Active item of the bottom menu; a sub-screen (10) has no menu. */
-  active: 'players' | 'campaign' | null;
+  active: 'players' | 'campaign' | 'combat' | null;
+  /** Buttons on the right of the header (combat: sort, «Завершити бій»). */
+  actions?: ReactNode;
+  /** Pinned under the header, above the banners (combat: «Наступний хід»). */
+  toolbar?: ReactNode;
+  /** Floating over the content above the bottom menu (combat: «+»). */
+  fab?: ReactNode;
+  /** The full width on a tablet without the card grid (combat: queue and panel). */
+  wide?: boolean;
   /** ← target; the home screen by default. */
   back?: { to: string; label: string };
   /** Pinned under the content (sub-screens: «Додати персонажа за кодом»). */
@@ -28,11 +37,29 @@ type Props = {
 /**
  * Master's campaign screens (spec розд. 4–5): ← «На головний екран», campaign
  * name and a line under it, the content and the bottom menu «Гравці»,
- * «Нотатки», «Кампанія», «Бій», «Бестіарій». Later items are grey and do nothing.
+ * «Нотатки», «Кампанія», «Бій» (0.2), «Бестіарій». Later items are grey and do nothing.
  */
-export function CampaignShell({ campaignId, title, sub, active, back, footer, banners, children, busy, grid }: Props) {
+export function CampaignShell({
+  campaignId,
+  title,
+  sub,
+  active,
+  back,
+  footer,
+  banners,
+  children,
+  busy,
+  grid,
+  actions,
+  toolbar,
+  fab,
+  wide,
+}: Props) {
+  // Decision 50: a marker on «Бій» while a combat runs; from the device cache offline.
+  const combat = useCombat(active ? campaignId : null);
+  const running = combat.status === 'ready';
   return (
-    <div className={`${styles.shell} ${grid ? styles.wide : ''}`}>
+    <div className={`${styles.shell} ${grid || wide ? styles.wide : ''}`}>
       <header className={styles.header}>
         <Link to={back?.to ?? paths.campaigns} className={styles.back} aria-label={back?.label ?? uk.dashboard.back}>
           <ArrowLeft aria-hidden="true" />
@@ -41,35 +68,78 @@ export function CampaignShell({ campaignId, title, sub, active, back, footer, ba
           <h1 className={styles.title}>{title}</h1>
           {sub && <p className={styles.sub}>{sub}</p>}
         </div>
+        {actions}
       </header>
+      {toolbar && <div className={styles.toolbar}>{toolbar}</div>}
       {banners && <div className={styles.banners}>{banners}</div>}
       <main className={`${styles.main} ${grid ? styles.grid : ''}`} aria-busy={busy || undefined}>
         {children}
       </main>
       {footer && <div className={styles.footer}>{footer}</div>}
-      {active && (
-        <nav className={styles.nav} aria-label={t.label}>
-          <NavItem icon={Users} label={t.players} to={paths.dashboard.replace(':campaignId', campaignId)} current={active === 'players'} />
-          <LaterItem icon={NotebookPen} label={t.notes} version="0.4" />
-          <NavItem
-            icon={Settings}
-            label={t.campaign}
-            to={paths.campaignSettings.replace(':campaignId', campaignId)}
-            current={active === 'campaign'}
-          />
-          <LaterItem icon={Swords} label={t.combat} version="0.2" />
-          <LaterItem icon={Skull} label={t.bestiary} version="0.4" />
-        </nav>
-      )}
+      {fab}
+      {active && <CampaignNav campaignId={campaignId} active={active} running={running} />}
     </div>
   );
 }
 
-function NavItem({ icon: Icon, label, to, current }: { icon: LucideIcon; label: string; to: string; current: boolean }) {
+/** The bottom menu of the campaign; the marker on «Бій» while a combat runs. */
+export function CampaignNav({
+  campaignId,
+  active,
+  running,
+}: {
+  campaignId: string;
+  active: 'players' | 'campaign' | 'combat';
+  running?: boolean;
+}) {
+  const combat = useCombat(running === undefined ? campaignId : null);
+  const isRunning = running ?? combat.status === 'ready';
   return (
-    <Link to={to} className={`${styles.navItem} ${current ? styles.active : ''}`} aria-current={current ? 'page' : undefined}>
+    <nav className={styles.nav} aria-label={t.label}>
+      <NavItem icon={Users} label={t.players} to={paths.dashboard.replace(':campaignId', campaignId)} current={active === 'players'} />
+      <LaterItem icon={NotebookPen} label={t.notes} version="0.4" />
+      <NavItem
+        icon={Settings}
+        label={t.campaign}
+        to={paths.campaignSettings.replace(':campaignId', campaignId)}
+        current={active === 'campaign'}
+      />
+      <NavItem
+        icon={Swords}
+        label={t.combat}
+        to={paths.combat.replace(':campaignId', campaignId)}
+        current={active === 'combat'}
+        marker={isRunning ? t.combatRunning : undefined}
+      />
+      <LaterItem icon={Skull} label={t.bestiary} version="0.4" />
+    </nav>
+  );
+}
+
+function NavItem({
+  icon: Icon,
+  label,
+  to,
+  current,
+  marker,
+}: {
+  icon: LucideIcon;
+  label: string;
+  to: string;
+  current: boolean;
+  /** Accessible name with a marker dot («Бій, іде бій»): not by colour only. */
+  marker?: string;
+}) {
+  return (
+    <Link
+      to={to}
+      className={`${styles.navItem} ${current ? styles.active : ''}`}
+      aria-current={current ? 'page' : undefined}
+      aria-label={marker}
+    >
       <Icon className={styles.navIcon} aria-hidden="true" />
       {label}
+      {marker && <span className={styles.marker} aria-hidden="true" data-testid="combat-marker" />}
     </Link>
   );
 }

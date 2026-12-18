@@ -32,6 +32,9 @@ export const data = {
   characters: {} as Record<string, Any>,
   publicSheets: {} as Record<string, Any>,
   privateSheets: {} as Record<string, Any>,
+  /** 0.2: combat by campaign id; applied states by campaign id. */
+  combats: {} as Record<string, Any>,
+  appliedStates: {} as Record<string, Any>,
 };
 
 /** Ids every `usePrivateSheet` call asked for: the master's screens never ask. */
@@ -85,6 +88,11 @@ export const actions = {
   setSystemLocked: vi.fn(),
   lockStatic: vi.fn(),
   changeDisplayName: vi.fn(),
+  startCombat: vi.fn(),
+  updateCombat: vi.fn(),
+  endCombat: vi.fn(),
+  applyState: vi.fn(),
+  removeAppliedState: vi.fn(),
 };
 
 export function resetMocks() {
@@ -96,9 +104,11 @@ export function resetMocks() {
   data.characters = {};
   data.publicSheets = {};
   data.privateSheets = {};
+  data.combats = {};
+  data.appliedStates = {};
   privateSheetReads.length = 0;
   for (const fn of Object.values(actions)) fn.mockReset();
-  for (const key of ['changeHp', 'changeSystemValue', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'setSystemLocked', 'lockStatic', 'deleteCharacter', 'updateCharacterMeta', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'addCharacter', 'changeDisplayName'] as const) {
+  for (const key of ['changeHp', 'changeSystemValue', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'setSystemLocked', 'lockStatic', 'deleteCharacter', 'updateCharacterMeta', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'addCharacter', 'changeDisplayName', 'startCombat', 'updateCombat', 'endCombat', 'applyState', 'removeAppliedState'] as const) {
     actions[key].mockResolvedValue(undefined);
   }
   auth.sendSignInLink.mockReset().mockResolvedValue();

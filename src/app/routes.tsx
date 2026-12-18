@@ -16,6 +16,8 @@ import CampaignSettingsScreen from '../screens/CampaignSettings/CampaignSettings
 import PlayersScreen from '../screens/Players/PlayersScreen';
 import AddCharacterScreen from '../screens/AddCharacter/AddCharacterScreen';
 import ProfileScreen from '../screens/Profile/ProfileScreen';
+import CombatScreen from '../screens/Combat/CombatScreen';
+import NpcScreen from '../screens/Combat/NpcScreen';
 import NotFoundScreen from '../screens/NotFound/NotFoundScreen';
 
 // Bottom sheets (23 sheet menu, 25 block settings, 27 unlink notice,
@@ -43,6 +45,8 @@ export const routes: RouteObject[] = [
           { path: paths.players, element: <PlayersScreen /> },
           { path: paths.addCharacter, element: <AddCharacterScreen /> },
           { path: paths.profile, element: <ProfileScreen /> },
+          { path: paths.combat, element: <CombatScreen /> },
+          { path: paths.combatNpc, element: <NpcScreen /> },
         ],
       },
       { path: '*', element: <NotFoundScreen /> },

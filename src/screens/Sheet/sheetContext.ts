@@ -24,6 +24,8 @@ export type SheetContextValue = {
   removeBlock: (ref: BlockRef, block: Block) => void;
   /** Read-only sheet: blocks the player has just changed (system key, `deathSaves` or block id). */
   lit?: Set<string>;
+  /** States the master applied (⚑, 0.2): filled chips in «Стани», read-only. */
+  applied?: string[];
 };
 
 export const SheetContext = createContext<SheetContextValue>({

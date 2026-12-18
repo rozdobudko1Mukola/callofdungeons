@@ -16,6 +16,7 @@ import {
 import { parseCharacterCode } from '../../domain/parse';
 import type { CharacterCodeDoc, UnlinkReason } from '../../domain/types';
 import { membershipId } from './ids';
+import { resetAppliedStatesInBatch } from './combat';
 
 type Unlink = {
   campaignId: string;
@@ -32,13 +33,14 @@ export function removePlayerBatch(db: Firestore, batch: WriteBatch, u: Unlink): 
   batch.update(doc(db, 'characterCodes', u.characterCode), { campaignId: null });
 }
 
-/** Scenario 5: «прибрати гравця». */
-export function removePlayer(
+/** Scenario 5: «прибрати гравця»; the character's applied states are reset in the same batch (0.2). */
+export async function removePlayer(
   db: Firestore,
   p: { campaignId: string; uid: string; characterId: string; characterCode: string },
 ): Promise<void> {
   const batch = writeBatch(db);
   removePlayerBatch(db, batch, { ...p, reason: 'removed' });
+  await resetAppliedStatesInBatch(db, batch, p.campaignId, p.characterId);
   return batch.commit();
 }
 
@@ -47,7 +49,7 @@ export function removePlayer(
  * `replacing` (the player already has a character here) the old one is
  * unlinked with `unlinkReason: replaced` in the same batch.
  */
-export function addCharacter(
+export async function addCharacter(
   db: Firestore,
   p: {
     campaignId: string;
@@ -62,6 +64,8 @@ export function addCharacter(
     batch.update(doc(db, 'characters', replacing.characterId), { campaignId: null, unlinkReason: 'replaced' });
     batch.update(doc(db, 'characterCodes', replacing.characterCode), { campaignId: null });
     batch.update(memberRef, { characterId: code.characterId, joinedAt: serverTimestamp() });
+    // States applied to the old character do not move to the new one (0.2).
+    await resetAppliedStatesInBatch(db, batch, campaignId, replacing.characterId);
   } else {
     batch.set(memberRef, {
       campaignId,

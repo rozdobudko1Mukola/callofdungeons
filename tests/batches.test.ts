@@ -34,6 +34,8 @@ import { findTarget, moveToTab, newBlock, reorder, sheetTabs, tabMovePlan, unloc
 import { newPublicSheet } from '../src/domain/sheet';
 import { parseCharacterCode } from '../src/domain/parse';
 import { isValidCode } from '../src/domain/code';
+import { applyState, endCombat, removeAppliedState, startCombat, updateCombat } from '../src/data/batches/combat';
+import { addNpcsUpdate, appliedStateId, parseCombat, nextTurnUpdate, visibleEntries } from '../src/domain/combat';
 
 const PROJECT_ID = 'demo-callofdungeons';
 const NAMES: Record<string, string> = { alice: 'Аліса', bob: 'Боб', carol: 'Керол' };
@@ -598,6 +600,73 @@ describe('delete campaign', () => {
   it('B-KDEL-03 / empty campaign / delete / campaign and master membership gone', async () => {
     const k = await newCampaign();
     await deleteCampaign(as('alice'), k.id, 'alice');
+    expect(await exists(`campaigns/${k.id}`)).toBe(false);
+  });
+});
+
+describe('combat (master, 0.2)', () => {
+  async function campaignWithBob() {
+    const k = await newCampaign();
+    const c = await newCharacter('bob');
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    return { k, c };
+  }
+  const combatOf = async (id: string) => parseCombat((await read(`campaigns/${id}/combat/current`))!);
+
+  it('B-CMB-01 / campaign with bob / start, add 3 goblins, next turn, end / one document; accepted by the rules', async () => {
+    const { k } = await campaignWithBob();
+    await startCombat(as('alice'), k.id, [{ uid: 'bob' }]);
+    let c = await combatOf(k.id);
+    expect(c.entries.map((e) => e.id)).toEqual(['p_bob']);
+    let n = 0;
+    await updateCombat(as('alice'), k.id, addNpcsUpdate(c, { name: 'Гоблін', count: 3, hpMax: 7, ac: 15, initiative: 12 }, () => `x${++n}`).update);
+    c = await combatOf(k.id);
+    expect(c.entries).toHaveLength(4);
+    const players = [{ uid: 'bob' }];
+    await updateCombat(as('alice'), k.id, nextTurnUpdate(c, visibleEntries(c, players))!);
+    expect((await combatOf(k.id)).turn).toBe(c.entries[1].id);
+    await assertFails(updateCombat(as('bob'), k.id, { round: 3 }));
+    await endCombat(as('alice'), k.id);
+    expect(await exists(`campaigns/${k.id}/combat/current`)).toBe(false);
+  });
+
+  it('B-APS-01 / bob in the campaign / apply «Отруєний» twice, remove / one document, gone after remove', async () => {
+    const { k, c } = await campaignWithBob();
+    const p = { campaignId: k.id, characterId: c.id, ownerUid: 'bob', state: 'Отруєний', masterUid: 'alice' };
+    await applyState(as('alice'), p);
+    await applyState(as('alice'), p);
+    const id = appliedStateId(c.id, 'Отруєний');
+    expect(await read(`campaigns/${k.id}/appliedStates/${id}`)).toMatchObject({ state: 'Отруєний', ownerUid: 'bob' });
+    await removeAppliedState(as('alice'), k.id, id);
+    expect(await exists(`campaigns/${k.id}/appliedStates/${id}`)).toBe(false);
+  });
+
+  it('B-APS-02 / ⚑ on bob / remove bob from the campaign / his applied states reset in the same batch', async () => {
+    const { k, c } = await campaignWithBob();
+    await applyState(as('alice'), { campaignId: k.id, characterId: c.id, ownerUid: 'bob', state: 'Позначений', masterUid: 'alice' });
+    await removePlayer(as('alice'), { campaignId: k.id, uid: 'bob', characterId: c.id, characterCode: c.code });
+    expect(await exists(`campaigns/${k.id}/appliedStates/${appliedStateId(c.id, 'Позначений')}`)).toBe(false);
+  });
+
+  it('B-APS-03 / ⚑ on Арін / replace with Нір / states of Арін reset', async () => {
+    const k = await newCampaign();
+    const arin = await newCharacter('bob', 'Арін');
+    const nir = await newCharacter('bob', 'Нір');
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(arin.code) });
+    await applyState(as('alice'), { campaignId: k.id, characterId: arin.id, ownerUid: 'bob', state: 'Отруєний', masterUid: 'alice' });
+    const found = await lookupCode(as('alice'), { campaignId: k.id, masterUid: 'alice', code: nir.code });
+    if (found.status !== 'free' || !found.replacing) throw new Error('no replacement found');
+    await addCharacter(as('alice'), { campaignId: k.id, code: found.code, replacing: found.replacing });
+    expect(await exists(`campaigns/${k.id}/appliedStates/${appliedStateId(arin.id, 'Отруєний')}`)).toBe(false);
+  });
+
+  it('B-APS-04 / combat running, ⚑ on bob / delete campaign / combat and states gone', async () => {
+    const { k, c } = await campaignWithBob();
+    await startCombat(as('alice'), k.id, [{ uid: 'bob' }]);
+    await applyState(as('alice'), { campaignId: k.id, characterId: c.id, ownerUid: 'bob', state: 'Отруєний', masterUid: 'alice' });
+    await deleteCampaign(as('alice'), k.id, 'alice');
+    expect(await exists(`campaigns/${k.id}/combat/current`)).toBe(false);
+    expect(await exists(`campaigns/${k.id}/appliedStates/${appliedStateId(c.id, 'Отруєний')}`)).toBe(false);
     expect(await exists(`campaigns/${k.id}`)).toBe(false);
   });
 });

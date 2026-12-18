@@ -16,4 +16,7 @@ export const paths = {
   players: '/campaigns/:campaignId/players', // 10
   addCharacter: '/campaigns/:campaignId/players/add', // 30
   profile: '/profile', // 22
+  // 0.2 combat manager («Екрани 0.2»): the queue and, on a phone, the NPC screen.
+  combat: '/campaigns/:campaignId/combat',
+  combatNpc: '/campaigns/:campaignId/combat/npc/:npcId',
 } as const;

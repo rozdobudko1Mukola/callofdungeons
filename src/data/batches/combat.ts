@@ -1,0 +1,86 @@
+// Combat (0.2) and applied states: master only (spec/combat.md 40–47, 56).
+// Everything works offline: the writes go to the device cache at once and to
+// the server when the network is back. Screens do not wait for the promise.
+// Edits are field updates, so on a conflict the last change of each field
+// wins and the one combat document is never duplicated (42).
+
+import {
+  collection,
+  deleteDoc,
+  deleteField,
+  doc,
+  getDocsFromServer,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  type Firestore,
+  type WriteBatch,
+} from 'firebase/firestore';
+import { appliedStateId, DELETE, newCombatData, type RosterPlayer } from '../../domain/combat';
+
+export const APPLIED_STATE_SCHEMA_VERSION = 1;
+
+const combatRef = (db: Firestore, campaignId: string) => doc(db, 'campaigns', campaignId, 'combat', 'current');
+
+/** «Почати бій»: all players of the campaign, round 1 (37). */
+export function startCombat(db: Firestore, campaignId: string, players: RosterPlayer[]): Promise<void> {
+  return setDoc(combatRef(db, campaignId), { ...newCombatData(players), startedAt: serverTimestamp() });
+}
+
+/** Any change made by the domain functions (field paths; DELETE → deleteField). */
+export function updateCombat(db: Firestore, campaignId: string, update: Record<string | symbol, unknown>): Promise<void> {
+  const data: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(update)) data[k] = v === DELETE ? deleteField() : v;
+  return updateDoc(combatRef(db, campaignId), data);
+}
+
+/** «Так, завершити»: the combat is deleted at once; applied states stay (41, 65). */
+export function endCombat(db: Firestore, campaignId: string): Promise<void> {
+  return deleteDoc(combatRef(db, campaignId));
+}
+
+/** Combat deleted with the campaign (47): goes into the campaign's last batch. */
+export function deleteCombatInBatch(db: Firestore, batch: WriteBatch, campaignId: string): void {
+  batch.delete(combatRef(db, campaignId));
+}
+
+/** «Стани ⚑» → apply (56). One document per character and state. */
+export function applyState(
+  db: Firestore,
+  p: { campaignId: string; characterId: string; ownerUid: string; state: string; masterUid: string },
+): Promise<void> {
+  return setDoc(doc(db, 'campaigns', p.campaignId, 'appliedStates', appliedStateId(p.characterId, p.state)), {
+    characterId: p.characterId,
+    ownerUid: p.ownerUid,
+    state: p.state,
+    appliedByUid: p.masterUid,
+    appliedAt: serverTimestamp(),
+    rounds: null,
+    note: null,
+    schemaVersion: APPLIED_STATE_SCHEMA_VERSION,
+  });
+}
+
+/** «Стани ⚑» → remove. */
+export function removeAppliedState(db: Firestore, campaignId: string, stateId: string): Promise<void> {
+  return deleteDoc(doc(db, 'campaigns', campaignId, 'appliedStates', stateId));
+}
+
+/**
+ * Removed from the campaign, replaced or the campaign deleted: all states
+ * applied to the character are reset in the same batch (spec «Накладені
+ * стани»). Reads from the server: these operations need the network anyway.
+ */
+export async function resetAppliedStatesInBatch(
+  db: Firestore,
+  batch: WriteBatch,
+  campaignId: string,
+  characterId: string,
+): Promise<void> {
+  const snap = await getDocsFromServer(
+    query(collection(db, 'campaigns', campaignId, 'appliedStates'), where('characterId', '==', characterId)),
+  );
+  for (const d of snap.docs) batch.delete(d.ref);
+}

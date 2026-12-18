@@ -1068,3 +1068,20 @@ span.pip {
 .noConditions::before {
   content: '· ';
 }
+
+/* Applied by the master (⚑, 0.2): filled `imposed`, icon `spiral`, read-only. */
+.chipImposed {
+  border-color: var(--imposed);
+  background: var(--imposed);
+}
+
+.chipIcon {
+  flex: none;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  margin-left: var(--space-2);
+}
+
+.chipImposed .chipIcon + .chipName {
+  padding-left: var(--space-1);
+}
