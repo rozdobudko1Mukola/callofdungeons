@@ -290,12 +290,78 @@ describe('Кампанії', () => {
     await assertFails(deleteDoc(ref));
   });
 
-  it('R-CMP-07: одиниці лише m/ft і kg/lb, назви й стани в 0.1 не змінюються', async () => {
+  it('R-CMP-07: одиниці лише m/ft і kg/lb, назви характеристик не змінюються', async () => {
     const ref = doc(as('alice'), 'campaigns/c1');
     await assertFails(updateDoc(ref, { 'settings.distanceUnit': 'mile' }));
     await assertFails(updateDoc(ref, { 'settings.abilityNames': ['A', 'B', 'C', 'D', 'E', 'F'] }));
-    await assertFails(updateDoc(ref, { 'settings.conditions': [] }));
     await assertSucceeds(updateDoc(ref, { 'settings.distanceUnit': 'ft', 'settings.weightUnit': 'lb' }));
+  });
+
+  // ---------- список станів кампанії (0.3, рішення 125–128) ----------
+
+  const names = (n) => Array.from({ length: n }, (_, i) => `Стан ${i + 1}`);
+
+  it('R-STL-01 (SL-02, SL-04, SL-09): майстер змінює список і описи одним записом; перейменування й видалення', async () => {
+    const ref = doc(as('alice'), 'campaigns/c1');
+    await assertSucceeds(
+      updateDoc(ref, {
+        'settings.conditions': ['Осліплений', 'Отруєний'],
+        'settings.conditionDescriptions': { 'Отруєний': '– перешкода на кидки атаки\n– перешкода на перевірки' },
+      }),
+    );
+    await assertSucceeds(
+      updateDoc(ref, { 'settings.conditions': ['Осліплений', 'Отрута'], 'settings.conditionDescriptions': { 'Отрута': 'текст' } }),
+    );
+    await assertSucceeds(updateDoc(ref, { 'settings.conditions': [], 'settings.conditionDescriptions': {} }));
+  });
+
+  it('R-STL-02 (SL-05): не більше 30 станів', async () => {
+    const ref = doc(as('alice'), 'campaigns/c1');
+    await assertSucceeds(updateDoc(ref, { 'settings.conditions': names(30) }));
+    await assertFails(updateDoc(ref, { 'settings.conditions': names(31) }));
+  });
+
+  it('R-STL-03 (SL-06): опис до 500 знаків, рядок; перевіряється кожен з 30', async () => {
+    const ref = doc(as('alice'), 'campaigns/c1');
+    const all = names(30);
+    const full = Object.fromEntries(all.map((n) => [n, 'а'.repeat(500)]));
+    await assertSucceeds(updateDoc(ref, { 'settings.conditions': all, 'settings.conditionDescriptions': full }));
+    await assertFails(
+      updateDoc(ref, { 'settings.conditions': all, 'settings.conditionDescriptions': { ...full, 'Стан 30': 'а'.repeat(501) } }),
+    );
+    await assertFails(
+      updateDoc(ref, { 'settings.conditions': all, 'settings.conditionDescriptions': { ...full, 'Стан 1': 'а'.repeat(501) } }),
+    );
+    await assertFails(updateDoc(ref, { 'settings.conditions': all, 'settings.conditionDescriptions': { 'Стан 1': 5 } }));
+    await assertFails(updateDoc(ref, { 'settings.conditions': all, 'settings.conditionDescriptions': ['текст'] }));
+  });
+
+  it('R-STL-04: опис лише для назви зі списку', async () => {
+    const ref = doc(as('alice'), 'campaigns/c1');
+    await assertFails(updateDoc(ref, { 'settings.conditionDescriptions': { 'Невідомий': 'текст' } }));
+    await assertSucceeds(updateDoc(ref, { 'settings.conditionDescriptions': { 'Осліплений': 'не бачить' } }));
+  });
+
+  it('R-STL-05 (SL-08): гравець кампанії і сторонній не змінюють список і описи', async () => {
+    for (const uid of ['bob', 'carol']) {
+      const ref = doc(as(uid), 'campaigns/c1');
+      await assertFails(updateDoc(ref, { 'settings.conditions': ['Отруєний'] }));
+      await assertFails(updateDoc(ref, { 'settings.conditionDescriptions': { 'Осліплений': 'текст' } }));
+    }
+  });
+
+  it('R-STL-06: нова кампанія — з описами чи без; понад 30 станів не створюється', async () => {
+    const make = (id, s) => {
+      const db = as('dave');
+      const batch = writeBatch(db);
+      batch.set(doc(db, `campaigns/${id}`), { ...campaign('dave'), settings: s });
+      batch.set(doc(db, `memberships/${id}_dave`), membership(id, 'dave', 'master'));
+      return batch.commit();
+    };
+    await assertSucceeds(make('n1', settings()));
+    await assertSucceeds(make('n2', { ...settings(), conditionDescriptions: { 'Осліплений': 'не бачить' } }));
+    await assertFails(make('n3', { ...settings(), conditions: names(31) }));
+    await assertFails(make('n4', { ...settings(), conditionDescriptions: { 'Осліплений': 'а'.repeat(501) } }));
   });
 
   it('R-CMP-08: кампанію видаляє лише її майстер', async () => {
