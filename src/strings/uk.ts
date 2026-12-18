@@ -707,7 +707,7 @@ export const uk = {
     paletteChips: { number: 'Число', resource: 'Ресурс ±', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список' },
     newBlockTitles: { number: 'Число', resource: 'Ресурс', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список' },
     addBlockLabel: (type: string, tab?: string) => `Додати блок «${type}»${tab ? ` у «${tab}»` : ''}`, // screen reader only
-    recordsLater: 'Список записів · з 0.5',
+    recordsLater: 'Список записів · з 0.6',
     // Locks (spec розд. 3; DESIGN_SYSTEM BuildBlock: lock / lock-open).
     lockBlock: (title: string) => `Заблокувати «${title}»`, // screen reader only
     unlockBlock: (title: string) => `Розблокувати «${title}»`, // screen reader only

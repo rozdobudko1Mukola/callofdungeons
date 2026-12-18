@@ -180,8 +180,8 @@ describe('3 «Дашборд майстра»', () => {
     // CMB-12: no combat → no marker.
     expect(within(nav).getByRole('link', { name: 'Бій' })).not.toHaveAttribute('aria-disabled');
     expect(within(nav).queryByTestId('combat-marker')).toBeNull();
-    await userEvent.click(within(nav).getByRole('link', { name: 'Нотатки, буде у версії 0.4' }));
-    await userEvent.click(within(nav).getByRole('link', { name: 'Бестіарій, буде у версії 0.4' }));
+    await userEvent.click(within(nav).getByRole('link', { name: 'Нотатки, буде у версії 0.5' }));
+    await userEvent.click(within(nav).getByRole('link', { name: 'Бестіарій, буде у версії 0.5' }));
     expect(router.state.location.pathname).toBe('/campaigns/k1');
     await userEvent.click(within(nav).getByRole('link', { name: 'Кампанія' }));
     expect(router.state.location.pathname).toBe('/campaigns/k1/settings');
