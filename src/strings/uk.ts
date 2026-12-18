@@ -373,7 +373,7 @@ export const uk = {
     unitsHint: 'Змінюється лише підпис у листах, числа не перераховуються',
     lists: 'Списки',
     conditions: 'Стани',
-    /** Tag of a later row: «з 0.2». */
+    /** Tag of a later row: «з 0.3». */
     since: (version: string) => `з ${version}`,
     deleteCampaign: 'Видалити кампанію',
     deleteHint: 'Персонажі лишаться в гравців у меню «Персонажі»',

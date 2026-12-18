@@ -163,7 +163,7 @@ export default function CampaignSettingsScreen() {
             {t.lists}
           </h2>
           <div className={styles.group}>
-            <LaterRow label={t.conditions} version="0.2" />
+            <LaterRow label={t.conditions} version="0.3" />
           </div>
         </section>
 
