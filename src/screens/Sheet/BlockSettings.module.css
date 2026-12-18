@@ -100,3 +100,8 @@
   height: var(--icon-sm);
   stroke-width: var(--icon-stroke);
 }
+
+/* «Готово» of a new block (decision 104), under «Видалити блок». */
+.done {
+  margin-top: var(--space-3);
+}

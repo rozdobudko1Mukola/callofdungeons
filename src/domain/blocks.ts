@@ -253,6 +253,18 @@ export function replaceItemAt(items: readonly ListItem[], index: number, item: L
 }
 
 /**
+ * «▲ / ▼» on a row or header (decision 103): the item at `index` swaps with
+ * its neighbour. At an edge nothing changes (the button is not shown there).
+ */
+export function moveItemAt<T>(items: readonly T[], index: number, dir: -1 | 1): T[] {
+  const to = index + dir;
+  if (index < 0 || index >= items.length || to < 0 || to >= items.length) return [...items];
+  const next = [...items];
+  [next[index], next[to]] = [next[to]!, next[index]!];
+  return next;
+}
+
+/**
  * Changing the mode: a dynamic block is never locked, so switching to
  * dynamic removes the lock in the same write (CLAUDE.md розд. 5.2).
  */

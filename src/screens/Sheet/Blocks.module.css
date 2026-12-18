@@ -923,6 +923,35 @@ button.mark {
   cursor: pointer;
 }
 
+/* «▲ / ▼» of a list or resource row in «Збірка» (decision 103). */
+.rowMove {
+  display: inline-flex;
+  flex: none;
+}
+
+.rowMoveButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink-muted);
+}
+
+button.rowMoveButton {
+  cursor: pointer;
+}
+
+.rowMoveButton svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
 .rowDelete svg {
   width: var(--icon-sm);
   height: var(--icon-sm);

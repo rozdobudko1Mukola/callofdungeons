@@ -372,6 +372,59 @@ describe('31, 32: minimal block set and list rows (spec розд. 3, v30)', () =
   });
 });
 
+describe('«▲ / ▼» in «Список» (decision 103)', () => {
+  const three = () =>
+    sheet((s) => {
+      s.tabs.skills!.blocks = {
+        l: {
+          type: 'list',
+          title: 'Мови',
+          order: 0,
+          mode: 'dynamic',
+          locked: false,
+          data: {
+            items: [
+              { kind: 'header', name: 'Рідні' },
+              { kind: 'row', mark: null, name: 'Загальна', value: '' },
+              { kind: 'row', mark: null, name: 'Ельфійська', value: '' },
+            ],
+          },
+        },
+      };
+    });
+
+  it('PT-06 / list with a header and 2 rows / last row «▲» / one write, rows swapped; first has no «▲», last no «▼», slots kept', async () => {
+    open(three(), {}, { mode: 'build' });
+    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
+    const rows = within(region('Мови')).getAllByRole('listitem');
+    expect(within(rows[0]!).queryByRole('button', { name: 'Вище' })).not.toBeInTheDocument();
+    expect(within(rows[0]!).getByRole('button', { name: 'Нижче' })).toBeInTheDocument();
+    expect(within(rows[2]!).getByRole('button', { name: 'Вище' })).toBeInTheDocument();
+    expect(within(rows[2]!).queryByRole('button', { name: 'Нижче' })).not.toBeInTheDocument();
+    // The empty slot stays, so the other button does not shift.
+    expect(rows[2]!.querySelectorAll('[data-move-index] > *')).toHaveLength(2);
+
+    await userEvent.click(within(rows[2]!).getByRole('button', { name: 'Вище' }));
+    expect(actions.changeBlockData).toHaveBeenCalledTimes(1);
+    expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.objectContaining({ blockId: 'l' }), {
+      items: [
+        { kind: 'header', name: 'Рідні' },
+        { kind: 'row', mark: null, name: 'Ельфійська', value: '' },
+        { kind: 'row', mark: null, name: 'Загальна', value: '' },
+      ],
+    });
+  });
+
+  it('PT-06b / header first / «▼» on the header / the header moves down like a row', async () => {
+    open(three(), {}, { mode: 'build' });
+    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
+    const rows = within(region('Мови')).getAllByRole('listitem');
+    await userEvent.click(within(rows[0]!).getByRole('button', { name: 'Нижче' }));
+    const items = (vi.mocked(actions.changeBlockData).mock.lastCall![2] as { items: { name: string }[] }).items;
+    expect(items.map((i) => i.name)).toEqual(['Загальна', 'Рідні', 'Ельфійська']);
+  });
+});
+
 describe('2 «Збірка» (system blocks)', () => {
   it('BU-1: a new sheet opens in «Збірка»; HP and tiles are typed into fields', async () => {
     open(sheet(), {}, { mode: 'build' });

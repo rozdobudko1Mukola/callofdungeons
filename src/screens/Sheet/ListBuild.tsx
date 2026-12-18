@@ -1,10 +1,11 @@
 import { Plus, X } from 'lucide-react';
-import { useEffect, useRef, useState, type FocusEvent } from 'react';
-import { nextMark, removeItemAt, replaceItemAt, switchMark, type ListItem, type ListRow } from '../../domain/blocks';
+import { useCallback, useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
+import { moveItemAt, nextMark, removeItemAt, replaceItemAt, switchMark, type ListItem, type ListRow } from '../../domain/blocks';
 import { LIST_LIMITS, normalizeListValue, normalizeText } from '../../domain/fields';
 import { uk } from '../../strings/uk';
 import { CommitInput } from './CommitInput';
 import { Mark } from './RegularBlock';
+import { RowMove, useMoveFocus, type MoveDir, type MoveFocus } from './RowMove';
 import styles from './Blocks.module.css';
 
 const t = uk.sheet;
@@ -21,8 +22,9 @@ type Draft = { index: number; item: ListItem; saved: boolean };
 /**
  * Rows of a «Список» in «Збірка» (spec розд. 3 «Тип «Список»», DESIGN_SYSTEM
  * ListRows v13, artboard «Список у «Збірці»»): name and number fields, the
- * «Позначка» switch, × for each row; header text and ×; «+ рядок» and
- * «+ заголовок» under the rows, off at 50 items. One write per change.
+ * «Позначка» switch, «▲ / ▼» (decision 103) and × for each row; header text,
+ * «▲ / ▼» and ×; «+ рядок» and «+ заголовок» under the rows, off at 50 items.
+ * One write per change.
  */
 export function ListBuild({ items, onSave }: Props) {
   const [draft, setDraftState] = useState<Draft | null>(null);
@@ -40,6 +42,16 @@ export function ListBuild({ items, onSave }: Props) {
       setDraftState(null);
     }
   }, [items.length, draft]);
+
+  // «▲ / ▼»: one write; the focus stays on the moved item when the list comes back.
+  const listRef = useRef<HTMLUListElement>(null);
+  const [moveFocus, setMoveFocus] = useState<MoveFocus>(null);
+  const clearFocus = useCallback(() => setMoveFocus(null), []);
+  useMoveFocus(listRef, moveFocus, items, clearFocus);
+  const move = (i: number, dir: MoveDir) => {
+    setMoveFocus({ index: i + dir, dir });
+    onSave(moveItemAt(items, i, dir));
+  };
 
   const shown = draft && items.length <= draft.index ? [...items, draft.item] : items;
   const full = shown.length >= LIST_LIMITS.items;
@@ -79,11 +91,12 @@ export function ListBuild({ items, onSave }: Props) {
 
   return (
     <>
-      <ul className={styles.rows}>
+      <ul className={styles.rows} ref={listRef}>
         {shown.map((it, i) => {
           const isNew = draft !== null && i === draft.index && items.length <= i;
           const props = {
             n: i + 1,
+            moveButtons: <RowMove index={i} count={items.length} disabled={isNew} onMove={(dir) => move(i, dir)} />,
             autoFocus: isNew && !draft.saved,
             onChange: (next: ListItem) => change(i, next),
             onRemove: () => remove(i),
@@ -136,6 +149,7 @@ type EditProps<T extends ListItem> = {
   onChange: (item: ListItem) => void;
   onRemove: () => void;
   onBlur?: (e: FocusEvent<HTMLElement>) => void;
+  moveButtons: ReactNode;
 };
 
 /** Name of a row or header: 1–30 characters; an empty one keeps the old name. */
@@ -146,7 +160,7 @@ const commitName = (item: ListItem, text: string, onChange: (i: ListItem) => voi
   return name;
 };
 
-function RowEdit({ item, n, autoFocus, onChange, onRemove, onBlur }: EditProps<ListRow>) {
+function RowEdit({ item, n, autoFocus, onChange, onRemove, onBlur, moveButtons }: EditProps<ListRow>) {
   const label = item.name || t.rowLabel(n);
   const on = item.mark !== null;
   return (
@@ -175,6 +189,7 @@ function RowEdit({ item, n, autoFocus, onChange, onRemove, onBlur }: EditProps<L
             return value;
           }}
         />
+        {moveButtons}
       </div>
       <div className={styles.buildLine}>
         <button
@@ -200,7 +215,7 @@ function RowEdit({ item, n, autoFocus, onChange, onRemove, onBlur }: EditProps<L
   );
 }
 
-function HeaderEdit({ item, n, autoFocus, onChange, onRemove, onBlur }: EditProps<ListItem>) {
+function HeaderEdit({ item, n, autoFocus, onChange, onRemove, onBlur, moveButtons }: EditProps<ListItem>) {
   const label = item.name || t.headerLabel(n);
   return (
     <li className={`${styles.buildRow} ${styles.buildLine}`} onBlur={onBlur}>
@@ -214,6 +229,7 @@ function HeaderEdit({ item, n, autoFocus, onChange, onRemove, onBlur }: EditProp
         autoFocus={autoFocus}
         onCommit={(text) => commitName(item, text, onChange)}
       />
+      {moveButtons}
       <button type="button" className={styles.rowDelete} aria-label={t.deleteHeader(label)} onClick={onRemove}>
         <X aria-hidden="true" />
       </button>

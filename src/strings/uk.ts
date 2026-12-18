@@ -649,6 +649,8 @@ export const uk = {
     systemInfo:
       'Системний блок (ХП, КЗ, пас. уваж., бонус ініціативи, стани): назву, режим і видимість змінити не можна, видалити теж. Майстер бачить його на дашборді.',
     deleted: (title: string) => `Блок «${title}» видалено`,
+    added: (title: string) => `Блок «${title}» додано`, // decision 104
+    done: 'Готово',
     undo: 'Повернути',
     // Grip ⠿ and its menu (plan 0.1, п. 3c; owner's decision 17.12.2026). Not on the canvas.
     moveLabel: (title: string) => `Перемістити блок «${title}»`,
