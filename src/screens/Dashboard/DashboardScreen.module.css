@@ -370,3 +370,26 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Phone grid (two narrow columns): the class goes under the name, the values wrap; nothing leaves the card. */
+@media (max-width: 767px) {
+  .grid .top {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .grid .name {
+    flex: 1 1 100%;
+    order: -1;
+  }
+
+  .grid .status {
+    margin-left: 0;
+  }
+
+  .grid .bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+}
