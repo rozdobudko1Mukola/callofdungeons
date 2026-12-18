@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "callofdungeons"
+  },
+  "targets": {
+    "callofdungeons": {
+      "hosting": {
+        "prod": [
+          "callofdungeons"
+        ],
+        "test": [
+          "callofdungeons-test"
+        ]
+      }
+    }
   }
 }
