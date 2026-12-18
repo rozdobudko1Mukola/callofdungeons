@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { actions, data, push, ready } from '../../test/mocks';
 import { renderApp, setOnline, setViewport, signedIn } from '../../test/session';
+import { fireEvent } from '@testing-library/react';
 
 const NOW = new Date(2026, 11, 17, 21, 5).getTime();
 
@@ -282,5 +283,87 @@ describe('⚑ on the dashboard cards (0.2.1, decision 72)', () => {
     data.campaignCharacters.k1 = ready([]);
     act(() => push());
     expect(screen.queryByRole('dialog', { name: 'Арін' })).not.toBeInTheDocument();
+  });
+
+  describe('0.3 card order and layout (21, 129, 130)', () => {
+    const three = () =>
+      setup(
+        [
+          member('p1', 'c1', { joinedAt: new Date(NOW - 3_000_000) }),
+          member('p2', 'c2', { joinedAt: new Date(NOW - 2_000_000) }),
+          member('p3', 'c3', { joinedAt: new Date(NOW - 1_000_000) }),
+        ],
+        [character('c1', 'Арін'), character('c2', 'Борін'), character('c3', 'Віра')],
+      );
+    const names = () =>
+      screen
+        .getAllByRole('link')
+        .filter((a) => a.getAttribute('href')?.startsWith('/campaigns/k1/characters/'))
+        .map((a) => a.getAttribute('aria-label')!.split(',')[0]);
+
+    it('DO-02, DO-07: the stored order of uids; a new player first', () => {
+      three();
+      data.campaigns.k1.data.settings = { cardOrder: ['p1', 'p3'] };
+      renderApp(signedIn(), ['/campaigns/k1']);
+      expect(names()).toEqual(['Борін', 'Арін', 'Віра']);
+    });
+
+    it('DO-03: ⋮ → «Нижче» on the first card writes the order once; the menu stays open', async () => {
+      three();
+      renderApp(signedIn(), ['/campaigns/k1']);
+      expect(names()).toEqual(['Віра', 'Борін', 'Арін']);
+      await userEvent.click(screen.getByRole('button', { name: 'Меню: Віра' }));
+      const menu = screen.getByRole('dialog', { name: 'Віра' });
+      expect(within(menu).getByRole('button', { name: 'Вище' })).toBeDisabled();
+      await userEvent.click(within(menu).getByRole('button', { name: 'Нижче' }));
+      expect(actions.updateCardOrder).toHaveBeenCalledWith('k1', ['p2', 'p3', 'p1']);
+      expect(screen.getByRole('dialog', { name: 'Віра' })).toBeInTheDocument();
+      expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('Віра: місце 2 з 3');
+    });
+
+    it('DO-01: drag the third card to the top by the grip — one write', () => {
+      three();
+      renderApp(signedIn(), ['/campaigns/k1']);
+      const items = screen.getAllByRole('listitem');
+      items.forEach((li, i) => {
+        li.getBoundingClientRect = () => ({ top: i * 100, left: 0, width: 300, height: 90, bottom: i * 100 + 90, right: 300, x: 0, y: i * 100, toJSON: () => ({}) }) as DOMRect;
+      });
+      const grip = items[2]!.querySelector('[class*="grip"]')!;
+      fireEvent.pointerDown(grip, { clientX: 10, clientY: 245 });
+      act(() => {
+        window.dispatchEvent(new MouseEvent('pointermove', { clientX: 10, clientY: 5 }));
+      });
+      act(() => {
+        window.dispatchEvent(new MouseEvent('pointerup'));
+      });
+      expect(actions.updateCardOrder).toHaveBeenCalledTimes(1);
+      expect(actions.updateCardOrder).toHaveBeenCalledWith('k1', ['p1', 'p3', 'p2']);
+    });
+
+    it('DO-04: header icon → «Розкладка карток» → «Сітка»: kept on this device only, no write', async () => {
+      three();
+      renderApp(signedIn(), ['/campaigns/k1']);
+      const list = screen.getByRole('list', { name: 'Картки гравців' });
+      expect(list.className).toContain('column');
+      await userEvent.click(screen.getByRole('button', { name: 'Розкладка карток' }));
+      const sheet = screen.getByRole('dialog', { name: 'Розкладка карток' });
+      expect(within(sheet).getByRole('radio', { name: 'Одна колонка' })).toHaveAttribute('aria-checked', 'true');
+      await userEvent.click(within(sheet).getByRole('radio', { name: 'Сітка' }));
+      expect(screen.getByRole('list', { name: 'Картки гравців' }).className).toContain('grid');
+      expect(localStorage.getItem('cod.dashboardLayout')).toBe('grid');
+      expect(actions.updateCardOrder).not.toHaveBeenCalled();
+    });
+
+    it('tablet without a choice: the grid; «Один рядок» scrolls sideways and takes focus', async () => {
+      setViewport(1180);
+      three();
+      renderApp(signedIn(), ['/campaigns/k1']);
+      expect(screen.getByRole('list', { name: 'Картки гравців' }).className).toContain('grid');
+      await userEvent.click(screen.getByRole('button', { name: 'Розкладка карток' }));
+      await userEvent.click(screen.getByRole('radio', { name: 'Один рядок' }));
+      const list = screen.getByRole('list', { name: 'Картки гравців' });
+      expect(list.className).toContain('row');
+      expect(list).toHaveAttribute('tabindex', '0');
+    });
   });
 });

@@ -15,6 +15,8 @@ export type CampaignSettings = {
   conditions: string[];
   /** 0.3: name → description (≤ 500); absent in campaigns before 0.3. */
   conditionDescriptions?: Record<string, string>;
+  /** 0.3: dashboard card order, player uids (decisions 21, 129). */
+  cardOrder?: string[];
 };
 
 export type Campaign = {
