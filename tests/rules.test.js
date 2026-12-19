@@ -902,6 +902,47 @@ describe('Бій (0.2)', () => {
     const { out, ...noOut } = combat();
     await assertFails(setDoc(ref, noOut));
   });
+  it('R-CMB-10: підготовка бою — phase prep, раунд 0, без ходу (0.4, рішення 149)', async () => {
+    const ref = doc(as('alice'), 'campaigns/c1/combat/current');
+    await assertSucceeds(setDoc(ref, combat({ phase: 'prep', round: 0, turn: null })));
+    await assertSucceeds(updateDoc(ref, { 'participants.n1.initiative': 14 }));
+  });
+  it('R-CMB-11: неправильна підготовка відхиляється', async () => {
+    const ref = doc(as('alice'), 'campaigns/c1/combat/current');
+    await assertFails(setDoc(ref, combat({ phase: 'prep', round: 1, turn: null })));
+    await assertFails(setDoc(ref, combat({ phase: 'prep', round: 0, turn: 'p_bob' })));
+    await assertFails(setDoc(ref, combat({ phase: 'active', round: 0, turn: null })));
+    await assertFails(setDoc(ref, combat({ phase: 'other' })));
+    await assertFails(setDoc(ref, combat({ phase: true })));
+  });
+  it('R-CMB-12: «Почати бій» з підготовки одним записом; назад у підготовку — ні', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'campaigns/c1/combat/current'), combat({ phase: 'prep', round: 0, turn: null })),
+    );
+    const ref = doc(as('alice'), 'campaigns/c1/combat/current');
+    await assertSucceeds(updateDoc(ref, { phase: 'active', round: 1, turn: 'n1', 'participants.n1.order': 1, 'participants.p_bob.order': 2 }));
+    await assertFails(updateDoc(ref, { phase: 'prep', round: 0, turn: null }));
+  });
+  it('R-CMB-13: бій без phase (старі клієнти 0.3.x) — «active»: зміни дозволені, у підготовку не переходить', async () => {
+    await seedCombat();
+    const ref = doc(as('alice'), 'campaigns/c1/combat/current');
+    await assertSucceeds(updateDoc(ref, { turn: 'n1', round: 3 }));
+    await assertSucceeds(updateDoc(ref, { phase: 'active' }));
+    await assertFails(updateDoc(ref, { phase: 'prep', round: 0, turn: null }));
+  });
+  it('R-CMB-14: старий клієнт «Почати бій» поверх підготовки (повний запис без phase) — дозволено', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'campaigns/c1/combat/current'), combat({ phase: 'prep', round: 0, turn: null })),
+    );
+    await assertSucceeds(setDoc(doc(as('alice'), 'campaigns/c1/combat/current'), combat()));
+  });
+  it('R-CMB-15: гравець кампанії не читає підготовку', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'campaigns/c1/combat/current'), combat({ phase: 'prep', round: 0, turn: null })),
+    );
+    await assertFails(getDoc(doc(as('bob'), 'campaigns/c1/combat/current')));
+    await assertFails(getDoc(doc(as('carol'), 'campaigns/c1/combat/current')));
+  });
   it('R-CMB-08: видалення кампанії стирає бій тим самим пакетом', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
