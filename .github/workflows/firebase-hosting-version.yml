@@ -10,6 +10,7 @@ on:
       - 'version/**'
     paths-ignore:
       - 'docs/**'
+      - 'CLAUDE.md'
 permissions:
   checks: write
   contents: read

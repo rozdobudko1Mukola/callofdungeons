@@ -2,13 +2,14 @@
 name: Тести застосунку
 # Saving Actions minutes (owner decision 2026-12-19):
 # - no push trigger: every change reaches main/version/** through a PR that was already tested;
-# - docs-only PRs run nothing;
+# - docs-only PRs (docs/ and CLAUDE.md) run nothing;
 # - a new commit cancels the old run of the same PR;
 # - E2E runs only on PRs into main (rules PRs, finished version) and on manual runs.
 on:
   pull_request:
     paths-ignore:
       - 'docs/**'
+      - 'CLAUDE.md'
   workflow_dispatch:
 permissions:
   contents: read
