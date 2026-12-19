@@ -22,17 +22,16 @@ type RegularProps = {
   onDelete: () => void;
   /** Gets the title the block has now (a typed one included). */
   onClose: (title: string) => void;
-  /** A block just added from the palette (decision 104): «Готово» at the bottom. */
-  isNew?: boolean;
 };
 
 /**
  * ⚙ of a regular block (схема 25, DESIGN_SYSTEM BlockSettingsSheet): title,
  * mode and visibility act at once, «Видалити блок» without confirmation. No
- * lock (decision 101). A new block also has «Готово»; there is no «Скасувати»
- * (decision 104). Works offline.
+ * lock (decision 101). No ✕: «Готово» at the bottom closes it, for every
+ * block (decision 170); the scrim, the gesture down and Esc close it too.
+ * Changes act at once, so there is no «Скасувати» (104). Works offline.
  */
-export function BlockSettingsSheet({ title, typeName, mode, visible, onRename, onMode, onVisible, onDelete, onClose, isNew }: RegularProps) {
+export function BlockSettingsSheet({ title, typeName, mode, visible, onRename, onMode, onVisible, onDelete, onClose }: RegularProps) {
   const [name, setName] = useState(title);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -73,7 +72,7 @@ export function BlockSettingsSheet({ title, typeName, mode, visible, onRename, o
   };
 
   return (
-    <BottomSheet title={title} onClose={close}>
+    <BottomSheet title={title} onClose={close} closeButton={false}>
       <p className={styles.type}>{t.typeLine(typeName)}</p>
       <div className={styles.group}>
         <div className={styles.nameRow}>
@@ -141,11 +140,9 @@ export function BlockSettingsSheet({ title, typeName, mode, visible, onRename, o
         <Trash2 aria-hidden="true" />
         {t.deleteBlock}
       </Button>
-      {isNew && (
-        <Button block className={styles.done} onClick={close}>
-          {t.done}
-        </Button>
-      )}
+      <Button block className={styles.done} onClick={close}>
+        {t.done}
+      </Button>
     </BottomSheet>
   );
 }
@@ -157,7 +154,7 @@ type SystemProps = {
   onClose: () => void;
 };
 
-/** ⚙ of a system block: title, mode and visibility shown as locked, no delete. */
+/** ⚙ of a system block: title, mode and visibility shown as locked, no delete; «Готово» closes (170). */
 export function SystemSettingsSheet({ title, typeName, mode, onClose }: SystemProps) {
   const rows: [string, string][] = [
     [t.blockName, title],
@@ -165,7 +162,7 @@ export function SystemSettingsSheet({ title, typeName, mode, onClose }: SystemPr
     [t.visibleToMaster, t.always],
   ];
   return (
-    <BottomSheet title={title} onClose={onClose}>
+    <BottomSheet title={title} onClose={onClose} closeButton={false}>
       <p className={styles.type}>{t.typeLine(typeName)}</p>
       <dl className={styles.group}>
         {rows.map(([label, value]) => (
@@ -185,6 +182,9 @@ export function SystemSettingsSheet({ title, typeName, mode, onClose }: SystemPr
         <Lock aria-hidden="true" />
         <span>{t.systemInfo}</span>
       </p>
+      <Button block className={styles.done} onClick={onClose}>
+        {t.done}
+      </Button>
     </BottomSheet>
   );
 }

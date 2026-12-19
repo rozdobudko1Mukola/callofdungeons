@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { data, ready } from '../../test/mocks';
-import { renderApp, signedIn } from '../../test/session';
+import { renderApp, setViewport, signedIn } from '../../test/session';
 
 const character = (over: object) => ({
   id: 'c1',
@@ -65,5 +65,51 @@ describe('17 «Персонажі»', () => {
     expect(within(nav).getByRole('link', { name: 'Персонажі' })).toHaveAttribute('aria-current', 'page');
     await userEvent.click(within(nav).getByRole('link', { name: 'Кампанії' }));
     expect(router.state.location.pathname).toBe('/campaigns');
+  });
+});
+
+describe('0.4 home screen on tablet and desktop (171, 177)', () => {
+  const four = () =>
+    ready([0, 1, 2, 3].map((i) => character({ id: `c${i}`, name: `Герой ${i}`, createdAt: new Date(2026, 11, 10 - i) })));
+
+  it('HL-03 / desktop / «Персонажі» / grid of cards in the phone order; «Відновити з файлу» then «Створити персонажа» in the header', () => {
+    setViewport(1440);
+    data.myCharacters = four();
+    renderApp(signedIn(), ['/characters']);
+    const main = screen.getByRole('main');
+    expect(main.className).toContain('grid');
+    expect(within(main).getAllByRole('link').map((a) => a.textContent)).toEqual([
+      expect.stringContaining('Герой 0'),
+      expect.stringContaining('Герой 1'),
+      expect.stringContaining('Герой 2'),
+      expect.stringContaining('Герой 3'),
+    ]);
+    const header = screen.getByRole('banner');
+    expect(within(header).getAllByRole('button').map((b) => b.textContent)).toEqual(['Відновити з файлу', 'Створити персонажа']);
+  });
+
+  it('portrait tablet / «Персонажі» / both buttons bottom right, not in the header', () => {
+    setViewport(820);
+    data.myCharacters = four();
+    renderApp(signedIn(), ['/characters']);
+    expect(within(screen.getByRole('banner')).queryByRole('button')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Створити персонажа' })).toBeInTheDocument();
+  });
+
+  it('HL-04 / desktop, no characters / — / empty state with its buttons, none in the header', () => {
+    setViewport(1440);
+    data.myCharacters = ready([]);
+    renderApp(signedIn(), ['/characters']);
+    expect(screen.getByRole('heading', { name: 'Персонажів ще немає' })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).queryByRole('button')).toBeNull();
+    expect(screen.getByRole('main').className).not.toContain('grid');
+  });
+
+  it('HL-08 / phone / — / actions pinned under the list, main action first; not in the header', () => {
+    data.myCharacters = four();
+    renderApp(signedIn(), ['/characters']);
+    expect(within(screen.getByRole('banner')).queryByRole('button')).toBeNull();
+    const buttons = screen.getAllByRole('button').filter((b) => /персонажа|файлу/.test(b.textContent ?? ''));
+    expect(buttons.map((b) => b.textContent)).toEqual(['Створити персонажа', 'Відновити з файлу']);
   });
 });

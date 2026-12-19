@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { CampaignShell } from '../../app/CampaignShell';
 import { paths } from '../../app/paths';
-import { useDesktop, useLayout } from '../../app/useLayout';
+import { flipKey, useFlip } from '../../app/useFlip';
+import { useLayout } from '../../app/useLayout';
 import { Banner } from '../../components/Banner/Banner';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
@@ -40,7 +41,6 @@ export default function DashboardScreen() {
   const navigate = useNavigate();
   const online = useOnline();
   const layout = useLayout();
-  const desktop = useDesktop();
   const now = useNow();
   const campaign = useCampaign(campaignId);
   const roster = useRoster(campaignId, attempt);
@@ -206,7 +206,7 @@ export default function DashboardScreen() {
               now={now}
               syncedAt={syncedAt}
               justChanged={lit.has(character.id)}
-              statusText={layout === 'phone' ? 'icon' : desktop ? 'desktop' : 'text'}
+              statusText={layout === 'phone' ? 'icon' : layout === 'landscape' ? 'landscape' : 'text'}
               applied={appliedOf(applied, character.id).map((a) => a.state)}
               onMenu={() => setSheet({ kind: 'menu', characterId: character.id })}
               onGripDown={gripDown}
@@ -308,10 +308,12 @@ function PlayerCard({
   syncedAt: number | null;
   justChanged: boolean;
   /**
-   * Phone: icon only; tablet: icon and text; desktop: an offline player shows
-   * the icon and the time only, so the name is not squeezed (decision 154).
+   * Phone: icon only; portrait tablet: icon and text; any landscape screen
+   * (tablet by touch too, desktop): online is the filled green circle alone,
+   * offline the empty grey circle and the time, no words (decisions 154, 161,
+   * 163). The card's label keeps the full text.
    */
-  statusText: 'icon' | 'text' | 'desktop';
+  statusText: 'icon' | 'text' | 'landscape';
   /** Names of the states applied to this character (⚑), in the order applied. */
   applied: string[];
   /** ⋮ (81): a separate 44 px button next to the card link, not inside it. */
@@ -355,7 +357,7 @@ function PlayerCard({
           <ClassLevel className={c.className} level={c.level} tone={styles.class} />
           <span className={styles.status}>
             <span className={`${styles.dot} ${grey ? styles.dotOff : ''}`} aria-hidden="true" data-tip={grey ? t.offline : t.online} />
-            {statusText === 'text' || (statusText === 'desktop' && !grey) ? status : grey && time}
+            {statusText === 'text' ? status : grey && time}
           </span>
         </span>
         <span className={`${styles.bar} ${styles[bar.level] ?? ''}`} role="img" aria-label={t.hpLabel(Math.round(bar.percent))}>
@@ -464,11 +466,15 @@ function CardList({
 
   // A player gone during the drag drops out of it.
   const order = drag ? drag.order.filter((k) => uids.includes(k)) : uids;
+  // Smooth move (165): «Вище» / «Нижче», a drop, the neighbours making room.
+  const listRef = useRef<HTMLUListElement>(null);
+  useFlip(listRef);
   return (
-    <ul className={`${styles.cards} ${styles[layout]}`} aria-label={t.cards} tabIndex={layout === 'row' ? 0 : undefined}>
+    <ul ref={listRef} className={`${styles.cards} ${styles[layout]}`} aria-label={t.cards} tabIndex={layout === 'row' ? 0 : undefined}>
       {order.map((uid) => (
         <li
           key={uid}
+          {...flipKey(uid)}
           className={styles.cardItem}
           ref={(el) => {
             if (el) refs.current.set(uid, el);

@@ -168,6 +168,12 @@
   margin: 0;
 }
 
+/* Header buttons (˅, ⚙, ✕) stand 8 px apart, never touching (decision 169). */
+.buildHead .chevron,
+.buildHead .iconButton {
+  margin-left: var(--space-2);
+}
+
 /* A «Список» group header that collapses its rows (рішення 16). */
 .groupToggle {
   display: flex;
@@ -831,13 +837,6 @@ button.mark {
   color: var(--danger);
 }
 
-.buildHead .iconButton + .iconButton {
-  margin-left: -1px;
-}
-
-.buildHead .iconButton {
-  margin-left: var(--space-1);
-}
 
 .buildTags {
   display: flex;
@@ -1016,17 +1015,32 @@ button.mark {
   flex: none;
 }
 
-.rowMoveDelete {
-  display: inline-flex;
+/* «Ресурс ±» in «Збірка» (164): [▲▼] name ✕ on the first line, numbers under the name; ✕ comes last in the reading order. */
+.resourceBuildRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
 }
 
-.rowMoveDelete .rowDelete {
+.resourceBuildRow > .buildLine {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.resourceBuildRow > .resourceFields {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.resourceBuildRow > .rowDelete {
+  grid-column: 2;
+  grid-row: 1;
   margin-left: 0;
 }
 
-/* First row (decision 146): the delete button shows in the «▲» slot, read after «▼». */
-.rowMoveFirst {
-  order: -1;
+/* The mark switch of a «Список» row lines up under the name, past the arrows. */
+.buildSub {
+  padding-left: calc(2 * var(--tap-min));
 }
 
 .rowMoveButton {

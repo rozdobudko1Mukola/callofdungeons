@@ -128,3 +128,82 @@
   border-radius: 0 0 3px 3px;
   background: var(--accent);
 }
+
+/* Phone: the pinned actions fill the width. */
+.pinned > * {
+  width: 100%;
+}
+
+.headerActions,
+.corner {
+  flex: none;
+  display: flex;
+  gap: var(--space-3);
+}
+
+/* ---------- tablet and desktop (decisions 171, 176, 177; «Екрани 0.4») ---------- */
+
+.wide {
+  max-width: none;
+}
+
+.wide .header {
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+}
+
+.wide .banners {
+  padding: 0 var(--space-6) var(--space-2);
+}
+
+.wide .main {
+  padding: var(--space-2) var(--space-6) var(--space-6);
+}
+
+/* The empty state and the full-screen error stand in the middle, not at the left edge. */
+.wide .main:not(.grid) {
+  justify-content: center;
+  align-items: center;
+}
+
+.wide .main:not(.grid) > * {
+  width: 100%;
+  max-width: var(--service-col-max);
+}
+
+.wide .grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.wide.portrait .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Card skeletons take the same grid. */
+.wide .grid > [role='status'] {
+  display: grid;
+  grid-template-columns: inherit;
+  gap: inherit;
+}
+
+/* Anything that is not a card (the code hint) spans the whole row. */
+.wide .grid > :not(a) {
+  grid-column: 1 / -1;
+}
+
+.corner {
+  justify-content: flex-end;
+  padding: var(--space-3) var(--space-6) var(--space-4);
+}
+
+.wide .nav {
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.wide .navItem {
+  flex: 0 0 var(--home-nav-item-w);
+}

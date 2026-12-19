@@ -126,7 +126,7 @@ describe('BuildBlock: ⚙ and × (схема 25)', () => {
       tab: { title: 'Основна', order: 0 },
       dropPublicTab: false, // system blocks stay in «Основна»
     });
-    await userEvent.click(within(dialog()).getByRole('button', { name: 'Закрити' }));
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Готово' }));
 
     await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
     await userEvent.click(screen.getByRole('button', { name: 'Налаштування блока «Навички»' }));

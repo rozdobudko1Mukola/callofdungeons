@@ -41,6 +41,7 @@ import {
 import { backupFileName, makeBackup } from '../../domain/backup';
 import { COMBAT_TAB, newBlockId } from '../../domain/sheet';
 import type { Block, BlockType, Character, Column, PrivateSheet, PublicSheet } from '../../domain/types';
+import { useFlip } from '../../app/useFlip';
 import { uk } from '../../strings/uk';
 import { CharacterDataSheet } from './CharacterData';
 import { BlockSettingsSheet, SystemSettingsSheet } from './BlockSettings';
@@ -271,9 +272,12 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   // Landscape tablet and desktop: the tabs of the right part stand in two columns.
   const twoColumns = (tabId: string) => layout === 'landscape' && tabId !== combat?.id;
 
+  // Smooth move of blocks (165) by the ⠿ menu; a drag animates by itself.
+  const screenRef = useRef<HTMLDivElement>(null);
+  const { arm: armMove } = useFlip(screenRef, { group: 'block', armed: true });
   const context = useMemo(
-    () => ({ characterId: character.id, mode, track, openSettings: setSettings, openMove: setMoving, removeBlock, applied, conditionInfo }),
-    [character.id, mode, track, removeBlock, applied, conditionInfo],
+    () => ({ characterId: character.id, mode, track, openSettings: setSettings, openMove: setMoving, armMove, removeBlock, applied, conditionInfo }),
+    [character.id, mode, track, armMove, removeBlock, applied, conditionInfo],
   );
 
   const classLevel = uk.home.classLevel(character.className, character.level);
@@ -284,7 +288,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
 
   return (
     <SheetContext.Provider value={context}>
-      <div className={tablet ? `${styles.screen} ${styles.tabletScreen}` : styles.screen}>
+      <div ref={screenRef} className={tablet ? `${styles.screen} ${styles.tabletScreen}` : styles.screen}>
         <header className={styles.header}>
           <BackButton onBack={onBack} />
           <button type="button" className={styles.headerButton} aria-label={t.menu} onClick={() => setMenu('menu')}>
@@ -599,7 +603,6 @@ function Settings({
       }}
       onDelete={() => removeBlock(ref, block)}
       onClose={onClose}
-      isNew={target.isNew}
     />
   );
 }
@@ -621,7 +624,7 @@ type MoveProps = {
  * written in one batch; works offline (DATA_MODEL розд. 3: `order`, `tabId`).
  */
 function Move({ target, twoColumns, tabs, pub, priv, onMoved, onClose }: MoveProps) {
-  const { characterId, track } = useSheet();
+  const { characterId, track, armMove } = useSheet();
   const found = findTarget(tabs, target);
   if (!found) return null;
   const { tab, index, count } = found;
@@ -636,10 +639,12 @@ function Move({ target, twoColumns, tabs, pub, priv, onMoved, onClose }: MovePro
   // In two columns «Вище» / «Нижче» / «На початок» / «В кінець» stay within the column (decision 88).
   const place = twoColumns(tab.id) ? columnPlace(tab, target) : null;
   const onReorder = (how: Reorder) => {
+    armMove?.();
     track(actions.placeBlocks(characterId, place ? reorderInColumn(tab, target, how) : reorder(tab, target, how)));
     if (how === 'top' || how === 'bottom') onClose();
   };
   const onColumn = (column: Column) => {
+    armMove?.();
     track(actions.placeBlocks(characterId, moveToColumn(tab, target, column)));
     onClose();
   };

@@ -41,7 +41,7 @@ async function addText(page: Page, tab: string, title: string) {
   const settings = page.getByRole('dialog');
   await settings.getByRole('textbox', { name: 'Назва' }).fill(title);
   await settings.getByRole('textbox', { name: 'Назва' }).press('Enter');
-  await settings.getByRole('button', { name: 'Закрити' }).click();
+  await settings.getByRole('button', { name: 'Готово' }).click();
 }
 
 const grip = (page: Page, title: string) => page.getByRole('button', { name: `Перемістити блок «${title}»` });
@@ -181,7 +181,9 @@ test('DL-11, DL-14 (design/layout.md «Перетягування»): offline an
   await signUp(page, request, baseURL!, 'Олег');
   const id = await newCharacter(page, 'Нір');
   await addText(page, 'Навички', 'А');
-  await expect.poll(async () => Object.keys(await places(request, id, 'skills')).length).toBe(2);
+  // The new block and its name are two writes: wait until the server has both,
+  // or the offline check below reads a block still called by its default name.
+  await expect.poll(() => places(request, id, 'skills')).toEqual({ Навички: [0, NaN], А: [1, 2] });
   await context.setOffline(true);
   await drag(page, grip(page, 'А'), block(page, 'Навички'), 'above');
   // Shown at once from the device copy: А above «Навички» in the left column.

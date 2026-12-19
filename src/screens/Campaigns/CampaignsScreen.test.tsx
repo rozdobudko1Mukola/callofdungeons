@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { reportFailure } from '../../data/syncFailures';
 import { data, ready } from '../../test/mocks';
-import { renderApp, setOnline, signedIn } from '../../test/session';
+import { renderApp, setOnline, setViewport, signedIn } from '../../test/session';
 
 const t0 = new Date('2026-12-16T18:00:00Z');
 const member = (over: object) => ({
@@ -130,5 +130,39 @@ describe('16 «Кампанії»', () => {
     expect(screen.getByRole('link', { name: 'Профіль' })).toHaveTextContent('М');
     await userEvent.click(screen.getByRole('button', { name: 'Створити кампанію' }));
     expect(router.state.location.pathname).toBe('/campaigns/new');
+  });
+});
+
+describe('0.4 home screen on tablet and desktop (171, 177)', () => {
+  it('HL-01 / tablet 820 / campaigns / grid, the same cards in the same order; buttons in the header', () => {
+    setViewport(820);
+    seed();
+    renderApp(signedIn(), ['/campaigns']);
+    const main = screen.getByRole('main');
+    expect(main.className).toContain('grid');
+    expect(within(main).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/campaigns/k1', '/characters/c1']);
+    expect(within(screen.getByRole('banner')).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Відновити кампанію з файлу',
+      'Створити кампанію',
+    ]);
+  });
+
+  it('HL-05 / desktop, offline with a copy / — / list, offline strip, no error screen', () => {
+    setViewport(1440);
+    seed();
+    data.myMemberships = { ...data.myMemberships, fromCache: true };
+    setOnline(false);
+    renderApp(signedIn(), ['/campaigns']);
+    expect(screen.getByText('Немає мережі.')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Загублені копальні|Тіні Ейрдейлу/ })).toHaveLength(2);
+    expect(screen.queryByText('Не вдалося завантажити кампанії.')).not.toBeInTheDocument();
+  });
+
+  it('desktop loading / — / six card skeletons in the grid, the header button disabled', () => {
+    setViewport(1440);
+    renderApp(signedIn(), ['/campaigns']);
+    expect(screen.getByRole('main').className).toContain('grid');
+    expect(screen.getByRole('status').querySelectorAll('[aria-hidden="true"]')).toHaveLength(6);
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Створити кампанію' })).toBeDisabled();
   });
 });

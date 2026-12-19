@@ -435,3 +435,128 @@ describe('0.3 playtest fixes in combat (99, 105, 106, 111)', () => {
     expect(screen.getAllByText('ІНІЦ').length).toBeGreaterThan(0);
   });
 });
+
+describe('combat preparation (0.4, 149, 150, 167)', () => {
+  const prepared = (over: Record<string, unknown> = {}) => {
+    const d = newCombatData([{ uid: 'arin' }, { uid: 'borin' }], 'prep');
+    return { ...d, ...over } as Record<string, unknown> & { participants: Record<string, Record<string, unknown>> };
+  };
+
+  it('CP-01 / no fight / «Підготувати бій» / startCombat with phase prep; the caption under the button', async () => {
+    setup(null);
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    const prepare = screen.getByRole('button', { name: 'Підготувати бій' });
+    expect(prepare).toHaveAccessibleDescription('Додайте монстрів та ініціативу заздалегідь, раунд 1 почнеться пізніше');
+    await userEvent.click(prepare);
+    expect(actions.startCombat).toHaveBeenCalledWith('k1', [{ uid: 'arin' }, { uid: 'borin' }], 'prep');
+  });
+
+  it('CP-01 / prep / look / «Підготовка бою», «ініціатива K з N», no round, turn, «ХІД», separator, «Наступний хід», no red dot', () => {
+    const d = prepared();
+    d.participants.p_arin!.initiative = 15;
+    setup(d);
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    expect(screen.getByRole('heading', { name: 'Підготовка бою' })).toBeInTheDocument();
+    expect(screen.getByText('2 учасники · ініціатива 1 з 2')).toBeInTheDocument();
+    expect(screen.queryByText('ХІД')).toBeNull();
+    expect(screen.queryByRole('separator')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Наступний хід' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Бій, іде бій' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Почати бій' })).toHaveAccessibleDescription(
+      'Гравці не бачать підготовки. «Почати бій» відсортує чергу за ініціативою й почне раунд 1.',
+    );
+    expect(screen.getByRole('button', { name: 'Скасувати' })).toBeInTheDocument();
+  });
+
+  it('CP-02 / prep, 15 and 12 for players, two goblins 14 / «Почати бій» / one write: 15, 14, 14, 12; round 1, turn on the first', async () => {
+    const d = prepared({
+      participants: {
+        ...prepared().participants,
+        n1: npc('Гоблін 1', 3, { initiative: 14 }),
+        n2: npc('Гоблін 2', 4, { initiative: 14 }),
+      },
+    });
+    d.participants.p_arin!.initiative = 12;
+    d.participants.p_borin!.initiative = 15;
+    setup(d);
+    const live = liveCombat(d);
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    await userEvent.click(screen.getByRole('button', { name: 'Почати бій' }));
+    expect(actions.updateCombat).toHaveBeenCalledTimes(1);
+    expect(lastUpdate()).toMatchObject({ phase: 'active', round: 1, turn: 'p_borin' });
+    expect(live.get().entries.map((e) => e.id)).toEqual(['p_borin', 'n1', 'n2', 'p_arin']);
+    expect(await screen.findByRole('heading', { name: 'Раунд 1' })).toBeInTheDocument();
+    expect(within(screen.getAllByTestId('queue-card')[0]!).getByText('ХІД')).toBeInTheDocument();
+  });
+
+  it('CP-09 / prep / remove a card, «Повернути» / no turn or round in the writes', async () => {
+    const d = prepared();
+    setup(d);
+    liveCombat(d);
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    await userEvent.click(screen.getByRole('button', { name: 'Меню: Арін' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Прибрати з бою' }));
+    expect(lastUpdate()).not.toHaveProperty('turn');
+    expect(lastUpdate()).not.toHaveProperty('round');
+    expect(screen.getAllByTestId('queue-card')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Повернути' }));
+    expect(lastUpdate()).not.toHaveProperty('turn');
+    expect(screen.getAllByTestId('queue-card')).toHaveLength(2);
+  });
+
+  it('CP-04 / prep / «Скасувати» → confirm / endCombat', async () => {
+    setup(prepared());
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    await userEvent.click(screen.getByRole('button', { name: 'Скасувати' }));
+    const dialog = screen.getByRole('dialog', { name: 'Скасувати підготовку?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Ні' }));
+    expect(actions.endCombat).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Скасувати' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Так, скасувати' }));
+    expect(actions.endCombat).toHaveBeenCalledWith('k1');
+  });
+
+  it('CP-08 / prep, phone / «+» / «З бестіарію» grey with «з 0.5», a tap does nothing', async () => {
+    setup(prepared());
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    await userEvent.click(screen.getByRole('button', { name: 'Додати в бій' }));
+    const add = screen.getByRole('dialog', { name: 'Додати в бій' });
+    const bestiary = within(add).getByRole('button', { name: 'З бестіарію, буде у версії 0.5' });
+    expect(bestiary).toHaveAttribute('aria-disabled', 'true');
+    expect(within(add).getByText('з 0.5')).toBeInTheDocument();
+    await userEvent.click(bestiary);
+    expect(screen.getByRole('dialog', { name: 'Додати в бій' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Додати НПС' })).toBeNull();
+  });
+
+  it('CP-08, CP-07 / prep, desktop / right side / «Додати в бій» with the switch; «Новий НПС» adds 3; a card opens its panel, closing returns', async () => {
+    setViewport(1180);
+    const d = prepared();
+    setup(d);
+    const live = liveCombat(d);
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    expect(screen.getByRole('button', { name: 'Скасувати підготовку' })).toBeInTheDocument();
+    let panel = screen.getByRole('region', { name: 'Додати в бій' });
+    const bestiary = within(panel).getByRole('button', { name: 'З бестіарію, буде у версії 0.5' });
+    expect(bestiary).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(bestiary);
+    expect(within(panel).getByRole('button', { name: 'Новий НПС' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.type(within(panel).getByRole('textbox', { name: 'Назва' }), 'Гоблін');
+    await userEvent.click(within(panel).getByRole('button', { name: 'Більше' }));
+    await userEvent.click(within(panel).getByRole('button', { name: 'Більше' }));
+    await userEvent.type(within(panel).getByRole('textbox', { name: 'Ініціатива' }), '13');
+    await userEvent.click(within(panel).getByRole('button', { name: 'Додати 3' }));
+    const npcs = live.get().entries.filter((e) => e.kind === 'npc');
+    expect(npcs.map((e) => [e.kind === 'npc' && e.name, e.initiative])).toEqual([
+      ['Гоблін 1', 13],
+      ['Гоблін 2', 13],
+      ['Гоблін 3', 13],
+    ]);
+    // A fresh form for the next NPC.
+    expect(within(panel).getByRole('textbox', { name: 'Назва' })).toHaveValue('');
+    await userEvent.click(screen.getByRole('button', { name: /^Арін, Паладин рів\. 3/ }));
+    panel = screen.getByRole('region', { name: 'Вибрана картка' });
+    await userEvent.click(within(panel).getByRole('button', { name: 'Закрити панель' }));
+    expect(screen.getByRole('region', { name: 'Додати в бій' })).toBeInTheDocument();
+  });
+});

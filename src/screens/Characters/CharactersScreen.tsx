@@ -64,23 +64,25 @@ export default function CharactersScreen() {
       {uk.restore.done}
     </Toast>
   );
-  const actions = (
-    <>
-      <Button block onClick={() => navigate(paths.newCharacter)} disabled={loading}>
+  const actions = {
+    primary: (
+      <Button onClick={() => navigate(paths.newCharacter)} disabled={loading}>
         <Plus aria-hidden="true" />
         {t.createCharacter}
       </Button>
-      <Button block variant="secondary" onClick={() => navigate(paths.restore)} disabled={loading}>
+    ),
+    secondary: (
+      <Button variant="secondary" onClick={() => navigate(paths.restore)} disabled={loading}>
         <Upload aria-hidden="true" />
         {t.restore}
       </Button>
-    </>
-  );
+    ),
+  };
   const failures = <SyncFailures kind="character" />;
 
   if (loading) {
     return (
-      <HomeShell title={t.charactersTab} pinned={actions} busy banners={failures} toast={toast}>
+      <HomeShell title={t.charactersTab} actions={actions} bottomOnPortrait grid busy banners={failures} toast={toast}>
         <ListSkeleton label={t.loadingCharacters} />
       </HomeShell>
     );
@@ -103,13 +105,20 @@ export default function CharactersScreen() {
     return (
       <HomeShell title={t.charactersTab} banners={banners} toast={toast}>
         <EmptyState title={t.emptyCharactersTitle} text={t.emptyCharactersText}>
-          {actions}
+          <Button block onClick={() => navigate(paths.newCharacter)}>
+            <Plus aria-hidden="true" />
+            {t.createCharacter}
+          </Button>
+          <Button block variant="secondary" onClick={() => navigate(paths.restore)}>
+            <Upload aria-hidden="true" />
+            {t.restore}
+          </Button>
         </EmptyState>
       </HomeShell>
     );
   }
   return (
-    <HomeShell title={t.charactersTab} pinned={actions} banners={banners} toast={toast}>
+    <HomeShell title={t.charactersTab} actions={actions} bottomOnPortrait grid banners={banners} toast={toast}>
       {list.map((c) => (
         <CharacterCard key={c.id} character={c} />
       ))}

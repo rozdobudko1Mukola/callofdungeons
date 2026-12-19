@@ -17,7 +17,11 @@ import {
   parseCombat,
   parseSmallInt,
   playersOut,
+  prepDragUpdate,
+  prepSafe,
   queueRows,
+  startFromPrepUpdate,
+  withInitiative,
   reconcileUpdate,
   removeUpdate,
   sortUpdate,
@@ -319,5 +323,69 @@ describe('combat manager (spec/combat.md 37–67)', () => {
     expect(parseSmallInt('abc')).toBeUndefined();
     expect(parseSmallInt('1000')).toBeUndefined();
     expect(parseSmallInt('-1', 0)).toBeUndefined();
+  });
+});
+
+describe('combat preparation (0.4, 149, 150)', () => {
+  const prepDoc = (initiatives: (number | null)[]) => {
+    const d = newCombatData(
+      initiatives.map((_, i) => ({ uid: `u${i}` })),
+      'prep',
+    ) as { participants: Record<string, Record<string, unknown>> };
+    initiatives.forEach((v, i) => {
+      d.participants[`p_u${i}`]!.initiative = v;
+    });
+    return d;
+  };
+
+  it('a prepared combat: phase prep, round 0, no turn', () => {
+    const d = newCombatData([{ uid: 'a' }], 'prep');
+    expect(d).toMatchObject({ phase: 'prep', round: 0, turn: null });
+    const c = parseCombat(d);
+    expect(c.phase).toBe('prep');
+    expect(currentEntry(c, visibleEntries(c, [{ uid: 'a' }]))).toBeNull();
+    expect(queueRows(c, visibleEntries(c, [{ uid: 'a' }])).every((r) => r.kind === 'entry')).toBe(true);
+  });
+
+  it('a started combat has no phase field and reads as active (old clients)', () => {
+    const d = newCombatData([{ uid: 'a' }]);
+    expect(d).not.toHaveProperty('phase');
+    expect(parseCombat(d).phase).toBe('active');
+  });
+
+  it('CP-02: «Почати бій» with 15, —, 12, 14 → 15, 14, 12, —; round 1, turn on the first, phase active, one update', () => {
+    const c = parseCombat(prepDoc([15, null, 12, 14]));
+    const players = [0, 1, 2, 3].map((i) => ({ uid: `u${i}` }));
+    const visible = visibleEntries(c, players);
+    expect(withInitiative(visible)).toBe(3);
+    const update = startFromPrepUpdate(c, visible);
+    expect(update).toMatchObject({ phase: 'active', round: 1, turn: 'p_u0' });
+    const order = (id: string) => update[`participants.${id}.order`] ?? c.entries.find((e) => e.id === id)?.order;
+    const ids = ['p_u0', 'p_u1', 'p_u2', 'p_u3'].sort((a, b) => Number(order(a)) - Number(order(b)));
+    expect(ids).toEqual(['p_u0', 'p_u3', 'p_u2', 'p_u1']);
+  });
+
+  it('«Почати бій» without any initiative keeps the order; the first gets the turn', () => {
+    const c = parseCombat(prepDoc([null, null]));
+    const update = startFromPrepUpdate(c, visibleEntries(c, [{ uid: 'u0' }, { uid: 'u1' }]));
+    expect(update).toMatchObject({ phase: 'active', round: 1, turn: 'p_u0' });
+  });
+
+  it('prepSafe: in prep turn and round are dropped; «Почати бій» passes; active untouched', () => {
+    expect(prepSafe('prep', { turn: 'x', round: 2, 'participants.a.order': 1 })).toEqual({ 'participants.a.order': 1 });
+    expect(prepSafe('prep', { turn: 'x' })).toBeNull();
+    expect(prepSafe('prep', { phase: 'active', round: 1, turn: 'x' })).toEqual({ phase: 'active', round: 1, turn: 'x' });
+    expect(prepSafe('active', { turn: 'x' })).toEqual({ turn: 'x' });
+  });
+
+  it('prepDragUpdate: the order as shown; a stale list writes nothing', () => {
+    const c = parseCombat(prepDoc([null, null, null]));
+    const visible = visibleEntries(c, [0, 1, 2].map((i) => ({ uid: `u${i}` })));
+    expect(prepDragUpdate(visible, ['p_u2', 'p_u0', 'p_u1'])).toEqual({
+      'participants.p_u2.order': 1,
+      'participants.p_u0.order': 2,
+      'participants.p_u1.order': 3,
+    });
+    expect(prepDragUpdate(visible, ['p_u2', 'p_u0'])).toBeNull();
   });
 });

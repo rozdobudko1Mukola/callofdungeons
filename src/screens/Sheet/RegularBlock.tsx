@@ -34,11 +34,12 @@ import { limitChars } from '../../domain/text';
 import type { Block } from '../../domain/types';
 import { actions } from '../../data/actions';
 import { COLLAPSE_AFTER, groupKey, useCollapsed, useCollapsedSet } from '../../data/collapsed';
+import { flipKey, keysDeleted, keysMoved, useFlip, useRowKeys } from '../../app/useFlip';
 import { uk } from '../../strings/uk';
 import { BlockFrame, BuildFrame, type Collapse, type FrameTag } from './BlockFrame';
 import { CommitInput } from './CommitInput';
 import { ListBuild } from './ListBuild';
-import { deleteInSlot, RowMove, useMoveFocus, type MoveFocus } from './RowMove';
+import { RowDelete, RowMove, useMoveFocus, type MoveFocus } from './RowMove';
 import { NumberField } from './NumberField';
 import { useSheet } from './sheetContext';
 import styles from './Blocks.module.css';
@@ -227,24 +228,28 @@ function ResourceBuild({ rows, onSave }: { rows: ResourceRow[]; onSave: (rows: R
   useMoveFocus(listRef, moveFocus, rows, clearFocus);
   const limitId = useId();
   const change = (i: number, c: Partial<ResourceRow>) => onSave(changeResourceRow(rows, i, c));
+  // Smooth move (165): each row keeps its key, the list slides it to its place.
+  const rowKeys = useRowKeys(rows);
+  useFlip(listRef);
+  const [announce, setAnnounce] = useState('');
   return (
     <>
       <ul className={styles.rows} ref={listRef}>
         {rows.map((r, i) => {
           const label = r.name || uk.sheet.rowLabel(i + 1);
-          const remove = (
-            <button
-              type="button"
-              className={styles.rowDelete}
-              aria-label={uk.sheet.deleteRow(label)}
-              onClick={() => onSave(rows.filter((_, j) => j !== i))}
-            >
-              <X aria-hidden="true" />
-            </button>
-          );
           return (
-            <li key={i} className={styles.buildRow}>
+            <li key={rowKeys.keys[i]} className={`${styles.buildRow} ${styles.resourceBuildRow}`} {...flipKey(rowKeys.keys[i]!)}>
               <div className={styles.buildLine}>
+                <RowMove
+                  index={i}
+                  count={rows.length}
+                  onMove={(dir) => {
+                    setMoveFocus({ index: i + dir, dir });
+                    rowKeys.expect(keysMoved(i, dir));
+                    onSave(moveItemAt(rows, i, dir));
+                    setAnnounce(uk.sheet.rowPlace(i + dir + 1, rows.length));
+                  }}
+                />
                 <CommitInput
                   className={styles.rowField}
                   aria-label={uk.sheet.rowNameLabel(i + 1)}
@@ -257,17 +262,6 @@ function ResourceBuild({ rows, onSave }: { rows: ResourceRow[]; onSave: (rows: R
                     return name;
                   }}
                 />
-                <RowMove
-                  index={i}
-                  count={rows.length}
-                  onMove={(dir) => {
-                    setMoveFocus({ index: i + dir, dir });
-                    onSave(moveItemAt(rows, i, dir));
-                  }}
-                  remove={rows.length > 1 && deleteInSlot(i, rows.length) ? remove : undefined}
-                />
-                {/* The last remaining row cannot be deleted: its slot stays empty (146). */}
-                {rows.length > 1 && !deleteInSlot(i, rows.length) && remove}
               </div>
               <div className={`${styles.fields2} ${styles.resourceFields}`}>
                 <NumberField
@@ -283,10 +277,25 @@ function ResourceBuild({ rows, onSave }: { rows: ResourceRow[]; onSave: (rows: R
                   onCommit={(max) => change(i, { max })}
                 />
               </div>
+              {/* ✕ at the right of the name line, read after the numbers (164); the last remaining row has an empty slot. */}
+              <RowDelete
+                label={uk.sheet.deleteRow(label)}
+                onRemove={
+                  rows.length > 1
+                    ? () => {
+                        rowKeys.expect(keysDeleted(i));
+                        onSave(rows.filter((_, j) => j !== i));
+                      }
+                    : undefined
+                }
+              />
             </li>
           );
         })}
       </ul>
+      <p className="visually-hidden" aria-live="polite">
+        {announce}
+      </p>
       <button
         type="button"
         className={styles.addButton}

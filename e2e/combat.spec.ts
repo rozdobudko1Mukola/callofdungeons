@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { newPublicSheet } from '../src/domain/sheet';
 import { appliedStateId } from '../src/domain/combat';
 import { readDoc, signUp, uniqueCode, uniqueId, waitForServiceWorker, writeDoc } from './emulator';
+import { settledBoxes } from './settle';
 
 // The player's device is played by admin writes on the emulator; the master's
 // device reads and writes through the access rules.
@@ -220,15 +221,19 @@ test('UB-01 / UB-02 (155): remove an NPC — «Повернути» left of «+�
   await page.getByRole('dialog').getByRole('button', { name: 'Прибрати з бою' }).click();
   const undo = page.getByRole('button', { name: 'Повернути' });
   await expect(undo).toBeVisible();
-  const bar = await page.getByRole('status').filter({ has: undo }).boundingBox();
-  const plus = await page.getByRole('button', { name: 'Додати в бій' }).boundingBox();
-  const undoBox = await undo.boundingBox();
-  expect(bar && plus && undoBox).toBeTruthy();
+  // The bar shows at once; the card leaves with the next snapshot and the row
+  // with «+» moves up: measure once the card is gone and nothing moves.
+  await expect(page.getByTestId('queue-card')).toHaveCount(1);
+  const [bar, plus, undoBox] = await settledBoxes(page, [
+    page.getByRole('status').filter({ has: undo }),
+    page.getByRole('button', { name: 'Додати в бій' }),
+    undo,
+  ]);
   // The bar ends left of «+», on the same row, inside the window.
-  expect(bar!.x + bar!.width).toBeLessThanOrEqual(plus!.x);
-  expect(bar!.x).toBeGreaterThanOrEqual(0);
-  expect(Math.abs(bar!.y + bar!.height / 2 - (plus!.y + plus!.height / 2))).toBeLessThan(plus!.height / 2);
-  expect(undoBox!.height).toBeGreaterThanOrEqual(44);
+  expect(bar.x + bar.width).toBeLessThanOrEqual(plus.x);
+  expect(bar.x).toBeGreaterThanOrEqual(0);
+  expect(Math.abs(bar.y + bar.height / 2 - (plus.y + plus.height / 2))).toBeLessThan(plus.height / 2);
+  expect(undoBox.height).toBeGreaterThanOrEqual(44);
 
   await page.getByRole('button', { name: 'Додати в бій' }).click();
   await expect(page.getByRole('button', { name: 'НПС або монстр' })).toBeVisible();
@@ -250,4 +255,65 @@ test('DT-12 (147): desktop, no fight — «Бою немає» on the left, «Х
   // «Почати бій» still starts it.
   await page.getByRole('button', { name: 'Почати бій' }).click();
   await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
+});
+
+test('CP-E1 (CP-01, CP-02, CP-06, CP-08): prepare, add NPCs and initiative, reload, «Почати бій» sorts and starts round 1', async ({
+  page,
+  request,
+  baseURL,
+}, info) => {
+  const { campaignId } = await campaignWithPlayer(page, request, baseURL!);
+  const nav = page.getByRole('navigation', { name: 'Меню кампанії' });
+  await nav.getByRole('link', { name: 'Бій' }).click();
+  await page.getByRole('button', { name: 'Підготувати бій' }).click();
+
+  // CP-01: no round, no turn, no red dot.
+  await expect(page.getByRole('heading', { name: 'Підготовка бою' })).toBeVisible();
+  await expect(page.getByText('1 учасник · ініціатива 0 з 1')).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Бій', exact: true })).toBeVisible();
+  await expect(page.getByText('ХІД')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Ініціатива Арін: не введено' }).click();
+  await page.getByRole('textbox', { name: 'Ініціатива Арін' }).fill('12');
+  await page.keyboard.press('Enter');
+
+  // CP-08 and the NPC form: the right side on a landscape tablet, «+» on a phone.
+  let form;
+  if (info.project.name === 'tablet') {
+    form = page.getByRole('region', { name: 'Додати в бій' });
+    await expect(form.getByRole('button', { name: 'З бестіарію, буде у версії 0.5' })).toHaveAttribute('aria-disabled', 'true');
+  } else {
+    await page.getByRole('button', { name: 'Додати в бій' }).click();
+    const add = page.getByRole('dialog', { name: 'Додати в бій' });
+    await expect(add.getByRole('button', { name: 'З бестіарію, буде у версії 0.5' })).toHaveAttribute('aria-disabled', 'true');
+    await add.getByRole('button', { name: 'НПС або монстр' }).click();
+    form = page.getByRole('dialog', { name: 'Додати НПС' });
+  }
+  await form.getByRole('textbox', { name: 'Назва' }).fill('Гоблін');
+  await form.getByRole('button', { name: 'Більше' }).click();
+  await form.getByRole('textbox', { name: 'Ініціатива' }).fill('14');
+  await form.getByRole('button', { name: 'Додати 2' }).click();
+  await expect(page.getByTestId('queue-card')).toHaveCount(3);
+  await expect(page.getByText('3 учасники · ініціатива 3 з 3')).toBeVisible();
+
+  // CP-06: preparation survives a reload.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Підготовка бою' })).toBeVisible();
+  await expect(page.getByTestId('queue-card')).toHaveCount(3);
+
+  // CP-02: one write — sorted, round 1, the turn to the first.
+  await page.getByRole('button', { name: 'Почати бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Бій, іде бій' })).toBeVisible();
+  const cards = page.getByTestId('queue-card');
+  await expect(cards.nth(0)).toContainText('Гоблін 1');
+  await expect(cards.nth(0)).toContainText('ХІД');
+  await expect(cards.nth(2)).toContainText('Арін');
+  await expect
+    .poll(async () => {
+      const doc = await readDoc(request, `campaigns/${campaignId}/combat/current`);
+      const f = doc?.fields as Record<string, { stringValue?: string; integerValue?: string }> | undefined;
+      return [f?.phase?.stringValue, f?.round?.integerValue];
+    })
+    .toEqual(['active', '1']);
 });
