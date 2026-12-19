@@ -163,6 +163,24 @@ export const uk = {
     emptyTitle: 'Бою немає',
     emptyText: 'У бій одразу потраплять усі гравці кампанії. Монстрів додасте кнопкою «+».',
     start: 'Почати бій',
+    // Preparation (0.4, decisions 149, 150, 167; spec/combat.md «Підготовка бою»).
+    prepare: 'Підготувати бій',
+    prepareHint: 'Додайте монстрів та ініціативу заздалегідь, раунд 1 почнеться пізніше',
+    prepTitle: 'Підготовка бою',
+    prepInitiative: (k: number, n: number) => `ініціатива ${k} з ${n}`,
+    prepStartHint: 'Гравці не бачать підготовки. «Почати бій» відсортує чергу за ініціативою й почне раунд 1.',
+    prepCancel: 'Скасувати',
+    prepCancelDesktop: 'Скасувати підготовку',
+    prepCancelTitle: 'Скасувати підготовку?', // not in spec: as «Завершити бій?»
+    prepCancelText: 'НПС та ініціатива зітруться. Накладені стани ⚑ лишаться на гравцях.', // not in spec
+    prepCancelYes: 'Так, скасувати', // not in spec
+    closePanel: 'Закрити панель', // not in spec: back to «Додати в бій»
+    // Add sources (167): «З бестіарію» is grey until 0.5.
+    fromBestiary: 'З бестіарію',
+    fromBestiaryHint: 'Ваші монстри: кількість та ініціатива одразу', // «Екрани 0.3.1» mockup
+    addNpcRowHint: 'Назва, кількість, ХП, КЗ, ініціатива', // «Екрани 0.3.1» mockup
+    newNpc: 'Новий НПС',
+    laterTag: 'з 0.5',
     // Without a fight on a landscape tablet and desktop (decision 147).
     whoTitle: 'Хто буде в бою',
     /** From the «Екрани 0.3.1» mockup («4 гравці · лише для перегляду»), not in spec. */

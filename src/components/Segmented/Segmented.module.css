@@ -34,3 +34,17 @@
   flex: 1;
   min-width: 0;
 }
+
+.seg button.later {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.tag {
+  font: var(--text-label);
+  letter-spacing: var(--label-letter-spacing);
+}

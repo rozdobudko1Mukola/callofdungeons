@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, Plus, RotateCw, SkipForward, Swords } from 'lucide-react';
+import { ArrowDownWideNarrow, ClipboardList, Plus, RotateCw, SkipForward, Swords, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { CampaignShell } from '../../app/CampaignShell';
@@ -9,6 +9,7 @@ import { useNoPageScroll } from '../../app/useNoPageScroll';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
+import { Segmented } from '../../components/Segmented/Segmented';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
 import { Toast } from '../../components/Toast/Toast';
 import { actions } from '../../data/actions';
@@ -25,10 +26,13 @@ import {
   moveUpdate,
   nextTurnUpdate,
   playersOut,
+  prepDragUpdate,
   queueRows,
   removeUpdate,
   sortResult,
+  startFromPrepUpdate,
   undoRemoveUpdate,
+  withInitiative,
   type Entry,
   type Removed,
 } from '../../domain/combat';
@@ -36,7 +40,7 @@ import { plural } from '../../domain/presence';
 import { DEFAULT_CONDITIONS } from '../../domain/sheet';
 import { uk } from '../../strings/uk';
 import { ReadSheetView } from '../ReadSheet/ReadSheetScreen';
-import { AddNpcSheet, AddSheet, CardMenuSheet, EndSheet, StatesSheet } from './CombatSheets';
+import { ADD_SOURCES, AddNpcSheet, AddSheet, CardMenuSheet, EndSheet, NpcForm, StatesSheet } from './CombatSheets';
 import { NpcEditor } from './NpcEditor';
 import { CombatPreview } from './CombatPreview';
 import { NpcQueueCard, PlayerQueueCard } from './QueueCard';
@@ -61,7 +65,14 @@ export default function CombatScreen() {
   // The campaign is gone on the server (deleted on another device): home screen.
   if (campaign.status === 'missing' && !campaign.fromCache) return <Navigate to={paths.campaigns} replace />;
 
-  const shell = { campaignId, active: 'combat' as const, back: { to: paths.dashboard.replace(':campaignId', campaignId), label: t.back } };
+  const shell = {
+    campaignId,
+    active: 'combat' as const,
+    back: {
+      to: paths.dashboard.replace(':campaignId', campaignId),
+      label: t.back,
+    },
+  };
 
   if (combat.kind === 'loading') {
     return (
@@ -92,12 +103,38 @@ export default function CombatScreen() {
           block
           onClick={() => {
             // All players of the campaign join; anyone the cache does not know yet joins later (45).
-            actions.startCombat(campaignId, rows.map((r) => ({ uid: r.member.uid }))).catch(() => undefined);
+            actions
+              .startCombat(
+                campaignId,
+                rows.map((r) => ({ uid: r.member.uid })),
+              )
+              .catch(() => undefined);
           }}
         >
           <Swords aria-hidden="true" />
           {t.start}
         </Button>
+        {/* Preparation (149): a fight with phase «prep», no round and no turn yet. */}
+        <Button
+          block
+          variant="secondary"
+          aria-describedby="prepare-caption"
+          onClick={() => {
+            actions
+              .startCombat(
+                campaignId,
+                rows.map((r) => ({ uid: r.member.uid })),
+                'prep',
+              )
+              .catch(() => undefined);
+          }}
+        >
+          <ClipboardList aria-hidden="true" />
+          {t.prepare}
+        </Button>
+        <p id="prepare-caption" className={styles.prepareCaption}>
+          {t.prepareHint}
+        </p>
       </EmptyState>
     );
     // Landscape tablet and desktop (147): «Бою немає» on the left, «Хто буде в бою» on the right.
@@ -127,7 +164,14 @@ export default function CombatScreen() {
       </CampaignShell>
     );
   }
-  return <Running campaignId={campaignId} state={state} shell={shell} onOpenNpc={(id) => navigate(paths.combatNpc.replace(':campaignId', campaignId).replace(':npcId', id))} />;
+  return (
+    <Running
+      campaignId={campaignId}
+      state={state}
+      shell={shell}
+      onOpenNpc={(id) => navigate(paths.combatNpc.replace(':campaignId', campaignId).replace(':npcId', id))}
+    />
+  );
 }
 
 /** How long the cards moved by «Сортувати» stay lit (105). */
@@ -149,11 +193,17 @@ function Running({
 }: {
   campaignId: string;
   state: CombatState;
-  shell: { campaignId: string; active: 'combat'; back: { to: string; label: string } };
+  shell: {
+    campaignId: string;
+    active: 'combat';
+    back: { to: string; label: string };
+  };
   onOpenNpc: (id: string) => void;
 }) {
   const c = state.c!;
   const { visible, rows, write, roster, campaign, applied, sheetsOn } = state;
+  // Preparation (149, 150): no round, no turn; «Почати бій» on top.
+  const prep = c.phase === 'prep';
   const navigate = useNavigate();
   const layout = useLayout();
   const tablet = layout !== 'phone';
@@ -163,9 +213,7 @@ function Running({
   const [selected, setSelected] = useState<string | null>(null);
   const location = useLocation();
   // Removed on the NPC screen: «Повернути» shows here.
-  const [removed, setRemoved] = useState<Removed | null>(
-    () => (location.state as { removed?: Removed } | null)?.removed ?? null,
-  );
+  const [removed, setRemoved] = useState<Removed | null>(() => (location.state as { removed?: Removed } | null)?.removed ?? null);
   const [announce, setAnnounce] = useState('');
   // Sort (105): the cards that changed place are lit for a moment; no toast.
   const [sortLit, setSortLit] = useState<Set<string>>(new Set());
@@ -201,7 +249,14 @@ function Running({
   const find = (id: string) => visible.find((e) => e.id === id) ?? null;
 
   // Tablet panel (51, 55): the selected card, or whose turn it is; a removed selection falls back to the turn.
+  // In preparation there is no turn: without a selection the panel is «Додати в бій» (150).
   const panelEntry = (selected && find(selected)) || current;
+
+  // «Почати бій» in preparation: sorted queue, round 1, turn to the first, in one write (150).
+  const begin = () => {
+    write(startFromPrepUpdate(c, visible));
+    setSelected(null);
+  };
 
   const next = () => {
     const update = nextTurnUpdate(c, visible);
@@ -259,13 +314,15 @@ function Running({
 
   const count = `${visible.length} ${plural(visible.length, ...t.participantWords)}`;
   const missingInitiative = visible.some((e) => e.kind === 'player' && e.initiative === null);
-  const sub = [
-    count,
-    tablet && panelEntry && selected ? t.selected(nameOf(panelEntry)) : null,
-    !tablet && c.round === 1 && missingInitiative ? t.enterInitiative : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const sub = prep
+    ? `${count} · ${t.prepInitiative(withInitiative(visible), visible.length)}`
+    : [
+        count,
+        tablet && panelEntry && selected ? t.selected(nameOf(panelEntry)) : null,
+        !tablet && c.round === 1 && missingInitiative ? t.enterInitiative : null,
+      ]
+        .filter(Boolean)
+        .join(' · ');
 
   const menuEntry = sheet && (sheet.kind === 'menu' || sheet.kind === 'states') ? find(sheet.id) : null;
   const menuRow = menuEntry?.kind === 'player' ? rowByUid.get(menuEntry.uid) : undefined;
@@ -273,7 +330,7 @@ function Running({
   const queueList = (
     <QueueList
       rows={queue}
-      onDrop={(ids, above) => write(dragUpdate(c, visible, ids, above))}
+      onDrop={(ids, above) => write(prep ? prepDragUpdate(visible, ids) : dragUpdate(c, visible, ids, above))}
       render={(e, turn, gripDown, dragging) => {
         const common = {
           turn,
@@ -332,7 +389,7 @@ function Running({
     <CampaignShell
       {...shell}
       wide={tablet}
-      title={t.round(c.round)}
+      title={prep ? t.prepTitle : t.round(c.round)}
       sub={sub}
       actions={
         <>
@@ -340,15 +397,27 @@ function Running({
             <ArrowDownWideNarrow aria-hidden="true" />
           </button>
           <button type="button" className={styles.endButton} onClick={() => setSheet({ kind: 'end' })}>
-            {t.end}
+            {prep ? (layout === 'landscape' ? t.prepCancelDesktop : t.prepCancel) : t.end}
           </button>
         </>
       }
       toolbar={
-        <Button block className={styles.nextButton} onClick={next} disabled={visible.length === 0}>
-          <SkipForward aria-hidden="true" />
-          {t.next}
-        </Button>
+        prep ? (
+          <div className={styles.prepStart}>
+            <Button block className={styles.nextButton} onClick={begin} aria-describedby="prep-start-hint">
+              <Swords aria-hidden="true" />
+              {t.start}
+            </Button>
+            <p id="prep-start-hint" className={styles.prepHint}>
+              {t.prepStartHint}
+            </p>
+          </div>
+        ) : (
+          <Button block className={styles.nextButton} onClick={next} disabled={visible.length === 0}>
+            <SkipForward aria-hidden="true" />
+            {t.next}
+          </Button>
+        )
       }
       banners={
         <>
@@ -358,7 +427,14 @@ function Running({
             </Banner>
           )}
           {state.writeFailed && (
-            <Banner kind="danger" action={<Button variant="secondary" onClick={state.clearWriteFailed}>{uk.sheet.close}</Button>}>
+            <Banner
+              kind="danger"
+              action={
+                <Button variant="secondary" onClick={state.clearWriteFailed}>
+                  {uk.sheet.close}
+                </Button>
+              }
+            >
               <b>{t.writeFailedLead}</b> {t.writeFailedText}
             </Banner>
           )}
@@ -375,8 +451,18 @@ function Running({
             {queueList}
             {fab}
           </div>
-          <section className={styles.panel} aria-label={t.panel}>
-            {panelEntry?.kind === 'npc' ? (
+          <section className={styles.panel} aria-label={prep && !panelEntry ? t.add : t.panel}>
+            {prep && panelEntry && (
+              <div className={styles.panelClose}>
+                <Button variant="secondary" onClick={() => setSelected(null)}>
+                  <X aria-hidden="true" />
+                  {t.closePanel}
+                </Button>
+              </div>
+            )}
+            {prep && !panelEntry ? (
+              <AddPanel onAdd={(input) => write(addNpcsUpdate(c, input, newId).update)} />
+            ) : panelEntry?.kind === 'npc' ? (
               <NpcEditor
                 key={panelEntry.id}
                 entry={panelEntry}
@@ -448,6 +534,7 @@ function Running({
       )}
       {sheet?.kind === 'end' && (
         <EndSheet
+          prep={prep}
           onYes={() => {
             setSheet(null);
             actions.endCombat(campaignId).catch(() => undefined);
@@ -456,6 +543,42 @@ function Running({
         />
       )}
     </CampaignShell>
+  );
+}
+
+/**
+ * «Додати в бій» on the right of a landscape tablet and desktop in preparation
+ * (150, 167): the switch of add sources; «З бестіарію» is grey until 0.5.
+ */
+function AddPanel({ onAdd }: { onAdd: Parameters<typeof NpcForm>[0]['onAdd'] }) {
+  const [source, setSource] = useState<(typeof ADD_SOURCES)[number]['id']>('npc');
+  // A fresh form after each «Додати N».
+  const [added, setAdded] = useState(0);
+  return (
+    <div className={styles.addPanel}>
+      <div className={styles.addPanelHead}>
+        <h2 className={styles.addPanelTitle}>{t.add}</h2>
+        <Segmented
+          label={t.add}
+          value={source}
+          onChange={setSource}
+          options={ADD_SOURCES.map((s) => ({
+            value: s.id,
+            label: s.id === 'npc' ? t.newNpc : s.label,
+            later: s.later ? { tag: t.laterTag, label: uk.campaignNav.later(s.label, '0.5') } : undefined,
+          }))}
+        />
+      </div>
+      {source === 'npc' && (
+        <NpcForm
+          key={added}
+          onAdd={(input) => {
+            onAdd(input);
+            setAdded((n) => n + 1);
+          }}
+        />
+      )}
+    </div>
   );
 }
 
@@ -549,7 +672,14 @@ function QueueList({
         };
         if (r.kind === 'separator')
           return (
-            <li key={SEP} ref={setRef} {...flipKey(SEP)} className={styles.separator} role="separator" aria-label={t.separatorLabel(r.round)}>
+            <li
+              key={SEP}
+              ref={setRef}
+              {...flipKey(SEP)}
+              className={styles.separator}
+              role="separator"
+              aria-label={t.separatorLabel(r.round)}
+            >
               {t.separator(r.round)}
             </li>
           );

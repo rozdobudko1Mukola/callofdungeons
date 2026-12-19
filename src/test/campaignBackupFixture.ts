@@ -20,6 +20,7 @@ const npc = (id: string, order: number, name: string) => ({
 });
 
 export const backupCombat: Combat = {
+  phase: 'active',
   round: 3,
   turn: 'p_u2',
   entries: [
