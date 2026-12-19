@@ -1,4 +1,5 @@
 import { RotateCw } from 'lucide-react';
+import { useLayout } from '../../app/useLayout';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
@@ -15,7 +16,14 @@ export function ListStrip({ strip, onRetry }: { strip: 'offline' | 'server' | nu
   }
   if (strip === 'server') {
     return (
-      <Banner kind="danger" action={<Button variant="secondary" onClick={onRetry}>{uk.home.retry}</Button>}>
+      <Banner
+        kind="danger"
+        action={
+          <Button variant="secondary" onClick={onRetry}>
+            {uk.home.retry}
+          </Button>
+        }
+      >
         <b>{uk.home.serverLead}</b> {uk.home.serverText}
       </Banner>
     );
@@ -38,6 +46,8 @@ export function NoCopyError({ lead, onRetry }: { lead: string; onRetry: () => vo
   );
 }
 
+/** Card skeletons: three on the phone, two rows of the grid on tablet and desktop («Екрани 0.4»). */
 export function ListSkeleton({ label }: { label: string }) {
-  return <Skeleton count={3} label={label} />;
+  const layout = useLayout();
+  return <Skeleton count={layout === 'phone' ? 3 : layout === 'portrait' ? 4 : 6} label={label} />;
 }

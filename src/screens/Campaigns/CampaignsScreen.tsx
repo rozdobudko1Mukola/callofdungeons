@@ -53,24 +53,26 @@ export default function CampaignsScreen() {
       {uk.campaignBackup.done}
     </Toast>
   );
-  const create = (
-    <>
-      <Button block onClick={() => navigate(paths.newCampaign)} disabled={view.kind === 'loading'}>
+  const create = {
+    primary: (
+      <Button onClick={() => navigate(paths.newCampaign)} disabled={view.kind === 'loading'}>
         <Plus aria-hidden="true" />
         {uk.home.createCampaign}
       </Button>
-      <Button block variant="secondary" onClick={() => navigate(paths.restoreCampaign)} disabled={view.kind === 'loading'}>
+    ),
+    secondary: (
+      <Button variant="secondary" onClick={() => navigate(paths.restoreCampaign)} disabled={view.kind === 'loading'}>
         <Upload aria-hidden="true" />
         {uk.campaignBackup.restore}
       </Button>
-    </>
-  );
+    ),
+  };
 
   const failures = <SyncFailures kind="campaign" />;
 
   if (view.kind === 'loading') {
     return (
-      <HomeShell title={uk.home.campaignsTab} pinned={create} busy banners={failures} toast={toast}>
+      <HomeShell title={uk.home.campaignsTab} actions={create} grid busy banners={failures} toast={toast}>
         <ListSkeleton label={uk.home.loadingCampaigns} />
       </HomeShell>
     );
@@ -96,7 +98,14 @@ export default function CampaignsScreen() {
         }
       >
         <EmptyState title={uk.home.emptyCampaignsTitle} text={uk.home.emptyCampaignsText}>
-          {create}
+          <Button block onClick={() => navigate(paths.newCampaign)}>
+            <Plus aria-hidden="true" />
+            {uk.home.createCampaign}
+          </Button>
+          <Button block variant="secondary" onClick={() => navigate(paths.restoreCampaign)}>
+            <Upload aria-hidden="true" />
+            {uk.campaignBackup.restore}
+          </Button>
         </EmptyState>
       </HomeShell>
     );
@@ -104,7 +113,8 @@ export default function CampaignsScreen() {
   return (
     <HomeShell
       title={uk.home.campaignsTab}
-      pinned={create}
+      actions={create}
+      grid
       toast={toast}
       banners={
         <>
