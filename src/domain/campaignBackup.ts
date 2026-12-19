@@ -53,7 +53,9 @@ export function makeCampaignBackup(input: {
 }): CampaignBackup {
   const combat = input.combat
     ? {
-        round: input.combat.round,
+        // The file format has no preparation (0.4): a combat in preparation is saved
+        // as round 1, so the file stays readable by 0.3.x; restored, it is a started combat.
+        round: Math.max(1, input.combat.round),
         turn: input.combat.turn,
         participants: Object.fromEntries(input.combat.entries.map((e) => [e.id, entryData(e)])),
         out: Object.fromEntries(input.combat.out.map((uid) => [uid, true])),

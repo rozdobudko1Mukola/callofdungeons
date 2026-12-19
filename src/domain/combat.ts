@@ -50,7 +50,12 @@ export type NpcEntry = {
 
 export type Entry = PlayerEntry | NpcEntry;
 
+/** «prep»: preparation before round 1 (0.4, decision 149); a combat without the field is «active». */
+export type CombatPhase = 'prep' | 'active';
+
 export type Combat = {
+  phase: CombatPhase;
+  /** 0 in preparation. */
   round: number;
   turn: string | null;
   /** All stored participants by stored order (hidden players included). */
@@ -108,8 +113,10 @@ export function parseCombat(d: Data): Combat {
     .map(([id, v]) => parseEntry(id, v))
     .filter((e): e is Entry => e !== null)
     .sort(byOrder);
-  const round = typeof d.round === 'number' && Number.isInteger(d.round) && d.round >= 1 ? d.round : 1;
+  const phase: CombatPhase = d.phase === 'prep' ? 'prep' : 'active';
+  const round = phase === 'prep' ? 0 : typeof d.round === 'number' && Number.isInteger(d.round) && d.round >= 1 ? d.round : 1;
   return {
+    phase,
     round,
     turn: typeof d.turn === 'string' ? d.turn : null,
     entries,
@@ -141,7 +148,7 @@ export function entryData(e: Entry): Data {
 export type RosterPlayer = { uid: string };
 
 /** A new combat: all players of the campaign, no initiative, round 1 (37). */
-export function newCombatData(players: RosterPlayer[]): Data {
+export function newCombatData(players: RosterPlayer[], phase: CombatPhase = 'active'): Data {
   const participants: Data = {};
   players.forEach((p, i) => {
     participants[playerEntryId(p.uid)] = entryData({
@@ -152,6 +159,8 @@ export function newCombatData(players: RosterPlayer[]): Data {
       initiative: null,
     });
   });
+  // A started combat has no `phase` field (missing = active), as in 0.2–0.3.x.
+  if (phase === 'prep') return { phase: 'prep', round: 0, turn: null, participants, out: {}, schemaVersion: COMBAT_SCHEMA_VERSION };
   return {
     round: 1,
     turn: players[0] ? playerEntryId(players[0].uid) : null,
@@ -159,6 +168,40 @@ export function newCombatData(players: RosterPlayer[]): Data {
     out: {},
     schemaVersion: COMBAT_SCHEMA_VERSION,
   };
+}
+
+// ---------- preparation (0.4, decisions 149, 150) ----------
+
+/**
+ * In preparation there is no turn and no round (the rules ask `round` 0 and
+ * no `turn`): any change made there by the combat functions keeps only its
+ * participant fields. «Почати бій» (`phase: active`) passes as it is.
+ */
+export function prepSafe(phase: CombatPhase | undefined, update: Data | null): Data | null {
+  if (!update || phase !== 'prep' || update.phase === 'active') return update;
+  const { turn: _turn, round: _round, ...rest } = update;
+  return Object.keys(rest).length > 0 ? rest : null;
+}
+
+/** «ініціатива K з N»: participants with initiative. */
+export const withInitiative = (visible: Entry[]) => visible.filter((e) => e.initiative !== null).length;
+
+/**
+ * «Почати бій» in preparation: one write — the queue sorted by initiative
+ * (no initiative → the end, in the current order), round 1, the turn to the first.
+ */
+export function startFromPrepUpdate(c: Combat, visible: Entry[]): Data {
+  const { update, sorted } = sortResult(c, visible);
+  return { ...update, phase: 'active', round: 1, turn: sorted[0]?.id ?? null };
+}
+
+/** A drag in preparation: the cards' order as shown (no separator, no turn). */
+export function prepDragUpdate(visible: Entry[], ids: string[]): Data | null {
+  const byId = new Map(visible.map((e) => [e.id, e]));
+  const shown = ids.map((id) => byId.get(id)).filter((e): e is Entry => e !== undefined);
+  if (shown.length !== visible.length) return null;
+  const update = ordersUpdate(shown);
+  return Object.keys(update).length > 0 ? update : null;
 }
 
 const maxOrder = (entries: Entry[]) => entries.reduce((m, e) => Math.max(m, e.order), 0);
@@ -239,6 +282,8 @@ export type QueueRow = { kind: 'entry'; entry: Entry; turn: boolean } | { kind: 
  * separator is at the end.
  */
 export function queueRows(c: Combat, visible: Entry[]): QueueRow[] {
+  // Preparation: the stored order, no turn and no round divider.
+  if (c.phase === 'prep') return visible.map((entry): QueueRow => ({ kind: 'entry', entry, turn: false }));
   const i = turnIndex(c.entries, visible, c.turn);
   if (i < 0) return [];
   const thisRound = visible.slice(i);
@@ -252,6 +297,7 @@ export function queueRows(c: Combat, visible: Entry[]): QueueRow[] {
 
 /** The participant whose turn it is, or null with an empty queue. */
 export function currentEntry(c: Combat, visible: Entry[]): Entry | null {
+  if (c.phase === 'prep') return null;
   const i = turnIndex(c.entries, visible, c.turn);
   return visible[i] ?? null;
 }
@@ -475,7 +521,7 @@ export function sortUpdate(c: Combat, visible: Entry[]): Data {
  * Sort (105) with the cards that changed place: ids whose position in the
  * stored order is different after sorting. Same order → none (no highlight).
  */
-export function sortResult(c: Combat, visible: Entry[]): { update: Data; moved: string[] } {
+export function sortResult(c: Combat, visible: Entry[]): { update: Data; moved: string[]; sorted: Entry[] } {
   type Unit = { key: number; pos: number; items: Entry[] };
   const units: Unit[] = [];
   const byGroup = new Map<string, Unit>();
@@ -499,7 +545,7 @@ export function sortResult(c: Combat, visible: Entry[]): { update: Data; moved: 
   const atStart = c.round === 1 && visible.length > 0 && currentEntry(c, visible)?.id === visible[0]?.id;
   if (atStart && sorted[0]) update.turn = sorted[0].id;
   const moved = sorted.filter((e, i) => visible[i]?.id !== e.id).map((e) => e.id);
-  return { update, moved };
+  return { update, moved, sorted };
 }
 
 /**

@@ -18,15 +18,18 @@ import {
   type Firestore,
   type WriteBatch,
 } from 'firebase/firestore';
-import { appliedStateId, DELETE, newCombatData, type RosterPlayer } from '../../domain/combat';
+import { appliedStateId, DELETE, newCombatData, type CombatPhase, type RosterPlayer } from '../../domain/combat';
 
 export const APPLIED_STATE_SCHEMA_VERSION = 1;
 
 const combatRef = (db: Firestore, campaignId: string) => doc(db, 'campaigns', campaignId, 'combat', 'current');
 
-/** «Почати бій»: all players of the campaign, round 1 (37). */
-export function startCombat(db: Firestore, campaignId: string, players: RosterPlayer[]): Promise<void> {
-  return setDoc(combatRef(db, campaignId), { ...newCombatData(players), startedAt: serverTimestamp() });
+/**
+ * «Почати бій»: all players of the campaign, round 1 (37); «Підготувати бій»
+ * (`prep`, 0.4): the same players, round 0, no turn (149).
+ */
+export function startCombat(db: Firestore, campaignId: string, players: RosterPlayer[], phase: CombatPhase = 'active'): Promise<void> {
+  return setDoc(combatRef(db, campaignId), { ...newCombatData(players, phase), startedAt: serverTimestamp() });
 }
 
 /** Any change made by the domain functions (field paths; DELETE → deleteField). */

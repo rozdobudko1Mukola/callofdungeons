@@ -59,8 +59,9 @@ export function CampaignShell({
   split,
 }: CampaignShellProps) {
   // Decision 50: a marker on «Бій» while a combat runs; from the device cache offline.
+  // No marker in preparation (decision 149).
   const combat = useCombat(active ? campaignId : null);
-  const running = combat.status === 'ready';
+  const running = combat.status === 'ready' && combat.data.phase !== 'prep';
   return (
     <div className={`${styles.shell} ${grid || wide || split ? '' : styles.column}`}>
       <header className={styles.header}>
@@ -96,7 +97,7 @@ export function CampaignNav({
   running?: boolean;
 }) {
   const combat = useCombat(running === undefined ? campaignId : null);
-  const isRunning = running ?? combat.status === 'ready';
+  const isRunning = running ?? (combat.status === 'ready' && combat.data.phase !== 'prep');
   return (
     <nav className={styles.nav} aria-label={t.label}>
       <NavItem icon={Users} label={t.players} to={paths.dashboard.replace(':campaignId', campaignId)} current={active === 'players'} />

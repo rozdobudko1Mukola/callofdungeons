@@ -8,7 +8,7 @@ import { useCampaign, useCampaignAppliedStates, useCombat } from '../../data/hoo
 import { markSynced, useDocView, wasSynced } from '../../data/listView';
 import { useOnline } from '../../data/useOnline';
 import { useRoster, type RosterRow } from '../../data/useRoster';
-import { reconcileUpdate, visibleEntries, type Combat, type Entry, type RosterPlayer } from '../../domain/combat';
+import { prepSafe, reconcileUpdate, visibleEntries, type Combat, type Entry, type RosterPlayer } from '../../domain/combat';
 import type { AppliedState } from '../../domain/types';
 
 type Data = Record<string, unknown>;
@@ -54,13 +54,16 @@ export function useCombatState(campaignId: string, attempt: number) {
   const visible: Entry[] = useMemo(() => (c ? visibleEntries(c, players) : []), [c, players]);
   const applied: AppliedState[] = appliedState.status === 'ready' ? appliedState.data : [];
 
+  const phase = c?.phase;
   const write = useCallback(
-    (update: Data | null) => {
+    (raw: Data | null) => {
+      // In preparation the turn and the round are not written (149).
+      const update = prepSafe(phase, raw);
       if (!update || Object.keys(update).length === 0) return;
       // Offline the promise waits for the network: the cache already shows the change.
       actions.updateCombat(campaignId, update).catch(() => setWriteFailed(true));
     },
-    [campaignId],
+    [campaignId, phase],
   );
 
   // A player added to or removed from the campaign mid-combat (45).
