@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Налаштування кампанії, десктоп, гравці</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14110e}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ib{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;background:transparent;color:#f2eadf;padding:0;flex:none}
+.lbl{font:700 12px/16px Manrope,sans-serif;letter-spacing:.6px;text-transform:uppercase;color:#b9ad9c;margin:0}
+.row{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 8px 0 16px;border-radius:10px;color:#f2eadf;text-decoration:none;font:600 15px/22px Manrope,sans-serif}
+.row.sel{background:#3a2d12;outline:2px solid #e6a94e;outline-offset:-2px}
+.row.dis{color:#8c8172}
+.nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 12px/16px Manrope,sans-serif;color:#b9ad9c;text-decoration:none;position:relative}
+.nav a.on{color:#e6a94e}
+.nav a.dis{color:#8c8172}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;border:1px solid #3e362d;background:#14110e;color:#f2eadf;font-family:Manrope,sans-serif;display:flex;flex-direction:column">
+  <header style="display:flex;align-items:center;gap:8px;height:64px;padding:0 16px 0 8px;border-bottom:1px solid #3e362d;flex:none">
+    <button class="ib" type="button" aria-label="На головний екран"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+    <div style="display:flex;flex-direction:column;min-width:0">
+      <h1 style="margin:0;font:700 24px/28px Alegreya,serif">Налаштування</h1>
+      <span style="font:500 13px/18px Manrope,sans-serif;color:#b9ad9c">Копальні Фанделвера</span>
+    </div>
+  </header>
+  <div style="flex:1;display:flex;min-height:0">
+    <nav aria-label="Налаштування кампанії" style="width:400px;flex:none;border-right:1px solid #3e362d;padding:16px 16px 16px 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px;overflow:hidden">
+      <section style="display:flex;flex-direction:column;gap:8px">
+        <p class="lbl">Загальне</p>
+        <label for="cname" style="font:600 13px/18px Manrope,sans-serif;color:#b9ad9c">Назва</label>
+        <input id="cname" value="Копальні Фанделвера" style="min-height:48px;padding:0 12px;border-radius:10px;border:1px solid #7a6a56;background:#28221c;color:#f2eadf;font:500 16px Manrope,sans-serif;box-sizing:border-box">
+        <p style="margin:0;font:500 13px/18px Manrope,sans-serif;color:#b9ad9c">Зберігається автоматично</p>
+        <a class="row sel" href="#" aria-current="page"><span style="flex:1">Гравці</span><span style="color:#b9ad9c">4</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+      </section>
+      <section style="display:flex;flex-direction:column;gap:8px">
+        <p class="lbl">Одиниці виміру</p>
+        <div style="display:flex;gap:8px">
+          <div role="radiogroup" aria-label="Відстань" style="flex:1;display:flex;border:1px solid #7a6a56;border-radius:10px;overflow:hidden">
+            <button type="button" role="radio" aria-checked="true" style="flex:1;min-height:44px;border:0;background:#e6a94e;color:#1a1208;font:700 14px Manrope,sans-serif">метри</button>
+            <button type="button" role="radio" aria-checked="false" style="flex:1;min-height:44px;border:0;background:transparent;color:#f2eadf;font:600 14px Manrope,sans-serif">фути</button>
+          </div>
+          <div role="radiogroup" aria-label="Вага" style="flex:1;display:flex;border:1px solid #7a6a56;border-radius:10px;overflow:hidden">
+            <button type="button" role="radio" aria-checked="true" style="flex:1;min-height:44px;border:0;background:#e6a94e;color:#1a1208;font:700 14px Manrope,sans-serif">кг</button>
+            <button type="button" role="radio" aria-checked="false" style="flex:1;min-height:44px;border:0;background:transparent;color:#f2eadf;font:600 14px Manrope,sans-serif">фунти</button>
+          </div>
+        </div>
+        <p style="margin:0;font:500 13px/18px Manrope,sans-serif;color:#b9ad9c">Змінюється лише підпис у листах, числа не перераховуються</p>
+      </section>
+      <section style="display:flex;flex-direction:column;gap:4px">
+        <p class="lbl" style="margin-bottom:4px">Списки</p>
+        <a class="row" href="Conditions.dc.html"><span style="flex:1">Стани</span><span style="color:#b9ad9c">14</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+        <div class="row dis" aria-disabled="true"><span style="flex:1">Хоумбрю-налаштування</span><span style="font:600 12px Manrope,sans-serif">0.4</span></div>
+      </section>
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+        <button type="button" style="min-height:48px;border-radius:10px;border:1px solid #7a6a56;background:transparent;color:#f2eadf;font:700 15px Manrope,sans-serif">Зберегти копію кампанії</button>
+        <button type="button" style="min-height:48px;border-radius:10px;border:1px solid #ef6b55;background:transparent;color:#ef6b55;font:700 15px Manrope,sans-serif">Видалити кампанію</button>
+        <p style="margin:0;font:500 13px/18px Manrope,sans-serif;color:#b9ad9c">Персонажі лишаться в гравців у меню «Персонажі»</p>
+      </div>
+    </nav>
+    <main style="flex:1;min-width:0;display:flex;flex-direction:column">
+      <div style="padding:20px 32px 12px;display:flex;align-items:baseline;gap:12px">
+        <h2 style="margin:0;font:700 20px/26px Alegreya,serif">Гравці кампанії</h2>
+        <span style="font:500 13px/18px Manrope,sans-serif;color:#b9ad9c">4 гравці</span>
+      </div>
+      <ul style="list-style:none;margin:0;padding:0 32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+        <li style="display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border:1px solid #3e362d;border-radius:16px;background:#1d1915">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span style="font:700 16px/22px Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Арін Сріблорукий</span>
+            <span style="font:500 13px/18px Manrope,sans-serif;color:#b9ad9c;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:99px;background:#5fc46e"></span>онлайн · Паладин рів. 3 · гравець Олег</span>
+          </div>
+          <button type="button" style="min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #7a6a56;background:transparent;color:#f2eadf;font:700 14px Manrope,sans-serif">Прибрати</button>
+        </li>
+        <li style="display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border:1px solid #3e362d;border-radius:16px;background:#1d1915">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span style="font:700 16px/22px Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Лілея</span>
+            <span style="font:500 13px/18px Manrope,sans-serif;color:#b9ad9c;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:99px;background:#5fc46e"></span>онлайн · Чарівниця рів. 3 · гравець Іра</span>
+          </div>
+          <button type="button" style="min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #7a6a56;background:transparent;color:#f2eadf;font:700 14px Manrope,sans-serif">Прибрати</button>
+        </li>
+        <li style="display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border:1px dashed #7a6a56;border-radius:16px">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span style="font:700 16px/22px Manrope,sans-serif;color:#b9ad9c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Тарн</span>
+            <span style="font:500 13px/18px Manrope,sans-serif;color:#b9ad9c;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:99px;border:1.5px solid #8c8172;box-sizing:border-box"></span>20:41 · Воїн рів. 3 · гравець Макс</span>
+          </div>
+          <button type="button" style="min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #7a6a56;background:transparent;color:#f2eadf;font:700 14px Manrope,sans-serif">Прибрати</button>
+        </li>
+        <li style="display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border:1px solid #3e362d;border-radius:16px;background:#1d1915">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span style="font:700 16px/22px Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Гвен</span>
+            <span style="font:500 13px/18px Manrope,sans-serif;color:#b9ad9c;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:99px;background:#5fc46e"></span>онлайн · рів. 2 · гравець Аня</span>
+          </div>
+          <button type="button" style="min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #7a6a56;background:transparent;color:#f2eadf;font:700 14px Manrope,sans-serif">Прибрати</button>
+        </li>
+      </ul>
+      <div style="margin-top:auto;padding:16px 32px;border-top:1px solid #3e362d;display:flex;justify-content:flex-end">
+        <button type="button" style="min-height:48px;padding:0 24px;border-radius:10px;border:0;background:#e6a94e;color:#1a1208;font:700 15px Manrope,sans-serif">+ Додати персонажа за кодом</button>
+      </div>
+    </main>
+  </div>
+  <nav class="nav" aria-label="Кампанія" style="display:flex;height:72px;border-top:1px solid #3e362d;background:#1d1915;flex:none">
+    <a href="#">Гравці</a>
+    <a class="dis" href="#" aria-disabled="true">Нотатки</a>
+    <a class="on" href="#" aria-current="page">Кампанія</a>
+    <a href="CombatEmpty.dc.html">Бій</a>
+    <a class="dis" href="#" aria-disabled="true">Бестіарій</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
