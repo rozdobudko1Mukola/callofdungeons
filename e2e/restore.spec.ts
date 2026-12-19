@@ -46,7 +46,7 @@ test('RST-E1 (схема 24): two restores from one file give two new characters
     // Passed by content: a path under test-results did not reach the page here.
     await (await chooser).setFiles({ name: basename(path), mimeType: 'application/json', buffer: await readFile(path) });
     const confirm = page.getByRole('dialog', { name: 'Створити персонажа з копії?' });
-    await expect(confirm.getByText(/^Паладин 1 · копія від /)).toBeVisible();
+    await expect(confirm.getByText(/^Паладин рів\. 1 · копія від /)).toBeVisible();
     await confirm.getByRole('button', { name: 'Створити' }).click();
     await expect(page).toHaveURL(/\/characters$/);
     await expect(page.getByRole('status').filter({ hasText: 'Персонажа створено з копії' })).toBeVisible();

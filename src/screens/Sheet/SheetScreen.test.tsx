@@ -54,7 +54,7 @@ describe('1 «Гра», 31, states of the sheet', () => {
     data.privateSheets.c1 = { status: 'missing', fromCache: false, pending: false };
     renderApp(signedIn(), ['/characters/c1']);
     expect(screen.getByRole('heading', { level: 1, name: 'Арін' })).toBeInTheDocument();
-    expect(screen.getByText('Паладин 3 · людина · Тіні Ейрдейлу')).toBeInTheDocument();
+    expect(screen.getByText('Паладин рів. 3 · людина · Тіні Ейрдейлу')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Гра', pressed: true })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Основна', selected: true })).toBeInTheDocument();
     expect(within(region('ХП')).getByRole('button', { name: 'ХП 24 з 31. Ввести точне значення' })).toBeInTheDocument();
@@ -523,7 +523,7 @@ describe('2 «Збірка» (system blocks)', () => {
   it('BU-1: a new sheet opens in «Збірка»; HP and tiles are typed into fields', async () => {
     open(sheet(), {}, { mode: 'build' });
     expect(screen.getByRole('button', { name: 'Збірка', pressed: true })).toBeInTheDocument();
-    expect(screen.getByText('Паладин 3 · Редагувати лист')).toBeInTheDocument();
+    expect(screen.getByText('Паладин рів. 3 · Редагувати лист')).toBeInTheDocument();
     const max = screen.getByRole('textbox', { name: 'макс.' });
     await userEvent.clear(max);
     await userEvent.type(max, '40{Enter}');

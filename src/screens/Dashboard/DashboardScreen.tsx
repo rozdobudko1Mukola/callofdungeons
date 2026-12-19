@@ -1,4 +1,5 @@
 import { IconSpiral } from '@tabler/icons-react';
+import { ClassLevel } from '../../components/ClassLevel/ClassLevel';
 import { Check, EllipsisVertical, GripVertical, Info, LayoutGrid, Plus, RotateCw } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
@@ -345,7 +346,7 @@ function PlayerCard({
       <Link to={paths.readSheet.replace(':campaignId', campaignId).replace(':characterId', c.id)} className={cls} aria-label={label}>
         <span className={styles.top}>
           <span className={styles.name}>{c.name}</span>
-          <span className={styles.class}>{classLine}</span>
+          <ClassLevel className={c.className} level={c.level} tone={styles.class} />
           <span className={styles.status}>
             <span className={`${styles.dot} ${grey ? styles.dotOff : ''}`} aria-hidden="true" data-tip={grey ? t.offline : t.online} />
             {withText ? status : grey && time}

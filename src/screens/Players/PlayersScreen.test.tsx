@@ -68,11 +68,11 @@ describe('10 «Гравці кампанії»', () => {
     expect(screen.getByText('2 гравці')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Меню кампанії' })).not.toBeInTheDocument();
     const rows = screen.getAllByRole('listitem');
-    expect(rows[0]).toHaveAccessibleName('Тарн, Жрець 3, гравець Ігор, не в мережі, останній стан о 20:41');
-    expect(rows[1]).toHaveAccessibleName('Арін, Паладин 3, гравець Олег, онлайн');
+    expect(rows[0]).toHaveAccessibleName('Тарн, Жрець рів. 3, гравець Ігор, не в мережі, останній стан о 20:41');
+    expect(rows[1]).toHaveAccessibleName('Арін, Паладин рів. 3, гравець Олег, онлайн');
     expect(within(rows[0]!).getByText('20:41 ·')).toBeInTheDocument();
     expect(rows[0]!.className).toContain('off');
-    expect(within(rows[1]!).getByText('Паладин 3 · гравець Олег')).toBeInTheDocument();
+    expect(within(rows[1]!).getByText('Паладин рів. 3 · гравець Олег')).toBeInTheDocument();
     await userEvent.click(within(rows[1]!).getByText('Арін'));
     expect(router.state.location.pathname).toBe(URL);
     await userEvent.click(screen.getByRole('link', { name: 'До налаштувань' }));

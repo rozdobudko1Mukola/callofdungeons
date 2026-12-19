@@ -19,7 +19,7 @@ test('HOME-E1: create a character and a campaign online; both appear on the home
   expect(stored?.fields.name).toEqual({ stringValue: 'Арін' });
 
   await page.goto('/characters');
-  await expect(page.getByRole('link', { name: 'Арін, Паладин 3 · людина, Без кампанії' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Арін, Паладин рів. 3 · людина, Без кампанії' })).toBeVisible();
 
   await page.getByRole('navigation', { name: 'Головне меню' }).getByRole('link', { name: 'Кампанії' }).click();
   await expect(page.getByRole('heading', { name: 'Кампаній ще немає' })).toBeVisible();
@@ -55,7 +55,7 @@ test('HOME-E2: offline: create a character, it shows at once and syncs when the 
   // The service worker serves the app shell offline.
   await page.goto('/characters');
   await expect(page.getByText('Немає мережі.')).toBeVisible();
-  await expect(page.getByRole('link', { name: /^Нір, Рівень 1, Без кампанії/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Нір, рів\. 1, Без кампанії/ })).toBeVisible();
   expect(await readDoc(request, `characters/${characterId}`)).toBeNull();
 
   await context.setOffline(false);

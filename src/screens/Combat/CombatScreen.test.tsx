@@ -333,7 +333,7 @@ describe('Combat manager (0.2)', () => {
   it('CMB-17: phone — a player card opens the read-only sheet; ← returns to the queue', async () => {
     setup(started());
     const { router } = renderApp(signedIn(), ['/campaigns/k1/combat']);
-    await userEvent.click(screen.getByRole('button', { name: /^Арін, Паладин 3/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Арін, Паладин рів\. 3/ }));
     expect(router.state.location.pathname).toBe('/campaigns/k1/characters/ch_arin');
   });
 
@@ -365,7 +365,7 @@ describe('Combat manager (0.2)', () => {
     renderApp(signedIn(), ['/campaigns/k1/combat']);
     const panel = screen.getByRole('region', { name: 'Вибрана картка' });
     expect(within(panel).getByRole('heading', { name: 'Ватажок' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /^Арін, Паладин 3/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Арін, Паладин рів\. 3/ }));
     expect(within(panel).queryByRole('heading', { name: 'Ватажок' })).toBeNull();
   });
 });

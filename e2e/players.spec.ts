@@ -57,7 +57,7 @@ test('PLR-E1 (схема 10): offline add and remove are disabled; «Прибр�
   await page.getByRole('navigation', { name: 'Меню кампанії' }).getByRole('link', { name: 'Кампанія' }).click();
   await page.getByRole('link', { name: 'Гравці, 1' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Гравці кампанії' })).toBeVisible();
-  const row = page.getByRole('listitem', { name: /^Тарн, Жрець 2, гравець Ігор, онлайн$/ });
+  const row = page.getByRole('listitem', { name: /^Тарн, Жрець рів\. 2, гравець Ігор, онлайн$/ });
   await expect(row).toBeVisible();
 
   // Offline: nothing can be added or removed.

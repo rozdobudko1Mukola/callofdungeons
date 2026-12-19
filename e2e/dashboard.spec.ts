@@ -52,7 +52,7 @@ test('DASH-E1 (схема 3, 20B): empty dashboard; a player card appears live; 
     lastSeenAt: now,
   });
 
-  const card = page.getByRole('link', { name: /^Арін, Паладин 3, онлайн, ХП 24 \/ 31, КЗ 16, Пас\. уваж\. 13/ });
+  const card = page.getByRole('link', { name: /^Арін, Паладин рів\. 3, онлайн, ХП 24 \/ 31, КЗ 16, Пас\. уваж\. 13/ });
   await expect(card).toBeVisible();
   await expect(page.getByText('Майстер · 1 гравець, 1 онлайн')).toBeVisible();
   await expect(card.getByText('· щойно змінилось')).toHaveCount(0);

@@ -40,7 +40,7 @@ describe('24 «Відновити з файлу»', () => {
     expect(screen.getByText('arin-2026-12-12.json')).toBeInTheDocument();
     const d = dialog();
     expect(within(d).getByText('Арін')).toBeInTheDocument();
-    expect(within(d).getByText('Паладин 3 · людина · копія від 12.12.2026, 21:40')).toBeInTheDocument();
+    expect(within(d).getByText('Паладин рів. 3 · людина · копія від 12.12.2026, 21:40')).toBeInTheDocument();
     expect(within(d).getByText("З'явиться новий персонаж з новим кодом, без кампанії")).toBeInTheDocument();
     expect(within(d).getByText('Щоб грати ним у кампанії, скажіть майстру новий код')).toBeInTheDocument();
     expect(within(d).getByText('Наявні персонажі не зміняться')).toBeInTheDocument();

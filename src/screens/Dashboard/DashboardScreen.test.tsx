@@ -79,10 +79,10 @@ describe('3 «Дашборд майстра»', () => {
     const cards = screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/campaigns/k1/characters/'));
     expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/campaigns/k1/characters/c2', '/campaigns/k1/characters/c1']);
     const arin = cards[1]!;
-    expect(arin).toHaveAccessibleName(/^Арін, Паладин 3, онлайн, ХП 24 \/ 31, КЗ 16, Пас\. уваж\. 13$/);
+    expect(arin).toHaveAccessibleName(/^Арін, Паладин рів\. 3, онлайн, ХП 24 \/ 31, КЗ 16, Пас\. уваж\. 13$/);
     expect(within(arin).getByRole('img', { name: 'ХП 77%' })).toBeInTheDocument();
     // Тарн was seen 24 min ago: grey with the time.
-    expect(cards[0]).toHaveAccessibleName(/^Тарн, Жрець 3, не в мережі, останній стан о 20:41/);
+    expect(cards[0]).toHaveAccessibleName(/^Тарн, Жрець рів\. 3, не в мережі, останній стан о 20:41/);
     expect(cards[0]!.className).toContain('off');
     expect(within(cards[0]!).getByText('20:41')).toBeInTheDocument();
   });

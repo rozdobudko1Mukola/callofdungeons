@@ -40,7 +40,7 @@ async function campaignWithPlayer(page: Page, request: APIRequestContext, baseUR
     joinedAt: now,
     lastSeenAt: now,
   });
-  await expect(page.getByRole('link', { name: /^Арін, Паладин 3/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Арін, Паладин рів\. 3/ })).toBeVisible();
   return { campaignId, ch, player };
 }
 
@@ -182,7 +182,7 @@ test('CMB-E3: the queue stays after «Почати бій» with several players
     joinedAt: now,
     lastSeenAt: now,
   });
-  await expect(page.getByRole('link', { name: /^Лія, Чарівниця 3/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Лія, Чарівниця рів\. 3/ })).toBeVisible();
 
   await page.getByRole('navigation', { name: 'Меню кампанії' }).getByRole('link', { name: 'Бій' }).click();
   await page.getByRole('button', { name: 'Почати бій' }).click();

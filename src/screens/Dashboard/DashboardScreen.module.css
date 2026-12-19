@@ -249,7 +249,8 @@
 }
 
 .class {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   font: var(--text-caption);
   color: var(--ink-muted);
   white-space: nowrap;

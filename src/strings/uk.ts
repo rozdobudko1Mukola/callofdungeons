@@ -115,8 +115,10 @@ export const uk = {
     noCharacterYet: 'Персонажа ще не додано', // not in spec
     noCampaign: 'Без кампанії',
     freeHint: 'Щоб потрапити в кампанію, скажіть майстру код персонажа з меню листа ≡',
-    /** «Паладин 3»; without a class «Рівень 3» (not in spec). */
-    classLevel: (className: string, level: number) => (className ? `${className} ${level}` : `Рівень ${level}`),
+    /** «Паладин рів. 3»; without a class «рів. 3» (decision 133). */
+    classLevel: (className: string, level: number) => (className ? `${className} рів. ${level}` : `рів. ${level}`),
+    /** The level part alone, kept whole when the class is cut with an ellipsis. */
+    level: (level: number) => `рів. ${level}`,
     campaignLoading: '…',
   },
   // Forms 20, 21 (spec розд. 16 «Форми створення», «Правила полів у формах»).

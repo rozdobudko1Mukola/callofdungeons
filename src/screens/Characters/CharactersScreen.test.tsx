@@ -28,9 +28,9 @@ describe('17 «Персонажі»', () => {
     ]);
     data.campaigns.k2 = ready({ id: 'k2', name: 'Тіні Ейрдейлу', settings: {} });
     renderApp(signedIn(), ['/characters']);
-    const arin = screen.getByRole('link', { name: 'Арін, Паладин 3 · людина, Тіні Ейрдейлу' });
+    const arin = screen.getByRole('link', { name: 'Арін, Паладин рів. 3 · людина, Тіні Ейрдейлу' });
     expect(arin).toHaveAttribute('href', '/characters/c1');
-    const torvin = screen.getByRole('link', { name: 'Торвін, Воїн 2 · дварф, Без кампанії' });
+    const torvin = screen.getByRole('link', { name: 'Торвін, Воїн рів. 2 · дварф, Без кампанії' });
     expect(torvin.className).toContain('free');
     expect(screen.getByText('Щоб потрапити в кампанію, скажіть майстру код персонажа з меню листа ≡')).toBeInTheDocument();
     expect(within(torvin).getByText('Без кампанії')).toBeInTheDocument();
@@ -39,7 +39,7 @@ describe('17 «Персонажі»', () => {
   it('CHARS-2: without class and race the card still reads well', () => {
     data.myCharacters = ready([character({ className: '', race: '', level: 1 })]);
     renderApp(signedIn(), ['/characters']);
-    expect(screen.getByRole('link', { name: 'Арін, Рівень 1, Без кампанії' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Арін, рів. 1, Без кампанії' })).toBeInTheDocument();
   });
 
   it('CHARS-3: empty list: both actions in the empty state', () => {

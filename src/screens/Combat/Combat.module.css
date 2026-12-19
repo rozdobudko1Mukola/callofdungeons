@@ -264,6 +264,13 @@ button.ini {
   white-space: nowrap;
 }
 
+.classLevel {
+  flex: 0 1 auto;
+  min-width: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
 .status {
   display: inline-flex;
   align-items: center;
