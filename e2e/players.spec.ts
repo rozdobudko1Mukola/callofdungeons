@@ -12,7 +12,7 @@ test('PLR-E1 (схема 10): offline add and remove are disabled; «Прибр�
   context,
   request,
   baseURL,
-}) => {
+}, info) => {
   await signUp(page, request, baseURL!, 'Мукола');
   await page.getByRole('navigation', { name: 'Головне меню' }).getByRole('link', { name: 'Кампанії' }).click();
   await page.getByRole('button', { name: 'Створити кампанію' }).click();
@@ -56,7 +56,7 @@ test('PLR-E1 (схема 10): offline add and remove are disabled; «Прибр�
 
   await page.getByRole('navigation', { name: 'Меню кампанії' }).getByRole('link', { name: 'Кампанія' }).click();
   await page.getByRole('link', { name: 'Гравці, 1' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Гравці кампанії' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Гравці кампанії' })).toBeVisible();
   const row = page.getByRole('listitem', { name: /^Тарн, Жрець рів\. 2, гравець Ігор, онлайн$/ });
   await expect(row).toBeVisible();
 
@@ -84,8 +84,8 @@ test('PLR-E1 (схема 10): offline add and remove are disabled; «Прибр�
   expect(character!.fields.unlinkReason).toEqual({ stringValue: 'removed' });
   expect((await readDoc(request, `characterCodes/${CODE}`))!.fields.campaignId).toEqual({ nullValue: null });
 
-  // The dashboard has no card either.
-  await page.getByRole('link', { name: 'До налаштувань' }).click();
+  // The dashboard has no card either. On a landscape tablet the settings are already on the left (147).
+  if (info.project.name !== 'tablet') await page.getByRole('link', { name: 'До налаштувань' }).click();
   await page.getByRole('navigation', { name: 'Меню кампанії' }).getByRole('link', { name: 'Гравці' }).click();
   await expect(page.getByText('Гравців ще немає')).toBeVisible();
 });

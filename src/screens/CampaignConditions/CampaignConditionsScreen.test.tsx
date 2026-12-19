@@ -1,8 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONDITIONS } from '../../domain/sheet';
-import { actions, data, ready } from '../../test/mocks';
+import { actions, data, push, ready } from '../../test/mocks';
 import { renderApp, setOnline, signedIn } from '../../test/session';
 
 const PATH = '/campaigns/k1/settings/conditions';
@@ -56,6 +56,21 @@ describe('«Стани» of the campaign (0.3, 125–128)', () => {
     await userEvent.type(name, 'Отрута');
     await userEvent.click(within(sheet).getByRole('button', { name: 'Зберегти' }));
     expect(lastWrite()).toEqual({ conditions: ['Отрута'], descriptions: { Отрута: 'раз\nдва' } });
+  });
+
+  it('CD-01 (145): a description that reaches the screen after ✎ fills «Опис»; once typed in, it stays', async () => {
+    setup({ conditions: ['Отруєний'] });
+    renderApp(signedIn(), [PATH]);
+    await userEvent.click(screen.getByRole('button', { name: 'Змінити Отруєний' }));
+    const field = within(screen.getByRole('dialog', { name: 'Отруєний' })).getByLabelText(/Опис/);
+    expect(field).toHaveValue('');
+    setup({ conditions: ['Отруєний'], conditionDescriptions: { Отруєний: 'раз' } });
+    act(() => push());
+    expect(field).toHaveValue('раз');
+    await userEvent.type(field, ' два');
+    setup({ conditions: ['Отруєний'], conditionDescriptions: { Отруєний: 'інше' } });
+    act(() => push());
+    expect(field).toHaveValue('раз два');
   });
 
   it('SL-07: «отруєний» when «Отруєний» exists — error under the field, the description stays', async () => {

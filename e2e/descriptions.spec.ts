@@ -24,7 +24,7 @@ test('CD-01 (145): ✎ «Отруєний», description, «Зберегти», 
   const campaignId = await newCampaign(page);
   await waitForServiceWorker(page);
   await page.goto(`/campaigns/${campaignId}/settings/conditions`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Стани' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Стани', exact: true })).toBeVisible();
 
   const text = '– перешкода на кидки атаки\n– перешкода на перевірки';
   await page.getByRole('button', { name: 'Змінити Отруєний' }).click();

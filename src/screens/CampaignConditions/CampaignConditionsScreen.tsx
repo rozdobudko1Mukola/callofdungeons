@@ -1,5 +1,5 @@
 import { CloudAlert, Pencil, Plus, RotateCw, X } from 'lucide-react';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { SubScreenShell, useInPane } from '../../app/SubScreenShell';
 import { paths } from '../../app/paths';
@@ -184,7 +184,14 @@ function ConditionSheet({
   onClose: () => void;
 }) {
   const [name, setName] = useState(editing ?? '');
-  const [description, setDescription] = useState(editing ? (list.descriptions[editing] ?? '') : '');
+  const stored = editing ? (list.descriptions[editing] ?? '') : '';
+  const [description, setDescription] = useState(stored);
+  // Until typed in, «Опис» follows the stored one: a write just made, or one from
+  // another device, may reach the screen a moment after the sheet opens.
+  const typed = useRef(false);
+  useEffect(() => {
+    if (!typed.current) setDescription(stored);
+  }, [stored]);
   const [error, setError] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
 
@@ -228,7 +235,10 @@ function ConditionSheet({
           placeholder={t.descriptionPlaceholder}
           value={description}
           maxChars={CONDITION_DESCRIPTION_MAX}
-          onValueChange={setDescription}
+          onValueChange={(v) => {
+            typed.current = true;
+            setDescription(v);
+          }}
         />
         <Button type="submit" block>
           {t.save}
