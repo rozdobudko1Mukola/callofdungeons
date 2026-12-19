@@ -18,6 +18,7 @@
 | `sheet-0.1/` | [Лист гравця 0.1](https://claude.ai/artifact/7CsHCWHUeVuLEG1jcVkxHA) | лист гравця: телефон, стани, планшет |
 | `screens-0.1/` | [Екрани 0.1](https://claude.ai/artifact/AebnypoSfKjvSjmP6sw917) | усі інші екрани 0.1 зі станами |
 | `screens-0.2/` | [Екрани 0.2](https://claude.ai/artifact/XKrQZyhXQ8tnnDvGf41Qyq) | менеджер бою 0.2: черга, шторки, екран НПС, планшет (рішення 58–67) |
+| `screens-0.3.1/` | [Екрани 0.3.1](https://claude.ai/artifact/4wvmpDajUYDncDs89VKUEq) | десктоп: налаштування кампанії у дві колонки, бій без бою (рішення 147); підготовка бою 0.5 — телефон і десктоп (149–151) |
 | `logo-0.1/` | [Логотип 0.1](https://claude.ai/artifact/VKdBiLwbZajTz7Lcd6ryNZ) | логотип, орнамент, орнамент на екранах |
 
 - Кожен `*.dc.html` — один артборд: HTML з inline-стилями й SVG. `canvas.json` — назви артбордів і порядок. Для коду рушій Claude Design не потрібен, читайте розмітку.
