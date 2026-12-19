@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.3.1 is released (`docs/releases/`). Next: **0.4** (`docs/ROADMAP.md`). Ready 0.4 tasks: `0.4-flaky-tests.md` (first), `0.4-fixes.md`, `0.4-combat-prep.md` (its rules PR to `main` first); `0.4-home-layout.md` (mockup approved). Create branch `version/0.4` from `main`; start only tasks marked ready. Work only on what a task in `docs/tasks/` or `docs/ROADMAP.md` assigns to the current version. Nothing from later versions without the owner's decision.
+- **Version:** 0.3.1 is released (`docs/releases/`). Next: **0.4** (`docs/ROADMAP.md`). Ready 0.4 tasks: `0.4-flaky-tests.md` (first), `0.4-fixes.md`, `0.4-combat-prep.md` (its rules PR to `main` first); `0.4-home-layout.md` (mockup approved). Next after 0.4: **0.4.1** — `0.4.1-combat-prep.md` waits for a mockup (reworks the 0.4 prep UI). Create branch `version/0.4` from `main`; start only tasks marked ready. Work only on what a task in `docs/tasks/` or `docs/ROADMAP.md` assigns to the current version. Nothing from later versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner works **only from a phone**; all checks run in your environment and GitHub Actions.
 - A product decision not covered by the docs → ask **one question with options** before coding. Docs conflict → state it and ask; `docs/spec/` wins.
