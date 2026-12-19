@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { newPublicSheet } from '../src/domain/sheet';
 import { appliedStateId } from '../src/domain/combat';
 import { readDoc, signUp, uniqueCode, uniqueId, waitForServiceWorker, writeDoc } from './emulator';
+import { settledBoxes } from './settle';
 
 // The player's device is played by admin writes on the emulator; the master's
 // device reads and writes through the access rules.
@@ -220,15 +221,19 @@ test('UB-01 / UB-02 (155): remove an NPC — «Повернути» left of «+�
   await page.getByRole('dialog').getByRole('button', { name: 'Прибрати з бою' }).click();
   const undo = page.getByRole('button', { name: 'Повернути' });
   await expect(undo).toBeVisible();
-  const bar = await page.getByRole('status').filter({ has: undo }).boundingBox();
-  const plus = await page.getByRole('button', { name: 'Додати в бій' }).boundingBox();
-  const undoBox = await undo.boundingBox();
-  expect(bar && plus && undoBox).toBeTruthy();
+  // The bar shows at once; the card leaves with the next snapshot and the row
+  // with «+» moves up: measure once the card is gone and nothing moves.
+  await expect(page.getByTestId('queue-card')).toHaveCount(1);
+  const [bar, plus, undoBox] = await settledBoxes(page, [
+    page.getByRole('status').filter({ has: undo }),
+    page.getByRole('button', { name: 'Додати в бій' }),
+    undo,
+  ]);
   // The bar ends left of «+», on the same row, inside the window.
-  expect(bar!.x + bar!.width).toBeLessThanOrEqual(plus!.x);
-  expect(bar!.x).toBeGreaterThanOrEqual(0);
-  expect(Math.abs(bar!.y + bar!.height / 2 - (plus!.y + plus!.height / 2))).toBeLessThan(plus!.height / 2);
-  expect(undoBox!.height).toBeGreaterThanOrEqual(44);
+  expect(bar.x + bar.width).toBeLessThanOrEqual(plus.x);
+  expect(bar.x).toBeGreaterThanOrEqual(0);
+  expect(Math.abs(bar.y + bar.height / 2 - (plus.y + plus.height / 2))).toBeLessThan(plus.height / 2);
+  expect(undoBox.height).toBeGreaterThanOrEqual(44);
 
   await page.getByRole('button', { name: 'Додати в бій' }).click();
   await expect(page.getByRole('button', { name: 'НПС або монстр' })).toBeVisible();
