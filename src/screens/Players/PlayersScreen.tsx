@@ -1,5 +1,5 @@
 import { CloudAlert, Plus, RotateCw, TriangleAlert, WifiOff } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { CampaignShell } from '../../app/CampaignShell';
 import { paths } from '../../app/paths';
@@ -7,11 +7,13 @@ import { Banner } from '../../components/Banner/Banner';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
+import { HadPlayers } from '../../components/HadPlayers/HadPlayers';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
 import { actions } from '../../data/actions';
 import { useCampaign } from '../../data/hooks';
 import { useNow } from '../../data/useNow';
 import { useOnline } from '../../data/useOnline';
+import { closeRestoredRoster, matchRestoredRoster } from '../../data/restoredRoster';
 import { useRoster, type RosterRow } from '../../data/useRoster';
 import { clockText, isOnlineAt, plural } from '../../domain/presence';
 import { uk } from '../../strings/uk';
@@ -34,6 +36,7 @@ export default function PlayersScreen() {
   const roster = useRoster(campaignId, attempt);
   const [removing, setRemoving] = useState<RosterRow | null>(null);
   const [failed, setFailed] = useState(false);
+  const hadPlayers = useHadPlayers(campaignId, roster.kind === 'list' ? roster.rows : null);
 
   if (campaign.status === 'missing' && !campaign.fromCache) return <Navigate to={paths.campaigns} replace />;
 
@@ -127,6 +130,7 @@ export default function PlayersScreen() {
         </>
       }
     >
+      {hadPlayers.names.length > 0 && <HadPlayers names={hadPlayers.names} onClose={hadPlayers.close} />}
       {rows.length === 0 ? (
         <EmptyState title={t.emptyTitle} text={t.emptyText} />
       ) : (
@@ -147,6 +151,25 @@ export default function PlayersScreen() {
       {open && <RemoveSheet row={open} online={online} onConfirm={() => remove(open)} onClose={() => setRemoving(null)} />}
     </CampaignShell>
   );
+}
+
+/**
+ * «У копії були: …» (decision 138): on the device where the campaign was
+ * restored, until every name is matched by a character added here (letter
+ * case ignored) or ✕ closes it. Works offline on the cached roster.
+ */
+function useHadPlayers(campaignId: string, rows: RosterRow[] | null) {
+  const [closed, setClosed] = useState(false);
+  // Matching writes only the device list and gives the same answer when repeated.
+  const names = useMemo(
+    () => (rows === null ? [] : matchRestoredRoster(campaignId, rows.map((r) => ({ id: r.character.id, name: r.character.name })))),
+    [campaignId, rows],
+  );
+  const close = () => {
+    closeRestoredRoster(campaignId);
+    setClosed(true);
+  };
+  return { names: closed ? [] : names, close };
 }
 
 /** Row (DESIGN_SYSTEM PlayerRow): a tap on it opens nothing (spec розд. 4). */

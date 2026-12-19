@@ -172,4 +172,71 @@ describe('10 «Гравці кампанії»', () => {
     await userEvent.click(screen.getByRole('button', { name: 'До налаштувань' }));
     expect(router.state.location.pathname).toBe('/campaigns/k1/settings');
   });
+
+  const restored = (names: string[]) =>
+    localStorage.setItem('cod.restoredRoster.k1', JSON.stringify({ names, matched: [], dashboardShown: true, closed: false }));
+  const hint = () => screen.queryByText(/^У копії були:/);
+
+  it('HC-01 / HC-02 / HC-03: the hint above the list until every name is matched; also after reopening', async () => {
+    setup([], []);
+    restored(['Арін', 'Лілея']);
+    const view = renderApp(signedIn(), [URL]);
+    expect(screen.getByText('У копії були: Арін, Лілея.')).toBeInTheDocument();
+    expect(screen.getByText('Додайте їх знову за кодами персонажів')).toBeInTheDocument();
+    // «арін» is added by code (letter case ignored).
+    act(() => {
+      setup([member('p1', 'c1')], [character('c1', 'арін')]);
+      push();
+    });
+    expect(screen.getByText('У копії були: Лілея.')).toBeInTheDocument();
+    act(() => {
+      setup([member('p1', 'c1'), member('p2', 'c2')], [character('c1', 'арін'), character('c2', 'Лілея')]);
+      push();
+    });
+    expect(hint()).toBeNull();
+    view.unmount();
+    renderApp(signedIn(), [URL]);
+    expect(hint()).toBeNull();
+    expect(localStorage.getItem('cod.restoredRoster.k1')).toBeNull();
+  });
+
+  it('HC-06: ✕ «Закрити підказку» hides it at once, no confirmation; it does not come back', async () => {
+    setup([], []);
+    restored(['Арін', 'Лілея']);
+    const view = renderApp(signedIn(), [URL]);
+    await userEvent.click(screen.getByRole('button', { name: 'Закрити підказку' }));
+    expect(hint()).toBeNull();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    view.unmount();
+    renderApp(signedIn(), [URL]);
+    expect(hint()).toBeNull();
+  });
+
+  it('HC-07: offline — the hint is shown on the cached roster, «Додати» disabled', () => {
+    setOnline(false);
+    setup([], [], { fromCache: true });
+    restored(['Арін']);
+    renderApp(signedIn(), [URL]);
+    expect(screen.getByText('У копії були: Арін.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Додати персонажа за кодом/ })).toBeDisabled();
+  });
+
+  it('HC-09: removing a matched player does not bring the name back', () => {
+    setup([member('p1', 'c1')], [character('c1', 'Арін')]);
+    restored(['Арін', 'Лілея']);
+    renderApp(signedIn(), [URL]);
+    expect(screen.getByText('У копії були: Лілея.')).toBeInTheDocument();
+    act(() => {
+      setup([], []);
+      push();
+    });
+    expect(screen.getByText('У копії були: Лілея.')).toBeInTheDocument();
+  });
+
+  it('HC-04 / HC-05: no list on this device (another device, after «Вийти») — no hint, no error', () => {
+    two();
+    renderApp(signedIn(), [URL]);
+    expect(hint()).toBeNull();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

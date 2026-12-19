@@ -1,6 +1,6 @@
 import { IconSpiral } from '@tabler/icons-react';
 import { ClassLevel } from '../../components/ClassLevel/ClassLevel';
-import { Check, EllipsisVertical, GripVertical, Info, LayoutGrid, Plus, RotateCw } from 'lucide-react';
+import { Check, EllipsisVertical, GripVertical, LayoutGrid, Plus, RotateCw } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { CampaignShell } from '../../app/CampaignShell';
@@ -15,7 +15,8 @@ import { actions } from '../../data/actions';
 import { toggleAppliedState } from '../../data/appliedToggle';
 import { useCardLayout, type CardLayout } from '../../data/dashboardLayout';
 import { useCampaign, useCampaignAppliedStates } from '../../data/hooks';
-import { forgetRestoredRoster, readRestoredRoster } from '../../data/restoredRoster';
+import { dashboardRoster, markDashboardRosterShown } from '../../data/restoredRoster';
+import { HadPlayers } from '../../components/HadPlayers/HadPlayers';
 import { useRoster, type RosterRow } from '../../data/useRoster';
 import { useJustChanged } from '../../data/useJustChanged';
 import { useNow } from '../../data/useNow';
@@ -52,9 +53,9 @@ export default function DashboardScreen() {
   const [chosenLayout, setLayout] = useCardLayout();
   const cardLayout: CardLayout = chosenLayout ?? (layout === 'phone' ? 'column' : 'grid');
   // «У копії були: …» once on a campaign restored from a file on this device (decision 131).
-  const [hadPlayers] = useState(() => readRestoredRoster(campaignId));
+  const [hadPlayers] = useState(() => dashboardRoster(campaignId));
   useEffect(() => {
-    if (hadPlayers.length > 0) forgetRestoredRoster(campaignId);
+    if (hadPlayers.length > 0) markDashboardRosterShown(campaignId);
   }, [campaignId, hadPlayers]);
   const hadPlayersNote = hadPlayers.length > 0 && <HadPlayers names={hadPlayers} />;
   // «Арін: місце 2 з 5» for screen readers after a move.
@@ -493,14 +494,3 @@ function LayoutSheet({ value, onChange, onClose }: { value: CardLayout; onChange
   );
 }
 
-/** «У копії були: …» (decision 131): the roster of the file, a hint only. */
-function HadPlayers({ names }: { names: string[] }) {
-  return (
-    <p className={styles.hadPlayers} role="status">
-      <Info aria-hidden="true" />
-      <span>
-        <b>{uk.campaignBackup.hadPlayers(names.join(', '))}.</b> {uk.campaignBackup.hadPlayersHint}
-      </span>
-    </p>
-  );
-}

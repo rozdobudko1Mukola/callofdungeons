@@ -564,6 +564,7 @@ export const uk = {
     /** On the new campaign's dashboard, once. */
     hadPlayers: (names: string) => `У копії були: ${names}`,
     hadPlayersHint: 'Додайте їх знову за кодами персонажів',
+    closeHint: 'Закрити підказку', // screen reader only (decision 143)
   },
   newCharacter: {
     title: 'Новий персонаж',

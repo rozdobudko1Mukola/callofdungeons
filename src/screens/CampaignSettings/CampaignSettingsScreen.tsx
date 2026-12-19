@@ -8,6 +8,7 @@ import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
 import { Segmented } from '../../components/Segmented/Segmented';
+import { forgetRestoredRoster } from '../../data/restoredRoster';
 import { actions } from '../../data/actions';
 import { useCampaign, useCampaignMembers } from '../../data/hooks';
 import { useDocView } from '../../data/listView';
@@ -199,7 +200,11 @@ export default function CampaignSettingsScreen() {
           name={data.name}
           online={online}
           onDelete={() => actions.deleteCampaign(campaignId, session.user.uid)}
-          onDeleted={() => setDeleted(true)}
+          onDeleted={() => {
+            // Device data of the campaign goes with it (decision 138).
+            forgetRestoredRoster(campaignId);
+            setDeleted(true);
+          }}
           onClose={() => setConfirm(false)}
         />
       )}
