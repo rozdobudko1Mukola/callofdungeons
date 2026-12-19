@@ -38,7 +38,7 @@ import { uk } from '../../strings/uk';
 import { BlockFrame, BuildFrame, type Collapse, type FrameTag } from './BlockFrame';
 import { CommitInput } from './CommitInput';
 import { ListBuild } from './ListBuild';
-import { RowMove, useMoveFocus, type MoveFocus } from './RowMove';
+import { deleteInSlot, RowMove, useMoveFocus, type MoveFocus } from './RowMove';
 import { NumberField } from './NumberField';
 import { useSheet } from './sheetContext';
 import styles from './Blocks.module.css';
@@ -232,6 +232,16 @@ function ResourceBuild({ rows, onSave }: { rows: ResourceRow[]; onSave: (rows: R
       <ul className={styles.rows} ref={listRef}>
         {rows.map((r, i) => {
           const label = r.name || uk.sheet.rowLabel(i + 1);
+          const remove = (
+            <button
+              type="button"
+              className={styles.rowDelete}
+              aria-label={uk.sheet.deleteRow(label)}
+              onClick={() => onSave(rows.filter((_, j) => j !== i))}
+            >
+              <X aria-hidden="true" />
+            </button>
+          );
           return (
             <li key={i} className={styles.buildRow}>
               <div className={styles.buildLine}>
@@ -254,19 +264,10 @@ function ResourceBuild({ rows, onSave }: { rows: ResourceRow[]; onSave: (rows: R
                     setMoveFocus({ index: i + dir, dir });
                     onSave(moveItemAt(rows, i, dir));
                   }}
+                  remove={rows.length > 1 && deleteInSlot(i, rows.length) ? remove : undefined}
                 />
-                {rows.length > 1 ? (
-                  <button
-                    type="button"
-                    className={styles.rowDelete}
-                    aria-label={uk.sheet.deleteRow(label)}
-                    onClick={() => onSave(rows.filter((_, j) => j !== i))}
-                  >
-                    <X aria-hidden="true" />
-                  </button>
-                ) : (
-                  <span className={styles.rowDelete} aria-hidden="true" />
-                )}
+                {/* The last remaining row cannot be deleted: its slot stays empty (146). */}
+                {rows.length > 1 && !deleteInSlot(i, rows.length) && remove}
               </div>
               <div className={`${styles.fields2} ${styles.resourceFields}`}>
                 <NumberField

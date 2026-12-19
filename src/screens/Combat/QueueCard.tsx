@@ -1,3 +1,4 @@
+import { ClassLevel } from '../../components/ClassLevel/ClassLevel';
 import { IconSpiral } from '@tabler/icons-react';
 import { EllipsisVertical, GripVertical } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
@@ -95,7 +96,7 @@ export function PlayerQueueCard({
     >
       <span className={styles.r1}>
         <span className={styles.nm}>{c.name}</span>
-        <span className={styles.cl}>{uk.home.classLevel(c.className, c.level)}</span>
+        <ClassLevel className={c.className} level={c.level} tone={styles.classLevel} />
         {common.turn && <span className={styles.tag}>{t.turnTag}</span>}
         <span className={`${styles.cl} ${styles.status}`}>
           <span className={`${styles.dot} ${grey ? styles.dotOff : ''}`} aria-hidden="true" data-tip={grey ? t.offline : t.online} />

@@ -40,7 +40,7 @@ async function campaignWithPlayer(page: Page, request: APIRequestContext, baseUR
     joinedAt: now,
     lastSeenAt: now,
   });
-  await expect(page.getByRole('link', { name: /^Арін, Паладин 3/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Арін, Паладин рів\. 3/ })).toBeVisible();
   return { campaignId, ch, player };
 }
 
@@ -182,7 +182,7 @@ test('CMB-E3: the queue stays after «Почати бій» with several players
     joinedAt: now,
     lastSeenAt: now,
   });
-  await expect(page.getByRole('link', { name: /^Лія, Чарівниця 3/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Лія, Чарівниця рів\. 3/ })).toBeVisible();
 
   await page.getByRole('navigation', { name: 'Меню кампанії' }).getByRole('link', { name: 'Бій' }).click();
   await page.getByRole('button', { name: 'Почати бій' }).click();
@@ -197,4 +197,57 @@ test('CMB-E3: the queue stays after «Почати бій» with several players
   await page.getByRole('textbox', { name: 'Назва' }).fill('Гоблін');
   await page.getByRole('button', { name: 'Додати 1' }).click();
   await expect(page.getByTestId('queue-card')).toHaveCount(3);
+});
+
+test('UB-01 / UB-02 (155): remove an NPC — «Повернути» left of «+», never over it; «+» opens «Додати в бій» while the bar is shown', async ({
+  page,
+  request,
+  baseURL,
+}, info) => {
+  // Narrow phone (360 px) for the phone project; the tablet project is the wide layout.
+  if (info.project.name === 'phone') await page.setViewportSize({ width: 360, height: 780 });
+  await campaignWithPlayer(page, request, baseURL!);
+  await page.getByRole('navigation', { name: 'Меню кампанії' }).getByRole('link', { name: 'Бій' }).click();
+  await page.getByRole('button', { name: 'Почати бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
+  await page.getByRole('button', { name: 'Додати в бій' }).click();
+  await page.getByRole('button', { name: 'НПС або монстр' }).click();
+  await page.getByRole('textbox', { name: 'Назва' }).fill('Довгоіменний вовк-перевертень');
+  await page.getByRole('button', { name: 'Додати 1' }).click();
+  await expect(page.getByTestId('queue-card')).toHaveCount(2);
+
+  await page.getByRole('button', { name: /^Меню: Довгоіменний/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Прибрати з бою' }).click();
+  const undo = page.getByRole('button', { name: 'Повернути' });
+  await expect(undo).toBeVisible();
+  const bar = await page.getByRole('status').filter({ has: undo }).boundingBox();
+  const plus = await page.getByRole('button', { name: 'Додати в бій' }).boundingBox();
+  const undoBox = await undo.boundingBox();
+  expect(bar && plus && undoBox).toBeTruthy();
+  // The bar ends left of «+», on the same row, inside the window.
+  expect(bar!.x + bar!.width).toBeLessThanOrEqual(plus!.x);
+  expect(bar!.x).toBeGreaterThanOrEqual(0);
+  expect(Math.abs(bar!.y + bar!.height / 2 - (plus!.y + plus!.height / 2))).toBeLessThan(plus!.height / 2);
+  expect(undoBox!.height).toBeGreaterThanOrEqual(44);
+
+  await page.getByRole('button', { name: 'Додати в бій' }).click();
+  await expect(page.getByRole('button', { name: 'НПС або монстр' })).toBeVisible();
+});
+
+test('DT-12 (147): desktop, no fight — «Бою немає» on the left, «Хто буде в бою» on the right with read-only cards', async ({ page, request, baseURL }, info) => {
+  test.skip(info.project.name !== 'tablet', 'wide layout');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await campaignWithPlayer(page, request, baseURL!);
+  await page.getByRole('navigation', { name: 'Меню кампанії' }).getByRole('link', { name: 'Бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Бою немає' })).toBeVisible();
+  const right = page.getByRole('region', { name: 'Хто буде в бою' });
+  await expect(right.getByRole('listitem', { name: /^Арін, Паладин рів\. 3, онлайн, ХП 24 \/ 31, КЗ 16, Пас\. уваж\. 13$/ })).toBeVisible();
+  await expect(right.getByRole('button')).toHaveCount(0);
+  await expect(right.getByRole('link')).toHaveCount(0);
+  const start = await page.getByRole('button', { name: 'Почати бій' }).boundingBox();
+  const list = await right.boundingBox();
+  expect(start!.x + start!.width).toBeLessThanOrEqual(list!.x);
+  // «Почати бій» still starts it.
+  await page.getByRole('button', { name: 'Почати бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
 });

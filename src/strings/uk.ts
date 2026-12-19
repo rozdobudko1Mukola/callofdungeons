@@ -115,8 +115,10 @@ export const uk = {
     noCharacterYet: 'Персонажа ще не додано', // not in spec
     noCampaign: 'Без кампанії',
     freeHint: 'Щоб потрапити в кампанію, скажіть майстру код персонажа з меню листа ≡',
-    /** «Паладин 3»; without a class «Рівень 3» (not in spec). */
-    classLevel: (className: string, level: number) => (className ? `${className} ${level}` : `Рівень ${level}`),
+    /** «Паладин рів. 3»; without a class «рів. 3» (decision 133). */
+    classLevel: (className: string, level: number) => (className ? `${className} рів. ${level}` : `рів. ${level}`),
+    /** The level part alone, kept whole when the class is cut with an ellipsis. */
+    level: (level: number) => `рів. ${level}`,
     campaignLoading: '…',
   },
   // Forms 20, 21 (spec розд. 16 «Форми створення», «Правила полів у формах»).
@@ -161,6 +163,13 @@ export const uk = {
     emptyTitle: 'Бою немає',
     emptyText: 'У бій одразу потраплять усі гравці кампанії. Монстрів додасте кнопкою «+».',
     start: 'Почати бій',
+    // Without a fight on a landscape tablet and desktop (decision 147).
+    whoTitle: 'Хто буде в бою',
+    /** From the «Екрани 0.3.1» mockup («4 гравці · лише для перегляду»), not in spec. */
+    whoSub: (count: string) => `${count} · лише для перегляду`,
+    whoEmpty: 'Гравців ще немає',
+    whoLoading: 'Завантаження гравців', // screen reader only
+    whoError: 'Не вдалося завантажити гравців', // not in spec
     errorTitle: 'Не вдалося відкрити бій',
     errorText: 'Копії бою на цьому пристрої немає, а сервер не відповів. Перевірте мережу.',
     errorRetry: 'Спробувати ще',
@@ -262,12 +271,12 @@ export const uk = {
     layout: 'Розкладка карток',
     layouts: { column: 'Одна колонка', grid: 'Сітка', row: 'Один рядок' },
     /** Screen readers after «Вище» / «Нижче» or a drop: «Арін: місце 2 з 5». */
-    cardPlace: (name: string, n: number, count: number) => `${name}: місце ${n} з ${count}`, // not in spec
-    cards: 'Картки гравців', // not in spec
+    cardPlace: (name: string, n: number, count: number) => `${name}: місце ${n} з ${count}`,
+    cards: 'Картки гравців',
     back: 'На головний екран',
     master: 'Майстер',
     loading: 'завантажуємо…',
-    loadingLabel: 'Завантаження гравців', // screen reader only, not in spec
+    loadingLabel: 'Завантаження гравців', // screen reader only
     notSynced: 'не синхронізовано',
     hp: 'ХП',
     ac: 'КЗ',
@@ -413,25 +422,27 @@ export const uk = {
     addLabel: 'Додати стан',
     limit: 'Не більше 30 станів',
     emptyTitle: 'Станів ще немає',
-    emptyText: 'Додайте стани, які накладатимете гравцям', // not in spec
+    emptyText: 'Додайте стани, які накладатимете гравцям',
     edit: (name: string) => `Змінити ${name}`,
     remove: (name: string) => `Видалити ${name}`,
-    hasDescription: 'є опис', // not in spec
+    hasDescription: 'є опис',
     sheetNew: 'Новий стан',
     name: 'Назва',
     namePlaceholder: 'Наприклад, Отруєний',
     description: "Опис (необов'язково)",
     descriptionPlaceholder: '– кожен пункт з нового рядка',
     save: 'Зберегти',
-    errEmpty: 'Введіть назву стану', // not in spec
-    errRepeat: 'Такий стан уже є в списку', // not in spec
-    errExhaustion: 'Виснаження — окремий стан з рівнями', // not in spec
+    errEmpty: 'Введіть назву стану',
+    errRepeat: 'Такий стан уже є в списку',
+    errExhaustion: 'Виснаження — окремий стан з рівнями',
     offlineLead: 'Немає мережі.',
     offlineText: "Зміни збережемо на пристрої й синхронізуємо, коли з'явиться інтернет",
-    failed: 'Не вдалося зберегти список станів. Спробуйте ще раз', // not in spec
+    failed: 'Не вдалося зберегти список станів. Спробуйте ще раз',
     errorTitle: 'Не вдалося відкрити стани',
     errorText: 'На пристрої немає збереженої копії, а сервер не відповідає. Перевірте інтернет',
     errorRetry: 'Спробувати ще раз',
+    /** The right column of the settings (147): from the «Екрани 0.3.1» mockup, not in spec. */
+    paneSub: (count: number) => `${count} · опис бачать гравці й майстер на плашках`,
   },
   // Campaign players (spec розд. 4 «Гравці кампанії», схема 10; «Екрани 0.1» група 4).
   players: {
@@ -541,27 +552,28 @@ export const uk = {
   // Master's campaign copy (spec/profile-backup.md «Відновлення кампанії», 0.3, decision 131).
   campaignBackup: {
     save: 'Зберегти копію кампанії',
-    saveHint: 'Файл з налаштуваннями, станами й боєм. Листів гравців у ньому немає', // not in spec
-    saved: 'Копію кампанії збережено у файл', // not in spec
+    saveHint: 'Файл з налаштуваннями, станами й боєм. Листів гравців у ньому немає',
+    saved: 'Копію кампанії збережено у файл',
     restore: 'Відновити кампанію з файлу',
     title: 'Відновити кампанію з файлу',
     back: 'До кампаній',
-    lead: 'Оберіть копію кампанії (.json), яку зберегли раніше в налаштуваннях кампанії → «Зберегти копію кампанії».', // not in spec
-    infoBefore: 'З копії буде створено ', // not in spec
-    infoBold: 'нову кампанію', // not in spec
-    infoAfter: ': назва, налаштування, стани з описами й бій з монстрами та НПС. Гравців і накладених станів у ній не буде. Наявні кампанії не зміняться.', // not in spec
-    bad: 'Файл пошкоджено або створено не цим застосунком. Кампанію не створено.', // not in spec
-    newer: 'Копію створено новішою версією застосунку. Оновіть застосунок і спробуйте знову. Кампанію не створено.', // not in spec
-    character: 'Це копія листа персонажа, а не кампанії. Її відновлюють на вкладці «Персонажі». Кампанію не створено.', // not in spec
+    lead: 'Оберіть копію кампанії (.json), яку зберегли раніше в налаштуваннях кампанії → «Зберегти копію кампанії».',
+    infoBefore: 'З копії буде створено ',
+    infoBold: 'нову кампанію',
+    infoAfter: ': назва, налаштування, стани з описами й бій з монстрами та НПС. Гравців і накладених станів у ній не буде. Наявні кампанії не зміняться.',
+    bad: 'Файл пошкоджено або створено не цим застосунком. Кампанію не створено.',
+    newer: 'Копію створено новішою версією застосунку. Оновіть застосунок і спробуйте знову. Кампанію не створено.',
+    character: 'Це копія листа персонажа, а не кампанії. Її відновлюють на вкладці «Персонажі». Кампанію не створено.',
     confirmTitle: 'Створити кампанію з копії?',
     points: ["З'явиться нова кампанія без гравців", 'Персонажів додайте знову за кодами'],
     create: 'Створити',
     cancel: 'Скасувати',
-    errorText: 'Не вдалося створити кампанію. Файл лишився на пристрої, спробуйте ще раз', // not in spec
-    done: 'Кампанію створено з копії', // not in spec
+    errorText: 'Не вдалося створити кампанію. Файл лишився на пристрої, спробуйте ще раз',
+    done: 'Кампанію створено з копії',
     /** On the new campaign's dashboard, once. */
     hadPlayers: (names: string) => `У копії були: ${names}`,
-    hadPlayersHint: 'Додайте їх знову за кодами персонажів', // not in spec
+    hadPlayersHint: 'Додайте їх знову за кодами персонажів',
+    closeHint: 'Закрити підказку', // screen reader only (decision 143)
   },
   newCharacter: {
     title: 'Новий персонаж',

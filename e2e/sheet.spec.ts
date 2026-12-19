@@ -29,7 +29,7 @@ test('SHEET-E1 (схема 31, 2, 1): new sheet opens in «Збірка»; HP ty
 
   // Opens in «Збірка» with the system blocks as fields.
   await expect(page.getByRole('button', { name: 'Збірка', pressed: true })).toBeVisible();
-  await expect(page.getByText('Паладин 1 · Редагувати лист')).toBeVisible();
+  await expect(page.getByText('Паладин рів. 1 · Редагувати лист')).toBeVisible();
   await page.getByRole('textbox', { name: 'макс.' }).fill('31');
   await page.getByRole('textbox', { name: 'КЗ' }).fill('16');
   await page.getByRole('textbox', { name: 'бонус ініц.' }).fill('3');
@@ -402,7 +402,7 @@ test('C-01, C-04, C-06 (0.1.1): «Дані персонажа» in «Збірк�
   await dialog.getByRole('textbox', { name: /Рівень/ }).fill('5');
   await dialog.getByRole('button', { name: 'Зберегти' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText('Паладин 5 · Редагувати лист')).toBeVisible();
+  await expect(page.getByText('Паладин рів. 5 · Редагувати лист')).toBeVisible();
   await expect.poll(meta).toBe('Паладин 5 Паладин 5');
 
   // Offline: visible at once, synced later; both documents change together.
@@ -410,7 +410,7 @@ test('C-01, C-04, C-06 (0.1.1): «Дані персонажа» in «Збірк�
   await header.click();
   await dialog.getByRole('textbox', { name: /Клас/ }).fill('Жрець');
   await dialog.getByRole('button', { name: 'Зберегти' }).click();
-  await expect(page.getByText('Жрець 5 · Редагувати лист')).toBeVisible();
+  await expect(page.getByText('Жрець рів. 5 · Редагувати лист')).toBeVisible();
   await context.setOffline(false);
   await expect.poll(meta, { timeout: 15_000 }).toBe('Жрець 5 Жрець 5');
 

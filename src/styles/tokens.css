@@ -84,6 +84,8 @@
 
   /* 1, 8. Layout: tablet left column, service screens column */
   --tablet-left-col: 380px;
+  /* Campaign settings and combat without a fight, landscape tablet and desktop (decision 147). */
+  --split-left-col: 400px;
   --tablet-portrait-left-col: 320px;
   --service-col-max: 560px;
   /* Desktop frame (decision 112): the work area is at most this wide, centered. */

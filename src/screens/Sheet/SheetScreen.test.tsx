@@ -54,7 +54,7 @@ describe('1 «Гра», 31, states of the sheet', () => {
     data.privateSheets.c1 = { status: 'missing', fromCache: false, pending: false };
     renderApp(signedIn(), ['/characters/c1']);
     expect(screen.getByRole('heading', { level: 1, name: 'Арін' })).toBeInTheDocument();
-    expect(screen.getByText('Паладин 3 · людина · Тіні Ейрдейлу')).toBeInTheDocument();
+    expect(screen.getByText('Паладин рів. 3 · людина · Тіні Ейрдейлу')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Гра', pressed: true })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Основна', selected: true })).toBeInTheDocument();
     expect(within(region('ХП')).getByRole('button', { name: 'ХП 24 з 31. Ввести точне значення' })).toBeInTheDocument();
@@ -509,6 +509,20 @@ describe('«▲ / ▼» in «Список» (decision 103)', () => {
     });
   });
 
+  it('MV-01 (146) / «Список» with a header and 2 rows in «Збірка» / first: «▼» and × on one line; middle: «▲», «▼», × below; last: «▲» and ×', async () => {
+    open(three(), {}, { mode: 'build' });
+    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
+    const rows = within(region('Мови')).getAllByRole('listitem');
+    const slot = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-move-index]')!;
+    const names = (el: HTMLElement) => within(slot(el)).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
+    // Reading order: «Вище», «Нижче», «Видалити»; × stands in the missing arrow's slot.
+    expect(names(rows[0]!)).toEqual(['Нижче', 'Видалити заголовок «Рідні»']);
+    expect(names(rows[1]!)).toEqual(['Вище', 'Нижче']);
+    expect(within(rows[1]!).getByRole('button', { name: /^Видалити рядок/ })).toBeInTheDocument();
+    expect(names(rows[2]!)).toEqual(['Вище', 'Видалити рядок «Ельфійська»']);
+    expect(within(rows[2]!).getAllByRole('button', { name: /^Видалити/ })).toHaveLength(1);
+  });
+
   it('PT-06b / header first / «▼» on the header / the header moves down like a row', async () => {
     open(three(), {}, { mode: 'build' });
     await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
@@ -523,7 +537,7 @@ describe('2 «Збірка» (system blocks)', () => {
   it('BU-1: a new sheet opens in «Збірка»; HP and tiles are typed into fields', async () => {
     open(sheet(), {}, { mode: 'build' });
     expect(screen.getByRole('button', { name: 'Збірка', pressed: true })).toBeInTheDocument();
-    expect(screen.getByText('Паладин 3 · Редагувати лист')).toBeInTheDocument();
+    expect(screen.getByText('Паладин рів. 3 · Редагувати лист')).toBeInTheDocument();
     const max = screen.getByRole('textbox', { name: 'макс.' });
     await userEvent.clear(max);
     await userEvent.type(max, '40{Enter}');

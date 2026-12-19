@@ -27,24 +27,29 @@ export function renderApp(session: Session, entries: InitialEntry[] = ['/']) {
 }
 
 let viewportWidth = 390;
+let viewportHover = false;
 const viewportListeners = new Set<() => void>();
 
 /**
  * Screen width for `matchMedia` (jsdom answers media queries for a 1024 px
  * window). Unit tests start on a 390 px phone; a tablet test sets 1180 or 820.
  */
-export function setViewport(width: number) {
+export function setViewport(width: number, { hover = false }: { hover?: boolean } = {}) {
   viewportWidth = width;
+  viewportHover = hover;
   for (const l of viewportListeners) l();
 }
 
 export function installViewport() {
   viewportWidth = 390;
+  viewportHover = false;
   window.matchMedia = (query: string) => {
     const min = /min-width:\s*(\d+)px/.exec(query);
     return {
       media: query,
       get matches() {
+        // A desktop (decision 108) is a wide window on a device with hover.
+        if (/\(hover:\s*hover\)/.test(query) && !viewportHover) return false;
         return min ? viewportWidth >= Number(min[1]) : false;
       },
       onchange: null,

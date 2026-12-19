@@ -87,11 +87,11 @@ test('ADD-E1 (схема 30, сценарії 3, 3a): add by code, replace, erro
   await expect(page.getByText('Персонаж уже в іншій кампанії. Його має прибрати майстер тієї кампанії')).toBeVisible();
   await code.fill(`${CODE1.slice(0, 4)} ${CODE1.slice(4)}`.toLowerCase());
   await expect(code).toHaveValue(shownCode(CODE1));
-  await expect(page.getByRole('group', { name: 'Знайдено: Нір, Розбійниця 1, гравець Олег, без кампанії' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Знайдено: Нір, Розбійниця рів. 1, гравець Олег, без кампанії' })).toBeVisible();
   await page.getByRole('button', { name: 'Додати в кампанію' }).click();
   // Back on the dashboard with the new card.
   await expect(page).toHaveURL(new RegExp(`/campaigns/${campaignId}$`));
-  await expect(page.getByRole('link', { name: /^Нір, Розбійниця 1/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Нір, Розбійниця рів\. 1/ })).toBeVisible();
   expect(field(await readDoc(request, `characters/${CH1}`), 'campaignId')).toEqual({ stringValue: campaignId });
   expect(field(await readDoc(request, `characterCodes/${CODE1}`), 'campaignId')).toEqual({ stringValue: campaignId });
   expect(field(await readDoc(request, `memberships/${campaignId}_${PLAYER}`), 'characterId')).toEqual({ stringValue: CH1 });
@@ -115,7 +115,7 @@ test('ADD-E1 (схема 30, сценарії 3, 3a): add by code, replace, erro
   await expect(sheet).toContainText('У цій кампанії вже є його персонаж Нір');
   await sheet.getByRole('button', { name: 'Замінити' }).click();
   await expect(page).toHaveURL(new RegExp(`/campaigns/${campaignId}/players$`));
-  await expect(page.getByRole('listitem', { name: /^Торвін, Розбійниця 1, гравець Олег/ })).toBeVisible();
+  await expect(page.getByRole('listitem', { name: /^Торвін, Розбійниця рів\. 1, гравець Олег/ })).toBeVisible();
   await expect(page.getByText('1 гравець')).toBeVisible();
 
   const old = await readDoc(request, `characters/${CH1}`);

@@ -1,13 +1,16 @@
 import { Check, ChevronRight, CloudAlert, RotateCw } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
-import { CampaignShell } from '../../app/CampaignShell';
+import { CampaignShell, type CampaignShellProps } from '../../app/CampaignShell';
+import { PaneContext } from '../../app/SubScreenShell';
+import { useLayout } from '../../app/useLayout';
 import { paths } from '../../app/paths';
 import { useSession } from '../../data/session';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
 import { Segmented } from '../../components/Segmented/Segmented';
+import { forgetRestoredRoster } from '../../data/restoredRoster';
 import { actions } from '../../data/actions';
 import { useCampaign, useCampaignMembers } from '../../data/hooks';
 import { useDocView } from '../../data/listView';
@@ -18,16 +21,24 @@ import type { DistanceUnit, WeightUnit } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import { DeleteCampaignSheet } from './DeleteCampaignSheet';
 import { SaveCampaignCopy } from './SaveCampaignCopy';
+import PlayersScreen from '../Players/PlayersScreen';
+import CampaignConditionsScreen from '../CampaignConditions/CampaignConditionsScreen';
 import styles from './CampaignSettingsScreen.module.css';
 
 const t = uk.campaignSettings;
 
+/** The sub-screen open in the right column on a landscape tablet and desktop (147). */
+export type SettingsPane = 'players' | 'conditions';
+
 /**
  * 4 «Налаштування кампанії» (spec розд. 4): name saved on blur, units,
  * grey rows of later versions, the delete button with 28C (no heading, decision 111). Works offline,
- * except deleting the campaign.
+ * except deleting the campaign. On a landscape tablet and desktop (decision 147)
+ * two columns: the settings on the left (400 px), the open sub-screen on the
+ * right — «Гравці кампанії» by default or «Стани»; each column has its own
+ * loading, error and empty states.
  */
-export default function CampaignSettingsScreen() {
+export default function CampaignSettingsScreen({ pane = 'players' }: { pane?: SettingsPane }) {
   const { campaignId = '' } = useParams();
   const [attempt, setAttempt] = useState(0);
   const navigate = useNavigate();
@@ -40,13 +51,35 @@ export default function CampaignSettingsScreen() {
   // Set once the delete has started: the campaign vanishing then is expected.
   const [deleted, setDeleted] = useState(false);
 
-  const shell = { campaignId, title: t.title, active: 'campaign' as const };
+  const split = useLayout() === 'landscape';
+  const shell = { campaignId, title: t.title, active: 'campaign' as const, split };
   const toPlayers = paths.dashboard.replace(':campaignId', campaignId);
+  // One frame for every state of the left column; the right one keeps its own states.
+  const frame = (props: Omit<CampaignShellProps, keyof typeof shell | 'children'>, left: ReactNode) => (
+    <CampaignShell {...shell} {...props}>
+      {split ? (
+        <>
+          <div className={styles.left}>{left}</div>
+          <div className={styles.right}>
+            <PaneContext.Provider value={true}>
+              {pane === 'conditions' ? <CampaignConditionsScreen /> : <PlayersScreen />}
+            </PaneContext.Provider>
+          </div>
+        </>
+      ) : (
+        left
+      )}
+    </CampaignShell>
+  );
+  // The row of the open sub-screen is lit (aria-current); a tap swaps the right column.
+  const current = (which: SettingsPane) =>
+    split ? { 'aria-current': pane === which ? ('page' as const) : undefined, replace: true } : {};
+  const rowClass = (which: SettingsPane) => `${styles.row} ${split && pane === which ? styles.rowCurrent : ''}`;
 
   if (deleted || campaign.kind === 'missing') return <Navigate to={paths.campaigns} replace />;
   if (campaign.kind === 'loading') {
-    return (
-      <CampaignShell {...shell} sub={uk.home.campaignLoading} busy>
+    return frame(
+      { sub: uk.home.campaignLoading, busy: true },
         <div className={styles.skeleton} role="status" aria-busy="true">
           <span className="visually-hidden">{t.loadingLabel}</span>
           {['general', 'units', 'lists'].map((k) => (
@@ -59,13 +92,12 @@ export default function CampaignSettingsScreen() {
             <div className={styles.sklTitle} />
             <div className={styles.sklButton} />
           </div>
-        </div>
-      </CampaignShell>
+        </div>,
     );
   }
   if (campaign.kind === 'noCopy') {
-    return (
-      <CampaignShell {...shell} sub="">
+    return frame(
+      { sub: '' },
         <div className={styles.error} role="alert">
           <CloudAlert className={styles.errorIcon} aria-hidden="true" />
           <h2 className={styles.errorTitle}>{t.errorTitle}</h2>
@@ -77,8 +109,7 @@ export default function CampaignSettingsScreen() {
           <Button block variant="secondary" onClick={() => navigate(toPlayers)}>
             {t.toPlayers}
           </Button>
-        </div>
-      </CampaignShell>
+        </div>,
     );
   }
 
@@ -93,18 +124,16 @@ export default function CampaignSettingsScreen() {
     if (u !== data.settings.weightUnit) actions.updateCampaign(campaignId, { weightUnit: u }).catch(() => undefined);
   };
 
-  return (
-    <CampaignShell
-      {...shell}
-      sub={data.name}
-      banners={
-        !online && (
-          <Banner kind="offline">
-            <b>{t.offlineLead}</b> {t.offlineText}
-          </Banner>
-        )
-      }
-    >
+  return frame(
+    {
+      sub: data.name,
+      banners: !online && (
+        <Banner kind="offline">
+          <b>{t.offlineLead}</b> {t.offlineText}
+        </Banner>
+      ),
+    },
+    <>
       <div className={styles.page}>
         <section className={styles.section} aria-labelledby="cs-general">
           <h2 id="cs-general" className={styles.sectionTitle}>
@@ -114,7 +143,8 @@ export default function CampaignSettingsScreen() {
             <NameField campaignId={campaignId} name={data.name} online={online} />
             <Link
               to={paths.players.replace(':campaignId', campaignId)}
-              className={styles.row}
+              {...current('players')}
+              className={rowClass('players')}
               aria-label={players === null ? t.players : t.playersLabel(players)}
             >
               <span className={styles.rowLabel}>{t.players}</span>
@@ -168,7 +198,8 @@ export default function CampaignSettingsScreen() {
           <div className={styles.group}>
             <Link
               to={paths.campaignConditions.replace(':campaignId', campaignId)}
-              className={styles.row}
+              {...current('conditions')}
+              className={rowClass('conditions')}
               aria-label={t.conditionsLabel(conditionCount)}
             >
               <span className={styles.rowLabel}>{t.conditions}</span>
@@ -199,11 +230,15 @@ export default function CampaignSettingsScreen() {
           name={data.name}
           online={online}
           onDelete={() => actions.deleteCampaign(campaignId, session.user.uid)}
-          onDeleted={() => setDeleted(true)}
+          onDeleted={() => {
+            // Device data of the campaign goes with it (decision 138).
+            forgetRestoredRoster(campaignId);
+            setDeleted(true);
+          }}
           onClose={() => setConfirm(false)}
         />
       )}
-    </CampaignShell>
+    </>,
   );
 }
 
