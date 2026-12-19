@@ -163,6 +163,13 @@ export const uk = {
     emptyTitle: 'Бою немає',
     emptyText: 'У бій одразу потраплять усі гравці кампанії. Монстрів додасте кнопкою «+».',
     start: 'Почати бій',
+    // Without a fight on a landscape tablet and desktop (decision 147).
+    whoTitle: 'Хто буде в бою',
+    /** From the «Екрани 0.3.1» mockup («4 гравці · лише для перегляду»), not in spec. */
+    whoSub: (count: string) => `${count} · лише для перегляду`,
+    whoEmpty: 'Гравців ще немає',
+    whoLoading: 'Завантаження гравців', // screen reader only
+    whoError: 'Не вдалося завантажити гравців', // not in spec
     errorTitle: 'Не вдалося відкрити бій',
     errorText: 'Копії бою на цьому пристрої немає, а сервер не відповів. Перевірте мережу.',
     errorRetry: 'Спробувати ще',

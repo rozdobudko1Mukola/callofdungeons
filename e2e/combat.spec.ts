@@ -233,3 +233,21 @@ test('UB-01 / UB-02 (155): remove an NPC — «Повернути» left of «+�
   await page.getByRole('button', { name: 'Додати в бій' }).click();
   await expect(page.getByRole('button', { name: 'НПС або монстр' })).toBeVisible();
 });
+
+test('DT-12 (147): desktop, no fight — «Бою немає» on the left, «Хто буде в бою» on the right with read-only cards', async ({ page, request, baseURL }, info) => {
+  test.skip(info.project.name !== 'tablet', 'wide layout');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await campaignWithPlayer(page, request, baseURL!);
+  await page.getByRole('navigation', { name: 'Меню кампанії' }).getByRole('link', { name: 'Бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Бою немає' })).toBeVisible();
+  const right = page.getByRole('region', { name: 'Хто буде в бою' });
+  await expect(right.getByRole('listitem', { name: /^Арін, Паладин рів\. 3, онлайн, ХП 24 \/ 31, КЗ 16, Пас\. уваж\. 13$/ })).toBeVisible();
+  await expect(right.getByRole('button')).toHaveCount(0);
+  await expect(right.getByRole('link')).toHaveCount(0);
+  const start = await page.getByRole('button', { name: 'Почати бій' }).boundingBox();
+  const list = await right.boundingBox();
+  expect(start!.x + start!.width).toBeLessThanOrEqual(list!.x);
+  // «Почати бій» still starts it.
+  await page.getByRole('button', { name: 'Почати бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
+});
