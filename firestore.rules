@@ -6,6 +6,7 @@ rules_version = '2';
 //    (v2) conditions — блок «Стани» з власними станами гравця);
 //  - unlinkReason пише лише майстер; повідомлення на новому пристрої не показується.
 // v3 (18.12.2026, 0.2): відкрито накладені стани й бій. Нотатки, журнал і бестіарій заборонені.
+// v4 (19.12.2026, 0.3.1, рішення 140): у `settings` кампанії лише відомі ключі; `cardOrder` — список рядків, до 100.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -67,6 +68,10 @@ service cloud.firestore {
 
     function validSettings(s, old) {
       return s.keys().hasAll(['distanceUnit', 'weightUnit', 'abilityNames', 'conditions'])
+        // Лише відомі ключі (рішення 140), і при створенні (також із копії), і при зміні.
+        && s.keys().hasOnly(['distanceUnit', 'weightUnit', 'abilityNames', 'conditions',
+                             'conditionDescriptions', 'cardOrder'])
+        && validCardOrder(orNull(s, 'cardOrder'))
         && s.distanceUnit in ['m', 'ft']
         && s.weightUnit in ['kg', 'lb']
         && s.abilityNames is list && s.abilityNames.size() == 6
@@ -76,6 +81,15 @@ service cloud.firestore {
         && validConditionDescriptions(s, orNull(s, 'conditionDescriptions'))
         // Назви характеристик не редагуються.
         && (old == null || s.abilityNames == old.abilityNames);
+    }
+
+    // Порядок карток дашборда (0.3, рішення 129): необов'язковий список рядків (uid), до 100.
+    // Правила не мають циклів, а запит має ліміт 1000 виразів, тож елементи не перевіряються
+    // по одному: join() перетворює не-рядок на рядок (7 → «7»), і після split() список уже не
+    // дорівнює вихідному. Коми в uid немає (лише літери й цифри).
+    function validCardOrder(o) {
+      return o == null || (o is list && o.size() <= 100
+        && (o.size() == 0 || o.join(',').split(',') == o));
     }
 
     // Описи станів (0.3): словник назва → текст до 500 знаків, лише для назв зі списку.
