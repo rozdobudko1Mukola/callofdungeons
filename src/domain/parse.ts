@@ -31,6 +31,14 @@ export function toTime(v: unknown): Time {
   return null;
 }
 
+const isPlainObject = (v: unknown): v is Data => !!v && typeof v === 'object' && !Array.isArray(v);
+
+function stringValues(d: Data): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(d)) if (typeof v === 'string') out[k] = v;
+  return out;
+}
+
 export function parseCampaign(id: string, d: Data): Campaign {
   const s = obj(d.settings);
   return {
@@ -42,6 +50,10 @@ export function parseCampaign(id: string, d: Data): Campaign {
       weightUnit: s.weightUnit === 'lb' ? 'lb' : 'kg',
       abilityNames: Array.isArray(s.abilityNames) ? s.abilityNames.map((x) => str(x)) : DEFAULT_ABILITY_NAMES,
       conditions: Array.isArray(s.conditions) ? s.conditions.map((x) => str(x)) : DEFAULT_CONDITIONS,
+      // 0.3 keys: without them the descriptions (decisions 125, 145, 153) and the
+      // card order (decision 129) never reached the screens.
+      ...(isPlainObject(s.conditionDescriptions) ? { conditionDescriptions: stringValues(s.conditionDescriptions) } : {}),
+      ...(Array.isArray(s.cardOrder) ? { cardOrder: s.cardOrder.filter((x): x is string => typeof x === 'string') } : {}),
     },
     createdAt: toTime(d.createdAt),
   };
