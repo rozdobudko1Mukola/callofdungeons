@@ -370,6 +370,64 @@ describe('Кампанії', () => {
     await assertFails(make('n4', { ...settings(), conditionDescriptions: { 'Осліплений': 'а'.repeat(501) } }));
   });
 
+  // ---------- ключі settings (0.3.1, рішення 140) ----------
+
+  const uids = (n) => Array.from({ length: n }, (_, i) => `uid${i + 1}`);
+  const makeWith = (id, s) => {
+    const db = as('dave');
+    const batch = writeBatch(db);
+    batch.set(doc(db, `campaigns/${id}`), { ...campaign('dave'), settings: s });
+    batch.set(doc(db, `memberships/${id}_dave`), membership(id, 'dave', 'master'));
+    return batch.commit();
+  };
+
+  it('R-SET-01: майстер змінює settings.cardOrder на 3 uid', async () => {
+    await assertSucceeds(updateDoc(doc(as('alice'), 'campaigns/c1'), { 'settings.cardOrder': ['bob', 'uid2', 'uid3'] }));
+  });
+
+  it('R-SET-02: невідомий ключ settings.foo — відмова (і разом з відомими)', async () => {
+    const ref = doc(as('alice'), 'campaigns/c1');
+    await assertFails(updateDoc(ref, { 'settings.foo': 1 }));
+    await assertFails(updateDoc(ref, { 'settings.distanceUnit': 'ft', 'settings.foo': 'x' }));
+    // Старий клієнт, що пише лише відомі ключі, працює далі.
+    await assertSucceeds(updateDoc(ref, { 'settings.distanceUnit': 'ft' }));
+  });
+
+  it('R-SET-03: cardOrder до 100 рядків; 101 — відмова', async () => {
+    const ref = doc(as('alice'), 'campaigns/c1');
+    await assertSucceeds(updateDoc(ref, { 'settings.cardOrder': uids(100) }));
+    await assertFails(updateDoc(ref, { 'settings.cardOrder': uids(101) }));
+    await assertSucceeds(updateDoc(ref, { 'settings.cardOrder': [] }));
+  });
+
+  it('R-SET-04: cardOrder лише список рядків', async () => {
+    const ref = doc(as('alice'), 'campaigns/c1');
+    await assertFails(updateDoc(ref, { 'settings.cardOrder': ['bob', 5] }));
+    await assertFails(updateDoc(ref, { 'settings.cardOrder': [5] }));
+    await assertFails(updateDoc(ref, { 'settings.cardOrder': 'bob' }));
+    await assertFails(updateDoc(ref, { 'settings.cardOrder': { a: 'bob' } }));
+    await assertFails(updateDoc(ref, { 'settings.cardOrder': [...uids(99), 7] }));
+    await assertFails(updateDoc(ref, { 'settings.cardOrder': [...uids(37), null, 'x'] }));
+    await assertFails(updateDoc(ref, { 'settings.cardOrder': [true] }));
+    await assertFails(updateDoc(ref, { 'settings.cardOrder': [{ uid: 'bob' }] }));
+  });
+
+  it('R-SET-05: гравець і сторонній не змінюють settings.cardOrder', async () => {
+    await assertFails(updateDoc(doc(as('bob'), 'campaigns/c1'), { 'settings.cardOrder': ['bob'] }));
+    await assertFails(updateDoc(doc(as('carol'), 'campaigns/c1'), { 'settings.cardOrder': ['carol'] }));
+  });
+
+  it('R-SET-06: нова кампанія (і відновлення з копії) лише з відомими ключами settings', async () => {
+    await assertSucceeds(makeWith('s1', settings()));
+    // Відновлення з файлу: одиниці, стани й описи (createCampaignFromBackup).
+    await assertSucceeds(
+      makeWith('s2', { ...settings(), distanceUnit: 'ft', weightUnit: 'lb', conditionDescriptions: { 'Осліплений': 'не бачить' } }),
+    );
+    await assertSucceeds(makeWith('s3', { ...settings(), cardOrder: ['dave'] }));
+    await assertFails(makeWith('s4', { ...settings(), foo: 'x' }));
+    await assertFails(makeWith('s5', { ...settings(), cardOrder: [1] }));
+  });
+
   it('R-CMP-08: кампанію видаляє лише її майстер', async () => {
     await assertFails(deleteDoc(doc(as('dave'), 'campaigns/c1')));
     await assertSucceeds(deleteDoc(doc(as('alice'), 'campaigns/c1')));
