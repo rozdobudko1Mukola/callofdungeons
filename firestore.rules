@@ -166,7 +166,9 @@ service cloud.firestore {
       match /combat/{id} {
         allow read, delete: if signedIn() && id == 'current' && isMasterOf(cid);
 
-        allow update: if signedIn() && id == 'current' && isMasterOf(cid) && validCombat(newData());
+        // Підготовка бою (0.4, рішення 149): «prep» → «active» можна, назад — ні.
+        allow update: if signedIn() && id == 'current' && isMasterOf(cid) && validCombat(newData())
+          && !(phaseOf(oldData()) == 'active' && phaseOf(newData()) == 'prep');
 
         // Створення: майстер за станом «після запису», щоб бій можна було створити одним
         // пакетом із новою кампанією (відновлення кампанії з файлу, 0.3, рішення 131).
@@ -176,10 +178,16 @@ service cloud.firestore {
           && getAfter(campaignDoc(cid)).data.masterUid == me()
           && validCombat(newData());
 
+        // Без поля phase — «active» (бої 0.2–0.3.x і старі клієнти).
+        function phaseOf(d) { return d.get('phase', 'active'); }
+
         function validCombat(d) {
-          return d.keys().hasOnly(['round', 'turn', 'participants', 'out', 'startedAt', 'schemaVersion'])
+          return d.keys().hasOnly(['phase', 'round', 'turn', 'participants', 'out', 'startedAt', 'schemaVersion'])
             && d.keys().hasAll(['round', 'turn', 'participants', 'out', 'schemaVersion'])
-            && d.round is int && d.round >= 1 && d.round <= 9999
+            && d.round is int
+            // Підготовка: раунд 0, ходу немає; бій: раунд 1–9999.
+            && ((phaseOf(d) == 'prep' && d.round == 0 && d.turn == null)
+              || (phaseOf(d) == 'active' && d.round >= 1 && d.round <= 9999))
             && (d.turn == null || d.turn is string)
             && d.participants is map && d.participants.size() <= 100
             && d.out is map;
