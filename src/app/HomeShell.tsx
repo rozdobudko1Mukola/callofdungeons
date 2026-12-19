@@ -4,6 +4,7 @@ import { Link, NavLink } from 'react-router';
 import { useSession } from '../data/session';
 import { uk } from '../strings/uk';
 import { paths } from './paths';
+import { useLayout } from './useLayout';
 import styles from './HomeShell.module.css';
 
 type Props = {
@@ -11,8 +12,16 @@ type Props = {
   /** Strips above the list (offline, server, 20C). */
   banners?: ReactNode;
   children: ReactNode;
-  /** Pinned action(s) above the bottom menu; hidden on the empty state. */
-  pinned?: ReactNode;
+  /**
+   * The screen's actions; none on the empty state (it has its own). Phone:
+   * pinned above the bottom menu, primary first. Tablet and desktop (171,
+   * 177): in the header before the profile, secondary first; a portrait
+   * tablet with `bottomOnPortrait` puts them bottom right above the menu.
+   */
+  actions?: { primary: ReactNode; secondary?: ReactNode };
+  bottomOnPortrait?: boolean;
+  /** The children are cards: a grid on tablet and desktop (3 columns, portrait 2). */
+  grid?: boolean;
   busy?: boolean;
   /** Toast standing right above the pinned action(s) and the bottom menu. */
   toast?: ReactNode;
@@ -23,15 +32,32 @@ type Props = {
  * profile circle, the list, the pinned action and the bottom menu
  * «Кампанії» / «Персонажі».
  */
-export function HomeShell({ title, banners, children, pinned, busy, toast }: Props) {
+export function HomeShell({ title, banners, children, actions, bottomOnPortrait, grid, busy, toast }: Props) {
   const session = useSession();
   const name = session.status === 'signedIn' && session.profile.status === 'ready' ? session.profile.profile.displayName : '';
   const letter = Array.from(name.trim())[0]?.toUpperCase() ?? '';
+  const layout = useLayout();
+  const place = !actions ? null : layout === 'phone' ? 'pinned' : layout === 'portrait' && bottomOnPortrait ? 'corner' : 'header';
+  // Reading order: on the phone the main action leads the column; in a row the secondary stands left of it.
+  const buttons =
+    actions &&
+    (place === 'pinned' ? (
+      <>
+        {actions.primary}
+        {actions.secondary}
+      </>
+    ) : (
+      <>
+        {actions.secondary}
+        {actions.primary}
+      </>
+    ));
 
   return (
-    <div className={styles.shell}>
+    <div className={`${styles.shell} ${layout === 'phone' ? '' : styles.wide} ${layout === 'portrait' ? styles.portrait : ''}`}>
       <header className={styles.header}>
         <h1 className={styles.title}>{title}</h1>
+        {place === 'header' && <div className={styles.headerActions}>{buttons}</div>}
         <Link to={paths.profile} className={styles.profile} aria-label={uk.home.profile}>
           <span className={styles.avatar} aria-hidden="true">
             {letter || <User className={styles.avatarIcon} />}
@@ -39,11 +65,12 @@ export function HomeShell({ title, banners, children, pinned, busy, toast }: Pro
         </Link>
       </header>
       {banners && <div className={styles.banners}>{banners}</div>}
-      <main className={styles.main} aria-busy={busy || undefined}>
+      <main className={`${styles.main} ${grid ? styles.grid : ''}`} aria-busy={busy || undefined}>
         {children}
       </main>
       {toast && <div className={styles.toastSlot}>{toast}</div>}
-      {pinned && <div className={styles.pinned}>{pinned}</div>}
+      {place === 'pinned' && <div className={styles.pinned}>{buttons}</div>}
+      {place === 'corner' && <div className={styles.corner}>{buttons}</div>}
       <nav className={styles.nav} aria-label={uk.home.navLabel}>
         <NavLink to={paths.campaigns} className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}>
           <MapIcon className={styles.navIcon} aria-hidden="true" />

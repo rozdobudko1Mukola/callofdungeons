@@ -90,6 +90,8 @@
   --service-col-max: 560px;
   /* Desktop frame (decision 112): the work area is at most this wide, centered. */
   --frame-max: 1280px;
+  /* Home screen bottom menu on tablet and desktop: items centred, this wide («Екрани 0.4»). */
+  --home-nav-item-w: 160px;
 
   /* Motion (0.2.1, drag in «Збірка», design/tokens.md): off with «Зменшити рух». */
   --shadow-lift: 0 6px 24px rgb(0 0 0 / 0.45);
