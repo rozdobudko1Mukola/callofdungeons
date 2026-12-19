@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { CampaignShell } from '../../app/CampaignShell';
 import { paths } from '../../app/paths';
+import { flipKey, useFlip } from '../../app/useFlip';
 import { useLayout } from '../../app/useLayout';
 import { useNoPageScroll } from '../../app/useNoPageScroll';
 import { Banner } from '../../components/Banner/Banner';
@@ -210,6 +211,13 @@ function Running({
     if (e) setAnnounce(t.turnNow(nameOf(e)));
   };
 
+  // «Вище» / «Нижче» in ⋮: the menu stays open, the card slides under it (165).
+  const moveBy = (e: Entry, dir: -1 | 1) => {
+    write(moveUpdate(visible, e.id, dir));
+    const at = visible.findIndex((v) => v.id === e.id) + dir;
+    setAnnounce(uk.dashboard.cardPlace(nameOf(e), at + 1, visible.length));
+  };
+
   const remove = (id: string) => {
     const r = removeUpdate(c, visible, id);
     setSheet(null);
@@ -401,8 +409,8 @@ function Running({
           canUp={canMove(visible, menuEntry.id, -1)}
           canDown={canMove(visible, menuEntry.id, 1)}
           onStates={() => setSheet({ kind: 'states', id: menuEntry.id })}
-          onUp={() => write(moveUpdate(visible, menuEntry.id, -1))}
-          onDown={() => write(moveUpdate(visible, menuEntry.id, 1))}
+          onUp={() => moveBy(menuEntry, -1)}
+          onDown={() => moveBy(menuEntry, 1)}
           canRemove={sheet.from !== 'panel'}
           onRemove={() => remove(menuEntry.id)}
           onClose={() => setSheet(null)}
@@ -526,8 +534,12 @@ function QueueList({
   };
 
   const order = drag ? drag.order : keys;
+  // Smooth move (165): «Вище» / «Нижче», a drop, the neighbours making room, a
+  // removed card's gap closing. «Сортувати» keeps its highlight too (105).
+  const listRef = useRef<HTMLOListElement>(null);
+  useFlip(listRef);
   return (
-    <ol className={styles.queue} aria-label={t.queue}>
+    <ol ref={listRef} className={styles.queue} aria-label={t.queue}>
       {order.map((k) => {
         const r = byKey.get(k);
         if (!r) return null;
@@ -537,12 +549,12 @@ function QueueList({
         };
         if (r.kind === 'separator')
           return (
-            <li key={SEP} ref={setRef} className={styles.separator} role="separator" aria-label={t.separatorLabel(r.round)}>
+            <li key={SEP} ref={setRef} {...flipKey(SEP)} className={styles.separator} role="separator" aria-label={t.separatorLabel(r.round)}>
               {t.separator(r.round)}
             </li>
           );
         return (
-          <li key={k} ref={setRef} className={styles.queueItem}>
+          <li key={k} ref={setRef} {...flipKey(k)} className={styles.queueItem}>
             {render(r.entry, r.turn, start(r.entry.id), drag?.id === k)}
           </li>
         );

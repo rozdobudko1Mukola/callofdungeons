@@ -221,7 +221,7 @@ test('SHEET-E4 (схема 25, розд. 3): ⚙ hides a block from the master; 
   await settings.getByRole('textbox', { name: 'Назва' }).fill('Вміння');
   await settings.getByRole('textbox', { name: 'Назва' }).press('Enter');
   // The dialog is named after the block, so after the rename it is «Вміння».
-  await page.getByRole('dialog', { name: 'Вміння' }).getByRole('button', { name: 'Закрити' }).click();
+  await page.getByRole('dialog', { name: 'Вміння' }).getByRole('button', { name: 'Готово' }).click();
   const skills = page.getByRole('region', { name: 'Вміння' });
   await expect(skills.getByRole('img', { name: 'Приховано від майстра' })).toBeVisible();
   await expect.poll(() => tabsOf(`characters/${id}/sheet/public`)).toEqual(['combat', 'notes']);
@@ -260,7 +260,7 @@ test('SHEET-E5 (розд. 3, план 3c; PT-04): a block from the palette, slot
   await expect(settings.getByRole('button', { name: 'Динамічний', pressed: true })).toBeVisible();
   await settings.getByRole('textbox', { name: 'Назва' }).fill('Слоти заклять');
   await settings.getByRole('textbox', { name: 'Назва' }).press('Enter');
-  await settings.getByRole('button', { name: 'Закрити' }).click();
+  await settings.getByRole('button', { name: 'Готово' }).click();
   const slots = page.getByRole('region', { name: 'Слоти заклять' });
   await slots.getByRole('button', { name: 'Додати рівень слотів' }).click();
   await slots.getByRole('textbox', { name: '1 рів.' }).fill('2');
@@ -356,7 +356,7 @@ test('SHEET-E7 (план 3d, розд. 3 «Планшет»): «Бій» in the 
   await left.getByRole('textbox', { name: 'макс.' }).press('Enter');
   await expect(page.getByRole('region', { name: 'Додати блок у «Навички»' })).toBeVisible();
   await left.getByRole('button', { name: 'Додати блок «Число» у «Основна»' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Закрити' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Готово' }).click();
   await expect(left.getByRole('button', { name: 'Перемістити блок «Число»' })).toBeVisible();
 
   // «Гра»: «Основна» stays visible while the right part switches tabs.

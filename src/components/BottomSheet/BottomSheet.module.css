@@ -9,6 +9,8 @@
   /* A sheet opened from the right column of the settings stands centered over it (147). */
   padding-left: var(--sheet-inset-left, 0);
   padding-right: var(--sheet-inset-right, 0);
+  /* iOS Safari: the page under the sheet does not scroll or bounce. */
+  overscroll-behavior: contain;
 }
 
 .scrim {
@@ -30,6 +32,35 @@
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   padding: var(--space-2) var(--space-4) var(--space-6);
   outline: none;
+  /* Snaps back after a short drag (motion-move); follows the finger while dragging. */
+  transition: transform var(--motion-move) ease-out;
+}
+
+.sheet[data-dragging] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    transition: none;
+  }
+}
+
+/* Handle and header: the drag-down zone (0.4-fixes item 8). */
+.grab {
+  flex: none;
+  /* The handle line is 4 px: the zone starts at the sheet's top edge. */
+  margin-top: calc(-1 * var(--space-2));
+  padding-top: var(--space-2);
+}
+
+.grabbable {
+  touch-action: none;
+  cursor: grab;
+}
+
+.sheet[data-dragging] .grabbable {
+  cursor: grabbing;
 }
 
 .handle {
@@ -82,6 +113,7 @@
 .body {
   overflow-y: auto;
   min-height: 0;
+  overscroll-behavior: contain;
 }
 
 /* Notice icon (27): accent, above the title. */

@@ -93,7 +93,7 @@ describe('palette «Додати блок»', () => {
     expect(within(d).getByRole('button', { name: 'Так', pressed: true })).toBeInTheDocument();
   });
 
-  it('PT-08 (104) / «Збірка» / palette «Число» → «Готово»; then ⚙ of an existing block / toast «Блок «Число» додано»; no «Готово» for an old block', async () => {
+  it('PT-08 (104), FX-16, FX-19 (170) / «Збірка» / palette «Число» → «Готово»; then ⚙ of an existing block / toast «Блок «Число» додано»; no ✕, «Готово» for an old block too', async () => {
     addLands();
     open();
     await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Число»' }));
@@ -106,10 +106,12 @@ describe('palette «Додати блок»', () => {
     expect(screen.getByText('Блок «Число» додано')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Налаштування блока «Характеристики»' }));
-    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Готово' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Закрити' })).not.toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Готово' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('PT-08b (104) / new block, renamed / X / toast with the new name', async () => {
+  it('PT-08b (104) / new block, renamed / Esc / toast with the new name', async () => {
     addLands();
     vi.mocked(actions.changeBlockProps).mockImplementation(async (_c, ref: BlockRef, props) => {
       const pub = structuredClone(data.publicSheets.c1.data) as PublicSheet;
@@ -123,7 +125,7 @@ describe('palette «Додати блок»', () => {
     const name = within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Назва' });
     await userEvent.clear(name);
     await userEvent.type(name, 'Нотатки бою');
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Закрити' }));
+    await userEvent.keyboard('{Escape}');
     expect(screen.getByText('Блок «Нотатки бою» додано')).toBeInTheDocument();
   });
 

@@ -1,11 +1,12 @@
-import { Plus, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
 import { moveItemAt, nextMark, removeItemAt, replaceItemAt, switchMark, type ListItem, type ListRow } from '../../domain/blocks';
 import { LIST_LIMITS, normalizeListValue, normalizeText } from '../../domain/fields';
+import { flipKey, keysDeleted, keysMoved, useFlip, useRowKeys } from '../../app/useFlip';
 import { uk } from '../../strings/uk';
 import { CommitInput } from './CommitInput';
 import { Mark } from './RegularBlock';
-import { deleteInSlot, RowMove, useMoveFocus, type MoveDir, type MoveFocus } from './RowMove';
+import { RowDelete, RowMove, useMoveFocus, type MoveDir, type MoveFocus } from './RowMove';
 import styles from './Blocks.module.css';
 
 const t = uk.sheet;
@@ -48,12 +49,19 @@ export function ListBuild({ items, onSave }: Props) {
   const [moveFocus, setMoveFocus] = useState<MoveFocus>(null);
   const clearFocus = useCallback(() => setMoveFocus(null), []);
   useMoveFocus(listRef, moveFocus, items, clearFocus);
+  const shown = draft && items.length <= draft.index ? [...items, draft.item] : items;
+  // Smooth move (165): each row keeps its key, the list slides it to its place.
+  const rowKeys = useRowKeys(items, shown.length);
+  useFlip(listRef);
+  const [announce, setAnnounce] = useState('');
+
   const move = (i: number, dir: MoveDir) => {
     setMoveFocus({ index: i + dir, dir });
+    rowKeys.expect(keysMoved(i, dir));
     onSave(moveItemAt(items, i, dir));
+    setAnnounce(t.rowPlace(i + dir + 1, items.length));
   };
 
-  const shown = draft && items.length <= draft.index ? [...items, draft.item] : items;
   const full = shown.length >= LIST_LIMITS.items;
   const withMarks = items.some((it) => it.kind === 'row' && it.mark !== null);
 
@@ -78,7 +86,10 @@ export function ListBuild({ items, onSave }: Props) {
     if (d && i === d.index && items.length <= i) {
       if (d.saved) onSave(items);
       setDraft(null);
-    } else onSave(removeItemAt(items, i));
+    } else {
+      rowKeys.expect(keysDeleted(i));
+      onSave(removeItemAt(items, i));
+    }
   };
 
   // A new item left without a name disappears when the focus leaves its row.
@@ -94,25 +105,25 @@ export function ListBuild({ items, onSave }: Props) {
       <ul className={styles.rows} ref={listRef}>
         {shown.map((it, i) => {
           const isNew = draft !== null && i === draft.index && items.length <= i;
-          const inSlot = deleteInSlot(i, items.length, isNew);
           const props = {
+            flip: rowKeys.keys[i]!,
             n: i + 1,
-            deleteInSlot: inSlot,
-            moveButtons: (remove: ReactNode) => (
-              <RowMove index={i} count={items.length} disabled={isNew} onMove={(dir) => move(i, dir)} remove={inSlot ? remove : undefined} />
-            ),
+            moveButtons: <RowMove index={i} count={items.length} disabled={isNew} onMove={(dir) => move(i, dir)} />,
             autoFocus: isNew && !draft.saved,
             onChange: (next: ListItem) => change(i, next),
             onRemove: () => remove(i),
             onBlur: isNew ? leaveDraft : undefined,
           };
           return it.kind === 'header' ? (
-            <HeaderEdit key={i} item={it} {...props} />
+            <HeaderEdit key={props.flip} item={it} {...props} />
           ) : (
-            <RowEdit key={i} item={it} {...props} />
+            <RowEdit key={props.flip} item={it} {...props} />
           );
         })}
       </ul>
+      <p className="visually-hidden" aria-live="polite">
+        {announce}
+      </p>
       <div className={styles.addRow}>
         <button
           type="button"
@@ -148,14 +159,15 @@ export function ListBuild({ items, onSave }: Props) {
 
 type EditProps<T extends ListItem> = {
   item: T;
+  /** Key of the row for the smooth move (165). */
+  flip: string;
   n: number;
   autoFocus: boolean;
   onChange: (item: ListItem) => void;
   onRemove: () => void;
   onBlur?: (e: FocusEvent<HTMLElement>) => void;
-  /** «▲ / ▼»; on the first and last row they also hold the delete button (146). */
-  moveButtons: (remove: ReactNode) => ReactNode;
-  deleteInSlot: boolean;
+  /** «▲ / ▼» at the left of the row (164). */
+  moveButtons: ReactNode;
 };
 
 /** Name of a row or header: 1–30 characters; an empty one keeps the old name. */
@@ -166,17 +178,13 @@ const commitName = (item: ListItem, text: string, onChange: (i: ListItem) => voi
   return name;
 };
 
-function RowEdit({ item, n, autoFocus, onChange, onRemove, onBlur, moveButtons, deleteInSlot }: EditProps<ListRow>) {
+function RowEdit({ item, flip, n, autoFocus, onChange, onRemove, onBlur, moveButtons }: EditProps<ListRow>) {
   const label = item.name || t.rowLabel(n);
   const on = item.mark !== null;
-  const remove = (
-    <button type="button" className={styles.rowDelete} aria-label={t.deleteRow(label)} onClick={onRemove}>
-      <X aria-hidden="true" />
-    </button>
-  );
   return (
-    <li className={styles.buildRow} onBlur={onBlur}>
+    <li className={styles.buildRow} onBlur={onBlur} {...flipKey(flip)}>
       <div className={styles.buildLine}>
+        {moveButtons}
         {on && <Mark mark={item.mark!} name={label} editable onTap={() => onChange({ ...item, mark: nextMark(item.mark) })} />}
         <CommitInput
           className={styles.rowField}
@@ -200,9 +208,9 @@ function RowEdit({ item, n, autoFocus, onChange, onRemove, onBlur, moveButtons, 
             return value;
           }}
         />
-        {moveButtons(remove)}
+        <RowDelete label={t.deleteRow(label)} onRemove={onRemove} />
       </div>
-      <div className={styles.buildLine}>
+      <div className={`${styles.buildLine} ${styles.buildSub}`}>
         <button
           type="button"
           role="switch"
@@ -218,21 +226,16 @@ function RowEdit({ item, n, autoFocus, onChange, onRemove, onBlur, moveButtons, 
             {t.markSwitch(on)}
           </span>
         </button>
-        {!deleteInSlot && remove}
       </div>
     </li>
   );
 }
 
-function HeaderEdit({ item, n, autoFocus, onChange, onRemove, onBlur, moveButtons, deleteInSlot }: EditProps<ListItem>) {
+function HeaderEdit({ item, flip, n, autoFocus, onChange, onRemove, onBlur, moveButtons }: EditProps<ListItem>) {
   const label = item.name || t.headerLabel(n);
-  const remove = (
-    <button type="button" className={styles.rowDelete} aria-label={t.deleteHeader(label)} onClick={onRemove}>
-      <X aria-hidden="true" />
-    </button>
-  );
   return (
-    <li className={`${styles.buildRow} ${styles.buildLine}`} onBlur={onBlur}>
+    <li className={`${styles.buildRow} ${styles.buildLine}`} onBlur={onBlur} {...flipKey(flip)}>
+      {moveButtons}
       <span className={styles.tag}>{t.headerTag}</span>
       <CommitInput
         className={`${styles.rowField} ${styles.headerField}`}
@@ -243,8 +246,7 @@ function HeaderEdit({ item, n, autoFocus, onChange, onRemove, onBlur, moveButton
         autoFocus={autoFocus}
         onCommit={(text) => commitName(item, text, onChange)}
       />
-      {moveButtons(remove)}
-      {!deleteInSlot && remove}
+      <RowDelete label={t.deleteHeader(label)} onRemove={onRemove} />
     </li>
   );
 }
