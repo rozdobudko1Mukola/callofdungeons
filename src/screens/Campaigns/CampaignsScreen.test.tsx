@@ -46,7 +46,7 @@ describe('16 «Кампанії»', () => {
     expect(within(master).getByText('2 онлайн')).toBeInTheDocument();
     const player = screen.getByRole('link', { name: /Тіні Ейрдейлу, Гравець/ });
     expect(player).toHaveAttribute('href', '/characters/c1');
-    expect(within(player).getByText('Ваш персонаж: Арін, Паладин 3')).toBeInTheDocument();
+    expect(within(player).getByText('Ваш персонаж: Арін, Паладин рів. 3')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Створити кампанію' })).toBeEnabled();
   });
 

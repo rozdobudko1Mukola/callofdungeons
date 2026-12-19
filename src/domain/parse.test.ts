@@ -22,6 +22,21 @@ describe('reading documents', () => {
     expect(k.settings.abilityNames).toHaveLength(6);
   });
 
+  it('PARSE-5 (CD-01, AD-01): condition descriptions and card order reach the app', () => {
+    const k = parseCampaign('k1', {
+      settings: {
+        conditions: ['Отруєний'],
+        conditionDescriptions: { 'Отруєний': '– перешкода\n– на атаки', bad: 5 },
+        cardOrder: ['u2', 7, 'u1'],
+      },
+    });
+    expect(k.settings.conditionDescriptions).toEqual({ 'Отруєний': '– перешкода\n– на атаки' });
+    expect(k.settings.cardOrder).toEqual(['u2', 'u1']);
+    const old = parseCampaign('k2', { settings: { conditions: [] } });
+    expect(old.settings.conditionDescriptions).toBeUndefined();
+    expect(old.settings.cardOrder).toBeUndefined();
+  });
+
   it('PARSE-4: master membership has no character', () => {
     expect(parseMembership('k1_u1', { campaignId: 'k1', uid: 'u1', role: 'master', characterId: null })).toMatchObject({
       role: 'master',

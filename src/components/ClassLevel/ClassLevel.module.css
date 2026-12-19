@@ -1,0 +1,17 @@
+.wrap {
+  display: inline-flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.cls {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lvl {
+  flex: none;
+}

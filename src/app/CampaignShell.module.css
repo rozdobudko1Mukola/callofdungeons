@@ -99,6 +99,15 @@
   padding: var(--space-1) var(--space-4) var(--space-4);
 }
 
+/* Two columns (decision 147): each scrolls on its own, the page never does. */
+.split {
+  flex-direction: row;
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
 @media (min-width: 768px) {
   .grid {
     display: grid;

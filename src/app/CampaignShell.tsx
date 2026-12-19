@@ -8,7 +8,7 @@ import styles from './CampaignShell.module.css';
 
 const t = uk.campaignNav;
 
-type Props = {
+export type CampaignShellProps = {
   campaignId: string;
   title: string;
   /** Line under the title: «Майстер · 5 гравців, 3 онлайн». */
@@ -32,6 +32,8 @@ type Props = {
   busy?: boolean;
   /** Cards in columns on a tablet (dashboard). */
   grid?: boolean;
+  /** Two columns that scroll on their own (settings, combat without a fight; decision 147). */
+  split?: boolean;
 };
 
 /**
@@ -54,12 +56,13 @@ export function CampaignShell({
   toolbar,
   fab,
   wide,
-}: Props) {
+  split,
+}: CampaignShellProps) {
   // Decision 50: a marker on «Бій» while a combat runs; from the device cache offline.
   const combat = useCombat(active ? campaignId : null);
   const running = combat.status === 'ready';
   return (
-    <div className={`${styles.shell} ${grid || wide ? '' : styles.column}`}>
+    <div className={`${styles.shell} ${grid || wide || split ? '' : styles.column}`}>
       <header className={styles.header}>
         <Link to={back?.to ?? paths.campaigns} className={styles.back} aria-label={back?.label ?? uk.dashboard.back}>
           <ArrowLeft aria-hidden="true" />
@@ -72,7 +75,7 @@ export function CampaignShell({
       </header>
       {toolbar && <div className={styles.toolbar}>{toolbar}</div>}
       {banners && <div className={styles.banners}>{banners}</div>}
-      <main className={`${styles.main} ${grid ? styles.grid : ''}`} aria-busy={busy || undefined}>
+      <main className={`${styles.main} ${grid ? styles.grid : ''} ${split ? styles.split : ''}`} aria-busy={busy || undefined}>
         {children}
       </main>
       {footer && <div className={styles.footer}>{footer}</div>}

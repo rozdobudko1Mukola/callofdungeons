@@ -12,6 +12,7 @@ import { Skeleton } from '../../components/Skeleton/Skeleton';
 import { Toast } from '../../components/Toast/Toast';
 import { actions } from '../../data/actions';
 import { useNow } from '../../data/useNow';
+import { useOnline } from '../../data/useOnline';
 import { toggleAppliedState } from '../../data/appliedToggle';
 import type { RosterRow } from '../../data/useRoster';
 import {
@@ -36,6 +37,7 @@ import { uk } from '../../strings/uk';
 import { ReadSheetView } from '../ReadSheet/ReadSheetScreen';
 import { AddNpcSheet, AddSheet, CardMenuSheet, EndSheet, StatesSheet } from './CombatSheets';
 import { NpcEditor } from './NpcEditor';
+import { CombatPreview } from './CombatPreview';
 import { NpcQueueCard, PlayerQueueCard } from './QueueCard';
 import { appliedOf, useCombatState, type CombatState } from './useCombatState';
 import styles from './Combat.module.css';
@@ -52,6 +54,8 @@ export default function CombatScreen() {
   const state = useCombatState(campaignId, attempt);
   const { campaign, combat, rows } = state;
   const navigate = useNavigate();
+  const split = useLayout() === 'landscape';
+  const online = useOnline();
 
   // The campaign is gone on the server (deleted on another device): home screen.
   if (campaign.status === 'missing' && !campaign.fromCache) return <Navigate to={paths.campaigns} replace />;
@@ -81,20 +85,44 @@ export default function CombatScreen() {
     );
   }
   if (combat.kind === 'missing' || !state.c) {
+    const empty = (
+      <EmptyState title={t.emptyTitle} text={t.emptyText}>
+        <Button
+          block
+          onClick={() => {
+            // All players of the campaign join; anyone the cache does not know yet joins later (45).
+            actions.startCombat(campaignId, rows.map((r) => ({ uid: r.member.uid }))).catch(() => undefined);
+          }}
+        >
+          <Swords aria-hidden="true" />
+          {t.start}
+        </Button>
+      </EmptyState>
+    );
+    // Landscape tablet and desktop (147): «Бою немає» on the left, «Хто буде в бою» on the right.
+    if (split) {
+      return (
+        <CampaignShell
+          {...shell}
+          title={t.title}
+          sub={campaign.status === 'ready' ? campaign.data.name : null}
+          split
+          banners={
+            !online && (
+              <Banner kind="offline">
+                <b>{t.offlineLead}</b> {t.offlineText}
+              </Banner>
+            )
+          }
+        >
+          <div className={styles.emptyColumn}>{empty}</div>
+          <CombatPreview roster={state.roster} />
+        </CampaignShell>
+      );
+    }
     return (
       <CampaignShell {...shell} title={t.title} sub={null}>
-        <EmptyState title={t.emptyTitle} text={t.emptyText}>
-          <Button
-            block
-            onClick={() => {
-              // All players of the campaign join; anyone the cache does not know yet joins later (45).
-              actions.startCombat(campaignId, rows.map((r) => ({ uid: r.member.uid }))).catch(() => undefined);
-            }}
-          >
-            <Swords aria-hidden="true" />
-            {t.start}
-          </Button>
-        </EmptyState>
+        {empty}
       </CampaignShell>
     );
   }
@@ -269,10 +297,27 @@ function Running({
     />
   );
 
+  // «Повернути» for 5 s, left of «+»; «+» stays tappable (decision 155).
   const fab = (
-    <button type="button" className={styles.fab} aria-label={t.add} aria-haspopup="dialog" onClick={() => setSheet({ kind: 'add' })}>
-      <Plus aria-hidden="true" />
-    </button>
+    <div className={styles.fabRow}>
+      {removed && (
+        <Toast
+          inline
+          action={{
+            label: t.undo,
+            onClick: () => {
+              write(undoRemoveUpdate(removed, c));
+              setRemoved(null);
+            },
+          }}
+        >
+          {t.removed(removed.entry.kind === 'npc' ? removed.entry.name : (rowByUid.get(removed.entry.uid)?.character.name ?? ''))}
+        </Toast>
+      )}
+      <button type="button" className={styles.fab} aria-label={t.add} aria-haspopup="dialog" onClick={() => setSheet({ kind: 'add' })}>
+        <Plus aria-hidden="true" />
+      </button>
+    </div>
   );
 
   return (
@@ -401,20 +446,6 @@ function Running({
           }}
           onClose={() => setSheet(null)}
         />
-      )}
-      {removed && (
-        <Toast
-          raised
-          action={{
-            label: t.undo,
-            onClick: () => {
-              write(undoRemoveUpdate(removed, c));
-              setRemoved(null);
-            },
-          }}
-        >
-          {t.removed(removed.entry.kind === 'npc' ? removed.entry.name : (rowByUid.get(removed.entry.uid)?.character.name ?? ''))}
-        </Toast>
       )}
     </CampaignShell>
   );

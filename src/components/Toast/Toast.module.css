@@ -22,6 +22,14 @@
   bottom: calc(var(--toast-offset) + var(--tap-min) + 2 * var(--space-3));
 }
 
+/* Beside a round button (decision 155): never over it, shorter, one line. */
+.inline {
+  position: static;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0;
+}
+
 .toast {
   display: flex;
   align-items: center;
@@ -80,4 +88,16 @@
   color: var(--accent);
   font: var(--text-button);
   cursor: pointer;
+}
+
+.inline .toast {
+  width: auto;
+  min-width: 0;
+}
+
+.inline .text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
 }

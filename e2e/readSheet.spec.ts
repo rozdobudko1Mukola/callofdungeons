@@ -53,9 +53,9 @@ test('READ-E1 (схема 26, розд. 18): live read-only sheet; hiding a bloc
     lastSeenAt: now,
   });
 
-  await page.getByRole('link', { name: /^Лія, Чарівниця 3/ }).click();
+  await page.getByRole('link', { name: /^Лія, Чарівниця рів\. 3/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Лія' })).toBeVisible();
-  await expect(page.getByText('Чарівниця 3 · онлайн')).toBeVisible();
+  await expect(page.getByText('Чарівниця рів. 3 · онлайн')).toBeVisible();
   await expect(page.getByText('лише читання')).toBeVisible();
   const hp = page.getByRole('region', { name: 'ХП' });
   await expect(hp).toContainText('24');
@@ -136,10 +136,10 @@ test('R-HL-01: only the HP block lights; nothing else flashes; scroll stays', as
     lastSeenAt: now,
   });
 
-  await page.getByRole('link', { name: /^Лія, Чарівниця 3/ }).click();
+  await page.getByRole('link', { name: /^Лія, Чарівниця рів\. 3/ }).click();
   const hp = page.getByRole('region', { name: 'ХП' });
   await expect(hp).toContainText('24');
-  await expect(page.getByText('Чарівниця 3 · онлайн')).toBeVisible();
+  await expect(page.getByText('Чарівниця рів. 3 · онлайн')).toBeVisible();
 
   // Mark the nodes that must survive and watch for a skeleton or an error screen.
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 400 });

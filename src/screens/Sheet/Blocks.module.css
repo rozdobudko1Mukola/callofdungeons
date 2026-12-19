@@ -1016,6 +1016,19 @@ button.mark {
   flex: none;
 }
 
+.rowMoveDelete {
+  display: inline-flex;
+}
+
+.rowMoveDelete .rowDelete {
+  margin-left: 0;
+}
+
+/* First row (decision 146): the delete button shows in the «▲» slot, read after «▼». */
+.rowMoveFirst {
+  order: -1;
+}
+
 .rowMoveButton {
   display: inline-flex;
   align-items: center;

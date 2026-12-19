@@ -70,7 +70,7 @@ describe('30 «Додати персонажа»', () => {
     await userEvent.type(field(), 'N4RXK7QM');
     expect(screen.getByRole('status', { name: 'Шукаємо персонажа' })).toBeInTheDocument();
     await act(async () => answer({ status: 'free', code: codeDoc(), replacing: null }));
-    const card = screen.getByRole('group', { name: 'Знайдено: Нір, Розбійниця 1, гравець Олег, без кампанії' });
+    const card = screen.getByRole('group', { name: 'Знайдено: Нір, Розбійниця рів. 1, гравець Олег, без кампанії' });
     expect(within(card).getByText('Без кампанії')).toBeInTheDocument();
     expect(within(card).getByText('Олег')).toBeInTheDocument();
     expect(screen.getByText('Перевірте з гравцем, що це той персонаж')).toBeInTheDocument();

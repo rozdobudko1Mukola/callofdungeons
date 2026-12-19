@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { actions, data, push, ready } from '../../test/mocks';
@@ -215,6 +215,19 @@ describe('28C «Видалити кампанію»', () => {
     expect(within(sheet).getByRole('button', { name: 'Видаляємо…' })).toBeDisabled();
     await act(async () => finish());
     expect(router.state.location.pathname).toBe('/campaigns');
+  });
+
+  it('HC-11 (138): a deleted campaign takes its «У копії були» names off the device; other campaigns keep theirs', async () => {
+    setup();
+    const hint = JSON.stringify({ names: ['Арін'], matched: [], dashboardShown: true, closed: false });
+    localStorage.setItem('cod.restoredRoster.k1', hint);
+    localStorage.setItem('cod.restoredRoster.k2', hint);
+    renderApp(signedIn(), ['/campaigns/k1/settings']);
+    const sheet = await openSheet();
+    await userEvent.type(within(sheet).getByRole('textbox'), NAME);
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Видалити' }));
+    await waitFor(() => expect(localStorage.getItem('cod.restoredRoster.k1')).toBeNull());
+    expect(localStorage.getItem('cod.restoredRoster.k2')).toBe(hint);
   });
 
   it('DEL-3: offline: «Видалити» disabled with «Видалення потребує інтернету»', async () => {

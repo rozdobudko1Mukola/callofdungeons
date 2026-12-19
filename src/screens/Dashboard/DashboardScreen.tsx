@@ -1,10 +1,11 @@
 import { IconSpiral } from '@tabler/icons-react';
-import { Check, EllipsisVertical, GripVertical, Info, LayoutGrid, Plus, RotateCw } from 'lucide-react';
+import { ClassLevel } from '../../components/ClassLevel/ClassLevel';
+import { Check, EllipsisVertical, GripVertical, LayoutGrid, Plus, RotateCw } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { CampaignShell } from '../../app/CampaignShell';
 import { paths } from '../../app/paths';
-import { useLayout } from '../../app/useLayout';
+import { useDesktop, useLayout } from '../../app/useLayout';
 import { Banner } from '../../components/Banner/Banner';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
@@ -14,7 +15,8 @@ import { actions } from '../../data/actions';
 import { toggleAppliedState } from '../../data/appliedToggle';
 import { useCardLayout, type CardLayout } from '../../data/dashboardLayout';
 import { useCampaign, useCampaignAppliedStates } from '../../data/hooks';
-import { forgetRestoredRoster, readRestoredRoster } from '../../data/restoredRoster';
+import { dashboardRoster, markDashboardRosterShown } from '../../data/restoredRoster';
+import { HadPlayers } from '../../components/HadPlayers/HadPlayers';
 import { useRoster, type RosterRow } from '../../data/useRoster';
 import { useJustChanged } from '../../data/useJustChanged';
 import { useNow } from '../../data/useNow';
@@ -38,6 +40,7 @@ export default function DashboardScreen() {
   const navigate = useNavigate();
   const online = useOnline();
   const layout = useLayout();
+  const desktop = useDesktop();
   const now = useNow();
   const campaign = useCampaign(campaignId);
   const roster = useRoster(campaignId, attempt);
@@ -51,9 +54,9 @@ export default function DashboardScreen() {
   const [chosenLayout, setLayout] = useCardLayout();
   const cardLayout: CardLayout = chosenLayout ?? (layout === 'phone' ? 'column' : 'grid');
   // «У копії були: …» once on a campaign restored from a file on this device (decision 131).
-  const [hadPlayers] = useState(() => readRestoredRoster(campaignId));
+  const [hadPlayers] = useState(() => dashboardRoster(campaignId));
   useEffect(() => {
-    if (hadPlayers.length > 0) forgetRestoredRoster(campaignId);
+    if (hadPlayers.length > 0) markDashboardRosterShown(campaignId);
   }, [campaignId, hadPlayers]);
   const hadPlayersNote = hadPlayers.length > 0 && <HadPlayers names={hadPlayers} />;
   // «Арін: місце 2 з 5» for screen readers after a move.
@@ -203,7 +206,7 @@ export default function DashboardScreen() {
               now={now}
               syncedAt={syncedAt}
               justChanged={lit.has(character.id)}
-              withText={layout !== 'phone'}
+              statusText={layout === 'phone' ? 'icon' : desktop ? 'desktop' : 'text'}
               applied={appliedOf(applied, character.id).map((a) => a.state)}
               onMenu={() => setSheet({ kind: 'menu', characterId: character.id })}
               onGripDown={gripDown}
@@ -290,7 +293,7 @@ function PlayerCard({
   now,
   syncedAt,
   justChanged,
-  withText,
+  statusText,
   applied,
   onMenu,
   onGripDown,
@@ -304,7 +307,11 @@ function PlayerCard({
   now: number;
   syncedAt: number | null;
   justChanged: boolean;
-  withText: boolean;
+  /**
+   * Phone: icon only; tablet: icon and text; desktop: an offline player shows
+   * the icon and the time only, so the name is not squeezed (decision 154).
+   */
+  statusText: 'icon' | 'text' | 'desktop';
   /** Names of the states applied to this character (⚑), in the order applied. */
   applied: string[];
   /** ⋮ (81): a separate 44 px button next to the card link, not inside it. */
@@ -345,10 +352,10 @@ function PlayerCard({
       <Link to={paths.readSheet.replace(':campaignId', campaignId).replace(':characterId', c.id)} className={cls} aria-label={label}>
         <span className={styles.top}>
           <span className={styles.name}>{c.name}</span>
-          <span className={styles.class}>{classLine}</span>
+          <ClassLevel className={c.className} level={c.level} tone={styles.class} />
           <span className={styles.status}>
             <span className={`${styles.dot} ${grey ? styles.dotOff : ''}`} aria-hidden="true" data-tip={grey ? t.offline : t.online} />
-            {withText ? status : grey && time}
+            {statusText === 'text' || (statusText === 'desktop' && !grey) ? status : grey && time}
           </span>
         </span>
         <span className={`${styles.bar} ${styles[bar.level] ?? ''}`} role="img" aria-label={t.hpLabel(Math.round(bar.percent))}>
@@ -492,14 +499,3 @@ function LayoutSheet({ value, onChange, onClose }: { value: CardLayout; onChange
   );
 }
 
-/** «У копії були: …» (decision 131): the roster of the file, a hint only. */
-function HadPlayers({ names }: { names: string[] }) {
-  return (
-    <p className={styles.hadPlayers} role="status">
-      <Info aria-hidden="true" />
-      <span>
-        <b>{uk.campaignBackup.hadPlayers(names.join(', '))}.</b> {uk.campaignBackup.hadPlayersHint}
-      </span>
-    </p>
-  );
-}

@@ -45,7 +45,7 @@ describe('«Відновити кампанію з файлу» (decision 131)',
     expect(await screen.findByText('Кампанію створено з копії')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/campaigns');
     expect(router.state.location.state).toBeNull();
-    expect(JSON.parse(localStorage.getItem('cod.restoredRoster.k9')!)).toEqual(['Арін', 'Лілея']);
+    expect(JSON.parse(localStorage.getItem('cod.restoredRoster.k9')!)).toMatchObject({ names: ['Арін', 'Лілея'], dashboardShown: false });
   });
 
   it('CB-04: a character copy: its own error, nothing created', async () => {
