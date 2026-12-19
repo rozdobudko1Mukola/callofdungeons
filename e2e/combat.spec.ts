@@ -198,3 +198,38 @@ test('CMB-E3: the queue stays after «Почати бій» with several players
   await page.getByRole('button', { name: 'Додати 1' }).click();
   await expect(page.getByTestId('queue-card')).toHaveCount(3);
 });
+
+test('UB-01 / UB-02 (155): remove an NPC — «Повернути» left of «+», never over it; «+» opens «Додати в бій» while the bar is shown', async ({
+  page,
+  request,
+  baseURL,
+}, info) => {
+  // Narrow phone (360 px) for the phone project; the tablet project is the wide layout.
+  if (info.project.name === 'phone') await page.setViewportSize({ width: 360, height: 780 });
+  await campaignWithPlayer(page, request, baseURL!);
+  await page.getByRole('navigation', { name: 'Меню кампанії' }).getByRole('link', { name: 'Бій' }).click();
+  await page.getByRole('button', { name: 'Почати бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
+  await page.getByRole('button', { name: 'Додати в бій' }).click();
+  await page.getByRole('button', { name: 'НПС або монстр' }).click();
+  await page.getByRole('textbox', { name: 'Назва' }).fill('Довгоіменний вовк-перевертень');
+  await page.getByRole('button', { name: 'Додати 1' }).click();
+  await expect(page.getByTestId('queue-card')).toHaveCount(2);
+
+  await page.getByRole('button', { name: /^Меню: Довгоіменний/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Прибрати з бою' }).click();
+  const undo = page.getByRole('button', { name: 'Повернути' });
+  await expect(undo).toBeVisible();
+  const bar = await page.getByRole('status').filter({ has: undo }).boundingBox();
+  const plus = await page.getByRole('button', { name: 'Додати в бій' }).boundingBox();
+  const undoBox = await undo.boundingBox();
+  expect(bar && plus && undoBox).toBeTruthy();
+  // The bar ends left of «+», on the same row, inside the window.
+  expect(bar!.x + bar!.width).toBeLessThanOrEqual(plus!.x);
+  expect(bar!.x).toBeGreaterThanOrEqual(0);
+  expect(Math.abs(bar!.y + bar!.height / 2 - (plus!.y + plus!.height / 2))).toBeLessThan(plus!.height / 2);
+  expect(undoBox!.height).toBeGreaterThanOrEqual(44);
+
+  await page.getByRole('button', { name: 'Додати в бій' }).click();
+  await expect(page.getByRole('button', { name: 'НПС або монстр' })).toBeVisible();
+});

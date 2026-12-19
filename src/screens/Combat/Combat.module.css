@@ -265,7 +265,8 @@ button.ini {
 }
 
 .classLevel {
-  flex: 0 1 auto;
+  /* The class gives way before the name; the level stays (decision 133). */
+  flex: 0 4 auto;
   min-width: 0;
   font: var(--text-caption);
   color: var(--ink-muted);
@@ -385,11 +386,27 @@ button.ini {
 
 /* ---------- «+» ---------- */
 
-.fab {
+/* The round «+» and, for 5 s, «Повернути» left of it (decision 155): one row,
+   so the bar never covers the button. */
+.fabRow {
   position: absolute;
   right: var(--space-4);
   bottom: calc(var(--bottom-nav-h) + var(--space-4));
+  left: var(--space-4);
   z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.fabRow > * {
+  pointer-events: auto;
+}
+
+.fab {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -425,10 +442,11 @@ button.ini {
   overflow-y: auto;
 }
 
-.queueColumn .fab {
+.queueColumn .fabRow {
   position: sticky;
+  right: auto;
   bottom: var(--space-4);
-  margin-left: auto;
+  left: auto;
   margin-top: calc(-1 * (var(--tap-min) + var(--space-3)));
 }
 

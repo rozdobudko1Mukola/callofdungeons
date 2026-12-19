@@ -269,10 +269,27 @@ function Running({
     />
   );
 
+  // «Повернути» for 5 s, left of «+»; «+» stays tappable (decision 155).
   const fab = (
-    <button type="button" className={styles.fab} aria-label={t.add} aria-haspopup="dialog" onClick={() => setSheet({ kind: 'add' })}>
-      <Plus aria-hidden="true" />
-    </button>
+    <div className={styles.fabRow}>
+      {removed && (
+        <Toast
+          inline
+          action={{
+            label: t.undo,
+            onClick: () => {
+              write(undoRemoveUpdate(removed, c));
+              setRemoved(null);
+            },
+          }}
+        >
+          {t.removed(removed.entry.kind === 'npc' ? removed.entry.name : (rowByUid.get(removed.entry.uid)?.character.name ?? ''))}
+        </Toast>
+      )}
+      <button type="button" className={styles.fab} aria-label={t.add} aria-haspopup="dialog" onClick={() => setSheet({ kind: 'add' })}>
+        <Plus aria-hidden="true" />
+      </button>
+    </div>
   );
 
   return (
@@ -401,20 +418,6 @@ function Running({
           }}
           onClose={() => setSheet(null)}
         />
-      )}
-      {removed && (
-        <Toast
-          raised
-          action={{
-            label: t.undo,
-            onClick: () => {
-              write(undoRemoveUpdate(removed, c));
-              setRemoved(null);
-            },
-          }}
-        >
-          {t.removed(removed.entry.kind === 'npc' ? removed.entry.name : (rowByUid.get(removed.entry.uid)?.character.name ?? ''))}
-        </Toast>
       )}
     </CampaignShell>
   );
