@@ -5,7 +5,7 @@ import { LIST_LIMITS, normalizeListValue, normalizeText } from '../../domain/fie
 import { uk } from '../../strings/uk';
 import { CommitInput } from './CommitInput';
 import { Mark } from './RegularBlock';
-import { RowMove, useMoveFocus, type MoveDir, type MoveFocus } from './RowMove';
+import { deleteInSlot, RowMove, useMoveFocus, type MoveDir, type MoveFocus } from './RowMove';
 import styles from './Blocks.module.css';
 
 const t = uk.sheet;
@@ -94,9 +94,13 @@ export function ListBuild({ items, onSave }: Props) {
       <ul className={styles.rows} ref={listRef}>
         {shown.map((it, i) => {
           const isNew = draft !== null && i === draft.index && items.length <= i;
+          const inSlot = deleteInSlot(i, items.length, isNew);
           const props = {
             n: i + 1,
-            moveButtons: <RowMove index={i} count={items.length} disabled={isNew} onMove={(dir) => move(i, dir)} />,
+            deleteInSlot: inSlot,
+            moveButtons: (remove: ReactNode) => (
+              <RowMove index={i} count={items.length} disabled={isNew} onMove={(dir) => move(i, dir)} remove={inSlot ? remove : undefined} />
+            ),
             autoFocus: isNew && !draft.saved,
             onChange: (next: ListItem) => change(i, next),
             onRemove: () => remove(i),
@@ -149,7 +153,9 @@ type EditProps<T extends ListItem> = {
   onChange: (item: ListItem) => void;
   onRemove: () => void;
   onBlur?: (e: FocusEvent<HTMLElement>) => void;
-  moveButtons: ReactNode;
+  /** «▲ / ▼»; on the first and last row they also hold the delete button (146). */
+  moveButtons: (remove: ReactNode) => ReactNode;
+  deleteInSlot: boolean;
 };
 
 /** Name of a row or header: 1–30 characters; an empty one keeps the old name. */
@@ -160,9 +166,14 @@ const commitName = (item: ListItem, text: string, onChange: (i: ListItem) => voi
   return name;
 };
 
-function RowEdit({ item, n, autoFocus, onChange, onRemove, onBlur, moveButtons }: EditProps<ListRow>) {
+function RowEdit({ item, n, autoFocus, onChange, onRemove, onBlur, moveButtons, deleteInSlot }: EditProps<ListRow>) {
   const label = item.name || t.rowLabel(n);
   const on = item.mark !== null;
+  const remove = (
+    <button type="button" className={styles.rowDelete} aria-label={t.deleteRow(label)} onClick={onRemove}>
+      <X aria-hidden="true" />
+    </button>
+  );
   return (
     <li className={styles.buildRow} onBlur={onBlur}>
       <div className={styles.buildLine}>
@@ -189,7 +200,7 @@ function RowEdit({ item, n, autoFocus, onChange, onRemove, onBlur, moveButtons }
             return value;
           }}
         />
-        {moveButtons}
+        {moveButtons(remove)}
       </div>
       <div className={styles.buildLine}>
         <button
@@ -207,16 +218,19 @@ function RowEdit({ item, n, autoFocus, onChange, onRemove, onBlur, moveButtons }
             {t.markSwitch(on)}
           </span>
         </button>
-        <button type="button" className={styles.rowDelete} aria-label={t.deleteRow(label)} onClick={onRemove}>
-          <X aria-hidden="true" />
-        </button>
+        {!deleteInSlot && remove}
       </div>
     </li>
   );
 }
 
-function HeaderEdit({ item, n, autoFocus, onChange, onRemove, onBlur, moveButtons }: EditProps<ListItem>) {
+function HeaderEdit({ item, n, autoFocus, onChange, onRemove, onBlur, moveButtons, deleteInSlot }: EditProps<ListItem>) {
   const label = item.name || t.headerLabel(n);
+  const remove = (
+    <button type="button" className={styles.rowDelete} aria-label={t.deleteHeader(label)} onClick={onRemove}>
+      <X aria-hidden="true" />
+    </button>
+  );
   return (
     <li className={`${styles.buildRow} ${styles.buildLine}`} onBlur={onBlur}>
       <span className={styles.tag}>{t.headerTag}</span>
@@ -229,10 +243,8 @@ function HeaderEdit({ item, n, autoFocus, onChange, onRemove, onBlur, moveButton
         autoFocus={autoFocus}
         onCommit={(text) => commitName(item, text, onChange)}
       />
-      {moveButtons}
-      <button type="button" className={styles.rowDelete} aria-label={t.deleteHeader(label)} onClick={onRemove}>
-        <X aria-hidden="true" />
-      </button>
+      {moveButtons(remove)}
+      {!deleteInSlot && remove}
     </li>
   );
 }
