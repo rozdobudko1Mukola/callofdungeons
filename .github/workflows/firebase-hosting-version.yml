@@ -8,6 +8,8 @@ on:
   push:
     branches:
       - 'version/**'
+    paths-ignore:
+      - 'docs/**'
 permissions:
   checks: write
   contents: read
