@@ -184,7 +184,7 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - R-SET-01 / alice (master) / change `settings.cardOrder` to 3 uids / allowed
 - R-SET-02 / alice / add an unknown key `settings.foo` / denied
 - R-SET-03 / alice / `cardOrder` with 100 strings; 101 strings / allowed; denied
-- R-SET-04 / alice / `cardOrder` with a number inside / denied
+- R-SET-04 / alice / `cardOrder` with a number inside / denied (a nested list such as `[['bob']]` cannot be tested: Firestore does not store nested arrays and the SDK rejects the write before the rules)
 - R-SET-05 / bob (player) / change `settings.cardOrder` / denied
 - R-SET-06 / alice / campaign created with only known `settings` keys (also restore from file) / allowed; with an extra key / denied
 
