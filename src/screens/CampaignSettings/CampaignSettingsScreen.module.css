@@ -227,3 +227,33 @@
   gap: var(--space-3);
   margin-top: var(--space-1);
 }
+
+/* ---------- landscape tablet and desktop: two columns (decision 147) ---------- */
+
+.left {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: var(--split-left-col);
+  overflow-y: auto;
+  padding: var(--space-4);
+  border-right: 1px solid var(--line);
+}
+
+/* Sheets of the right column stand centered over it (decision 147). */
+.right {
+  --sheet-inset-left: calc(max(0px, (100vw - var(--frame-max)) / 2) + var(--split-left-col));
+  --sheet-inset-right: max(0px, (100vw - var(--frame-max)) / 2);
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The open sub-screen's row: accent-soft with an accent frame. */
+.rowCurrent {
+  background: var(--accent-soft);
+  border-radius: var(--radius-md);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

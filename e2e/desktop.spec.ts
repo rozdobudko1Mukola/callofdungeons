@@ -110,7 +110,7 @@ const box = (page: Page, selector: string) =>
     return { left: Math.round(r.left), width: Math.round(r.width) };
   });
 
-test('DA-01 / DA-02: 1920 px — forms and campaign settings in the 560 px column, centered; the campaign menu keeps the frame width', async ({
+test('DA-01, DT-10, DT-11, DT-13 (147): 1920 px — forms in the 560 px column; settings in two columns, sheets over the right one; narrow — separate screens', async ({
   page,
   request,
   baseURL,
@@ -135,13 +135,32 @@ test('DA-01 / DA-02: 1920 px — forms and campaign settings in the 560 px colum
   expect(await nav.boundingBox()).toEqual(dashboardNav);
   // The frame's thin line takes 1 px on each side.
   expect(dashboardNav!.width).toBeGreaterThanOrEqual(1278);
-  const group = await box(page, 'main section');
-  expect(group.width).toBeLessThanOrEqual(560);
-  expect(Math.abs(group.left + group.width / 2 - 960)).toBeLessThanOrEqual(1);
-  // DA-02: «Стани» list and the ✎ sheet: centered, not the full width.
+  // DT-10 (147): settings in the left column (400 px), «Гравці кампанії» on the right, its row lit.
+  await expect(page.getByRole('textbox', { name: /^Назва/ })).toBeVisible();
+  const left = await box(page, 'main section[aria-labelledby="cs-general"]');
+  expect(left.width).toBeLessThanOrEqual(400);
+  expect(left.left).toBeGreaterThanOrEqual(320);
+  expect(left.left).toBeLessThan(400);
+  await expect(page.getByRole('heading', { level: 2, name: 'Гравці кампанії' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Гравці, / })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'До налаштувань' })).toHaveCount(0);
+  expect(await pageScrolls(page)).toBe(false);
+  // DT-11: «Стани» swaps the right column; ✎ opens the sheet centered over it, not the full width.
   await page.getByRole('link', { name: /^Стани/ }).click();
+  await expect(page).toHaveURL(/\/settings\/conditions$/);
+  await expect(page.getByRole('heading', { level: 2, name: 'Стани' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Стани/ })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { level: 1, name: 'Налаштування' })).toBeVisible();
+  const addState = await page.getByRole('button', { name: 'Додати стан' }).boundingBox();
+  expect(addState!.x + addState!.width).toBeGreaterThan(1500);
   await page.getByRole('button', { name: /^Змінити/ }).first().click();
   const sheet = await page.getByRole('dialog').boundingBox();
   expect(sheet!.width).toBeLessThanOrEqual(560);
-  expect(Math.abs(sheet!.x + sheet!.width / 2 - 960)).toBeLessThanOrEqual(1);
+  // Right column: from 320 + 400 to 1600, centre 1160.
+  expect(Math.abs(sheet!.x + sheet!.width / 2 - 1160)).toBeLessThanOrEqual(2);
+  await page.keyboard.press('Escape');
+  // DT-13: narrower than the tablet — the open sub-screen alone, as on a phone.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('heading', { level: 1, name: 'Стани' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'До налаштувань' })).toBeVisible();
 });

@@ -434,6 +434,8 @@ export const uk = {
     errorTitle: 'Не вдалося відкрити стани',
     errorText: 'На пристрої немає збереженої копії, а сервер не відповідає. Перевірте інтернет',
     errorRetry: 'Спробувати ще раз',
+    /** The right column of the settings (147): from the «Екрани 0.3.1» mockup, not in spec. */
+    paneSub: (count: number) => `${count} · опис бачать гравці й майстер на плашках`,
   },
   // Campaign players (spec розд. 4 «Гравці кампанії», схема 10; «Екрани 0.1» група 4).
   players: {

@@ -6,6 +6,9 @@
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
+  /* A sheet opened from the right column of the settings stands centered over it (147). */
+  padding-left: var(--sheet-inset-left, 0);
+  padding-right: var(--sheet-inset-right, 0);
 }
 
 .scrim {

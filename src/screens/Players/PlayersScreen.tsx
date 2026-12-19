@@ -1,7 +1,7 @@
 import { CloudAlert, Plus, RotateCw, TriangleAlert, WifiOff } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { CampaignShell } from '../../app/CampaignShell';
+import { SubScreenShell, useInPane } from '../../app/SubScreenShell';
 import { paths } from '../../app/paths';
 import { Banner } from '../../components/Banner/Banner';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
@@ -31,6 +31,8 @@ export default function PlayersScreen() {
   const [attempt, setAttempt] = useState(0);
   const navigate = useNavigate();
   const online = useOnline();
+  // In the right column of the settings (147): the settings show the offline strip once.
+  const pane = useInPane();
   const now = useNow();
   const campaign = useCampaign(campaignId);
   const roster = useRoster(campaignId, attempt);
@@ -68,14 +70,14 @@ export default function PlayersScreen() {
 
   if (roster.kind === 'loading') {
     return (
-      <CampaignShell {...shell} sub={uk.home.campaignLoading} busy footer={footer}>
+      <SubScreenShell {...shell} sub={uk.home.campaignLoading} busy footer={footer}>
         <Skeleton count={4} height="var(--player-row-min-h)" label={t.loadingLabel} />
-      </CampaignShell>
+      </SubScreenShell>
     );
   }
   if (roster.kind === 'noCopy') {
     return (
-      <CampaignShell {...shell} sub={null}>
+      <SubScreenShell {...shell} sub={null}>
         <div className={styles.error} role="alert">
           <CloudAlert className={styles.errorIcon} aria-hidden="true" />
           <h2 className={styles.errorTitle}>{t.errorTitle}</h2>
@@ -84,11 +86,13 @@ export default function PlayersScreen() {
             <RotateCw aria-hidden="true" />
             {t.errorRetry}
           </Button>
-          <Button block variant="secondary" onClick={() => navigate(toSettings)}>
-            {t.back}
-          </Button>
+          {!pane && (
+            <Button block variant="secondary" onClick={() => navigate(toSettings)}>
+              {t.back}
+            </Button>
+          )}
         </div>
-      </CampaignShell>
+      </SubScreenShell>
     );
   }
 
@@ -111,13 +115,13 @@ export default function PlayersScreen() {
   };
 
   return (
-    <CampaignShell
+    <SubScreenShell
       {...shell}
       sub={sub}
       footer={footer}
       banners={
         <>
-          {!online && (
+          {!online && !pane && (
             <Banner kind="offline">
               <b>{t.offlineLead}</b> {t.offlineText}
             </Banner>
@@ -134,7 +138,7 @@ export default function PlayersScreen() {
       {rows.length === 0 ? (
         <EmptyState title={t.emptyTitle} text={t.emptyText} />
       ) : (
-        <ul className={styles.list}>
+        <ul className={`${styles.list} ${pane ? styles.listPane : ''}`}>
           {rows.map((row) => (
             <PlayerRow
               key={row.member.id}
@@ -149,7 +153,7 @@ export default function PlayersScreen() {
         </ul>
       )}
       {open && <RemoveSheet row={open} online={online} onConfirm={() => remove(open)} onClose={() => setRemoving(null)} />}
-    </CampaignShell>
+    </SubScreenShell>
   );
 }
 

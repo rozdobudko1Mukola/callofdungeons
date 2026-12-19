@@ -1,7 +1,7 @@
 import { CloudAlert, Pencil, Plus, RotateCw, X } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { CampaignShell } from '../../app/CampaignShell';
+import { SubScreenShell, useInPane } from '../../app/SubScreenShell';
 import { paths } from '../../app/paths';
 import { Banner } from '../../components/Banner/Banner';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
@@ -47,6 +47,8 @@ export default function CampaignConditionsScreen() {
   const [attempt, setAttempt] = useState(0);
   const navigate = useNavigate();
   const online = useOnline();
+  // In the right column of the settings (147): the settings show the offline strip once.
+  const pane = useInPane();
   const campaign = useDocView(useCampaign(campaignId, attempt));
   const [editing, setEditing] = useState<Editing | null>(null);
   const [failed, setFailed] = useState(false);
@@ -57,14 +59,14 @@ export default function CampaignConditionsScreen() {
   if (campaign.kind === 'missing') return <Navigate to={paths.campaigns} replace />;
   if (campaign.kind === 'loading') {
     return (
-      <CampaignShell {...shell} sub={uk.home.campaignLoading} busy>
+      <SubScreenShell {...shell} sub={uk.home.campaignLoading} busy>
         <Skeleton count={6} height="var(--tap-min)" label={t.loadingLabel} />
-      </CampaignShell>
+      </SubScreenShell>
     );
   }
   if (campaign.kind === 'noCopy') {
     return (
-      <CampaignShell {...shell} sub={null}>
+      <SubScreenShell {...shell} sub={null}>
         <div className={styles.error} role="alert">
           <CloudAlert className={styles.errorIcon} aria-hidden="true" />
           <h2 className={styles.errorTitle}>{t.errorTitle}</h2>
@@ -73,11 +75,13 @@ export default function CampaignConditionsScreen() {
             <RotateCw aria-hidden="true" />
             {t.errorRetry}
           </Button>
-          <Button block variant="secondary" onClick={() => navigate(toSettings)}>
-            {t.back}
-          </Button>
+          {!pane && (
+            <Button block variant="secondary" onClick={() => navigate(toSettings)}>
+              {t.back}
+            </Button>
+          )}
         </div>
-      </CampaignShell>
+      </SubScreenShell>
     );
   }
 
@@ -104,13 +108,13 @@ export default function CampaignConditionsScreen() {
   );
 
   return (
-    <CampaignShell
+    <SubScreenShell
       {...shell}
-      sub={campaign.data.name}
+      sub={pane ? t.paneSub(names.length) : campaign.data.name}
       footer={footer}
       banners={
         <>
-          {!online && (
+          {!online && !pane && (
             <Banner kind="offline">
               <b>{t.offlineLead}</b> {t.offlineText}
             </Banner>
@@ -122,7 +126,7 @@ export default function CampaignConditionsScreen() {
       {names.length === 0 ? (
         <EmptyState title={t.emptyTitle} text={t.emptyText} />
       ) : (
-        <ul className={styles.list}>
+        <ul className={`${styles.list} ${pane ? styles.listPane : ''}`}>
           {names.map((name) => (
             <li key={name} className={styles.row}>
               <span className={styles.body}>
@@ -163,7 +167,7 @@ export default function CampaignConditionsScreen() {
           onClose={() => setEditing(null)}
         />
       )}
-    </CampaignShell>
+    </SubScreenShell>
   );
 }
 
