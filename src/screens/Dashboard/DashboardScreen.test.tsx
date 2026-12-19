@@ -208,6 +208,36 @@ describe('3 «Дашборд майстра»', () => {
     expect(within(screen.getByRole('link', { name: /^Тарн/ })).getByText('не в мережі · 20:41')).toBeInTheDocument();
   });
 
+  it('OL-01 / OL-02 (154): desktop 1280 px — an offline player shows the grey circle and the time, no «не в мережі»; the label keeps it', () => {
+    fakeNow();
+    setViewport(1280, { hover: true });
+    const long = 'Северин Довгополий-Ярославович Великий'.padEnd(40, 'й');
+    setup(
+      [
+        member('p1', 'c1'),
+        member('p2', 'c2', { lastSeenAt: new Date(NOW - 24 * 60_000) }),
+        member('p3', 'c3', { lastSeenAt: new Date(NOW - 24 * 60_000) }),
+      ],
+      [character('c1', 'Арін'), character('c2', 'Борін'), character('c3', long)],
+    );
+    renderApp(signedIn(), ['/campaigns/k1']);
+    expect(within(screen.getByRole('link', { name: /^Арін/ })).getByText('онлайн')).toBeInTheDocument();
+    const borin = screen.getByRole('link', { name: /^Борін/ });
+    expect(within(borin).getByText('20:41')).toBeInTheDocument();
+    expect(within(borin).queryByText(/не в мережі/)).not.toBeInTheDocument();
+    expect(borin).toHaveAccessibleName(/^Борін, Паладин рів\. 3, не в мережі, останній стан о 20:41/);
+    const longCard = screen.getByRole('link', { name: new RegExp(`^${long}`) });
+    expect(within(longCard).getByText('20:41')).toBeInTheDocument();
+  });
+
+  it('a landscape tablet by touch keeps «не в мережі · 20:41» (desktop needs hover)', () => {
+    fakeNow();
+    setViewport(1280);
+    setup([member('p2', 'c2', { lastSeenAt: new Date(NOW - 24 * 60_000) })], [character('c2', 'Тарн')]);
+    renderApp(signedIn(), ['/campaigns/k1']);
+    expect(within(screen.getByRole('link', { name: /^Тарн/ })).getByText('не в мережі · 20:41')).toBeInTheDocument();
+  });
+
   it('DASH-11: a membership whose character is not here yet shows no card', () => {
     setup([member('p1', 'c1'), member('p2', 'c9')], [character('c1', 'Арін')]);
     renderApp(signedIn(), ['/campaigns/k1']);

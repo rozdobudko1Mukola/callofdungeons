@@ -249,7 +249,7 @@
 }
 
 .class {
-  flex: 0 1 auto;
+  flex: 0 2 auto;
   min-width: 0;
   font: var(--text-caption);
   color: var(--ink-muted);

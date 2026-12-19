@@ -35,3 +35,20 @@ function current(): Layout {
 export function useLayout(): Layout {
   return useSyncExternalStore(subscribe, current, () => 'phone');
 }
+
+export const DESKTOP_QUERY = `${LANDSCAPE_QUERY} and (hover: hover)`;
+
+function subscribeDesktop(onChange: () => void) {
+  if (typeof window.matchMedia !== 'function') return () => {};
+  const list = window.matchMedia(DESKTOP_QUERY);
+  list.addEventListener('change', onChange);
+  return () => list.removeEventListener('change', onChange);
+}
+
+/**
+ * Desktop: the wide layout on a device with hover (as the hover tooltips,
+ * decision 108). A landscape tablet by touch is not a desktop.
+ */
+export function useDesktop(): boolean {
+  return useSyncExternalStore(subscribeDesktop, () => match(DESKTOP_QUERY), () => false);
+}
