@@ -181,7 +181,9 @@ test('DL-11, DL-14 (design/layout.md «Перетягування»): offline an
   await signUp(page, request, baseURL!, 'Олег');
   const id = await newCharacter(page, 'Нір');
   await addText(page, 'Навички', 'А');
-  await expect.poll(async () => Object.keys(await places(request, id, 'skills')).length).toBe(2);
+  // The new block and its name are two writes: wait until the server has both,
+  // or the offline check below reads a block still called by its default name.
+  await expect.poll(() => places(request, id, 'skills')).toEqual({ Навички: [0, NaN], А: [1, 2] });
   await context.setOffline(true);
   await drag(page, grip(page, 'А'), block(page, 'Навички'), 'above');
   // Shown at once from the device copy: А above «Навички» in the left column.
