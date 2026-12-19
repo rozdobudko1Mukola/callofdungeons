@@ -16,6 +16,7 @@ import {
   type KeyboardCoordinateGetter,
   type UniqueIdentifier,
 } from '@dnd-kit/core';
+import { flipKey } from '../../app/useFlip';
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -341,7 +342,7 @@ export function DropColumn({ id, className, children }: { id: ContainerId; class
 }
 
 /** A unit that can be lifted by its grip; at its place a dashed frame of the same height while it is lifted. */
-export function SortableUnit({ id, className, children }: { id: string; className?: string; children: ReactNode }) {
+export function SortableUnit({ id, flip, className, children }: { id: string; flip: string; className?: string; children: ReactNode }) {
   const layout = useDragLayout()!;
   const clickBlocked = useContext(ClickGuard);
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
@@ -355,6 +356,7 @@ export function SortableUnit({ id, className, children }: { id: string; classNam
   return (
     <div
       ref={setNodeRef}
+      {...flipKey(flip, 'block')}
       className={`${className ?? ''} ${isDragging ? styles.placeholder : ''}`}
       style={{ transform: CSS.Translate.toString(transform), transition: layout.reduced ? undefined : transition }}
     >

@@ -5,6 +5,7 @@ import { DEATH_SAVES_KEY } from '../../domain/readSheet';
 import type { SystemBlocks } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import { DeathSaves } from './DeathSaves';
+import { flipKey } from '../../app/useFlip';
 import { DropColumn, SortableUnit, useDragLayout, type ContainerId } from './SheetDrag';
 import { useSheet } from './sheetContext';
 import styles from './SheetScreen.module.css';
@@ -96,11 +97,11 @@ export function TabBlocks({ tab, system, columns, side, onBuild }: TabBlocksProp
         </>
       );
       return drag && side ? (
-        <SortableUnit key={unit.key} id={unit.key} className={styles.stack}>
+        <SortableUnit key={unit.key} id={unit.key} flip={unit.key} className={styles.stack}>
           {body}
         </SortableUnit>
       ) : (
-        <div key={unit.key} className={styles.stack}>
+        <div key={unit.key} {...flipKey(unit.key, 'block')} className={styles.stack}>
           {body}
         </div>
       );

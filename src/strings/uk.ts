@@ -736,6 +736,8 @@ export const uk = {
     moveLabel: (title: string) => `Перемістити блок «${title}»`,
     moveUp: 'Вище',
     moveDown: 'Нижче',
+    /** Screen readers after «▲» / «▼» on a row (165). */
+    rowPlace: (n: number, count: number) => `Місце ${n} з ${count}`,
     moveTop: 'На початок',
     moveBottom: 'В кінець',
     moveToTab: 'В іншу вкладку…',

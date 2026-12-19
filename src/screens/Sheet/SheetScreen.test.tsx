@@ -509,18 +509,28 @@ describe('«▲ / ▼» in «Список» (decision 103)', () => {
     });
   });
 
-  it('MV-01 (146) / «Список» with a header and 2 rows in «Збірка» / first: «▼» and × on one line; middle: «▲», «▼», × below; last: «▲» and ×', async () => {
+  it('FX-06, FX-07 (164) / «Список» with a header and 2 rows in «Збірка» / ▲▼ at the left with empty slots at the edges, ✕ last on every row', async () => {
     open(three(), {}, { mode: 'build' });
     await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
     const rows = within(region('Мови')).getAllByRole('listitem');
     const slot = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-move-index]')!;
-    const names = (el: HTMLElement) => within(slot(el)).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
-    // Reading order: «Вище», «Нижче», «Видалити»; × stands in the missing arrow's slot.
-    expect(names(rows[0]!)).toEqual(['Нижче', 'Видалити заголовок «Рідні»']);
-    expect(names(rows[1]!)).toEqual(['Вище', 'Нижче']);
-    expect(within(rows[1]!).getByRole('button', { name: /^Видалити рядок/ })).toBeInTheDocument();
-    expect(names(rows[2]!)).toEqual(['Вище', 'Видалити рядок «Ельфійська»']);
-    expect(within(rows[2]!).getAllByRole('button', { name: /^Видалити/ })).toHaveLength(1);
+    // Two slots always: an empty one where the missing arrow would be.
+    for (const r of rows) expect(slot(r).children).toHaveLength(2);
+    const arrows = (el: HTMLElement) => within(slot(el)).queryAllByRole('button').map((b) => b.getAttribute('aria-label'));
+    expect(arrows(rows[0]!)).toEqual(['Нижче']);
+    expect(arrows(rows[1]!)).toEqual(['Вище', 'Нижче']);
+    expect(arrows(rows[2]!)).toEqual(['Вище']);
+    // Reading order of the first line: «Вище», «Нижче», name, value, «Видалити».
+    const order = (el: HTMLElement) =>
+      Array.from(el.querySelectorAll<HTMLElement>('button, input')).map((b) => b.getAttribute('aria-label') ?? '');
+    const second = order(rows[1]!);
+    expect(second[0]).toBe('Вище');
+    expect(second[1]).toBe('Нижче');
+    expect(second.indexOf('Видалити рядок «Загальна»')).toBeGreaterThan(second.findIndex((l) => /^Назва рядка/.test(l)));
+    expect(slot(rows[0]!).compareDocumentPosition(within(rows[0]!).getByRole('button', { name: 'Видалити заголовок «Рідні»' }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    for (const r of rows) expect(within(r).getAllByRole('button', { name: /^Видалити/ })).toHaveLength(1);
   });
 
   it('PT-06b / header first / «▼» on the header / the header moves down like a row', async () => {

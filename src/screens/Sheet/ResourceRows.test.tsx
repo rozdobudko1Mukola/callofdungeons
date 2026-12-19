@@ -153,20 +153,25 @@ describe('«Ресурс ±» with rows', () => {
     expect(lastRows()).toEqual([{ name: 'Золото', current: 0, max: 0 }]);
   });
 
-  it('MV-02 (146) / one row; two rows; three rows / one: no arrows, no ×; edges: arrow and × in the arrow slot; middle: «▲», «▼», ×', () => {
+  it('FX-08 (164) / one row; three rows / ▲▼ at the left with empty slots; ✕ last; the only row has an empty ✕ slot', () => {
     const view = open(sheet({ rows: [{ name: 'Ки', current: 0, max: 5 }] }), 'build');
     const slot = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-move-index]')!;
     expect(within(slot(block())).queryAllByRole('button')).toHaveLength(0);
+    expect(within(block()).queryByRole('button', { name: /^Видалити рядок/ })).toBeNull();
     view.unmount();
     open(
       sheet({ rows: [{ name: 'Ки', current: 0, max: 5 }, { name: 'Ману', current: 0, max: 0 }, { name: 'Золото', current: 0, max: 0 }] }),
       'build',
     );
     const rows = within(block()).getAllByRole('listitem');
-    const names = (el: HTMLElement) => within(slot(el)).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
-    expect(names(rows[0]!)).toEqual(['Нижче', 'Видалити рядок «Ки»']);
-    expect(names(rows[1]!)).toEqual(['Вище', 'Нижче']);
-    expect(within(rows[1]!).getByRole('button', { name: 'Видалити рядок «Ману»' })).toBeInTheDocument();
-    expect(names(rows[2]!)).toEqual(['Вище', 'Видалити рядок «Золото»']);
+    const arrows = (el: HTMLElement) => within(slot(el)).queryAllByRole('button').map((b) => b.getAttribute('aria-label'));
+    expect(arrows(rows[0]!)).toEqual(['Нижче']);
+    expect(arrows(rows[1]!)).toEqual(['Вище', 'Нижче']);
+    expect(arrows(rows[2]!)).toEqual(['Вище']);
+    for (const r of rows) {
+      const all = within(r).getAllByRole('button');
+      expect(all.at(-1)).toHaveAccessibleName(/^Видалити рядок/);
+    }
   });
+
 });

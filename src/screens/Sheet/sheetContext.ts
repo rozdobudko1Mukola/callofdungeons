@@ -21,6 +21,8 @@ export type SheetContextValue = {
   openSettings: (target: SettingsTarget) => void;
   /** Grip ⠿ of a block in «Збірка»: the move menu (plan 3c). */
   openMove: (target: MoveTarget) => void;
+  /** The next block move animates (165): the menu moves; a drag has its own animation. */
+  armMove?: () => void;
   /** Deletes a regular block at once; «Повернути» for 5 s. */
   removeBlock: (ref: BlockRef, block: Block) => void;
   /** Read-only sheet: blocks the player has just changed (system key, `deathSaves` or block id). */

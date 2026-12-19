@@ -41,7 +41,7 @@ async function addText(page: Page, tab: string, title: string) {
   const settings = page.getByRole('dialog');
   await settings.getByRole('textbox', { name: 'Назва' }).fill(title);
   await settings.getByRole('textbox', { name: 'Назва' }).press('Enter');
-  await settings.getByRole('button', { name: 'Закрити' }).click();
+  await settings.getByRole('button', { name: 'Готово' }).click();
 }
 
 const grip = (page: Page, title: string) => page.getByRole('button', { name: `Перемістити блок «${title}»` });
