@@ -11,6 +11,7 @@ on:
     paths-ignore:
       - 'docs/**'
       - 'CLAUDE.md'
+      - 'README.md'
   workflow_dispatch:
 # A new commit cancels the unfinished preview build of the same PR.
 concurrency:
