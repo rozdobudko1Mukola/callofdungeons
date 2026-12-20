@@ -1,45 +1,75 @@
 {
   "skills": {
     "firebase-auth-basics": {
-      "commit": "2b37ae267308d9d608b61ee04de775442c6e6560",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
       "computedHash": "0ec2e13f1492b5552c5db962c67f1b0d9b2c8f1c424d71ffa726ee26c751b683",
+      "installMode": "copy",
       "skillPath": "skills/firebase-auth-basics/SKILL.md",
       "source": "firebase/agent-skills",
       "sourceType": "github"
     },
     "firebase-basics": {
-      "commit": "2b37ae267308d9d608b61ee04de775442c6e6560",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
       "computedHash": "07600b6684ce11f609ce62eb9fef9b2ef031fdeee991674569429cf6bae117f6",
+      "installMode": "copy",
       "skillPath": "skills/firebase-basics/SKILL.md",
       "source": "firebase/agent-skills",
       "sourceType": "github"
     },
     "firebase-firestore": {
-      "commit": "2b37ae267308d9d608b61ee04de775442c6e6560",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
       "computedHash": "930ab200c65154e594cd276aa6b76bc03b0d59473f9b2e96790fa8d1dedad998",
+      "installMode": "copy",
       "skillPath": "skills/firebase-firestore/SKILL.md",
       "source": "firebase/agent-skills",
       "sourceType": "github"
     },
     "firebase-hosting-basics": {
-      "commit": "2b37ae267308d9d608b61ee04de775442c6e6560",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
       "computedHash": "ad477199043bb48865759704cde24024a6dbb3f2b3848fe812da618dd36e67a2",
+      "installMode": "copy",
       "skillPath": "skills/firebase-hosting-basics/SKILL.md",
       "source": "firebase/agent-skills",
       "sourceType": "github"
     },
     "firebase-security-rules-auditor": {
-      "commit": "2b37ae267308d9d608b61ee04de775442c6e6560",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
       "computedHash": "07b3a397775d2c2779b649d137d5a3c03373b141b4d2f3cbc9e4be75249915e1",
+      "installMode": "copy",
       "skillPath": "skills/firebase-security-rules-auditor/SKILL.md",
       "source": "firebase/agent-skills",
       "sourceType": "github"
     },
     "firestore-rules-creation": {
-      "commit": "2b37ae267308d9d608b61ee04de775442c6e6560",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
       "computedHash": "5b6d63d084b12516e84059620db56e1ccc0757c942e088927cc230fbe462d35c",
+      "installMode": "copy",
       "skillPath": "skills/firestore-rules-creation/SKILL.md",
       "source": "firebase/agent-skills",
+      "sourceType": "github"
+    },
+    "playwright-cli": {
+      "commit": "d699ce8a1bab86b75e25caf3c465b821b1ca24a1",
+      "computedHash": "96f6387ae279535deef88f8cb397c60b5bc4a3902c7f987e1b44920f746cd277",
+      "installMode": "copy",
+      "skillPath": "skills/playwright-cli/SKILL.md",
+      "source": "microsoft/playwright-cli",
+      "sourceType": "github"
+    },
+    "systematic-debugging": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "14693affd1af7c3c480d49856f25f3315dd19c418d9ec554da4890f533825153",
+      "installMode": "copy",
+      "skillPath": "skills/systematic-debugging/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "verification-before-completion": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "09b0e3a4689c1c38a3b8fc6ef57a1d4165aa33c0013d546dbde9dd348941a319",
+      "installMode": "copy",
+      "skillPath": "skills/verification-before-completion/SKILL.md",
+      "source": "obra/superpowers",
       "sourceType": "github"
     }
   },
