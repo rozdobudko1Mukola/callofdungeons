@@ -66,7 +66,21 @@ Mobile first (390 px); every screen has empty, loading (skeleton), error and off
 - For every feature: acceptance criteria and edge cases — offline, deletion, foreign user, interrupted operation. Test cases: ID / preconditions / steps / expected.
 - Any change to `firestore.rules` → update `tests/rules.test.js`; all must pass on the emulator. Never weaken rules to make the app work.
 - Secrets are never committed; the Firebase web config is public and may live in code.
-- Skills: only the six Firebase skills in `.claude/skills/`. Do not add others without the owner's decision.
+- Skills: only those in `.claude/skills/` (table below). Do not add others without the owner's decision. No Firebase MCP server.
+
+## Skills: when to use which
+
+| Skill | Use when |
+| --- | --- |
+| `firebase-firestore` | writing Firestore queries, listeners, batches, indexes (`firestore.indexes.json`); always together with `docs/data/code-rules.md` |
+| `firestore-rules-creation` | changing `firestore.rules` (then `tests/rules.test.js`, see Workflow) |
+| `firebase-security-rules-auditor` | reviewing `firestore.rules` before a PR that touches them, or when the owner asks for an audit; report only, no rule changes in the same step |
+| `firebase-auth-basics` | sign-in work (Google button, email link) and `request.auth` in rules |
+| `firebase-hosting-basics` | `firebase.json` hosting config, deploy and preview workflows |
+| `firebase-basics` | Firebase CLI, emulators, project selection (`demo-callofdungeons` for tests) |
+| `playwright-cli` | checking a screen in a real browser (390 px), screenshots for a PR, writing or debugging `e2e/` tests; use `npx playwright cli` (the project's Playwright) |
+| `systematic-debugging` | any failing test, red CI check, or bug: find the root cause before changing code |
+| `verification-before-completion` | before saying a task is done, committing, opening or merging a PR: run `typecheck`, `test:unit`, `test`, `test:e2e`, `build` as relevant and quote the result |
 
 ## Don'ts
 
