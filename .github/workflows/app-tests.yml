@@ -1,10 +1,10 @@
 # Rules tests (former rules-tests.yml) run here on every PR.
 name: Тести застосунку
-# Saving Actions minutes (owner decision 2026-12-19):
+# The repository is public, so Actions minutes are free (decision 189):
 # - no push trigger: every change reaches main/version/** through a PR that was already tested;
 # - docs-only PRs (docs/, CLAUDE.md, README.md) run nothing;
 # - a new commit cancels the old run of the same PR;
-# - E2E runs only on PRs into main (rules PRs, finished version) and on manual runs.
+# - E2E runs on every PR into main and version/** and on manual runs.
 on:
   pull_request:
     paths-ignore:
@@ -33,7 +33,7 @@ jobs:
 
   e2e:
     name: E2E (Playwright)
-    if: ${{ github.event_name == 'workflow_dispatch' || github.base_ref == 'main' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.base_ref == 'main' || startsWith(github.base_ref, 'version/') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

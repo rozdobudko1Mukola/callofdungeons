@@ -30,7 +30,7 @@ jobs:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-${{ hashFiles('package-lock.json') }}
       - run: npm ci
-      # 68 rules tests on the emulator: never publish rules that fail them.
+      # Rules and batch tests on the emulator: never publish rules that fail them.
       - run: npm test
       - name: Publish rules
         env:
