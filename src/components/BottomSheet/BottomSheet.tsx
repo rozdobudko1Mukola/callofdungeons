@@ -5,6 +5,10 @@ import styles from './BottomSheet.module.css';
 
 type Props = {
   title: string;
+  /** One line under the title (a combat card in preparation). */
+  sub?: ReactNode;
+  /** Buttons or a tag between the title and ✕; then ✕ gets the first focus. */
+  headerActions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   /** Element to focus when the sheet opens; the first focusable one by default. */
@@ -25,6 +29,9 @@ const DRAG_START_PX = 6;
 const CLOSE_SHARE = 0.3;
 const FLICK_PX_PER_MS = 0.5;
 
+/** Open sheets, the last one on top: Esc closes only that one (a sheet opened from a drawer). */
+const openSheets: symbol[] = [];
+
 type Drag = { id: number; startY: number; lastY: number; lastT: number; speed: number; active: boolean };
 
 /**
@@ -35,9 +42,10 @@ type Drag = { id: number; startY: number; lastY: number; lastT: number; speed: n
  * body first scrolls back to the top, then the sheet moves. Notices (`modal`)
  * do not move. Focus returns to the opener.
  */
-export function BottomSheet({ title, onClose, children, initialFocus, closeLabel, closeButton = true, modal = false, icon }: Props) {
+export function BottomSheet({ title, sub, headerActions, onClose, children, initialFocus, closeLabel, closeButton = true, modal = false, icon }: Props) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
 
@@ -99,14 +107,19 @@ export function BottomSheet({ title, onClose, children, initialFocus, closeLabel
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     const target =
-      initialFocus?.current ?? panel.current?.querySelector<HTMLElement>('input, button:not([disabled]), [tabindex="0"]') ?? panel.current;
+      initialFocus?.current ??
+      (headerActions ? closeRef.current : null) ??
+      panel.current?.querySelector<HTMLElement>('input, button:not([disabled]), [tabindex="0"]') ?? panel.current;
     target?.focus();
+    const self = Symbol('sheet');
+    openSheets.push(self);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !modal) close.current();
+      if (e.key === 'Escape' && !modal && openSheets.at(-1) === self) close.current();
     };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
+      openSheets.splice(openSheets.indexOf(self), 1);
       opener?.focus?.();
     };
     // Runs once per opening.
@@ -139,11 +152,15 @@ export function BottomSheet({ title, onClose, children, initialFocus, closeLabel
             </div>
           )}
           <div className={styles.head}>
-            <h2 id={titleId} className={styles.title}>
-              {title}
-            </h2>
+            <div className={styles.heading}>
+              <h2 id={titleId} className={styles.title}>
+                {title}
+              </h2>
+              {sub && <p className={styles.sub}>{sub}</p>}
+            </div>
+            {headerActions}
             {closeButton && !modal && (
-              <button type="button" className={styles.close} aria-label={closeLabel ?? uk.sheet.close} onClick={() => close.current()}>
+              <button ref={closeRef} type="button" className={styles.close} aria-label={closeLabel ?? uk.sheet.close} onClick={() => close.current()}>
                 <X aria-hidden="true" />
               </button>
             )}

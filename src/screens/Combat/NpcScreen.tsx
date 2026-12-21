@@ -56,6 +56,8 @@ export default function NpcScreen() {
   }
 
   const conditionList = campaign.status === 'ready' ? campaign.data.settings.conditions : DEFAULT_CONDITIONS;
+  // Preparation: no ⋮ (194), no red dot on «Бій» (149).
+  const prep = c.phase === 'prep';
   // «Прибрати з бою» (106): the trash in the header; the queue shows «Повернути» for 5 s.
   const remove = () => {
     const r = removeUpdate(c, visible, entry.id);
@@ -71,11 +73,11 @@ export default function NpcScreen() {
         conditionList={conditionList}
         write={write}
         back={back}
-        onMenu={() => setMenu(true)}
+        onMenu={prep ? undefined : () => setMenu(true)}
         onRemove={remove}
       />
-      <CampaignNav campaignId={campaignId} active="combat" running />
-      {menu && (
+      <CampaignNav campaignId={campaignId} active="combat" running={!prep} />
+      {menu && !prep && (
         <CardMenuSheet
           name={entry.name}
           player={false}

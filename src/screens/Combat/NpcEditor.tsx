@@ -38,15 +38,19 @@ export function NpcEditor({
   back,
   onMenu,
   onRemove,
+  header = true,
 }: {
   entry: NpcEntry;
   conditionList: string[];
   write: (update: Data) => void;
   /** Phone: «Назад» to the queue. The tablet panel has none. */
   back?: () => void;
-  onMenu: () => void;
+  /** ⋮; none in preparation (194). */
+  onMenu?: () => void;
   /** «Прибрати з бою» (106): the queue shows «Повернути» for 5 s. */
   onRemove: () => void;
+  /** Off in the drawer of preparation: the sheet has its own title and trash. */
+  header?: boolean;
 }) {
   const field = (key: string) => `participants.${entry.id}.${key}`;
   const [nameError, setNameError] = useState<string | null>(null);
@@ -59,26 +63,30 @@ export function NpcEditor({
 
   return (
     <div className={styles.npc}>
-      <header className={styles.npcHeader}>
-        {back ? (
-          <button type="button" className={styles.iconButton} aria-label={t.backToQueue} onClick={back}>
-            <ArrowLeft aria-hidden="true" />
+      {header && (
+        <header className={styles.npcHeader}>
+          {back ? (
+            <button type="button" className={styles.iconButton} aria-label={t.backToQueue} onClick={back}>
+              <ArrowLeft aria-hidden="true" />
+            </button>
+          ) : (
+            <span className={styles.npcHeaderPad} aria-hidden="true" />
+          )}
+          <div className={styles.heading}>
+            <h1 className={styles.title}>{entry.name}</h1>
+            <p className={styles.sub}>{t.npcSub(entry.initiative === null ? dash : String(entry.initiative))}</p>
+          </div>
+          <button type="button" className={`${styles.iconButton} ${styles.removeButton}`} aria-label={t.remove} onClick={onRemove}>
+            <Trash2 aria-hidden="true" />
           </button>
-        ) : (
-          <span className={styles.npcHeaderPad} aria-hidden="true" />
-        )}
-        <div className={styles.heading}>
-          <h1 className={styles.title}>{entry.name}</h1>
-          <p className={styles.sub}>{t.npcSub(entry.initiative === null ? dash : String(entry.initiative))}</p>
-        </div>
-        <button type="button" className={`${styles.iconButton} ${styles.removeButton}`} aria-label={t.remove} onClick={onRemove}>
-          <Trash2 aria-hidden="true" />
-        </button>
-        <button type="button" className={styles.iconButton} aria-label={t.npcMenu} aria-haspopup="dialog" onClick={onMenu}>
-          <EllipsisVertical aria-hidden="true" />
-        </button>
-      </header>
-      <div className={styles.npcBody}>
+          {onMenu && (
+            <button type="button" className={styles.iconButton} aria-label={t.npcMenu} aria-haspopup="dialog" onClick={onMenu}>
+              <EllipsisVertical aria-hidden="true" />
+            </button>
+          )}
+        </header>
+      )}
+      <div className={header ? styles.npcBody : `${styles.npcBody} ${styles.npcInDrawer}`}>
         <AutoText
           key={`name:${entry.id}`}
           label={t.name}
@@ -238,6 +246,8 @@ function NpcHpValue({ entry, onSave }: { entry: NpcEntry; onSave: (hp: number) =
             onKeyDown={(e) => {
               if (e.key === 'Enter') commit();
               if (e.key === 'Escape') {
+                // Only the field: the drawer around it stays open.
+                e.stopPropagation();
                 done.current = true;
                 setEditing(false);
               }
@@ -287,7 +297,7 @@ function ConditionChip({ name, onRemove }: { name: string; onRemove: () => void 
  * A field with a draft while it has focus; saved on leaving it or Enter. When
  * not focused it follows the stored value (a change from another device).
  */
-function useDraft(stored: string) {
+export function useDraft(stored: string) {
   const [draft, setDraft] = useState(stored);
   const [focused, setFocused] = useState(false);
   useEffect(() => {

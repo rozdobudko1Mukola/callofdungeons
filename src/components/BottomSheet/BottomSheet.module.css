@@ -80,9 +80,21 @@
   margin-bottom: var(--space-3);
 }
 
-.title {
+.heading {
   flex: 1;
   min-width: 0;
+}
+
+.sub {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
   font: var(--text-title-md);
   overflow: hidden;
   text-overflow: ellipsis;

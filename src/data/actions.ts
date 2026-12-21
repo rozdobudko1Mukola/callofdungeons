@@ -3,7 +3,7 @@
 
 import { db } from './firebase';
 import { createCampaign, createCampaignFromBackup, deleteCampaign, updateCampaign, updateCardOrder, updateConditionList } from './batches/campaign';
-import { addCharacter, lookupCode, removePlayer } from './batches/players';
+import { addCharacter, lookupCode, removePlayer, unlinkFromDeletedCampaign } from './batches/players';
 import { changeDisplayName } from './batches/profile';
 import { applyState, endCombat, removeAppliedState, startCombat, updateCombat } from './batches/combat';
 import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from './batches/character';
@@ -33,6 +33,7 @@ export const actions = {
   updateCardOrder: bind(updateCardOrder),
   deleteCampaign: bind(deleteCampaign),
   removePlayer: bind(removePlayer),
+  unlinkFromDeletedCampaign: bind(unlinkFromDeletedCampaign),
   lookupCode: bind(lookupCode),
   addCharacter: bind(addCharacter),
   createCharacter: bind(createCharacter),

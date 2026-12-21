@@ -676,6 +676,11 @@ button.ini {
   padding: var(--space-1) var(--space-4) var(--space-4);
 }
 
+/* In the drawer of preparation: it has the side padding. */
+.npcBody.npcInDrawer {
+  padding-inline: 0;
+}
+
 .hpBlock {
   padding: var(--space-3);
   border: 1px solid var(--line);
@@ -823,9 +828,10 @@ button.ini {
   resize: vertical;
 }
 
-/* ---------- without a fight, landscape tablet and desktop (decision 147) ---------- */
+/* ---------- before the fight: «Бою немає» and preparation (147, 178–184, 194) ---------- */
 
-.emptyColumn {
+/* Landscape tablet and desktop: the buttons on the left, «Хто буде в бою» on the right. */
+.startColumn {
   flex: none;
   display: flex;
   flex-direction: column;
@@ -836,93 +842,214 @@ button.ini {
   border-right: 1px solid var(--line);
 }
 
-.preview {
+/* Phone and portrait tablet: the buttons above the cards, all in one scroll. */
+.startTop {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+/* The caption keeps clear of the corner masonry of the empty state. */
+.startTop section .prepHint {
+  padding-inline: var(--space-6);
+}
+
+.cancelButton {
+  margin-top: var(--space-2);
+}
+
+/* Sheets of the right column stand centered over it, as in the settings (180). */
+.whoColumn {
+  --sheet-inset-left: calc(max(0px, (100vw - var(--frame-max)) / 2) + var(--split-left-col));
+  --sheet-inset-right: max(0px, (100vw - var(--frame-max)) / 2);
+  position: relative;
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
 
-.previewHead {
-  flex: none;
+.whoMain {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
   gap: var(--space-3);
-  min-width: 0;
-  padding: var(--space-6) var(--space-6) var(--space-3);
+  /* Room so the «+» never covers the last card (63). */
+  padding: var(--space-6) var(--space-6) calc(var(--tap-min) + var(--space-3) + var(--space-6));
 }
 
-.previewTitle {
+.whoColumn .fabRow {
+  right: var(--space-6);
+  bottom: var(--space-4);
+  left: var(--space-6);
+}
+
+.whoStack {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: calc(var(--tap-min) + var(--space-3) + var(--space-6));
+}
+
+.whoHead {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  min-width: 0;
+}
+
+.whoTitle {
   flex: none;
   margin: 0;
   font: var(--text-title-md);
 }
 
-.previewSub {
+.whoSub {
   min-width: 0;
   margin: 0;
   font: var(--text-caption);
   color: var(--ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.previewMain {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0 var(--space-6) var(--space-6);
-}
-
-.previewNote {
+.whoEmpty {
   margin: 0;
-  font: var(--text-body);
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  font: var(--text-caption);
   color: var(--ink-muted);
+  text-align: center;
 }
 
-.previewList {
+.whoList {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.previewCard {
+.whoGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.whoCard {
   display: flex;
-  flex-direction: column;
+  align-items: stretch;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
-/* Not online: dashed frame, as on the dashboard. */
-.previewOff {
+/* Player not online, NPC at 0 HP: dashed frame, as on the dashboard. */
+.whoOff {
   border-style: dashed;
+  border-color: var(--line-strong);
+  background: transparent;
 }
 
-.previewTop {
+.whoBody {
+  flex: 1;
+  min-width: 0;
+  min-height: calc(var(--tap-min) + var(--space-3));
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.whoBody {
+  cursor: pointer;
+}
+
+.whoTop {
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
 
-.previewStatus {
-  margin-left: auto;
+/* A long name in a narrow column: the class gives way, the level keeps its place. */
+.whoTop .classLevel {
+  min-width: 7ch;
 }
 
-.previewValues {
+.whoValues {
   font: var(--text-caption);
   color: var(--ink-muted);
 }
 
-.previewValues b {
+.whoValues b {
   color: var(--ink);
+}
+
+/* «ІНІЦ» over an always open number field. */
+.whoIni {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--tap-min) + var(--space-3));
+  padding-top: var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.whoIniEmpty {
+  border-style: dashed;
+}
+
+.whoIni:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.whoIni span {
+  font: var(--text-label);
+  letter-spacing: var(--label-letter-spacing);
+  color: var(--ink-muted);
+}
+
+.whoIni input {
+  flex: 1;
+  width: 100%;
+  min-height: calc(var(--tap-min) - var(--space-2));
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: var(--text-num-md);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.whoIni input::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+.removePlayer {
+  margin-top: var(--space-4);
 }
 
 /* ---------- preparation (0.4, decisions 149, 150, 167) ---------- */
@@ -963,46 +1090,9 @@ button.ini {
   color: var(--ink-faint);
 }
 
-.prepStart {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
 .prepHint {
   margin: 0;
-  font: var(--text-caption);
-  color: var(--ink-muted);
-}
-
-.addPanel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-4);
-}
-
-.addPanelHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.addPanelTitle {
-  margin: 0;
-  font: var(--text-heading);
-}
-
-.panelClose {
-  display: flex;
-  justify-content: flex-end;
-  padding: var(--space-2) var(--space-2) 0;
-}
-
-.prepareCaption {
-  margin: 0;
-  font: var(--text-caption);
-  color: var(--ink-muted);
   text-align: center;
+  font: var(--text-caption);
+  color: var(--ink-muted);
 }
