@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router';
 import { BottomSheet } from '../components/BottomSheet/BottomSheet';
 import { Button } from '../components/Button/Button';
 import { useCampaign, useMyCharacters } from '../data/hooks';
+import { maybeDeleted, trySelfUnlink } from '../data/selfUnlink';
+import { useOnline } from '../data/useOnline';
 import { diffLinked, withCampaignName, type Linked, type UnlinkNotice } from '../domain/unlink';
 import type { UnlinkedState } from '../screens/Characters/CharactersScreen';
 import { uk } from '../strings/uk';
@@ -81,6 +83,10 @@ export function UnlinkNotices({ uid }: { uid: string }) {
       {campaignIds.map((id) => (
         <CampaignName key={id} campaignId={id} onName={rememberName} />
       ))}
+      {characters.status === 'ready' &&
+        characters.data.map(
+          (c) => c.campaignId && <SelfUnlink key={c.id} uid={uid} characterId={c.id} campaignId={c.campaignId} />,
+        )}
       {notice && <NoticeSheet key={notice.characterId} notice={notice} onOk={() => confirm(notice)} />}
     </>
   );
@@ -93,6 +99,20 @@ function CampaignName({ campaignId, onName }: { campaignId: string; onName: (id:
   useEffect(() => {
     if (name) onName(campaignId, name);
   }, [campaignId, name, onName]);
+  return null;
+}
+
+/**
+ * The campaign was deleted before its players were unlinked (0.4.1, decision
+ * 187): with the network, the player's app unlinks the character itself. The
+ * usual notice follows from the character's change.
+ */
+function SelfUnlink({ uid, characterId, campaignId }: { uid: string; characterId: string; campaignId: string }) {
+  const online = useOnline();
+  const gone = maybeDeleted(useCampaign(campaignId));
+  useEffect(() => {
+    if (online && gone) void trySelfUnlink({ uid, characterId, campaignId });
+  }, [online, gone, uid, characterId, campaignId]);
   return null;
 }
 

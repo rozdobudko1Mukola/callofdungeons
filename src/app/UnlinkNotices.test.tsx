@@ -1,7 +1,7 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { data, push, ready } from '../test/mocks';
+import { actions, data, fbError, push, ready } from '../test/mocks';
 import { renderApp, signedIn } from '../test/session';
 
 const ch = (id: string, name: string, campaignId: string | null, over: object = {}) => ({
@@ -78,5 +78,72 @@ describe('27 «Персонажа відв\u2019язано»', () => {
     data.myCharacters = ready([ch('c1', 'Арін', null, { unlinkReason: 'removed' })]);
     renderApp(signedIn(), ['/characters']);
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('self-unlink from a deleted campaign (0.4.1, decision 187)', () => {
+  // «Tried» lives until the next app start: each test has its own character.
+  const open = (id: string, campaign: unknown, online = true) => {
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => online });
+    data.myMemberships = ready([]);
+    data.campaigns.k1 = campaign as (typeof data.campaigns)[string];
+    data.myCharacters = ready([ch(id, 'Арін', 'k1')]);
+    return renderApp(signedIn(), ['/characters']);
+  };
+  const gone = { status: 'missing', fromCache: false, pending: false };
+  const denied = () => ({ status: 'error', error: fbError('permission-denied') });
+  const goOnline = () =>
+    act(() => {
+      Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => true });
+      window.dispatchEvent(new Event('online'));
+    });
+  const call = (characterId: string) => ({ uid: 'u1', campaignId: 'k1', characterId });
+
+  it('SU-01: the server has no campaign document: one attempt', () => {
+    open('c11', gone);
+    expect(actions.unlinkFromDeletedCampaign).toHaveBeenCalledExactlyOnceWith(call('c11'));
+  });
+
+  it('SU-05: access denied, the rules refuse: silent, not repeated until the next app start', async () => {
+    actions.unlinkFromDeletedCampaign.mockRejectedValue(fbError('permission-denied'));
+    const view = open('c12', denied());
+    await act(async () => {});
+    view.unmount();
+    open('c12', denied());
+    await act(async () => {});
+    expect(actions.unlinkFromDeletedCampaign).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('SU-05: the campaign is readable, unknown yet, or failed for another reason: no attempt', () => {
+    for (const [id, state] of [
+      ['c13', ready({ id: 'k1', name: 'Тіні', masterUid: 'm', settings: {} })],
+      ['c14', { status: 'loading' }],
+      ['c15', { ...gone, fromCache: true }],
+      ['c16', { status: 'error', error: fbError('unavailable') }],
+    ] as const) {
+      open(id, state).unmount();
+    }
+    expect(actions.unlinkFromDeletedCampaign).not.toHaveBeenCalled();
+  });
+
+  it('SU-04: offline nothing; after the network one attempt', () => {
+    open('c17', gone, false);
+    expect(actions.unlinkFromDeletedCampaign).not.toHaveBeenCalled();
+    goOnline();
+    expect(actions.unlinkFromDeletedCampaign).toHaveBeenCalledExactlyOnceWith(call('c17'));
+  });
+
+  it('interrupted: the network dropped during the attempt: tried again when it is back', async () => {
+    actions.unlinkFromDeletedCampaign.mockRejectedValueOnce(fbError('unavailable'));
+    open('c18', gone);
+    await act(async () => {});
+    act(() => {
+      Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
+      window.dispatchEvent(new Event('offline'));
+    });
+    goOnline();
+    expect(actions.unlinkFromDeletedCampaign).toHaveBeenCalledTimes(2);
   });
 });

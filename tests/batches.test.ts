@@ -12,8 +12,8 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { Timestamp, doc, getDoc, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
-import { addCharacter, lookupCode, removePlayer } from '../src/data/batches/players';
+import { Timestamp, deleteDoc, doc, getDoc, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { addCharacter, lookupCode, removePlayer, unlinkFromDeletedCampaign } from '../src/data/batches/players';
 import { createCampaign, createCampaignFromBackup, deleteCampaign, updateCampaign, updateConditionList } from '../src/data/batches/campaign';
 import { readCampaignBackup } from '../src/domain/campaignBackup';
 import { campaignBackupFile } from '../src/test/campaignBackupFixture';
@@ -634,6 +634,50 @@ describe('delete campaign', () => {
     const k = await newCampaign();
     await deleteCampaign(as('alice'), k.id, 'alice');
     expect(await exists(`campaigns/${k.id}`)).toBe(false);
+  });
+});
+
+describe('self-unlink from a deleted campaign (0.4.1, decision 187)', () => {
+  async function linkedBob({ gone = true } = {}) {
+    const k = await newCampaign();
+    const c = await newCharacter('bob');
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    if (gone) await admin((db) => deleteDoc(doc(db, `campaigns/${k.id}`)));
+    return { k, c, p: { uid: 'bob', campaignId: k.id, characterId: c.id } };
+  }
+
+  it('B-SUL-01 (SU-01, SU-02, SU-03) / campaign document deleted, bob linked / unlink / all three documents; then another master adds him, or he deletes', async () => {
+    const { k, c, p } = await linkedBob();
+    expect(await unlinkFromDeletedCampaign(as('bob'), p)).toBe(true);
+    expect(await read(`characters/${c.id}`)).toMatchObject({ campaignId: null, unlinkReason: 'campaignDeleted', name: 'Арін' });
+    expect((await codeOf(c.code)).campaignId).toBeNull();
+    expect(await exists(`memberships/${k.id}_bob`)).toBe(false);
+    const other = await newCampaign('carol', 'Копальні');
+    await addCharacter(as('carol'), { campaignId: other.id, code: await codeOf(c.code) });
+    expect(await read(`characters/${c.id}`)).toMatchObject({ campaignId: other.id, unlinkReason: null });
+  });
+
+  it('B-SUL-02 / the same, own membership already gone / unlink / character and code', async () => {
+    const { k, c, p } = await linkedBob();
+    await admin((db) => deleteDoc(doc(db, `memberships/${k.id}_bob`)));
+    expect(await unlinkFromDeletedCampaign(as('bob'), p)).toBe(true);
+    expect(await read(`characters/${c.id}`)).toMatchObject({ campaignId: null, unlinkReason: 'campaignDeleted' });
+  });
+
+  it('B-SUL-03 (SU-05) / campaign exists; carol instead of bob / unlink / refused, nothing changes', async () => {
+    const { k, c, p } = await linkedBob({ gone: false });
+    await expect(unlinkFromDeletedCampaign(as('bob'), p)).rejects.toMatchObject({ code: 'permission-denied' });
+    await admin((db) => deleteDoc(doc(db, `campaigns/${k.id}`)));
+    await expect(unlinkFromDeletedCampaign(as('carol'), { ...p, uid: 'carol' })).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(await read(`characters/${c.id}`)).toMatchObject({ campaignId: k.id, unlinkReason: null });
+    expect((await codeOf(c.code)).campaignId).toBe(k.id);
+    expect(await exists(`memberships/${k.id}_bob`)).toBe(true);
+  });
+
+  it('B-SUL-04 (SU-06) / two devices of bob / the second unlinks after the first / nothing to do, no error', async () => {
+    const { p } = await linkedBob();
+    expect(await unlinkFromDeletedCampaign(as('bob'), p)).toBe(true);
+    expect(await unlinkFromDeletedCampaign(as('bob'), p)).toBe(false);
   });
 });
 
