@@ -26,7 +26,8 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 | dashboard, settings, players, add by code, read-only sheet | `docs/spec/campaign.md` |
 | profile, sheet menu, delete, backup file | `docs/spec/profile-backup.md` |
 | combat, applied states (0.2+) | `docs/spec/combat.md` |
-| records, pinned, companion (0.6) | `docs/spec/records.md` |
+| records, pinned, companion (0.8) | `docs/spec/records.md` |
+| landing, sample characters, how-to (0.7) | `docs/spec/landing.md` |
 | stack, offline, hosting, process | `docs/spec/tech.md` |
 | screens and transitions | `docs/spec/navigation.md` |
 | UI states, texts, accessibility | `docs/design/states-text.md`; tokens `design/tokens.md`; icons, logo, ornament `design/icons-brand.md` |
