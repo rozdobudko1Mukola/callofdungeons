@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.4 is released. Current: **0.4.1**, branch `version/0.4.1` from `main`. Order: `0.4.1-e2e-on-version-prs.md`, `0.4.1-self-unlink.md`, then `0.4.1-combat-prep.md` (all ready). Start only tasks marked ready. Nothing from later versions without the owner's decision.
+- **Version:** 0.4.1 is released. Next: **0.5** (bestiary); its tasks are **not ready** (they wait for the mockup and the owner's answers). Start only tasks marked ready. Nothing from later versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner works **only from a phone**; all checks run in your environment and GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
@@ -16,25 +16,30 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 
 | Task about | Read |
 | --- | --- |
-| any data write or query | `docs/data/code-rules.md` (always), then `data/collections.md`, `data/scenarios.md` |
+| any data write or query | `docs/data/code-rules.md` (always), then `data/collections.md`, `data/scenarios.md`; sheet documents `data/sheet-data.md` |
 | access rules | `firestore.rules`, `docs/data/access.md`, `docs/RULES_TESTS.md` |
-| sheet, blocks, modes, tablet | `docs/spec/sheet.md`, `design/components.md`, `design/layout.md` |
+| sheet: modes, tabs, HP, tablet | `docs/spec/sheet.md`, `design/components.md`, `design/layout.md` |
+| block types, number fields, ⚙, minimal set | `docs/spec/blocks.md` |
 | «Список» block | `docs/spec/list-block.md` |
 | «Стани» block | `docs/spec/conditions.md` |
 | home screen, create forms, field rules | `docs/spec/home.md` |
 | sign-in | `docs/spec/login.md` |
-| dashboard, settings, players, add by code, read-only sheet | `docs/spec/campaign.md` |
-| profile, sheet menu, delete, backup file | `docs/spec/profile-backup.md` |
-| combat, applied states (0.2+) | `docs/spec/combat.md` |
+| dashboard, read-only sheet | `docs/spec/dashboard.md` |
+| campaign settings, players, conditions list | `docs/spec/campaign.md` |
+| add or replace by code | `docs/spec/add-character.md` |
+| profile, sheet menu, unlink notice, delete | `docs/spec/profile.md` |
+| backup files, restore | `docs/spec/backup.md` |
+| combat, applied states | `docs/spec/combat.md`; preparation `docs/spec/combat-prep.md` |
+| bestiary, «З бестіарію» (0.5) | `docs/spec/bestiary.md` |
 | records, pinned, companion (0.8) | `docs/spec/records.md` |
 | landing, sample characters, how-to (0.7) | `docs/spec/landing.md` |
 | stack, offline, hosting, process | `docs/spec/tech.md` |
 | screens and transitions | `docs/spec/navigation.md` |
-| UI states, texts, accessibility | `docs/design/states-text.md`; tokens `design/tokens.md`; icons, logo, ornament `design/icons-brand.md` |
+| UI states, texts, accessibility | `docs/design/states-text.md`, `design/acceptance.md`; tokens `design/tokens.md`; icons, logo, ornament `design/icons-brand.md` |
 | mockups | `docs/design/README.md`, then the artboards in `docs/design/*-<version>/` |
 | words | `docs/GLOSSARY.md` |
 
-Never read `docs/DECISIONS.md`, `docs/CHANGELOG.md` or `docs/archive/` unless the task says so. Search a file for the section you need instead of reading it whole.
+Never read `docs/DECISIONS.md`, `docs/CHANGELOG.md`, `docs/archive/` or `docs/tasks/done/` unless the task says so. Search a file for the section you need instead of reading it whole.
 
 ## Stack and commands
 
