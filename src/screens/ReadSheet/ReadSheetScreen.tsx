@@ -16,9 +16,12 @@ import { useOnline } from '../../data/useOnline';
 import { useRoster, type RosterRow } from '../../data/useRoster';
 import { COMBAT_TAB } from '../../domain/sheet';
 import { blockSignatures, readTabs } from '../../domain/readSheet';
+import { removeUpdate } from '../../domain/combat';
 import { clockText, isOnlineAt } from '../../domain/presence';
 import type { Character, PublicSheet } from '../../domain/types';
 import { uk } from '../../strings/uk';
+import { RemovePlayer } from '../Combat/RemovePlayer';
+import { useCombatState } from '../Combat/useCombatState';
 import { SheetSkeleton, TabBlocks, TabList } from '../Sheet/SheetLayout';
 import { SheetContext } from '../Sheet/sheetContext';
 import sheetStyles from '../Sheet/SheetScreen.module.css';
@@ -46,23 +49,55 @@ export default function ReadSheetScreen() {
   // Opened from a combat card (53): ← returns to the queue.
   const fromCombat = (location.state as { from?: string } | null)?.from === 'combat';
   const back = fromCombat ? paths.combat.replace(':campaignId', campaignId) : paths.dashboard.replace(':campaignId', campaignId);
+  if (fromCombat) return <CombatReadSheet campaignId={campaignId} characterId={characterId} back={back} />;
   return <ReadSheetView campaignId={campaignId} characterId={characterId} back={back} />;
 }
 
 /**
+ * Opened from a combat card on a phone. In preparation the sheet ends with
+ * «Прибрати з бою» (182): there is no ⋮ on the cards; «Повернути» shows in the list.
+ */
+function CombatReadSheet({ campaignId, characterId, back }: { campaignId: string; characterId: string; back: string }) {
+  const navigate = useNavigate();
+  const { c, visible, rows, write } = useCombatState(campaignId, 0);
+  const uid = rows.find((r) => r.character.id === characterId)?.member.uid;
+  const entry = c?.phase === 'prep' ? visible.find((e) => e.kind === 'player' && e.uid === uid) : undefined;
+  const remove = () => {
+    const r = c && entry && removeUpdate(c, visible, entry.id);
+    if (!r) return;
+    write(r.update);
+    navigate(back, { state: { removed: r.removed } });
+  };
+  return (
+    <ReadSheetView
+      campaignId={campaignId}
+      characterId={characterId}
+      back={back}
+      footer={entry && <RemovePlayer onRemove={remove} />}
+    />
+  );
+}
+
+/**
  * The read-only sheet. `embedded`: in the combat panel on a tablet (55) —
- * the phone layout, no ←.
+ * the phone layout, no ←. `header` off: in the drawer of preparation, which
+ * has its own title.
  */
 export function ReadSheetView({
   campaignId,
   characterId,
   back: backTo,
   embedded = false,
+  header = true,
+  footer,
 }: {
   campaignId: string;
   characterId: string;
   back: string;
   embedded?: boolean;
+  header?: boolean;
+  /** Under the blocks of the open tab. */
+  footer?: ReactNode;
 }) {
   const navigate = useNavigate();
   const online = useOnline();
@@ -120,7 +155,7 @@ export function ReadSheetView({
 
   if (gone) {
     return (
-      <Screen back={back} bare>
+      <Screen back={back} bare header={header}>
         <main className={sheetStyles.main}>
           <div role="alert">
             <EmptyState title={t.goneTitle} text={t.goneText}>
@@ -138,7 +173,7 @@ export function ReadSheetView({
 
   if (!last && (character.kind === 'noCopy' || pub.kind === 'noCopy' || (character.kind === 'doc' && pub.kind === 'missing'))) {
     return (
-      <Screen back={back} name={known?.name} sub={classLevel}>
+      <Screen back={back} name={known?.name} sub={classLevel} header={header}>
         <main className={sheetStyles.main}>
           <div className={sheetStyles.error} role="alert">
             <TriangleAlert className={sheetStyles.errorIcon} aria-hidden="true" />
@@ -158,7 +193,7 @@ export function ReadSheetView({
 
   if (!last) {
     return (
-      <Screen back={back} name={known?.name} sub={[classLevel, t.loading].filter(Boolean).join(' · ')}>
+      <Screen back={back} name={known?.name} sub={[classLevel, t.loading].filter(Boolean).join(' · ')} header={header}>
         <SheetSkeleton label={t.loadingLabel} />
       </Screen>
     );
@@ -180,6 +215,8 @@ export function ReadSheetView({
       pub={pub.kind === 'doc' ? pub.data : last.pub}
       back={back}
       embedded={embedded}
+      header={header}
+      footer={footer}
       applied={applied}
       conditionInfo={conditionInfo}
       classLevel={classLevel}
@@ -193,13 +230,13 @@ export function ReadSheetView({
   );
 }
 
-type ScreenProps = { back: string | null; name?: string; sub?: ReactNode; bare?: boolean; children: ReactNode };
+type ScreenProps = { back: string | null; name?: string; sub?: ReactNode; bare?: boolean; header: boolean; children: ReactNode };
 
 /** Header of the read-only sheet: ←, name, the line under it and «лише читання». */
-function Screen({ back, name, sub, bare, children }: ScreenProps) {
+function Screen({ back, name, sub, bare, header, children }: ScreenProps) {
   return (
-    <div className={sheetStyles.screen}>
-      <Header back={back} name={bare ? undefined : (name ?? uk.sheet.title)} sub={sub} />
+    <div className={header ? sheetStyles.screen : `${sheetStyles.screen} ${styles.inDrawer}`}>
+      {header && <Header back={back} name={bare ? undefined : (name ?? uk.sheet.title)} sub={sub} />}
       {children}
     </div>
   );
@@ -219,12 +256,18 @@ function Header({ back, name, sub }: { back: string | null; name?: string; sub?:
         {sub && <p className={`${sheetStyles.sub} ${styles.sub}`}>{sub}</p>}
       </div>
       {name !== undefined && (
-        <span className={styles.readOnly}>
-          <Eye aria-hidden="true" />
-          {t.readOnly}
-        </span>
+        <ReadOnlyTag />
       )}
     </header>
+  );
+}
+
+export function ReadOnlyTag() {
+  return (
+    <span className={styles.readOnly}>
+      <Eye aria-hidden="true" />
+      {t.readOnly}
+    </span>
   );
 }
 
@@ -243,6 +286,8 @@ type LoadedProps = {
   pub: PublicSheet;
   back: string | null;
   embedded: boolean;
+  header: boolean;
+  footer?: ReactNode;
   /** States the master applied (⚑), shown in «Стани» (0.2). */
   applied: string[];
   conditionInfo: ConditionList | null;
@@ -257,7 +302,7 @@ type LoadedProps = {
   onRetry: () => void;
 };
 
-function LoadedSheet({ character, pub, back, embedded, applied, conditionInfo, classLevel, strip, presence, stateTime, now, lit, onRetry }: LoadedProps) {
+function LoadedSheet({ character, pub, back, embedded, header, footer, applied, conditionInfo, classLevel, strip, presence, stateTime, now, lit, onRetry }: LoadedProps) {
   const tabs = useMemo(() => readTabs(pub), [pub]);
   // Tablet: «Бій» in the left column, the other tabs on the right, as on the player's sheet.
   const windowLayout = useLayout();
@@ -320,8 +365,8 @@ function LoadedSheet({ character, pub, back, embedded, applied, conditionInfo, c
   const playerOffline = presence !== null && !playerOnline;
   return (
     <SheetContext.Provider value={context}>
-      <div className={tablet ? `${sheetStyles.screen} ${sheetStyles.tabletScreen}` : sheetStyles.screen}>
-        <Header back={back} name={character.name} sub={sub} />
+      <div className={`${sheetStyles.screen} ${tablet ? sheetStyles.tabletScreen : ''} ${header ? '' : styles.inDrawer}`}>
+        {header && <Header back={back} name={character.name} sub={sub} />}
         {(strip || playerOffline) && (
           <div className={sheetStyles.banners}>
             {strip === 'offline' && (
@@ -365,6 +410,7 @@ function LoadedSheet({ character, pub, back, embedded, applied, conditionInfo, c
                 aria-labelledby={tab ? `tab-${tab.id}` : undefined}
               >
                 {tab && <TabBlocks tab={tab} system={pub.system} columns={layout === 'landscape' ? 2 : 1} />}
+                {footer}
               </main>
             </div>
           </div>
@@ -378,6 +424,7 @@ function LoadedSheet({ character, pub, back, embedded, applied, conditionInfo, c
               aria-labelledby={tab ? `tab-${tab.id}` : undefined}
             >
               {tab && <TabBlocks tab={tab} system={pub.system} />}
+              {footer}
             </main>
           </>
         )}

@@ -220,7 +220,7 @@ function HpBar({ hp, hpMax, empty }: { hp: number; hpMax: number; empty?: boolea
   );
 }
 
-function Chips({ chips }: { chips: Chip[] }) {
+export function Chips({ chips }: { chips: Chip[] }) {
   if (chips.length === 0) return null;
   return (
     <span className={styles.chips}>

@@ -195,15 +195,6 @@ export function startFromPrepUpdate(c: Combat, visible: Entry[]): Data {
   return { ...update, phase: 'active', round: 1, turn: sorted[0]?.id ?? null };
 }
 
-/** A drag in preparation: the cards' order as shown (no separator, no turn). */
-export function prepDragUpdate(visible: Entry[], ids: string[]): Data | null {
-  const byId = new Map(visible.map((e) => [e.id, e]));
-  const shown = ids.map((id) => byId.get(id)).filter((e): e is Entry => e !== undefined);
-  if (shown.length !== visible.length) return null;
-  const update = ordersUpdate(shown);
-  return Object.keys(update).length > 0 ? update : null;
-}
-
 const maxOrder = (entries: Entry[]) => entries.reduce((m, e) => Math.max(m, e.order), 0);
 
 /**
