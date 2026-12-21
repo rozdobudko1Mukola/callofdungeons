@@ -7,6 +7,7 @@ import {
   getDocFromServer,
   getDocsFromServer,
   query,
+  runTransaction,
   serverTimestamp,
   where,
   writeBatch,
@@ -42,6 +43,34 @@ export async function removePlayer(
   removePlayerBatch(db, batch, { ...p, reason: 'removed' });
   await resetAppliedStatesInBatch(db, batch, p.campaignId, p.characterId);
   return batch.commit();
+}
+
+/**
+ * Scenario 6a (0.4.1, decision 187): the campaign document is gone but the
+ * player's own character is still linked. Unlinks the character and its code
+ * and deletes the own membership if it is still there, all or nothing. The
+ * rules accept it only when the campaign does not exist.
+ *
+ * A transaction, not a `writeBatch`: a batch shows on the device before the
+ * server answers, so a rejected one would flash «Кампанію … видалено», and
+ * offline it would wait in the queue. False: already unlinked elsewhere.
+ */
+export async function unlinkFromDeletedCampaign(
+  db: Firestore,
+  p: { uid: string; campaignId: string; characterId: string },
+): Promise<boolean> {
+  // Reading a missing membership by id is refused by the rules: a query.
+  const own = await getDocsFromServer(query(collection(db, 'memberships'), where('uid', '==', p.uid)));
+  const membership = own.docs.find((m) => m.data().campaignId === p.campaignId && m.data().role === 'player');
+  const characterRef = doc(db, 'characters', p.characterId);
+  return runTransaction(db, async (tx) => {
+    const character = (await tx.get(characterRef)).data();
+    if (character?.campaignId !== p.campaignId) return false;
+    tx.update(characterRef, { campaignId: null, unlinkReason: 'campaignDeleted' satisfies UnlinkReason });
+    tx.update(doc(db, 'characterCodes', String(character.characterCode)), { campaignId: null });
+    if (membership) tx.delete(membership.ref);
+    return true;
+  });
 }
 
 /**
