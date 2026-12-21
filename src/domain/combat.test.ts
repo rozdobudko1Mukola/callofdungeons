@@ -17,7 +17,6 @@ import {
   parseCombat,
   parseSmallInt,
   playersOut,
-  prepDragUpdate,
   prepSafe,
   queueRows,
   startFromPrepUpdate,
@@ -376,16 +375,5 @@ describe('combat preparation (0.4, 149, 150)', () => {
     expect(prepSafe('prep', { turn: 'x' })).toBeNull();
     expect(prepSafe('prep', { phase: 'active', round: 1, turn: 'x' })).toEqual({ phase: 'active', round: 1, turn: 'x' });
     expect(prepSafe('active', { turn: 'x' })).toEqual({ turn: 'x' });
-  });
-
-  it('prepDragUpdate: the order as shown; a stale list writes nothing', () => {
-    const c = parseCombat(prepDoc([null, null, null]));
-    const visible = visibleEntries(c, [0, 1, 2].map((i) => ({ uid: `u${i}` })));
-    expect(prepDragUpdate(visible, ['p_u2', 'p_u0', 'p_u1'])).toEqual({
-      'participants.p_u2.order': 1,
-      'participants.p_u0.order': 2,
-      'participants.p_u1.order': 3,
-    });
-    expect(prepDragUpdate(visible, ['p_u2', 'p_u0'])).toBeNull();
   });
 });

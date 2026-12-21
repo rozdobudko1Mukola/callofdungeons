@@ -171,20 +171,20 @@ export const uk = {
     prepStartHint: 'Гравці не бачать підготовки. «Почати бій» відсортує чергу за ініціативою й почне раунд 1.',
     prepCancel: 'Скасувати',
     prepCancelDesktop: 'Скасувати підготовку',
-    prepCancelTitle: 'Скасувати підготовку?', // not in spec: as «Завершити бій?»
-    prepCancelText: 'НПС та ініціатива зітруться. Накладені стани ⚑ лишаться на гравцях.', // not in spec
-    prepCancelYes: 'Так, скасувати', // not in spec
-    closePanel: 'Закрити панель', // not in spec: back to «Додати в бій»
+    prepCancelTitle: 'Скасувати підготовку?', // decision 188
+    prepCancelText: 'НПС та ініціатива зітруться. Накладені стани ⚑ лишаться на гравцях.',
+    prepCancelYes: 'Так, скасувати',
     // Add sources (167): «З бестіарію» is grey until 0.5.
     fromBestiary: 'З бестіарію',
     fromBestiaryHint: 'Ваші монстри: кількість та ініціатива одразу', // «Екрани 0.3.1» mockup
     addNpcRowHint: 'Назва, кількість, ХП, КЗ, ініціатива', // «Екрани 0.3.1» mockup
-    newNpc: 'Новий НПС',
     laterTag: 'з 0.5',
-    // Without a fight on a landscape tablet and desktop (decision 147).
+    // Without a fight and in preparation (decisions 147, 194).
     whoTitle: 'Хто буде в бою',
     /** From the «Екрани 0.3.1» mockup («4 гравці · лише для перегляду»), not in spec. */
     whoSub: (count: string) => `${count} · лише для перегляду`,
+    /** In preparation (194). */
+    whoTapHint: 'натисніть картку, щоб відкрити',
     whoEmpty: 'Гравців ще немає',
     whoLoading: 'Завантаження гравців', // screen reader only
     whoError: 'Не вдалося завантажити гравців', // not in spec
@@ -257,6 +257,8 @@ export const uk = {
     addN: (n: number) => `Додати ${n}`,
     // NPC screen (54).
     npcSub: (initiative: string) => `НПС · ініціатива ${initiative}`,
+    /** The player's card opened in preparation («Екрани 0.4.1» mockup). */
+    playerSub: (classLevel: string, initiative: string) => `${classLevel} · ініціатива ${initiative}`,
     npcMenu: 'Меню НПС',
     backToQueue: 'Назад',
     hpMinus: 'Мінус 1 ХП',
