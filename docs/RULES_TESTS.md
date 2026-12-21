@@ -14,11 +14,11 @@ UI names and glossary terms stay in Ukrainian in quotes («Стани», «Ви�
 | `tests/batches.test.ts` | the app's own batches against the rules |
 | `package.json`, `package-lock.json`, `vitest.config.js` | dependencies and test settings |
 | `firebase.json` | emulator settings (Firestore port 8080) |
-| `.github/workflows/app-tests.yml`, job `rules` | runs the tests in GitHub Actions on every PR and push to `main` |
+| `.github/workflows/app-tests.yml`, job `rules` | runs the tests in GitHub Actions on every PR with code and manually |
 
 ## How to run
 
-- **Automatically:** GitHub Actions runs the tests when rules, tests or dependencies change (push to `main` and pull requests), and manually («Run workflow»). Results are on the Actions tab and in the pull request.
+- **Automatically:** GitHub Actions runs the tests on every pull request with code (docs-only PRs run nothing; a push to `main` does not run them), and manually («Run workflow»). Results are on the Actions tab and in the pull request.
 - **Manually:** needs Node.js 20+ and Java 11+ (the Firestore emulator is written in Java). Run `npm install`, then `npm test`: it starts the emulator (project `demo-callofdungeons`, nothing goes to the real database), runs the tests and stops the emulator. The first run downloads the emulator (about 60 MB) from `storage.googleapis.com`.
 
 ## Run results (16.12.2026)
@@ -155,7 +155,7 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - R-RMV-06 / bob removed / bob deletes ch_bob with sheets and code / success
 - R-DEL-01 / alice / remove bob with `campaignDeleted`, then the master membership and c1 / success
 
-**Self-unlink from a deleted campaign (0.4.1, decision 187; planned, `tasks/0.4.1-self-unlink.md`)**
+**Self-unlink from a deleted campaign (0.4.1, decision 187)**
 - R-SUL-01 / c1 document deleted, bob and ch_bob still linked / bob: batch character + code + own membership / success
 - R-SUL-02 / c1 exists / the same batch / denied
 - R-SUL-03 / c1 deleted / eve: the same batch for ch_bob / denied

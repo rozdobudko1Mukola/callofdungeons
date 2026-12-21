@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.4 is released. Current: **0.4.1**, branch `version/0.4.1` from `main`. Order: `0.4.1-e2e-on-version-prs.md`, `0.4.1-self-unlink.md`, then `0.4.1-combat-prep.md` (all ready). Start only tasks marked ready. Nothing from later versions without the owner's decision.
+- **Version:** 0.4.1 is released. Next: **0.5** (bestiary); its tasks are **not ready** (they wait for the mockup and the owner's answers). Start only tasks marked ready. Nothing from later versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner works **only from a phone**; all checks run in your environment and GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.

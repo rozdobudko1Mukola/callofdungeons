@@ -16,7 +16,7 @@ Moved from `CLAUDE.md` (17.12.2026). English for Claude Code. Details: `collecti
    - replace character: unlink old (character + code) + membership + link new (character + code);
    - remove player: delete membership + unlink character + code;
    - delete character: both sheets + character + code;
-   - self-unlink from a deleted campaign (0.4.1, decision 187): own character (`campaignId: null`, `unlinkReason: campaignDeleted`) + code `campaignId: null` + delete own membership; allowed only when the campaign document does not exist.
+   - self-unlink from a deleted campaign (0.4.1, decision 187): own character (`campaignId: null`, `unlinkReason: campaignDeleted`) + code `campaignId: null` + delete own membership; allowed only when the campaign document does not exist. Written as a transaction, not a `writeBatch`: no local echo, nothing queued offline.
    - change display name: user + all own memberships + all own codes (codes found via own characters' `characterCode`, listing codes is forbidden).
 7. **Delete campaign order:** each player as a separate «remove» batch with `unlinkReason: campaignDeleted`, then master membership + campaign. A repeated delete must finish an interrupted one.
 8. Combat (`combat/current`) and applied states (`appliedStates`) are open from 0.2: combat read/write by the campaign master only; applied states written by the master, read by the owner only with a query on `ownerUid`. Removing a player, replacing a character and deleting a campaign reset the character's applied states in the same batch (states are fetched from the server first). Notes, log and bestiary stay closed until 0.5. The player's own states (block «Стани», `system.conditions`) are 0.1.
