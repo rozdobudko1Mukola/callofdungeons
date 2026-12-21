@@ -45,6 +45,26 @@ async function campaignWithPlayer(page: Page, request: APIRequestContext, baseUR
   return { campaignId, ch, player };
 }
 
+/**
+ * The combat as the server has it. The screen also shows a local write the
+ * server has not accepted yet (or will reject), so the screen proves nothing
+ * about the rules (decision 189).
+ */
+async function serverCombat(request: APIRequestContext, campaignId: string) {
+  const doc = await readDoc(request, `campaigns/${campaignId}/combat/current`);
+  if (!doc) return null;
+  const f = doc.fields as {
+    phase?: { stringValue: string };
+    round?: { integerValue: string };
+    participants?: { mapValue: { fields?: object } };
+  };
+  return {
+    phase: f.phase?.stringValue,
+    round: Number(f.round?.integerValue),
+    participants: Object.keys(f.participants?.mapValue.fields ?? {}).length,
+  };
+}
+
 test('CMB-E1: start, add NPC batch, initiative, ⚑, next turn, reload, end with confirmation', async ({ page, request, baseURL }) => {
   const { campaignId, ch } = await campaignWithPlayer(page, request, baseURL!);
 
@@ -266,6 +286,9 @@ test('CP-E1 (CP-01, CP-02, CP-06, CP-08): prepare, add NPCs and initiative, relo
   const nav = page.getByRole('navigation', { name: 'Меню кампанії' });
   await nav.getByRole('link', { name: 'Бій' }).click();
   await page.getByRole('button', { name: 'Підготувати бій' }).click();
+  await expect
+    .poll(() => serverCombat(request, campaignId), { message: '«Підготувати бій» is on the server' })
+    .toEqual({ phase: 'prep', round: 0, participants: 1 });
 
   // CP-01: no round, no turn, no red dot.
   await expect(page.getByRole('heading', { name: 'Підготовка бою' })).toBeVisible();
@@ -295,6 +318,9 @@ test('CP-E1 (CP-01, CP-02, CP-06, CP-08): prepare, add NPCs and initiative, relo
   await form.getByRole('button', { name: 'Додати 2' }).click();
   await expect(page.getByTestId('queue-card')).toHaveCount(3);
   await expect(page.getByText('3 учасники · ініціатива 3 з 3')).toBeVisible();
+  await expect
+    .poll(() => serverCombat(request, campaignId), { message: 'the NPCs are on the server' })
+    .toEqual({ phase: 'prep', round: 0, participants: 3 });
 
   // CP-06: preparation survives a reload.
   await page.reload();
@@ -310,10 +336,22 @@ test('CP-E1 (CP-01, CP-02, CP-06, CP-08): prepare, add NPCs and initiative, relo
   await expect(cards.nth(0)).toContainText('ХІД');
   await expect(cards.nth(2)).toContainText('Арін');
   await expect
-    .poll(async () => {
-      const doc = await readDoc(request, `campaigns/${campaignId}/combat/current`);
-      const f = doc?.fields as Record<string, { stringValue?: string; integerValue?: string }> | undefined;
-      return [f?.phase?.stringValue, f?.round?.integerValue];
-    })
-    .toEqual(['active', '1']);
+    .poll(() => serverCombat(request, campaignId), { message: '«Почати бій» is on the server' })
+    .toEqual({ phase: 'active', round: 1, participants: 3 });
+});
+
+test('EV-05: preparation started offline is on the server after the network returns', async ({ page, context, request, baseURL }) => {
+  const { campaignId } = await campaignWithPlayer(page, request, baseURL!);
+  await page.getByRole('navigation', { name: 'Меню кампанії' }).getByRole('link', { name: 'Бій' }).click();
+  await expect(page.getByRole('button', { name: 'Підготувати бій' })).toBeVisible();
+
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Підготувати бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Підготовка бою' })).toBeVisible();
+  expect(await serverCombat(request, campaignId)).toBeNull();
+
+  await context.setOffline(false);
+  await expect
+    .poll(() => serverCombat(request, campaignId), { timeout: 15_000 })
+    .toEqual({ phase: 'prep', round: 0, participants: 1 });
 });
