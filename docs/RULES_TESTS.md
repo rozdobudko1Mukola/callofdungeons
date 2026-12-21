@@ -1,7 +1,7 @@
 # Поклик Підземелля: Firestore access rules 0.1 — test cases
 
 Test cases for the access rules (`firestore.rules`): ID / preconditions / steps / expected.
-Status: **`firestore.rules` passed on the emulator: 76 of 76** (68 earlier tests and 8 new ones, R-SHT-13–20, for the «Стани» block). `tests/rules.test.js` contains all 76 tests.
+Status: all tests pass on the emulator; the current number is in the GitHub Actions run (job `rules`), not here. Rules: v4 plus combat preparation (`phase`, PR #112).
 
 UI names and glossary terms stay in Ukrainian in quotes («Стани», «Виснаження», «Отруєний»).
 
@@ -10,7 +10,8 @@ UI names and glossary terms stay in Ukrainian in quotes («Стани», «Ви�
 | File | What it is |
 | --- | --- |
 | `firestore.rules` | access rules (same text as `firestore.rules`) |
-| `tests/rules.test.js` | 76 automated tests (Vitest + `@firebase/rules-unit-testing`); each test name starts with its test-case ID |
+| `tests/rules.test.js` | automated rules tests (Vitest + `@firebase/rules-unit-testing`); each test name starts with its test-case ID |
+| `tests/batches.test.ts` | the app's own batches against the rules |
 | `package.json`, `package-lock.json`, `vitest.config.js` | dependencies and test settings |
 | `firebase.json` | emulator settings (Firestore port 8080) |
 | `.github/workflows/app-tests.yml`, job `rules` | runs the tests in GitHub Actions on every PR and push to `main` |
@@ -31,7 +32,7 @@ UI names and glossary terms stay in Ukrainian in quotes («Стани», «Ви�
 ## What developers must know (for CLAUDE.md)
 
 1. **System blocks** live in `sheet/public.system`: `hp`, `ac`, `passivePerception`, `initiativeBonus`, `conditions` (block «Стани»: `data` = {`items`: [names], `exhaustion`: 0–6}, always `dynamic`, never locked). The position in a tab is stored in the block itself (`tabId`, `order`). Regular blocks stay in `tabs.{tabId}.blocks`.
-2. **Lock only on static blocks:** the rules check this only for system blocks. For the rest, the app and its tests check it.
+2. **Lock:** the app does not use it since 0.3 (decision 101); the rules still reject a lock on a dynamic system block.
 3. **Units in settings:** `distanceUnit` is `m` or `ft`, `weightUnit` is `kg` or `lb`.
 4. **Character code:** 8 characters from `A–H J K M N P–Z 2–9`, no O, 0, I, 1, L.
 5. **A character document always has `campaignId` and `unlinkReason`** (may be `null`). Without them the master's campaign query fails.
@@ -153,6 +154,16 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - R-RMV-05 / bob removed / alice returns ch_bob with the same code / success, `unlinkReason` empty
 - R-RMV-06 / bob removed / bob deletes ch_bob with sheets and code / success
 - R-DEL-01 / alice / remove bob with `campaignDeleted`, then the master membership and c1 / success
+
+**Self-unlink from a deleted campaign (0.4.1, decision 187; planned, `tasks/0.4.1-self-unlink.md`)**
+- R-SUL-01 / c1 document deleted, bob and ch_bob still linked / bob: batch character + code + own membership / success
+- R-SUL-02 / c1 exists / the same batch / denied
+- R-SUL-03 / c1 deleted / eve: the same batch for ch_bob / denied
+- R-SUL-04 / c1 deleted / only the character; only the code / both denied
+- R-SUL-05 / c1 deleted / `unlinkReason: removed`; `campaignId: c2` instead of `null` / both denied
+- R-SUL-06 / c1 deleted, bob's membership already gone / batch character + code / success
+- R-SUL-07 / c1 exists / bob deletes own membership / denied (as R-MEM-03)
+- R-SUL-08 / after R-SUL-01 / bob deletes ch_bob with sheets and code; dave adds ch_bob to c2 / both succeed
 
 **Later versions**
 - R-FUT-01 / alice / write a note, log entry, bestiary creature / all denied (0.2: combat and applied states moved to R-CMB, R-APS)

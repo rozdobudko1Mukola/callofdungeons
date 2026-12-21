@@ -4,10 +4,10 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.4 is released (`docs/releases/`). Next: **0.4.1** (`docs/ROADMAP.md`): `0.4.1-combat-prep.md` waits for a mockup; open questions 44–47 belong to 0.4.1. Create branch `version/0.4.1` from `main`; start only tasks marked ready. Work only on what a task in `docs/tasks/` or `docs/ROADMAP.md` assigns to the current version. Nothing from later versions without the owner's decision.
+- **Version:** 0.4 is released. Current: **0.4.1**, branch `version/0.4.1` from `main`. Order: `0.4.1-e2e-on-version-prs.md`, `0.4.1-self-unlink.md` (both ready), then `0.4.1-combat-prep.md` (waits for a mockup). Start only tasks marked ready. Nothing from later versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner works **only from a phone**; all checks run in your environment and GitHub Actions.
-- A product decision not covered by the docs → ask **one question with options** before coding. Docs conflict → state it and ask; `docs/spec/` wins.
+- Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
 - **Do not edit `docs/`** (the project chat owns it). Propose doc changes in the PR description.
 
 ## Read only what the task needs
@@ -60,27 +60,25 @@ Mobile first (390 px); every screen has empty, loading (skeleton), error and off
 
 ## Workflow
 
-- Branch → PR → GitHub Actions. Never commit to `main`. Task PRs target `version/<current version>` (decision 95); PRs that change `firestore.rules` go to `main` first, and only if safe for the live app. A finished version reaches `main` in one PR. Test a version on its permanent test site `callofdungeons-test.web.app` (live database, `spec/tech.md`).
-- **You merge your own PR** only when every check is green, the PR has no open question for the owner and it does not weaken `firestore.rules` (those only the owner merges). After merging, check the deploy (into `main`: «Deploy to Firebase Hosting on merge»; into `version/*`: «Deploy version branch preview» to the test site) and report.
-- Small PRs, one task or screen group each. PR description: what changed, which `docs/spec/` sections, which acceptance criteria / test IDs are covered, open questions, proposed doc changes.
+- Branch → PR → GitHub Actions. Never commit to `main`. **Merge order (decision 191):** PRs with `firestore.rules` go to `main` first (only if safe for the live app), then task PRs into `version/<version>`, then the version into `main`, then the release docs. Test site: `callofdungeons-test.web.app` (live database, `spec/tech.md`).
+- **You merge your own PR** only when every check is green, it has no open question for the owner and does not weaken or widen `firestore.rules` (those only the owner merges). Then check the deploy and report.
+- **One task per PR.** Description: what changed, `docs/spec/` sections, test IDs covered, **test results**, open questions, proposed doc changes. No results → not done.
 - For every feature: acceptance criteria and edge cases — offline, deletion, foreign user, interrupted operation. Test cases: ID / preconditions / steps / expected.
 - Any change to `firestore.rules` → update `tests/rules.test.js`; all must pass on the emulator. Never weaken rules to make the app work.
 - Secrets are never committed; the Firebase web config is public and may live in code.
-- Skills: only those in `.claude/skills/` (table below). Do not add others without the owner's decision. No Firebase MCP server.
+- Skills: only those below; no others without the owner's decision. No Firebase MCP server.
 
 ## Skills: when to use which
 
-| Skill | Use when |
-| --- | --- |
-| `firebase-firestore` | writing Firestore queries, listeners, batches, indexes (`firestore.indexes.json`); always together with `docs/data/code-rules.md` |
-| `firestore-rules-creation` | changing `firestore.rules` (then `tests/rules.test.js`, see Workflow) |
-| `firebase-security-rules-auditor` | reviewing `firestore.rules` before a PR that touches them, or when the owner asks for an audit; report only, no rule changes in the same step |
-| `firebase-auth-basics` | sign-in work (Google button, email link) and `request.auth` in rules |
-| `firebase-hosting-basics` | `firebase.json` hosting config, deploy and preview workflows |
-| `firebase-basics` | Firebase CLI, emulators, project selection (`demo-callofdungeons` for tests) |
-| `playwright-cli` | checking a screen in a real browser (390 px), screenshots for a PR, writing or debugging `e2e/` tests; use `npx playwright cli` (the project's Playwright) |
-| `systematic-debugging` | any failing test, red CI check, or bug: find the root cause before changing code |
-| `verification-before-completion` | before saying a task is done, committing, opening or merging a PR: run `typecheck`, `test:unit`, `test`, `test:e2e`, `build` as relevant and quote the result |
+- `firebase-firestore`: queries, listeners, batches, indexes; always with `code-rules.md`
+- `firestore-rules-creation`: changing `firestore.rules`
+- `firebase-security-rules-auditor`: before a PR that touches the rules; report only
+- `firebase-auth-basics`: sign-in, `request.auth`
+- `firebase-hosting-basics`: hosting config, deploy workflows
+- `firebase-basics`: CLI, emulators (`demo-callofdungeons`)
+- `playwright-cli`: checking a screen (390 px), PR screenshots, `e2e/`; run `npx playwright cli`
+- `systematic-debugging`: any failing test, red check or bug, before changing code
+- `verification-before-completion`: before «done», a commit or a PR
 
 ## Don'ts
 
