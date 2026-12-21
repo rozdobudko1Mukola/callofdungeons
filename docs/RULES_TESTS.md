@@ -1,7 +1,7 @@
-# Поклик Підземелля: Firestore access rules 0.1 — test cases
+# Поклик Підземелля: Firestore access rules — test cases
 
 Test cases for the access rules (`firestore.rules`): ID / preconditions / steps / expected.
-Status: all tests pass on the emulator; the current number is in the GitHub Actions run (job `rules`), not here. Rules: v4 plus combat preparation (`phase`, PR #112).
+Status: all tests pass on the emulator; the current number is in the GitHub Actions run (job `rules`), not here.
 
 UI names and glossary terms stay in Ukrainian in quotes («Стани», «Виснаження», «Отруєний»).
 
@@ -9,7 +9,7 @@ UI names and glossary terms stay in Ukrainian in quotes («Стани», «Ви�
 
 | File | What it is |
 | --- | --- |
-| `firestore.rules` | access rules (same text as `firestore.rules`) |
+| `firestore.rules` | access rules |
 | `tests/rules.test.js` | automated rules tests (Vitest + `@firebase/rules-unit-testing`); each test name starts with its test-case ID |
 | `tests/batches.test.ts` | the app's own batches against the rules |
 | `package.json`, `package-lock.json`, `vitest.config.js` | dependencies and test settings |
@@ -21,32 +21,14 @@ UI names and glossary terms stay in Ukrainian in quotes («Стани», «Ви�
 - **Automatically:** GitHub Actions runs the tests on every pull request with code (docs-only PRs run nothing; a push to `main` does not run them), and manually («Run workflow»). Results are on the Actions tab and in the pull request.
 - **Manually:** needs Node.js 20+ and Java 11+ (the Firestore emulator is written in Java). Run `npm install`, then `npm test`: it starts the emulator (project `demo-callofdungeons`, nothing goes to the real database), runs the tests and stops the emulator. The first run downloads the emulator (about 60 MB) from `storage.googleapis.com`.
 
-## Run results (16.12.2026)
+## What the tests proved
 
-- **All tests pass** (68 of 68 for `firestore.rules`, then 76 of 76 for `firestore.rules`), locally in Claude's environment and in GitHub Actions. 18.12.2026 (rules v3, 0.2 combat, PR #61): rules and batch tests 128 of 128.
-- **Test control:** with "allow everything for signed-in users" rules, 52 tests fail (all the deny checks) and 16 allow checks pass. So the tests do catch extra permissions.
-- **R-MEM-05, R-CHR-12:** the master's query by `campaignId` passes even though the rule reads the campaign via `get()`. A copy of `masterUid` in memberships and characters is not needed (spec question 27 closed).
-- **R-USR-03, R-CHR-05:** Cyrillic string length is counted in characters: 40 letters pass, 41 fail. The UI must count the same way (risk 16 in `DATA_MODEL`).
-- No scenario exceeded the limit of 20 `get()`/`exists()` calls per batch; the largest batch is character replacement (R-REP-01).
+- **Test control (16.12.2026):** with "allow everything for signed-in users" rules all the deny checks fail, so the tests do catch extra permissions.
+- **R-MEM-05, R-CHR-12:** the master's query by `campaignId` passes although the rule reads the campaign via `get()`; no copy of `masterUid` is needed.
+- **R-USR-03, R-CHR-05:** Cyrillic length is counted in characters: 40 letters pass, 41 fail. The UI must count the same way (`data/risks.md`, 16).
+- No scenario exceeds 20 `get()`/`exists()` calls per batch; the largest batch is character replacement (R-REP-01).
 
-## What developers must know (for CLAUDE.md)
-
-1. **System blocks** live in `sheet/public.system`: `hp`, `ac`, `passivePerception`, `initiativeBonus`, `conditions` (block «Стани»: `data` = {`items`: [names], `exhaustion`: 0–6}, always `dynamic`, never locked). The position in a tab is stored in the block itself (`tabId`, `order`). Regular blocks stay in `tabs.{tabId}.blocks`.
-2. **Lock:** the app does not use it since 0.3 (decision 101); the rules still reject a lock on a dynamic system block.
-3. **Units in settings:** `distanceUnit` is `m` or `ft`, `weightUnit` is `kg` or `lb`.
-4. **Character code:** 8 characters from `A–H J K M N P–Z 2–9`, no O, 0, I, 1, L.
-5. **A character document always has `campaignId` and `unlinkReason`** (may be `null`). Without them the master's campaign query fails.
-6. **Batches the rules require:**
-   - create campaign: campaign + master membership;
-   - create or restore character: character + code + public sheet (private if needed);
-   - rename character, change class or level: character + `preview` in the code;
-   - add character: membership + character `campaignId` + code `campaignId`;
-   - replace character: unlink the old one (character + code) + membership + link the new one (character + code);
-   - remove player: delete membership + unlink character + code;
-   - delete character: both sheets + character + code.
-7. **Deleting a campaign, order:** first each player as a separate «remove» batch with `unlinkReason: campaignDeleted`, then the master membership and the campaign itself.
-8. **Combat and applied states** are open from 0.2 (rules v3): combat — campaign master only; applied states — master writes, owner reads own with a query on `ownerUid`. **Notes, log and bestiary** stay closed. The player's own states live in the sheet (`system.conditions`).
-9. **Own condition names** are not checked one by one by the rules (they cannot iterate a list): length 1–30, string type, case-insensitive duplicates and the ban on a custom «Виснаження» are enforced by the app and its tests. Each is opened with its own version.
+What the app must do to pass the rules (batches, order, limits): `data/code-rules.md`.
 
 ## Test cases
 
@@ -178,6 +160,16 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - R-CMB-06 / master / write a combat document other than `current` / denied
 - R-CMB-07 / master / round 0 or 1.5, `turn` not a string, participants not a map, extra key, no `out` / denied
 - R-CMB-08 / master / delete the campaign with the combat in the same batch / allowed
+- R-CMB-09 / — / combat in a new campaign created by another master; combat without a campaign / both denied
+
+### Combat preparation (0.4, decision 149)
+
+- R-CMB-10 / master / `phase: prep`, round 0, empty `turn` / allowed
+- R-CMB-11 / master / `prep` with round 1 or with a turn; `active` with round 0; `phase: other`; `phase: true` / all denied
+- R-CMB-12 / combat in `prep` / «Почати бій» as one write; back to `prep` / allowed; denied
+- R-CMB-13 / combat without `phase` (0.3.x) / changes; to `prep` / allowed; denied
+- R-CMB-14 / combat in `prep` / an old client writes the whole combat without `phase` / allowed
+- R-CMB-15 / player of the campaign / read the preparation / denied
 
 ### Applied states (0.2)
 
@@ -189,6 +181,17 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - R-APS-06 / master / apply to a character of another campaign or with a wrong `ownerUid` / denied
 - R-APS-07 / master / state empty, longer than 30 or with an edge space, `appliedByUid` not self, rounds 0, note longer than 200, extra key / denied; state of 30 / allowed
 - R-APS-08 / master / remove a player and his states in one batch / allowed
+- R-APS-09 / a state of ch_carol left from an earlier stay in c1 / alice adds ch_carol again and deletes the state in the same batch / allowed
+
+### Campaign conditions and card order (0.3)
+
+- R-STL-01 / alice / change the list and descriptions in one write; rename; delete / allowed
+- R-STL-02 / alice / more than 30 conditions / denied
+- R-STL-03 / alice / description of 500 chars; 501; not a string (each of the 30 is checked) / allowed; denied; denied
+- R-STL-04 / alice / description for a name not in the list / denied
+- R-STL-05 / bob, outsider / change the list or descriptions / denied
+- R-STL-06 / dave / create a campaign with or without descriptions; with more than 30 conditions / allowed; denied
+- R-DO-06 / alice; bob; carol / change `settings.cardOrder` / allowed; denied; denied
 
 ### Campaign settings (0.3.1, decision 140)
 
@@ -206,8 +209,3 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - The master removed and immediately returned a player while the player was offline: after sync the «Вас прибрано» notice does not appear.
 - The unlink notice is not shown on a new device (decision 16.12).
 - «Стани» block: a custom condition of 31 chars, of spaces only, «отруєний» next to «Отруєний», and a custom «Виснаження» are not written (app); the 21st condition is not added, offline too; a condition added offline reaches the master after sync.
-- A character created before rules v2 (without `conditions`): any change to its public sheet is denied. Delete or complete test characters during the transfer.
-
-## Test code
-
-The v3 appendix (a `git diff` adding `conditions` to the test sheet and tests R-SHT-13–20) has been applied: the code is in `tests/rules.test.js` in the repository.

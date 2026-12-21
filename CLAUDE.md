@@ -16,25 +16,30 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 
 | Task about | Read |
 | --- | --- |
-| any data write or query | `docs/data/code-rules.md` (always), then `data/collections.md`, `data/scenarios.md` |
+| any data write or query | `docs/data/code-rules.md` (always), then `data/collections.md`, `data/scenarios.md`; sheet documents `data/sheet-data.md` |
 | access rules | `firestore.rules`, `docs/data/access.md`, `docs/RULES_TESTS.md` |
-| sheet, blocks, modes, tablet | `docs/spec/sheet.md`, `design/components.md`, `design/layout.md` |
+| sheet: modes, tabs, HP, tablet | `docs/spec/sheet.md`, `design/components.md`, `design/layout.md` |
+| block types, number fields, ⚙, minimal set | `docs/spec/blocks.md` |
 | «Список» block | `docs/spec/list-block.md` |
 | «Стани» block | `docs/spec/conditions.md` |
 | home screen, create forms, field rules | `docs/spec/home.md` |
 | sign-in | `docs/spec/login.md` |
-| dashboard, settings, players, add by code, read-only sheet | `docs/spec/campaign.md` |
-| profile, sheet menu, delete, backup file | `docs/spec/profile-backup.md` |
-| combat, applied states (0.2+) | `docs/spec/combat.md` |
+| dashboard, read-only sheet | `docs/spec/dashboard.md` |
+| campaign settings, players, conditions list | `docs/spec/campaign.md` |
+| add or replace by code | `docs/spec/add-character.md` |
+| profile, sheet menu, unlink notice, delete | `docs/spec/profile.md` |
+| backup files, restore | `docs/spec/backup.md` |
+| combat, applied states | `docs/spec/combat.md`; preparation `docs/spec/combat-prep.md` |
+| bestiary, «З бестіарію» (0.5) | `docs/spec/bestiary.md` |
 | records, pinned, companion (0.8) | `docs/spec/records.md` |
 | landing, sample characters, how-to (0.7) | `docs/spec/landing.md` |
 | stack, offline, hosting, process | `docs/spec/tech.md` |
 | screens and transitions | `docs/spec/navigation.md` |
-| UI states, texts, accessibility | `docs/design/states-text.md`; tokens `design/tokens.md`; icons, logo, ornament `design/icons-brand.md` |
+| UI states, texts, accessibility | `docs/design/states-text.md`, `design/acceptance.md`; tokens `design/tokens.md`; icons, logo, ornament `design/icons-brand.md` |
 | mockups | `docs/design/README.md`, then the artboards in `docs/design/*-<version>/` |
 | words | `docs/GLOSSARY.md` |
 
-Never read `docs/DECISIONS.md`, `docs/CHANGELOG.md` or `docs/archive/` unless the task says so. Search a file for the section you need instead of reading it whole.
+Never read `docs/DECISIONS.md`, `docs/CHANGELOG.md`, `docs/archive/` or `docs/tasks/done/` unless the task says so. Search a file for the section you need instead of reading it whole.
 
 ## Stack and commands
 
