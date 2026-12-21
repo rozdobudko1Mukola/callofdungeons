@@ -826,6 +826,89 @@ describe('Заміна, прибирання, видалення кампані�
   });
 });
 
+// Документ кампанії видалено раніше за відв'язку гравців (рішення 187, сценарій 6a).
+describe('Відв\'язка від видаленої кампанії (0.4.1)', () => {
+  const dropCampaign = ({ membership: withMembership = false } = {}) =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore(), 'campaigns/c1'));
+      if (withMembership) await deleteDoc(doc(ctx.firestore(), 'memberships/c1_bob'));
+    });
+  const codeRef = (db) => doc(db, `characterCodes/${CODES.ch_bob}`);
+  const unlink = { campaignId: null, unlinkReason: 'campaignDeleted' };
+
+  it('R-SUL-01: кампанії немає — bob відв\'язує персонажа, код і своє членство одним пакетом', async () => {
+    await dropCampaign();
+    const db = as('bob');
+    await assertSucceeds(removeBobBatch(db, { reason: 'campaignDeleted' }).commit());
+    const ch = (await getDoc(doc(db, 'characters/ch_bob'))).data();
+    expect(ch).toEqual({ ...character('bob', CODES.ch_bob, null), unlinkReason: 'campaignDeleted' });
+    expect((await getDoc(codeRef(db))).data().campaignId).toBeNull();
+  });
+
+  it('R-SUL-02: кампанія існує — той самий пакет відхилено', async () => {
+    await assertFails(removeBobBatch(as('bob'), { reason: 'campaignDeleted' }).commit());
+    await assertFails(removeBobBatch(as('bob'), { reason: 'campaignDeleted', withMembershipDelete: false }).commit());
+  });
+
+  it('R-SUL-03: чужий користувач не відв\'язує чужого персонажа', async () => {
+    await dropCampaign();
+    // carol і dave — інші гравець і майстер, alice — колишній майстер.
+    for (const uid of ['eve', 'carol', 'dave', 'alice']) {
+      const db = as(uid);
+      await assertFails(removeBobBatch(db, { reason: 'campaignDeleted' }).commit());
+      await assertFails(deleteDoc(doc(db, 'memberships/c1_bob')));
+    }
+  });
+
+  it('R-SUL-04: лише персонаж або лише код — відхилено', async () => {
+    await dropCampaign();
+    const db = as('bob');
+    await assertFails(updateDoc(doc(db, 'characters/ch_bob'), unlink));
+    await assertFails(updateDoc(codeRef(db), { campaignId: null }));
+  });
+
+  it('R-SUL-05: інша причина, інша кампанія чи зайва зміна — відхилено', async () => {
+    await dropCampaign();
+    const db = as('bob');
+    const batch = (ch, code) => {
+      const b = writeBatch(db);
+      b.update(doc(db, 'characters/ch_bob'), ch);
+      b.update(codeRef(db), code);
+      return b.commit();
+    };
+    await assertFails(batch({ ...unlink, unlinkReason: 'removed' }, { campaignId: null }));
+    await assertFails(batch({ ...unlink, unlinkReason: null }, { campaignId: null }));
+    await assertFails(batch({ campaignId: 'c2', unlinkReason: null }, { campaignId: 'c2' }));
+    await assertFails(batch({ ...unlink, campaignId: 'c2' }, { campaignId: 'c2' }));
+    await assertFails(batch({ ...unlink, race: 'Ельф' }, { campaignId: null }));
+    await assertFails(batch(unlink, { campaignId: null, ownerDisplayName: 'Інший' }));
+  });
+
+  it('R-SUL-06: членства вже немає — вистачає персонажа й коду', async () => {
+    await dropCampaign({ membership: true });
+    const db = as('bob');
+    await assertSucceeds(removeBobBatch(db, { reason: 'campaignDeleted', withMembershipDelete: false }).commit());
+  });
+
+  it('R-SUL-07: кампанія існує — гравець не видаляє своє членство', async () => {
+    await assertFails(deleteDoc(doc(as('bob'), 'memberships/c1_bob')));
+  });
+
+  it('R-SUL-08: після відв\'язки персонажа можна видалити або додати в іншу кампанію', async () => {
+    const drop = async () => {
+      await dropCampaign();
+      await assertSucceeds(removeBobBatch(as('bob'), { reason: 'campaignDeleted' }).commit());
+    };
+    await drop();
+    await assertSucceeds(deleteCharBatch(as('bob'), 'ch_bob').commit());
+
+    await env.clearFirestore();
+    await seed();
+    await drop();
+    await assertSucceeds(addBatch(as('dave'), { cid: 'c2', uid: 'bob', chid: 'ch_bob', code: CODES.ch_bob }).commit());
+  });
+});
+
 describe('Бій (0.2)', () => {
   const combat = (over = {}) => ({
     round: 1,

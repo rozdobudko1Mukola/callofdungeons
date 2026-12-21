@@ -7,6 +7,7 @@ rules_version = '2';
 //  - unlinkReason пише лише майстер; повідомлення на новому пристрої не показується.
 // v3 (18.12.2026, 0.2): відкрито накладені стани й бій. Нотатки, журнал і бестіарій заборонені.
 // v4 (19.12.2026, 0.3.1, рішення 140): у `settings` кампанії лише відомі ключі; `cardOrder` — список рядків, до 100.
+// v5 (21.12.2026, 0.4.1, рішення 187): кампанії вже немає — власник сам відв'язує свого персонажа.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -43,6 +44,10 @@ service cloud.firestore {
     function isMasterOf(cid) {
       return cid != null && campaignMaster(cid) == me();
     }
+    // Персонаж чи членство вказує на кампанію, документа якої вже немає (0.4.1, рішення 187).
+    function campaignGone(cid) {
+      return cid != null && !exists(campaignDoc(cid));
+    }
     function isMemberOf(cid) {
       return exists(memberDoc(cid, me()));
     }
@@ -60,7 +65,7 @@ service cloud.firestore {
         && validText(newData().displayName, 1, 40);
       allow delete: if false;
 
-      // Бестіарій (0.4) — ще не відкрито.
+      // Бестіарій (0.5) — ще не відкрито.
       match /bestiary/{creatureId} { allow read, write: if false; }
     }
 
@@ -194,7 +199,7 @@ service cloud.firestore {
         }
       }
 
-      // 0.4 — ще не відкрито.
+      // Нотатки й журнал (0.5) — ще не відкрито.
       match /notes/{id} { allow read, write: if false; }
       match /log/{id} { allow read, write: if false; }
     }
@@ -255,9 +260,11 @@ service cloud.firestore {
       }
 
       // Видаляє лише майстер кампанії (прибрати гравця, видалити кампанію).
+      // Виняток: гравець — своє членство, коли документа кампанії вже немає (сценарій 6a).
       allow delete: if signedIn()
         && (isMasterOf(oldData().campaignId)
-            || (oldData().uid == me() && oldData().role == 'master'));
+            || (oldData().uid == me() && oldData().role == 'master')
+            || (oldData().uid == me() && oldData().role == 'player' && campaignGone(oldData().campaignId)));
     }
 
     // ---------- characterCodes ----------
@@ -291,7 +298,7 @@ service cloud.firestore {
       allow update: if signedIn() && validCodeDoc()
         && newData().characterId == oldData().characterId
         && newData().ownerUid == oldData().ownerUid
-        && (ownerCodeUpdate() || masterCodeUpdate());
+        && (ownerCodeUpdate() || masterCodeUpdate() || ownerCodeSelfUnlink());
 
       function ownerCodeUpdate() {
         return oldData().ownerUid == me()
@@ -307,6 +314,15 @@ service cloud.firestore {
           && changed().hasOnly(['campaignId'])
           && ((before == null && isMasterOf(after)) || (after == null && isMasterOf(before)))
           && orNull(getAfter(charDoc(oldData().characterId)).data, 'campaignId') == after;
+      }
+
+      // Кампанії вже немає: власник скидає campaignId коду лише разом з персонажем (сценарій 6a).
+      function ownerCodeSelfUnlink() {
+        return oldData().ownerUid == me()
+          && changed().hasOnly(['campaignId'])
+          && orNull(newData(), 'campaignId') == null
+          && campaignGone(orNull(oldData(), 'campaignId'))
+          && orNull(getAfter(charDoc(oldData().characterId)).data, 'campaignId') == null;
       }
 
       allow delete: if signedIn()
@@ -349,9 +365,9 @@ service cloud.firestore {
       allow update: if signedIn() && validCharacterMeta(newData())
         && newData().ownerUid == oldData().ownerUid
         && newData().characterCode == oldData().characterCode
-        && (ownerCharUpdate() || masterAdd() || masterUnlink());
+        && (ownerCharUpdate() || masterAdd() || masterUnlink() || ownerSelfUnlink());
 
-      // Власник змінює все, крім кампанії й причини відв'язки; копії в коді — тим самим пакетом.
+      // Власник змінює все, крім кампанії й причини відв'язки (виняток — ownerSelfUnlink); копії в коді — тим самим пакетом.
       function ownerCharUpdate() {
         let code = getAfter(codeDoc(oldData().characterCode)).data;
         return oldData().ownerUid == me()
@@ -384,6 +400,17 @@ service cloud.firestore {
           && orNull(newData(), 'campaignId') == null
           && newData().unlinkReason in ['removed', 'campaignDeleted', 'replaced']
           && (!existsAfter(mPath) || getAfter(mPath).data.characterId != chid)
+          && orNull(getAfter(codeDoc(oldData().characterCode)).data, 'campaignId') == null;
+      }
+
+      // Документа кампанії вже немає: власник сам відв'язує персонажа, код — тим самим
+      // пакетом (сценарій 6a). Поки кампанія існує, це робить лише майстер.
+      function ownerSelfUnlink() {
+        return oldData().ownerUid == me()
+          && changed().hasOnly(['campaignId', 'unlinkReason'])
+          && orNull(newData(), 'campaignId') == null
+          && newData().unlinkReason == 'campaignDeleted'
+          && campaignGone(orNull(oldData(), 'campaignId'))
           && orNull(getAfter(codeDoc(oldData().characterCode)).data, 'campaignId') == null;
       }
 
