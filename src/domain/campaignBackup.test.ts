@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { campaignBackupFile } from '../test/campaignBackupFixture';
+import { creatureData } from './bestiary';
+import { backupCreatures, campaignBackupFile, campaignBackupFileV1 } from '../test/campaignBackupFixture';
 import { CAMPAIGN_BACKUP_FORMAT, campaignBackupFileName, readCampaignBackup } from './campaignBackup';
 import { makeBackup } from './backup';
 import { newPublicSheet } from './sheet';
@@ -18,7 +19,9 @@ describe('campaign copy (decision 131)', () => {
   it('CB-01: the file holds format, settings, descriptions, combat, roster and applied states', () => {
     const f = JSON.parse(campaignBackupFile());
     expect(f.format).toBe(CAMPAIGN_BACKUP_FORMAT);
-    expect(f.formatVersion).toBe(1);
+    expect(f.formatVersion).toBe(2);
+    expect(f.bestiary).toEqual(backupCreatures);
+    expect(f.combat.participants.n1).toMatchObject({ creatureId: 'srd-goblin', speed: '6 м' });
     expect(f.campaign).toEqual({
       name: 'Загублені копальні',
       settings: {
@@ -66,7 +69,7 @@ describe('campaign copy (decision 131)', () => {
   });
 
   it('a newer format version: its own reason', () => {
-    expect(reason(campaignBackupFile((f) => (f.formatVersion = 2)))).toBe('newer');
+    expect(reason(campaignBackupFile((f) => (f.formatVersion = 3)))).toBe('newer');
   });
 
   it('CB-05: limits as the rules: 31 states, a repeat, a long description or name, a description of no state', () => {
@@ -99,6 +102,36 @@ describe('campaign copy (decision 131)', () => {
     expect(plan(campaignBackupFile((f) => (f.campaign.settings.conditionDescriptions.Натхненний = ''))).conditions.descriptions).toEqual(
       {},
     );
+  });
+
+  it('BB-01: every creature with its id, all fields and notes; NPCs keep creatureId and speed', () => {
+    const p = plan(campaignBackupFile());
+    expect(p.creatures.map((c) => ({ id: c.id, ...creatureData(c) }))).toEqual(backupCreatures);
+    expect(p.combat!.participants.n1).toMatchObject({ creatureId: 'srd-goblin', speed: '6 м' });
+    expect(p.combat!.participants.n2).not.toHaveProperty('creatureId');
+  });
+
+  it('BB-05: a file of version 1 is restored without creatures', () => {
+    const p = plan(campaignBackupFileV1());
+    expect(p.creatures).toEqual([]);
+    expect(Object.keys(p.combat!.participants)).toEqual(['n1', 'n2']);
+  });
+
+  it.each<[string, (f: any) => void]>([
+    ['a name of 41 letters', (f) => (f.bestiary[1].name = 'я'.repeat(41))],
+    ['no name', (f) => delete f.bestiary[1].name],
+    ['hpMax in words', (f) => (f.bestiary[0].hpMax = 'сім')],
+    ['ac 1000', (f) => (f.bestiary[0].ac = 1000)],
+    ['five abilities', (f) => f.bestiary[0].abilities.pop()],
+    ['a long ability', (f) => (f.bestiary[0].abilities[0] = 'я'.repeat(13))],
+    ['actions of 5001', (f) => (f.bestiary[0].actions = 'я'.repeat(5001))],
+    ['notes not a text', (f) => (f.bestiary[0].notes = 5)],
+    ['the same id twice', (f) => (f.bestiary[1].id = 'c-full')],
+    ['an id with a slash', (f) => (f.bestiary[1].id = 'a/b')],
+    ['no bestiary in version 2', (f) => delete f.bestiary],
+    ['a long speed of an NPC', (f) => (f.combat.participants.n1.speed = 'я'.repeat(101))],
+  ])('BB-06: %s breaks the whole file', (_, edit) => {
+    expect(reason(campaignBackupFile(edit))).toBe('bad');
   });
 
   it('file name from the campaign name and the date', () => {
