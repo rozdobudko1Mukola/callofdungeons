@@ -34,6 +34,7 @@ describe('«Стани» of the campaign (0.3, 125–128)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Змінити Отруєний' }));
     const sheet = screen.getByRole('dialog', { name: 'Отруєний' });
     expect(within(sheet).getByLabelText(/Назва/)).toHaveValue('Отруєний');
+    expect(sheet).toHaveFocus(); // AC-03
     await userEvent.type(within(sheet).getByLabelText(/Опис/), '– перешкода на атаки{Enter}– перешкода на перевірки');
     await userEvent.click(within(sheet).getByRole('button', { name: 'Зберегти' }));
     expect(actions.updateConditionList).toHaveBeenCalledTimes(1);
@@ -78,6 +79,7 @@ describe('«Стани» of the campaign (0.3, 125–128)', () => {
     renderApp(signedIn(), [PATH]);
     await userEvent.click(screen.getByRole('button', { name: 'Додати стан' }));
     const sheet = screen.getByRole('dialog', { name: 'Новий стан' });
+    expect(sheet).toHaveFocus(); // AC-03
     await userEvent.type(within(sheet).getByLabelText(/Назва/), 'отруєний');
     await userEvent.type(within(sheet).getByLabelText(/Опис/), 'текст');
     await userEvent.click(within(sheet).getByRole('button', { name: 'Зберегти' }));
@@ -88,6 +90,7 @@ describe('«Стани» of the campaign (0.3, 125–128)', () => {
     await userEvent.clear(within(sheet).getByLabelText(/Назва/));
     await userEvent.click(within(sheet).getByRole('button', { name: 'Зберегти' }));
     expect(within(sheet).getByText('Введіть назву стану')).toBeInTheDocument();
+    expect(within(sheet).getByLabelText(/Назва/)).toHaveFocus(); // AC-06
     expect(actions.updateConditionList).not.toHaveBeenCalled();
   });
 

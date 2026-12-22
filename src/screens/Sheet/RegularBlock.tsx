@@ -663,7 +663,7 @@ function RowValue({ name, value, editable, onCommit }: { name: string; value: st
       inputMode="text"
       aria-label={uk.sheet.rowValueField(name)}
       value={text}
-      autoFocus
+      autoFocus // Opened by a tap on the number itself (240).
       autoComplete="off"
       enterKeyHint="done"
       onFocus={(e) => e.currentTarget.select()}

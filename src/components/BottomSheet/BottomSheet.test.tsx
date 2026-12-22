@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { BottomSheet } from './BottomSheet';
 
@@ -76,5 +78,34 @@ describe('BottomSheet: drag down (0.4-fixes item 8)', () => {
     expect(body.scrollTop).toBe(20);
     expect(onClose).not.toHaveBeenCalled();
     expect(dialog.style.transform).toBe('');
+  });
+});
+
+describe('BottomSheet: no automatic cursor (0.6, decision 240)', () => {
+  function Opener() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Відкрити
+        </button>
+        {open && (
+          <BottomSheet title="Форма" onClose={() => setOpen(false)} closeButton={false}>
+            <input aria-label="Назва" />
+          </BottomSheet>
+        )}
+      </>
+    );
+  }
+
+  it('AC-07 / keyboard / open, Tab, Esc / focus on the sheet, the first Tab to its first element, Esc returns it to the button', async () => {
+    render(<Opener />);
+    await userEvent.click(screen.getByRole('button', { name: 'Відкрити' }));
+    expect(screen.getByRole('dialog', { name: 'Форма' })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('textbox', { name: 'Назва' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Відкрити' })).toHaveFocus();
   });
 });

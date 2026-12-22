@@ -262,7 +262,7 @@ function PlayerInitiative({ name, value, onSave }: { name: string; value: number
         aria-label={t.initiativeOf(name)}
         inputMode="numeric"
         enterKeyHint="done"
-        autoFocus
+        autoFocus // Opened by a tap on the number itself (240).
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}

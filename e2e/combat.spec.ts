@@ -314,7 +314,12 @@ test('CP-E1 (CP-01, CP-02, CP-06, CP-08): prepare, add NPCs and initiative, relo
   await expect(add.getByRole('button', { name: 'З бестіарію' })).toBeEnabled();
   await add.getByRole('button', { name: 'НПС або монстр' }).click();
   const form = page.getByRole('dialog', { name: 'Додати НПС' });
-  await form.getByRole('textbox', { name: 'Назва' }).fill('Гоблін');
+  // AC-01, AC-07 (240): no cursor in a field; one tap on «Назва» starts typing; Tab stays inside.
+  await expect(form).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(form.locator(':focus')).toHaveCount(1);
+  await form.getByRole('textbox', { name: 'Назва' }).click();
+  await page.keyboard.type('Гоблін');
   await form.getByRole('button', { name: 'Більше' }).click();
   await form.getByRole('textbox', { name: 'Ініціатива' }).fill('14');
   await form.getByRole('button', { name: 'Додати 2' }).click();

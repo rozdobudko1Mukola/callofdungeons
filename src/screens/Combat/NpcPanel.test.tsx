@@ -245,7 +245,7 @@ describe('NPC panel and «Змінити» (0.5.1)', () => {
       expect(screen.queryByRole('button', { name: 'Меню НПС' })).toBeNull();
       expect(screen.getByText('Шабля.')).toBeInTheDocument();
       await press('Змінити');
-      expect(field(/^Назва/)).toHaveFocus();
+      expect(screen.getByRole('group', { name: 'Змінити' })).toHaveFocus();
       await type('КЗ', '17');
       await press('Готово');
       expect(box('КЗ')).toHaveTextContent(/^КЗ17$/);
@@ -253,11 +253,11 @@ describe('NPC panel and «Змінити» (0.5.1)', () => {
     });
   }
 
-  it('NP-14, NP-15 / phone / «Змінити» focuses the name; «Назад» → the panel with focus on «Змінити», then the queue', async () => {
+  it('NP-14, NP-15 / phone / «Змінити» focuses the form, not a field (AC-02); «Назад» → the panel with focus on «Змінити», then the queue', async () => {
     two();
     const { router } = open('/npc/n_1');
     await press('Змінити');
-    expect(field('Назва')).toHaveFocus();
+    expect(screen.getByRole('group', { name: 'Змінити' })).toHaveFocus();
     await userEvent.clear(field('Назва'));
     await userEvent.type(field('Назва'), 'Ватажок');
     await press('Назад');

@@ -79,7 +79,7 @@ test('NP-E1 (NP-03, 08, 11, 14): the form on the phone and desktop, offline, the
   await page.getByRole('button', { name: 'Зняти стан Отруєний' }).click();
   await expect(page.getByRole('button', { name: 'Зняти стан Отруєний' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Змінити' }).click();
-  await expect(page.getByRole('textbox', { name: 'Назва' })).toBeFocused();
+  await expect(page.getByRole('group', { name: 'Змінити' })).toBeFocused();
   await shot(page, 'npc-form');
   await page.getByRole('textbox', { name: 'КЗ' }).fill('17');
   const done = page.getByRole('button', { name: 'Готово' });
@@ -127,7 +127,7 @@ test('NP-E2 (NP-07, 09, 13): tablet and desktop panel, the drawer of preparation
   await expect(drawer.getByRole('button', { name: 'Меню НПС' })).toHaveCount(0);
   await shot(page, 'npc-prep');
   await drawer.getByRole('button', { name: 'Змінити' }).click();
-  await expect(drawer.getByRole('textbox', { name: 'Назва' })).toBeFocused();
+  await expect(drawer.getByRole('group', { name: 'Змінити' })).toBeFocused();
   await shot(page, 'npc-prep-form');
   await drawer.getByRole('textbox', { name: 'Назва' }).fill('Ватажок');
   await drawer.getByRole('button', { name: 'Готово' }).click();

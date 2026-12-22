@@ -243,8 +243,10 @@ describe('Combat manager (0.2)', () => {
     expect(within(add).queryByText('Гравці поза боєм')).toBeNull();
     await userEvent.click(within(add).getByRole('button', { name: 'НПС або монстр' }));
     const form = screen.getByRole('dialog', { name: 'Додати НПС' });
+    expect(form).toHaveFocus(); // AC-01
     await userEvent.click(within(form).getByRole('button', { name: 'Додати 1' }));
     expect(within(form).getByText('Введіть назву')).toBeInTheDocument();
+    expect(within(form).getByRole('textbox', { name: 'Назва' })).toHaveFocus(); // AC-06
     expect(actions.updateCombat).not.toHaveBeenCalled();
     await userEvent.type(within(form).getByRole('textbox', { name: 'Назва' }), 'Гоблін');
     await userEvent.click(within(form).getByRole('button', { name: 'Більше' }));
@@ -642,7 +644,7 @@ describe('combat preparation (0.4, 149, 150, 167)', () => {
     let drawer = await open();
     expect(within(drawer).getByRole('button', { name: 'Прибрати з бою' })).toBeInTheDocument();
     expect(within(drawer).queryByRole('button', { name: 'Меню НПС' })).toBeNull();
-    expect(within(drawer).getByRole('button', { name: 'Закрити' })).toHaveFocus();
+    expect(drawer).toHaveFocus();
     await userEvent.click(within(drawer).getByRole('button', { name: 'Закрити' }));
     expect(screen.queryByRole('dialog')).toBeNull();
 
