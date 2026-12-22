@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>«Ресурс ±» з меню ⋯</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#e6a94e}a:hover{color:#c98f37}
+button,input{font-family:inherit;color:inherit;box-sizing:border-box}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #f5cf7a;outline-offset:2px}
+.ib{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;border-radius:10px;color:#b9ad9c;padding:0}
+.bb{border:1px solid #7a6a56;background:#28221c;color:#f2eadf}
+.fld{height:44px;border:1px solid #7a6a56;border-radius:10px;background:#28221c;font-size:16px;padding:0 12px}
+.btn{height:44px;border:1px solid #7a6a56;border-radius:10px;background:#28221c;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px}
+.btn:disabled{color:#8c8172;border-color:#3e362d;background:none;cursor:default}
+input::placeholder{color:#b9ad9c}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;overflow:hidden;position:relative;background:#14110e;color:#f2eadf;font-family:Manrope,sans-serif;font-size:15px;line-height:22px;font-weight:500;display:flex;flex-direction:column">
+<header style="height:64px;flex:none;display:flex;align-items:center;gap:4px;padding:0 16px 0 4px">
+<button class="ib" aria-label="Меню листа"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"></path></svg></button>
+<div style="flex:1;min-width:0"><h1 style="margin:0;font:700 24px/28px Alegreya,serif">Арін</h1><div style="font-size:13px;line-height:18px;color:#b9ad9c">Паладин 3</div></div>
+<div style="display:flex;border:1px solid #7a6a56;border-radius:10px;overflow:hidden"><button style="height:44px;border:0;background:none;padding:0 14px;font-size:14px;font-weight:700">Гра</button><button aria-pressed="true" style="height:44px;border:0;background:#e6a94e;color:#1a1208;padding:0 14px;font-size:14px;font-weight:700">Збірка</button></div>
+</header>
+<nav style="height:48px;flex:none;display:flex;gap:24px;padding:0 16px;border-bottom:1px solid #3e362d;font-weight:700"><button style="border:0;border-bottom:3px solid #e6a94e;background:none;padding:3px 0 0;font-size:15px;font-weight:700">Основна</button><button style="border:0;background:none;padding:0;font-size:15px;font-weight:700;color:#b9ad9c">Навички</button><button style="border:0;background:none;padding:0;font-size:15px;font-weight:700;color:#b9ad9c">Нотатки</button></nav>
+<main style="flex:1;min-height:0;overflow-y:auto;padding:12px 16px 24px">
+<section aria-label="Ресурси" style="border:1px solid #7a6a56;border-radius:16px;background:#1d1915;padding:8px 12px 12px">
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="#b9ad9c" aria-hidden="true"><circle cx="9" cy="5" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="9" cy="19" r="1.6"></circle><circle cx="15" cy="5" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="15" cy="19" r="1.6"></circle></svg><h2 style="margin:0;flex:1;font-size:16px;line-height:22px;font-weight:700">Ресурси</h2>
+<button class="ib bb" aria-label="Налаштування блока"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"></path><circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="17" r="2"></circle></svg></button>
+<button class="ib bb" aria-label="Видалити блок"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>
+<div aria-hidden="true" style="display:flex;gap:4px;padding:4px 48px 4px 4px;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#b9ad9c"><span style="flex:1">Назва</span><span style="width:64px;text-align:center">Зараз</span><span style="width:10px"></span><span style="width:64px;text-align:center">Макс.</span></div>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:4px;padding:4px 0 4px 4px;border-top:1px solid #3e362d">
+<span style="flex:1;min-width:0;overflow-wrap:anywhere;line-height:20px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ r.name }}</span>
+<input aria-label="{{ r.curLabel }}" value="{{ r.value }}" onChange="{{ r.setValue }}" placeholder="0" class="fld" inputmode="numeric" style="width:64px;flex:none;padding:0 4px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums">
+<span aria-hidden="true" style="width:10px;text-align:center;color:#b9ad9c">/</span>
+<input aria-label="{{ r.maxLabel }}" value="{{ r.max }}" onChange="{{ r.setMax }}" placeholder="∞" class="fld" inputmode="numeric" style="width:64px;flex:none;padding:0 4px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums">
+<button class="ib" aria-label="{{ r.menuLabel }}" onClick="{{ r.open }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</div>
+</sc-for>
+<div style="font-size:13px;line-height:18px;color:#b9ad9c;padding:8px 4px 12px">∞ — без межі: максимум порожній</div>
+<button class="btn" onClick="{{ addRow }}" style="width:100%">+ рядок</button>
+</section>
+</main>
+<div style="flex:none;padding:12px 16px 16px;border-top:1px solid #3e362d"><button style="width:100%;height:48px;border:0;border-radius:10px;background:#e6a94e;color:#1a1208;font-size:15px;font-weight:700">Перейти до гри</button></div>
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position:absolute;left:16px;right:16px;bottom:88px;display:flex;align-items:center;background:#28221c;border:1px solid #7a6a56;border-radius:10px;padding:4px 4px 4px 16px;box-shadow:0 6px 24px rgba(0,0,0,.45)"><span style="flex:1">{{ toastText }}</span><button onClick="{{ undo }}" style="height:44px;border:0;background:none;color:#e6a94e;font-size:15px;font-weight:700;padding:0 12px">Повернути</button></div>
+</sc-if>
+<sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
+<button aria-label="Закрити" onClick="{{ close }}" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:rgba(8,6,4,.72)"></button>
+<div role="dialog" aria-label="{{ sheetTitle }}" style="position:absolute;left:0;right:0;bottom:0;background:#1d1915;border-top:1px solid #7a6a56;border-radius:16px 16px 0 0;padding:16px 16px 24px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:8px"><h2 style="margin:0;flex:1;min-width:0;font:700 20px/26px Alegreya,serif">{{ sheetTitle }}</h2><button class="ib" aria-label="Закрити" onClick="{{ close }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#b9ad9c">Назва<input class="fld" value="{{ cur.name }}" onChange="{{ rename }}" maxlength="30" style="width:100%;font-weight:500;color:#f2eadf"></label>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button class="btn" disabled="{{ atTop }}" onClick="{{ up }}">▲ Вище</button><button class="btn" disabled="{{ atEnd }}" onClick="{{ down }}">▼ Нижче</button></div>
+<div style="font-size:13px;line-height:18px;color:#b9ad9c;text-align:center">{{ place }}</div>
+<sc-if value="{{ many }}" hint-placeholder-val="{{ true }}"><button class="btn" onClick="{{ remove }}" style="background:none;border-color:#ef6b55;color:#ef6b55">Видалити</button></sc-if>
+<sc-if value="{{ single }}" hint-placeholder-val="{{ false }}"><button class="btn" disabled="{{ true }}">Видалити</button><div style="font-size:13px;line-height:18px;color:#b9ad9c;text-align:center">Останній рядок не видаляється</div></sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { items: [{ name: 'Ки', value: '3', max: '5' }, { name: 'Кістки життя', value: '3', max: '3' }, { name: 'Покладання рук', value: '15', max: '15' }, { name: 'Золото', value: '12500', max: '' }], open: null, undo: null }; }
+renderVals() {
+const s = this.state, items = s.items, n = items.length, o = s.open, cur = o == null ? { name: '' } : items[o];
+const set = (i, p) => this.setState((st) => ({ items: st.items.map((x, k) => k === i ? { ...x, ...p } : x) }));
+const num = (e) => e.target.value.replace(/[^0-9]/g, '');
+const rows = items.map((x, i) => { const label = x.name || 'Рядок ' + (i + 1); return { name: label, value: x.value, max: x.max, curLabel: label + ', поточні', maxLabel: label + ', максимум, порожнє — без межі', menuLabel: 'Дії: ' + label, setValue: (e) => set(i, { value: num(e) }), setMax: (e) => set(i, { max: num(e) }), open: () => this.setState({ open: i, undo: null }) }; });
+const move = (d) => () => { const a = items.slice(); const t = a[o]; a[o] = a[o + d]; a[o + d] = t; this.setState({ items: a, open: o + d }); };
+return { rows, sheet: o != null, cur, sheetTitle: cur.name || 'Рядок ' + ((o || 0) + 1), atTop: o === 0, atEnd: o === n - 1, many: n > 1, single: n === 1, place: 'Місце ' + ((o || 0) + 1) + ' з ' + n, up: move(-1), down: move(1), rename: (e) => set(o, { name: e.target.value }), close: () => this.setState({ open: null }),
+remove: () => this.setState({ items: items.filter((x, k) => k !== o), open: null, undo: { items, name: cur.name || 'Рядок' } }),
+addRow: () => this.setState({ items: items.concat([{ name: '', value: '0', max: '' }]), open: n }),
+toast: !!s.undo, toastText: s.undo ? '«' + s.undo.name + '» видалено' : '', undo: () => this.setState({ items: s.undo.items, undo: null }) };
+}
+}
+</script>
+</body>
+</html>
