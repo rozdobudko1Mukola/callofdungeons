@@ -24,7 +24,7 @@ import { NOTE_SCHEMA_VERSION } from '../../domain/notes';
 import { addExamplesInBatch, restoreCreatures } from './bestiary';
 import { membershipId } from './ids';
 import { removePlayerBatch } from './players';
-import { deleteCombatInBatch, resetAppliedStatesInBatch } from './combat';
+import { deleteCombatInBatch, clearCharacterInBatch } from './combat';
 
 export type Created = {
   id: string;
@@ -155,7 +155,7 @@ export function updateCardOrder(db: Firestore, campaignId: string, uids: string[
   return updateDoc(doc(db, 'campaigns', campaignId), { 'settings.cardOrder': uids });
 }
 
-const LAST_BATCH_NOTES = 400;
+const LAST_BATCH_DOCS = 400;
 
 /**
  * Scenario 6: each player is removed by its own batch with
@@ -185,21 +185,23 @@ export async function deleteCampaign(db: Firestore, campaignId: string, masterUi
         characterCode,
         reason: 'campaignDeleted',
       });
-      await resetAppliedStatesInBatch(db, batch, campaignId, characterId);
+      await clearCharacterInBatch(db, batch, campaignId, characterId);
     } else {
       batch.delete(m.ref);
     }
     await batch.commit();
   }
-  const notes = (await getDocsFromServer(collection(db, 'campaigns', campaignId, 'notes'))).docs;
+  // Shown cards left without their player (0.9) go with the notes.
+  const found = await Promise.all(['notes', 'sharedCreatures'].map((name) => getDocsFromServer(collection(db, 'campaigns', campaignId, name))));
+  const docs = found.flatMap((snap) => snap.docs);
   // A batch holds 500 writes. The 200 notes of a campaign always go in the last one.
-  while (notes.length > LAST_BATCH_NOTES) {
+  while (docs.length > LAST_BATCH_DOCS) {
     const batch = writeBatch(db);
-    for (const n of notes.splice(0, LAST_BATCH_NOTES)) batch.delete(n.ref);
+    for (const d of docs.splice(0, LAST_BATCH_DOCS)) batch.delete(d.ref);
     await batch.commit();
   }
   const last = writeBatch(db);
-  for (const n of notes) last.delete(n.ref);
+  for (const d of docs) last.delete(d.ref);
   deleteCombatInBatch(db, last, campaignId);
   last.delete(doc(db, 'memberships', membershipId(campaignId, masterUid)));
   last.delete(doc(db, 'campaigns', campaignId));

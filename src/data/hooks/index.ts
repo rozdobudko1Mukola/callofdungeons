@@ -6,6 +6,7 @@ import { collection, doc, query, where } from 'firebase/firestore';
 import { parseCreature, type Creature } from '../../domain/bestiary';
 import { parseCombat, type Combat } from '../../domain/combat';
 import { parseNote, type Note } from '../../domain/notes';
+import { parseSharedCard, type SharedCard } from '../../domain/sharedCreatures';
 import {
   parseAppliedState,
   parseCampaign,
@@ -151,6 +152,19 @@ export function useBestiary(uid: string | null, attempt = 0): ListState<Creature
     uid && `users/${uid}/bestiary#${attempt}`,
     () => collection(db, 'users', uid as string, 'bestiary'),
     parseCreature,
+  );
+}
+
+/**
+ * Master: all cards shown to the players of the campaign (0.9). `local`: the
+ * campaign is not on the server yet, only the cache answers.
+ */
+export function useCampaignSharedCreatures(campaignId: string | null, attempt = 0, local = false): ListState<SharedCard> {
+  return useQuerySnapshot(
+    campaignId && `campaigns/${campaignId}/sharedCreatures#${attempt}${local ? '#local' : ''}`,
+    () => collection(db, 'campaigns', campaignId as string, 'sharedCreatures'),
+    parseSharedCard,
+    { cacheOnly: local },
   );
 }
 

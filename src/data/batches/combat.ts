@@ -73,17 +73,20 @@ export function removeAppliedState(db: Firestore, campaignId: string, stateId: s
 
 /**
  * Removed from the campaign, replaced or the campaign deleted: all states
- * applied to the character are reset in the same batch (spec «Накладені
- * стани»). Reads from the server: these operations need the network anyway.
+ * applied to the character are reset (spec «Накладені стани») and the cards
+ * shown to it are gone (0.9) in the same batch. Reads from the server: these
+ * operations need the network anyway.
  */
-export async function resetAppliedStatesInBatch(
+export async function clearCharacterInBatch(
   db: Firestore,
   batch: WriteBatch,
   campaignId: string,
   characterId: string,
 ): Promise<void> {
-  const snap = await getDocsFromServer(
-    query(collection(db, 'campaigns', campaignId, 'appliedStates'), where('characterId', '==', characterId)),
+  const found = await Promise.all(
+    ['appliedStates', 'sharedCreatures'].map((name) =>
+      getDocsFromServer(query(collection(db, 'campaigns', campaignId, name), where('characterId', '==', characterId))),
+    ),
   );
-  for (const d of snap.docs) batch.delete(d.ref);
+  for (const snap of found) for (const d of snap.docs) batch.delete(d.ref);
 }

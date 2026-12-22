@@ -17,7 +17,7 @@ import {
 import { parseCharacterCode } from '../../domain/parse';
 import type { CharacterCodeDoc, UnlinkReason } from '../../domain/types';
 import { membershipId } from './ids';
-import { resetAppliedStatesInBatch } from './combat';
+import { clearCharacterInBatch } from './combat';
 
 type Unlink = {
   campaignId: string;
@@ -34,14 +34,14 @@ export function removePlayerBatch(db: Firestore, batch: WriteBatch, u: Unlink): 
   batch.update(doc(db, 'characterCodes', u.characterCode), { campaignId: null });
 }
 
-/** Scenario 5: «прибрати гравця»; the character's applied states are reset in the same batch (0.2). */
+/** Scenario 5: «прибрати гравця»; the character's applied states (0.2) and shown cards (0.9) go in the same batch. */
 export async function removePlayer(
   db: Firestore,
   p: { campaignId: string; uid: string; characterId: string; characterCode: string },
 ): Promise<void> {
   const batch = writeBatch(db);
   removePlayerBatch(db, batch, { ...p, reason: 'removed' });
-  await resetAppliedStatesInBatch(db, batch, p.campaignId, p.characterId);
+  await clearCharacterInBatch(db, batch, p.campaignId, p.characterId);
   return batch.commit();
 }
 
@@ -77,8 +77,8 @@ export async function unlinkFromDeletedCampaign(
  * Scenarios 3 and 3a: add the character behind `code` to the campaign. With
  * `replacing` (the player already has a character here) the old one is
  * unlinked with `unlinkReason: replaced` in the same batch. Applied states
- * the incoming character may have left in this campaign from an earlier
- * participation are deleted in the same batch too (0.2.1, decision 78).
+ * and shown cards (0.9) the incoming character may have left in this campaign
+ * from an earlier participation are deleted in the same batch too (0.2.1, decision 78).
  */
 export async function addCharacter(
   db: Firestore,
@@ -95,8 +95,8 @@ export async function addCharacter(
     batch.update(doc(db, 'characters', replacing.characterId), { campaignId: null, unlinkReason: 'replaced' });
     batch.update(doc(db, 'characterCodes', replacing.characterCode), { campaignId: null });
     batch.update(memberRef, { characterId: code.characterId, joinedAt: serverTimestamp() });
-    // States applied to the old character do not move to the new one (0.2).
-    await resetAppliedStatesInBatch(db, batch, campaignId, replacing.characterId);
+    // States and cards of the old character do not move to the new one (0.2, 0.9).
+    await clearCharacterInBatch(db, batch, campaignId, replacing.characterId);
   } else {
     batch.set(memberRef, {
       campaignId,
@@ -110,7 +110,7 @@ export async function addCharacter(
   }
   batch.update(doc(db, 'characters', code.characterId), { campaignId, unlinkReason: null });
   batch.update(doc(db, 'characterCodes', code.code), { campaignId });
-  await resetAppliedStatesInBatch(db, batch, campaignId, code.characterId);
+  await clearCharacterInBatch(db, batch, campaignId, code.characterId);
   return batch.commit();
 }
 

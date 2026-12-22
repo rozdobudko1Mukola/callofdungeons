@@ -7,6 +7,7 @@ import { removeCondition } from '../../domain/conditions';
 import type { ConditionsData } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import { CreatureSections, NumberBox, SpeedBox } from '../Bestiary/CreatureCard';
+import { ShareCreature } from '../Bestiary/ShareCreature';
 import { AddConditionSheet } from '../Sheet/Conditions';
 import { NpcForm } from './NpcForm';
 import { useNpcCreature } from './useNpcCreature';
@@ -197,6 +198,7 @@ function NpcRead({ entry, conditionList, write }: { entry: NpcEntry; conditionLi
         {entry.speed && <SpeedBox speed={entry.speed} />}
       </div>
 
+      {creature && <ShareCreature key={creature.id} creature={creature} />}
       {creature && <CreatureSections creature={creature} wide={wide} />}
       {(fromBestiary.kind === 'gone' || fromBestiary.kind === 'wait') && (
         <p className={styles.creatureMessage}>{fromBestiary.kind === 'gone' ? t.creatureGone : t.creatureWait}</p>
