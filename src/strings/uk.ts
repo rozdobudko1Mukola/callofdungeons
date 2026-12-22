@@ -302,7 +302,8 @@ export const uk = {
     fromCreatureText: 'Зміни тут діють лише в цьому бою.',
     speed: 'Швидкість',
     creatureCard: 'Картка з бестіарію',
-    creatureTag: 'з бестіарію',
+    /** The creature's own notes under an NPC, apart from the notes of this NPC (223). */
+    creatureNotes: 'Нотатки майстра про вид',
     creatureGone: 'Картку видалено з бестіарію',
     creatureWait: "Картка завантажиться, коли з'явиться мережа",
     /** The rules refuse a bigger combat; not in spec. */
@@ -392,6 +393,9 @@ export const uk = {
     /** The player's card opened in preparation («Екрани 0.4.1» mockup). */
     playerSub: (classLevel: string, initiative: string) => `${classLevel} · ініціатива ${initiative}`,
     npcMenu: 'Меню НПС',
+    // The panel is for reading, the form «Змінити» (223).
+    edit: 'Змінити',
+    done: 'Готово',
     backToQueue: 'Назад',
     hpMinus: 'Мінус 1 ХП',
     hpPlus: 'Плюс 1 ХП',

@@ -302,6 +302,7 @@ describe('Combat manager (0.2)', () => {
     const { router } = renderApp(signedIn(), ['/campaigns/k1/combat']);
     await userEvent.click(screen.getByRole('button', { name: /^Гоблін 1, НПС/ }));
     expect(router.state.location.pathname).toBe('/campaigns/k1/combat/npc/n1');
+    await userEvent.click(screen.getByRole('button', { name: 'Змінити' }));
     const ac = screen.getByRole('textbox', { name: 'КЗ' });
     await userEvent.clear(ac);
     await userEvent.type(ac, '15{Enter}');
@@ -315,6 +316,8 @@ describe('Combat manager (0.2)', () => {
     await userEvent.tab();
     expect(screen.getByText('Назва не може бути порожньою. Збережено стару: «Гоблін 1»')).toBeInTheDocument();
     expect(actions.updateCombat).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    expect(router.state.location.pathname).toBe('/campaigns/k1/combat/npc/n1');
     await userEvent.click(screen.getByRole('button', { name: 'Плюс 1 ХП' }));
     expect(screen.getByRole('button', { name: 'Плюс 1 ХП' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Мінус 1 ХП' }));
@@ -394,7 +397,8 @@ describe('0.3 playtest fixes in combat (99, 105, 106, 111)', () => {
     await typeHp('аб');
     expect(screen.getByRole('alert')).toHaveTextContent('Введіть ціле число');
     expect(actions.updateCombat).toHaveBeenCalledTimes(calls);
-    expect(screen.getByRole('textbox', { name: 'ХП макс.' })).toBeInTheDocument();
+    // The max is in the form (223).
+    expect(screen.queryByRole('textbox', { name: 'ХП макс.' })).toBeNull();
   });
 
   it('PT-10 (106) / NPC screen / trash «Прибрати з бою» / removed, queue with «Повернути»; NPC ⋮ has no «Прибрати з бою»; queue card ⋮ has it', async () => {
@@ -647,6 +651,7 @@ describe('combat preparation (0.4, 149, 150, 167)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
 
     drawer = await open();
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Змінити' }));
     const field = within(drawer).getByRole('textbox', { name: 'Ініціатива' });
     await userEvent.clear(field);
     await userEvent.type(field, '19{Escape}');

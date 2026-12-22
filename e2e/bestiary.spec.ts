@@ -101,7 +101,8 @@ test('BST-E2: «З бестіарію» ×3 offline, the card under an NPC, the 
 
   // BC-02.
   await page.getByTestId('queue-card').nth(1).getByText('Мій гоблін 2').click();
-  await expect(page.getByRole('region', { name: 'Картка з бестіарію' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'КЗ' })).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Картка з бестіарію' })).toHaveCount(0);
   await context.setOffline(false);
   await expect(page.getByText('Зміни збережуться на пристрої й надішлються пізніше.')).toHaveCount(0);
 
@@ -120,7 +121,7 @@ test('BST-E2: «З бестіарію» ×3 offline, the card under an NPC, the 
   await expect(page.getByTestId('queue-card')).toHaveCount(3);
   await page.getByTestId('queue-card').nth(1).getByText('Мій гоблін 2').click();
   await expect(page.getByText('Картку видалено з бестіарію')).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Швидкість' })).toHaveValue('6 м');
+  await expect(page.getByRole('region', { name: 'Швидкість' })).toContainText('6 м');
 });
 
 test('BST-E3: first campaign offline brings the examples; «Троль» deleted never returns; «Джерела»', async ({ page, request, baseURL, context }) => {
