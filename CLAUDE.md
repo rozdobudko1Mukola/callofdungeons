@@ -32,8 +32,9 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 | combat, applied states | `docs/spec/combat.md`; preparation `docs/spec/combat-prep.md` |
 | bestiary, «З бестіарію», example creatures | `docs/spec/bestiary.md`, `data/example-creatures.json` |
 | session notes of the master (0.6) | `docs/spec/notes.md` |
-| records, pinned, companion (0.8) | `docs/spec/records.md` |
-| landing, sample characters, how-to (0.7) | `docs/spec/landing.md` |
+| records, pinned, companion (0.7) | `docs/spec/records.md` |
+| landing, sample characters, how-to (0.8) | `docs/spec/landing.md` |
+| own tabs; spells (0.9) | `docs/spec/tabs.md`; `docs/spec/spells.md`, `data/example-spells.json` |
 | stack, offline, hosting, process | `docs/spec/tech.md` |
 | screens and transitions | `docs/spec/navigation.md` |
 | UI states, texts, accessibility | `docs/design/states-text.md`, `design/acceptance.md`; tokens `design/tokens.md`; icons, logo, ornament `design/icons-brand.md` |
