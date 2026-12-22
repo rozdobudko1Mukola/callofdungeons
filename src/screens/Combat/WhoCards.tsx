@@ -8,7 +8,7 @@ import { clockText, isOnlineAt } from '../../domain/presence';
 import type { AppliedState, ConditionsData, DistanceUnit } from '../../domain/types';
 import { speedText } from '../../domain/speed';
 import { uk } from '../../strings/uk';
-import { useDraft } from './NpcEditor';
+import { useDraft } from './NpcForm';
 import { Chips, mergeChips, type Chip } from './QueueCard';
 import styles from './Combat.module.css';
 

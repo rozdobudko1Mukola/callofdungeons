@@ -103,8 +103,8 @@ export default function CharactersScreen() {
   const list = [...view.data].sort((a, b) => Number(b.id === first) - Number(a.id === first) || byCreated(a, b));
   if (list.length === 0) {
     return (
-      <HomeShell title={t.charactersTab} banners={banners} toast={toast}>
-        <EmptyState title={t.emptyCharactersTitle} text={t.emptyCharactersText}>
+      <HomeShell title={t.charactersTab} fill banners={banners} toast={toast}>
+        <EmptyState fill title={t.emptyCharactersTitle} text={t.emptyCharactersText}>
           <Button block onClick={() => navigate(paths.newCharacter)}>
             <Plus aria-hidden="true" />
             {t.createCharacter}

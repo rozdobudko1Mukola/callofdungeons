@@ -6,7 +6,7 @@ import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
 import { FormScreen, InfoBox } from '../../components/FormScreen/FormScreen';
 import { actions } from '../../data/actions';
-import { runCreate } from '../../data/createFlow';
+import { useCreate } from '../../data/createFlow';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
 import { checkCampaignForm, LIMITS } from '../../domain/fields';
@@ -27,6 +27,7 @@ export default function NewCampaignScreen() {
   const session = useSession();
   const online = useOnline();
   const navigate = useNavigate();
+  const create = useCreate();
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -50,19 +51,18 @@ export default function NewCampaignScreen() {
     // not on this device yet: the next campaign brings them.
     const { profile } = session;
     const examples = profile.status === 'ready' && !profile.profile.examplesAdded;
-    const created = actions.createCampaign({ uid, displayName: ownerName(session), name: check.value.name, examples });
-    const outcome = await runCreate(
-      created.committed,
-      { uid, kind: 'campaign', path: `campaigns/${created.id}`, name: check.value.name },
+    const id = await create(
+      { uid, kind: 'campaign', name: check.value.name },
+      () => actions.createCampaign({ uid, displayName: ownerName(session), name: check.value.name, examples }),
       online,
     );
     setBusy(false);
-    if (outcome === 'refused') {
+    if (id === null) {
       setFailed(true);
       return;
     }
     // After creation the empty dashboard opens (spec розд. 16, 20B).
-    navigate(paths.dashboard.replace(':campaignId', created.id), { replace: true });
+    navigate(paths.dashboard.replace(':campaignId', id), { replace: true });
   }
 
   return (

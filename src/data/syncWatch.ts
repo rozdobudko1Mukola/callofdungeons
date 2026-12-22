@@ -3,9 +3,8 @@
 // document is read from the server: there → synced; missing or unreadable →
 // refused (the rules refuse reading a document that does not exist).
 
-import { doc, getDocFromServer, waitForPendingWrites } from 'firebase/firestore';
 import { useEffect } from 'react';
-import { db } from './firebase';
+import { isOnServer } from './serverCheck';
 import { readPending, removePending, reportFailure } from './syncFailures';
 
 export function useSyncWatch(uid: string | null): void {
@@ -15,19 +14,13 @@ export function useSyncWatch(uid: string | null): void {
     if (earlier.length === 0) return;
     let active = true;
     (async () => {
-      try {
-        await waitForPendingWrites(db);
-      } catch {
-        return; // signed out meanwhile
-      }
       for (const p of earlier) {
         if (!active) return;
         let exists: boolean;
         try {
-          exists = (await getDocFromServer(doc(db, p.path))).exists();
-        } catch (error) {
-          if ((error as { code?: string }).code !== 'permission-denied') continue; // offline: next start
-          exists = false;
+          exists = await isOnServer(p);
+        } catch {
+          continue; // offline or signed out meanwhile: next start
         }
         if (!active || !readPending().some((x) => x.path === p.path)) continue;
         removePending(p.path);

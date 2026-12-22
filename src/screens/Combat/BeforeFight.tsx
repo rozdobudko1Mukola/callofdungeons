@@ -1,4 +1,4 @@
-import { ClipboardList, Swords, Trash2 } from 'lucide-react';
+import { ClipboardList, Swords } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { CampaignShell } from '../../app/CampaignShell';
 import { useLayout } from '../../app/useLayout';
@@ -16,10 +16,10 @@ import { plural } from '../../domain/presence';
 import { DEFAULT_CONDITIONS } from '../../domain/sheet';
 import { uk } from '../../strings/uk';
 import { ReadOnlyTag, ReadSheetView } from '../ReadSheet/ReadSheetScreen';
-import { AddToCombat, CombatFab, type AddStep } from './CombatAdd';
+import { AddButton, AddToCombat, CombatFab, UndoRow, type AddStep } from './CombatAdd';
 import type { CombatViewProps } from './CombatScreen';
 import { EndSheet } from './CombatSheets';
-import { NpcEditor } from './NpcEditor';
+import { NpcActions, NpcPanel } from './NpcPanel';
 import { RemovePlayer } from './RemovePlayer';
 import { appliedOf } from './useCombatState';
 import { NpcWhoCard, PlayerWhoCard, type Unlocked } from './WhoCards';
@@ -43,12 +43,17 @@ export function BeforeFight({ campaignId, state, shell, removed, onOpenNpc, onOp
   const prep = c !== null;
   const layout = useLayout();
   const split = layout === 'landscape';
-  useNoPageScroll(layout !== 'phone');
+  const tablet = layout !== 'phone';
+  useNoPageScroll(tablet);
   const now = useNow();
   const online = useOnline();
   const whoId = useId();
   const [sheet, setSheet] = useState<AddStep | 'cancel' | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
+  // «Змінити» (223) in the drawer.
+  const [editing, setEditing] = useState(false);
+  const failed = useRef(false);
+  useEffect(() => setEditing(false), [opened]);
 
   // Cancelled here or on another device: nothing stays open for the next preparation.
   useEffect(() => {
@@ -189,23 +194,22 @@ export function BeforeFight({ campaignId, state, shell, removed, onOpenNpc, onOp
           sub={t.npcSub(initiative)}
           onClose={closeDrawer}
           headerActions={
-            <button
-              type="button"
-              className={`${styles.iconButton} ${styles.removeButton}`}
-              aria-label={t.remove}
-              onClick={() => remove(entry.id)}
-            >
-              <Trash2 aria-hidden="true" />
-            </button>
+            <NpcActions
+              editing={editing}
+              failed={failed}
+              onEdit={() => setEditing(true)}
+              onDone={() => setEditing(false)}
+              onRemove={() => remove(entry.id)}
+            />
           }
         >
-          <NpcEditor
+          <NpcPanel
             key={entry.id}
             entry={entry}
             conditionList={campaign.status === 'ready' ? campaign.data.settings.conditions : DEFAULT_CONDITIONS}
             write={write}
-            onRemove={() => remove(entry.id)}
-            header={false}
+            editing={editing}
+            failed={failed}
           />
         </BottomSheet>
       )}
@@ -241,7 +245,7 @@ export function BeforeFight({ campaignId, state, shell, removed, onOpenNpc, onOp
       )}
     </>
   );
-  const fab = prep && <CombatFab state={state} removed={removed} onAdd={() => setSheet('add')} />;
+  const add = () => setSheet('add');
 
   const name = campaign.status === 'ready' ? campaign.data.name : null;
   const people = `${visible.length} ${plural(visible.length, ...t.participantWords)}`;
@@ -275,7 +279,12 @@ export function BeforeFight({ campaignId, state, shell, removed, onOpenNpc, onOp
 
   if (split) {
     return (
-      <CampaignShell {...frame} sub={prep ? [name, prepSub].filter(Boolean).join(' · ') : name} split>
+      <CampaignShell
+        {...frame}
+        sub={prep ? [name, prepSub].filter(Boolean).join(' · ') : name}
+        split
+        actions={prep && <AddButton onAdd={add} />}
+      >
         <div className={styles.startColumn}>
           {prep ? (
             <EmptyState>
@@ -290,7 +299,7 @@ export function BeforeFight({ campaignId, state, shell, removed, onOpenNpc, onOp
         </div>
         <section className={styles.whoColumn} aria-labelledby={whoId}>
           <div className={styles.whoMain}>{who}</div>
-          {fab}
+          <UndoRow state={state} removed={removed} />
           {overlays}
         </section>
       </CampaignShell>
@@ -302,12 +311,16 @@ export function BeforeFight({ campaignId, state, shell, removed, onOpenNpc, onOp
       sub={prep ? prepSub : name}
       actions={
         prep && (
-          <button type="button" className={styles.endButton} aria-haspopup="dialog" onClick={() => setSheet('cancel')}>
-            {t.prepCancel}
-          </button>
+          <>
+            {tablet && <AddButton onAdd={add} />}
+            <button type="button" className={styles.endButton} aria-haspopup="dialog" onClick={() => setSheet('cancel')}>
+              {t.prepCancel}
+            </button>
+          </>
         )
       }
-      fab={fab}
+      fab={prep && !tablet && <CombatFab state={state} removed={removed} onAdd={add} />}
+      footer={prep && tablet && removed.last && <UndoRow state={state} removed={removed} />}
     >
       <div className={styles.startTop}>{prep ? startPrep : empty}</div>
       <section className={styles.whoStack} aria-labelledby={whoId}>

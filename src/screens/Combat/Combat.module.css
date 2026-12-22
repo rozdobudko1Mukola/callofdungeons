@@ -37,6 +37,10 @@
   cursor: pointer;
 }
 
+.addButton {
+  flex: none;
+}
+
 .nextButton {
   min-height: calc(var(--tap-min) + var(--space-1));
 }
@@ -436,18 +440,27 @@ button.ini {
 }
 
 .queueColumn {
-  position: relative;
   flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   width: var(--tablet-left-col);
+}
+
+.queueScroll {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
 
-.queueColumn .fabRow {
-  position: sticky;
-  right: auto;
-  bottom: var(--space-4);
-  left: auto;
-  margin-top: calc(-1 * (var(--tap-min) + var(--space-3)));
+/* No round «+» here (221): no room kept for it. */
+.queueScroll .queue {
+  padding-bottom: 0;
+}
+
+.undoRow {
+  flex: none;
+  display: flex;
 }
 
 .panel {
@@ -676,6 +689,47 @@ button.ini {
   padding: var(--space-1) var(--space-4) var(--space-4);
 }
 
+/* «Готово» of the form «Змінити» (223). */
+.doneButton {
+  composes: iconButton;
+  gap: var(--icon-gap);
+  width: auto;
+  padding: 0 var(--space-3);
+  color: var(--accent);
+  font: var(--text-button);
+}
+
+.npcForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* AC and speed of this NPC, the boxes of the creature card. */
+.npcNumbers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* The master's own text about this NPC: dashed, as in the creature card. */
+.npcNotes {
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+
+.npcNotes h2 {
+  margin: 0 0 var(--space-1);
+}
+
+.npcNotesText {
+  margin: 0;
+  font: var(--text-body);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 /* In the drawer of preparation: it has the side padding. */
 .npcBody.npcInDrawer {
   padding-inline: 0;
@@ -878,14 +932,11 @@ button.ini {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  /* Room so the «+» never covers the last card (63). */
-  padding: var(--space-6) var(--space-6) calc(var(--tap-min) + var(--space-3) + var(--space-6));
+  padding: var(--space-6);
 }
 
-.whoColumn .fabRow {
-  right: var(--space-6);
-  bottom: var(--space-4);
-  left: var(--space-6);
+.whoColumn .undoRow {
+  padding: var(--space-2) var(--space-6) var(--space-4);
 }
 
 .whoStack {
@@ -893,7 +944,14 @@ button.ini {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  /* Phone: room so the «+» never covers the last card (63). */
   padding-bottom: calc(var(--tap-min) + var(--space-3) + var(--space-6));
+}
+
+@media (min-width: 768px) {
+  .whoStack {
+    padding-bottom: 0;
+  }
 }
 
 .whoHead {
@@ -1110,29 +1168,6 @@ button.whoBody {
   margin: 0;
   font: var(--text-caption);
   color: var(--danger);
-}
-
-.creature {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-
-.creatureHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.creatureName {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font: var(--text-title-md);
-  color: var(--ink);
-  overflow-wrap: anywhere;
 }
 
 .creatureMessage {

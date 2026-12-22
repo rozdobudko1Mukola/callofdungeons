@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
-import { useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { CampaignNav, CampaignShell } from '../../app/CampaignShell';
 import { paths } from '../../app/paths';
 import { Button } from '../../components/Button/Button';
@@ -10,13 +10,16 @@ import { canMove, moveUpdate, removeUpdate } from '../../domain/combat';
 import { DEFAULT_CONDITIONS } from '../../domain/sheet';
 import { uk } from '../../strings/uk';
 import { CardMenuSheet } from './CombatSheets';
-import { NpcEditor } from './NpcEditor';
+import { NpcPanel } from './NpcPanel';
 import { useCombatState } from './useCombatState';
 import styles from './Combat.module.css';
 
 const t = uk.combat;
 
-/** Phone: the NPC screen (52, 54); «Назад» returns to the queue. */
+/**
+ * Phone: the NPC screen (52, 54); «Назад» returns to the queue. The form
+ * «Змінити» (223) is a step of the history, so the system «back» closes it too.
+ */
 export default function NpcScreen() {
   const { campaignId = '', npcId = '' } = useParams();
   const navigate = useNavigate();
@@ -25,6 +28,15 @@ export default function NpcScreen() {
   const [menu, setMenu] = useState(false);
   const toQueue = paths.combat.replace(':campaignId', campaignId);
   const back = () => navigate(toQueue);
+  const atForm = (useLocation().state as { edit?: boolean } | null)?.edit === true;
+  // One step behind the history: the system «back» does not leave the field, so it is left (and saved) here, while the form still stands.
+  const [editing, setEditing] = useState(atForm);
+  useLayoutEffect(() => {
+    if (!atForm && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    setEditing(atForm);
+  }, [atForm]);
+  const failed = useRef(false);
+  const closeForm = () => navigate(-1);
 
   if (campaign.status === 'missing' && !campaign.fromCache) return <Navigate to={paths.campaigns} replace />;
 
@@ -68,13 +80,19 @@ export default function NpcScreen() {
   };
   return (
     <div className={styles.npcScreen}>
-      <NpcEditor
+      <NpcPanel
         entry={entry}
         conditionList={conditionList}
         write={write}
-        back={back}
-        onMenu={prep ? undefined : () => setMenu(true)}
-        onRemove={remove}
+        editing={editing}
+        failed={failed}
+        back={editing ? closeForm : back}
+        head={{
+          onEdit: () => navigate('.', { state: { edit: true } }),
+          onDone: closeForm,
+          onRemove: remove,
+          onMenu: prep ? undefined : () => setMenu(true),
+        }}
       />
       <CampaignNav campaignId={campaignId} active="combat" running={!prep} />
       {menu && !prep && (

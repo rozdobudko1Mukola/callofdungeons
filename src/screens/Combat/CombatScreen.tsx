@@ -30,9 +30,9 @@ import { DEFAULT_CONDITIONS } from '../../domain/sheet';
 import { uk } from '../../strings/uk';
 import { ReadSheetView } from '../ReadSheet/ReadSheetScreen';
 import { BeforeFight } from './BeforeFight';
-import { AddToCombat, CombatFab, useRemoved, type AddStep, type RemovedState } from './CombatAdd';
+import { AddButton, AddToCombat, CombatFab, UndoRow, useRemoved, type AddStep, type RemovedState } from './CombatAdd';
 import { CardMenuSheet, EndSheet, StatesSheet } from './CombatSheets';
-import { NpcEditor } from './NpcEditor';
+import { NpcPanel } from './NpcPanel';
 import { NpcQueueCard, PlayerQueueCard } from './QueueCard';
 import { appliedOf, useCombatState, type CombatState } from './useCombatState';
 import styles from './Combat.module.css';
@@ -170,6 +170,11 @@ function Running({
   // Tablet panel (51, 55): the selected card, or whose turn it is; a removed selection falls back to the turn.
   const panelEntry = (selected && find(selected)) || current;
 
+  // «Змінити» (223) is open in the panel; another card in the panel closes it.
+  const [editing, setEditing] = useState<string | null>(null);
+  const failed = useRef(false);
+  useEffect(() => setEditing(null), [panelEntry?.id]);
+
   const next = () => {
     const update = nextTurnUpdate(c, visible);
     if (!update) return;
@@ -265,7 +270,7 @@ function Running({
     />
   );
 
-  const fab = <CombatFab state={state} removed={removed} onAdd={() => setSheet({ kind: 'add' })} />;
+  const add = () => setSheet({ kind: 'add' });
 
   return (
     <CampaignShell
@@ -275,6 +280,7 @@ function Running({
       sub={sub}
       actions={
         <>
+          {tablet && <AddButton onAdd={add} />}
           <button type="button" className={styles.iconButton} aria-label={t.sort} onClick={sort}>
             <ArrowDownWideNarrow aria-hidden="true" />
           </button>
@@ -310,7 +316,7 @@ function Running({
           )}
         </>
       }
-      fab={tablet ? undefined : fab}
+      fab={!tablet && <CombatFab state={state} removed={removed} onAdd={add} />}
     >
       <p className="visually-hidden" aria-live="polite">
         {announce}
@@ -318,18 +324,24 @@ function Running({
       {tablet ? (
         <div className={styles.split}>
           <div className={styles.queueColumn}>
-            {queueList}
-            {fab}
+            <div className={styles.queueScroll}>{queueList}</div>
+            <UndoRow state={state} removed={removed} />
           </div>
           <section className={styles.panel} aria-label={t.panel}>
             {panelEntry?.kind === 'npc' ? (
-              <NpcEditor
+              <NpcPanel
                 key={panelEntry.id}
                 entry={panelEntry}
                 conditionList={conditionList}
                 write={write}
-                onMenu={() => setSheet({ kind: 'menu', id: panelEntry.id, from: 'panel' })}
-                onRemove={() => remove(panelEntry.id)}
+                editing={editing === panelEntry.id}
+                failed={failed}
+                head={{
+                  onEdit: () => setEditing(panelEntry.id),
+                  onDone: () => setEditing(null),
+                  onRemove: () => remove(panelEntry.id),
+                  onMenu: () => setSheet({ kind: 'menu', id: panelEntry.id, from: 'panel' }),
+                }}
               />
             ) : panelEntry?.kind === 'player' && rowByUid.get(panelEntry.uid) ? (
               <ReadSheetView

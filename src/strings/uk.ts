@@ -302,7 +302,8 @@ export const uk = {
     fromCreatureText: 'Зміни тут діють лише в цьому бою.',
     speed: 'Швидкість',
     creatureCard: 'Картка з бестіарію',
-    creatureTag: 'з бестіарію',
+    /** The creature's own notes under an NPC, apart from the notes of this NPC (223). */
+    creatureNotes: 'Нотатки майстра про вид',
     creatureGone: 'Картку видалено з бестіарію',
     creatureWait: "Картка завантажиться, коли з'явиться мережа",
     /** The rules refuse a bigger combat; not in spec. */
@@ -341,12 +342,15 @@ export const uk = {
     hp: 'ХП',
     ac: 'КЗ',
     zeroHp: '0 ХП',
+    /** Screen reader for «+5» after the maximum (222). */
+    tempHp: (n: number) => `тимчасові ХП: ${n}`,
     hpLabel: (percent: number) => `ХП ${percent}%`,
     online: 'онлайн',
     offline: 'не в мережі',
     imposed: 'накладений',
     menu: (name: string) => `Меню: ${name}`,
     add: 'Додати в бій',
+    addShort: 'Додати', // «+ Додати» in the header (221)
     offlineLead: 'Немає мережі.',
     offlineText: 'Бій зберігається на пристрої й надішлеться, коли мережа повернеться. Гравців показано за останнім відомим станом.',
     // Card menu (49, 53, 56).
@@ -389,6 +393,9 @@ export const uk = {
     /** The player's card opened in preparation («Екрани 0.4.1» mockup). */
     playerSub: (classLevel: string, initiative: string) => `${classLevel} · ініціатива ${initiative}`,
     npcMenu: 'Меню НПС',
+    // The panel is for reading, the form «Змінити» (223).
+    edit: 'Змінити',
+    done: 'Готово',
     backToQueue: 'Назад',
     hpMinus: 'Мінус 1 ХП',
     hpPlus: 'Плюс 1 ХП',

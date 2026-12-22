@@ -7,7 +7,7 @@ import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
 import { actions } from '../../data/actions';
 import { useBestiary } from '../../data/bestiary';
-import { runCreate } from '../../data/createFlow';
+import { useCreate } from '../../data/createFlow';
 import { rememberRestoredRoster } from '../../data/restoredRoster';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
@@ -45,6 +45,7 @@ export default function RestoreCampaignScreen() {
   const session = useSession();
   const online = useOnline();
   const navigate = useNavigate();
+  const create = useCreate();
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [busy, setBusy] = useState(false);
@@ -86,10 +87,16 @@ export default function RestoreCampaignScreen() {
     setBusy(true);
     setFailed(false);
     const uid = session.user.uid;
-    const created = actions.createCampaignFromBackup({ uid, displayName: ownerName(session), plan, creatures: withBestiary ? missing(plan) : undefined });
-    rememberRestoredRoster(created.id, plan.roster);
-    const outcome = await runCreate(created.committed, { uid, kind: 'campaign', path: `campaigns/${created.id}`, name: plan.name }, online);
-    if (outcome === 'refused') {
+    const id = await create(
+      { uid, kind: 'campaign', name: plan.name, source: `${plan.name} ${plan.savedAt}` },
+      () => {
+        const created = actions.createCampaignFromBackup({ uid, displayName: ownerName(session), plan, creatures: withBestiary ? missing(plan) : undefined });
+        rememberRestoredRoster(created.id, plan.roster);
+        return created;
+      },
+      online,
+    );
+    if (id === null) {
       creating.current = false;
       setBusy(false);
       setFailed(true);

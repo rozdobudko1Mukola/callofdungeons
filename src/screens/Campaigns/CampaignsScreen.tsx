@@ -89,6 +89,7 @@ export default function CampaignsScreen() {
     return (
       <HomeShell
         title={uk.home.campaignsTab}
+        fill
         toast={toast}
         banners={
           <>
@@ -97,7 +98,7 @@ export default function CampaignsScreen() {
           </>
         }
       >
-        <EmptyState title={uk.home.emptyCampaignsTitle} text={uk.home.emptyCampaignsText}>
+        <EmptyState fill title={uk.home.emptyCampaignsTitle} text={uk.home.emptyCampaignsText}>
           <Button block onClick={() => navigate(paths.newCampaign)}>
             <Plus aria-hidden="true" />
             {uk.home.createCampaign}

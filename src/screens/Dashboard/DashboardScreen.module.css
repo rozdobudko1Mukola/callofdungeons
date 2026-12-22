@@ -308,6 +308,10 @@
   gap: 0 var(--space-2);
   font: var(--text-caption);
   color: var(--ink-muted);
+}
+
+/* «КЗ 16» is never broken; on the narrowest cards (phone, 2 columns) the lines break between such pairs. */
+.pair {
   white-space: nowrap;
 }
 
@@ -317,7 +321,16 @@
   color: var(--ink);
 }
 
+/* On the lower edge of the card, out of the flow: the height never changes (220). */
 .changed {
+  position: absolute;
+  right: var(--space-3);
+  bottom: calc(-1 * var(--space-2));
+  z-index: 1;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  white-space: nowrap;
   font: var(--text-label);
   color: var(--accent);
 }
@@ -373,7 +386,8 @@
 /*
  * Grid cards are narrow on every screen (phone 2 columns, tablet 3, desktop 3;
  * spec/campaign.md «Розкладка»): the class and level go to their own line under
- * the name, the values wrap; nothing leaves the card.
+ * the name. The values share one line while they fit, else the second group
+ * goes under the HP as a whole (220); nothing leaves the card.
  */
 .grid .top {
   flex-wrap: wrap;
@@ -390,9 +404,7 @@
 }
 
 .grid .bottom {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
+  row-gap: var(--space-1);
 }
 
 /* «У копії були: …» after a campaign restore (decision 131). */

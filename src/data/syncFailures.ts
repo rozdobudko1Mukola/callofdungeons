@@ -4,9 +4,10 @@
 //
 // Pending creations are kept in localStorage, so a refusal is noticed also
 // after the app was closed and opened again (the batch promise is gone then).
-// No Firebase import here: the watcher lives in syncWatch.ts.
+// Before a refusal is believed, the server is asked (serverCheck.ts, 224).
 
 import { useSyncExternalStore } from 'react';
+import { isOnServer } from './serverCheck';
 
 export type CreatedKind = 'campaign' | 'character';
 
@@ -85,33 +86,66 @@ export function useSyncFailures(kind: CreatedKind): SyncFailure[] {
   return all.filter((f) => f.kind === kind);
 }
 
+// ---------- a refusal is checked (decision 224) ----------
+
+/** How long the check waits for the server: then the answer is not known. */
+export const CHECK_WAIT_MS = 8_000;
+
+export type Verdict = 'there' | 'missing' | 'unknown';
+
 /**
- * Track a creation: remembered until the server accepts it. A refusal removes
- * it and reports 20C. With `heldByForm` the form that made it is still open
- * and shows a refusal itself, until it calls `release()` (it moves on to
- * another screen). Errors that are not a refusal keep the entry for the
- * watcher to settle after the next start.
+ * Asks the server about a creation. An answer forgets the pending entry;
+ * without one («unknown») it stays, and the watcher asks after the next start.
+ */
+export async function settle(entry: PendingCreate): Promise<Verdict> {
+  if (!navigator.onLine) return 'unknown';
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const verdict = await Promise.race([
+    isOnServer(entry).then(
+      (there): Verdict => (there ? 'there' : 'missing'),
+      (): Verdict => 'unknown',
+    ),
+    new Promise<Verdict>((resolve) => {
+      timer = setTimeout(() => resolve('unknown'), CHECK_WAIT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
+  if (verdict !== 'unknown') removePending(entry.path);
+  return verdict;
+}
+
+/**
+ * Track a creation: remembered until the server accepts it. A refusal is
+ * checked first: the document is there → success; not there → 20C; not known
+ * → the watcher settles it after the next start. With `heldByForm` the form
+ * that made it is still open and shows a refusal itself, until it calls
+ * `release()` (it moves on to another screen). Errors that are not a refusal
+ * keep the entry for the watcher too.
  */
 export function trackCreate(
   entry: PendingCreate,
   committed: Promise<void>,
   options: { heldByForm?: boolean } = {},
-): { release: () => void } {
+): { release: () => void; outcome: Promise<Verdict | 'other'> } {
   let held = options.heldByForm ?? false;
   addPending(entry);
-  committed.then(
-    () => removePending(entry.path),
-    (error: unknown) => {
-      if (isRefusal(error)) {
-        removePending(entry.path);
-        if (!held) reportFailure(entry.kind, entry.name);
-      }
+  const outcome = committed.then(
+    () => {
+      removePending(entry.path);
+      return 'there' as const;
+    },
+    async (error: unknown) => {
+      if (!isRefusal(error)) return 'other' as const;
+      const verdict = await settle(entry);
+      if (verdict === 'missing' && !held) reportFailure(entry.kind, entry.name);
+      return verdict;
     },
   );
   return {
     release: () => {
       held = false;
     },
+    outcome,
   };
 }
 

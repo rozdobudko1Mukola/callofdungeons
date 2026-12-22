@@ -120,6 +120,7 @@ export default function DashboardScreen() {
       <CampaignShell
         {...shell}
         sub={sub}
+        fill
         banners={
           <>
             {offline ? (
@@ -133,7 +134,7 @@ export default function DashboardScreen() {
           </>
         }
       >
-        <EmptyState title={t.emptyTitle} text={offline ? t.emptyOfflineText : t.emptyText}>
+        <EmptyState fill title={t.emptyTitle} text={offline ? t.emptyOfflineText : t.emptyText}>
           <Button
             block
             disabled={offline}
@@ -372,16 +373,26 @@ function PlayerCard({
         </span>
         <span className={styles.bottom}>
           <span>
-            {t.hp} <span className={styles.value}>{`${hp} / ${hpMax}`}</span>
-            {dying ? (
-              <span className={styles.dying}> {t.dying}</span>
-            ) : (
-              justChanged && <span className={styles.changed}> {t.justChanged}</span>
+            <span className={styles.pair}>
+              {t.hp} <span className={styles.value}>{`${hp} / ${hpMax}`}</span>
+            </span>
+            {dying && (
+              <>
+                {' '}
+                <span className={`${styles.pair} ${styles.dying}`}>{t.dying}</span>
+              </>
             )}
           </span>
           <span>
-            {t.ac} <span className={styles.value}>{ac}</span> · {t.passivePerception}{' '}
-            <span className={styles.value}>{passivePerception}</span> · {t.speed} <span className={styles.value}>{speed}</span>
+            <span className={styles.pair}>
+              {t.ac} <span className={styles.value}>{ac}</span> ·
+            </span>{' '}
+            <span className={styles.pair}>
+              {t.passivePerception} <span className={styles.value}>{passivePerception}</span> ·
+            </span>{' '}
+            <span className={styles.pair}>
+              {t.speed} <span className={styles.value}>{speed}</span>
+            </span>
           </span>
         </span>
         {applied.length > 0 && (
@@ -394,6 +405,7 @@ function PlayerCard({
             ))}
           </span>
         )}
+        {justChanged && !dying && <span className={styles.changed}>{t.justChanged}</span>}
       </Link>
       <button type="button" className={styles.more} aria-label={uk.combat.menu(c.name)} aria-haspopup="dialog" onClick={onMenu}>
         <EllipsisVertical aria-hidden="true" />
