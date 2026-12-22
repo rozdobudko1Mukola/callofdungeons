@@ -65,6 +65,10 @@
   text-overflow: ellipsis;
 }
 
+.title:focus {
+  outline: none;
+}
+
 .sub {
   margin: 0;
   font: var(--text-caption);
@@ -182,11 +186,6 @@
   height: 3px;
   border-radius: 0 0 3px 3px;
   background: var(--accent);
-}
-
-.later {
-  color: var(--ink-faint);
-  cursor: default;
 }
 
 /* «Іде бій» (decision 50): a red dot on «Бій», the name says it too. */

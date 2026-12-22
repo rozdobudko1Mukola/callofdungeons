@@ -21,6 +21,7 @@ import ProfileScreen from '../screens/Profile/ProfileScreen';
 import CombatScreen from '../screens/Combat/CombatScreen';
 import NpcScreen from '../screens/Combat/NpcScreen';
 import BestiaryScreen from '../screens/Bestiary/BestiaryScreen';
+import NotesScreen from '../screens/Notes/NotesScreen';
 import CrashScreen from '../screens/Crash/CrashScreen';
 import NotFoundScreen from '../screens/NotFound/NotFoundScreen';
 
@@ -60,6 +61,8 @@ export const routes: RouteObject[] = [
               { path: paths.addCharacter, element: <AddCharacterScreen /> },
               { path: paths.combat, element: <CombatScreen /> },
               { path: paths.combatNpc, element: <NpcScreen /> },
+              // One screen for the list and the note: typed text survives turning the tablet.
+              { path: paths.notes, element: <NotesScreen />, children: [{ path: paths.note, element: null }] },
               // One screen for the list, the card and the form: the search survives.
               {
                 path: paths.bestiary,
