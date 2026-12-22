@@ -73,7 +73,7 @@ test('TB-01, TB-04, TB-12: two devices: a new tab and a rename arrive; a late ed
   await tab(b.page, 'Уміння').click();
   await build(b.page);
   await b.context.setOffline(true);
-  await b.page.getByRole('button', { name: /^Налаштування блока «Навички»/ }).click();
+  await b.page.getByRole('button', { name: /^Налаштування блока «Навички й рятунки»/ }).click();
   const settings = b.page.getByRole('dialog');
   await settings.getByRole('textbox', { name: 'Назва' }).fill('Пізня назва');
   await settings.getByRole('textbox', { name: 'Назва' }).press('Enter');

@@ -55,7 +55,7 @@ describe('sheet on a tablet', () => {
     expect(tabs()).toEqual(['Навички', 'Закляття', 'Нотатки']);
     expect(screen.getByRole('tab', { name: 'Навички' })).toHaveAttribute('aria-selected', 'true');
     const panel = screen.getByRole('tabpanel');
-    expect(within(panel).getByRole('region', { name: 'Навички' })).toBeInTheDocument();
+    expect(within(panel).getByRole('region', { name: 'Навички й рятунки' })).toBeInTheDocument();
     expect(within(panel).queryByRole('region', { name: 'ХП' })).not.toBeInTheDocument();
     expect(columnsClass()).toMatch(/landscape/);
     // In «Гра» the column has no visible label and no palette.
@@ -90,7 +90,7 @@ describe('sheet on a tablet', () => {
     expect(within(col).getByRole('region', { name: 'Додати блок у «Основна»' })).toBeInTheDocument();
     const panel = screen.getByRole('tabpanel');
     expect(within(panel).getByRole('region', { name: 'Додати блок у «Навички»' })).toBeInTheDocument();
-    expect(within(panel).getByRole('button', { name: 'Перемістити блок «Навички»' })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Перемістити блок «Навички й рятунки»' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Перейти до гри' })).toBeInTheDocument();
   });
 
@@ -142,7 +142,7 @@ describe('sheet on a tablet', () => {
     open(width, 'build');
     const panel = screen.getByRole('tabpanel');
     const palette = within(panel).getByRole('region', { name: 'Додати блок у «Навички»' });
-    const block = within(panel).getByRole('region', { name: 'Навички' });
+    const block = within(panel).getByRole('region', { name: 'Навички й рятунки' });
     expect(palette.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The left column «Бій» keeps its palette at the bottom.
     const col = left();
@@ -156,15 +156,15 @@ describe('sheet on a tablet', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
     const panel = screen.getByRole('tabpanel');
     const palette = within(panel).getByRole('region', { name: 'Додати блок' });
-    const block = within(panel).getByRole('region', { name: 'Навички' });
+    const block = within(panel).getByRole('region', { name: 'Навички й рятунки' });
     expect(palette.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it('DL-06 / DL-07 / landscape, «Збірка» / grip of «Навички» / place in its column, «У ліву колонку» off; «У праву колонку» writes the column', async () => {
     vi.mocked(actions.placeBlocks).mockResolvedValue(undefined);
     open(1180, 'build');
-    await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «Навички»' }));
-    const menu = screen.getByRole('dialog', { name: 'Навички' });
+    await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «Навички й рятунки»' }));
+    const menu = screen.getByRole('dialog', { name: 'Навички й рятунки' });
     expect(within(menu).getByText('Ліва колонка, місце 1 з 1 у вкладці «Навички»')).toBeInTheDocument();
     expect(within(menu).getByRole('button', { name: 'У ліву колонку' })).toBeDisabled();
     await userEvent.click(within(menu).getByRole('button', { name: 'У праву колонку' }));
@@ -181,7 +181,7 @@ describe('sheet on a tablet', () => {
     expect(screen.queryByRole('button', { name: 'У праву колонку' })).not.toBeInTheDocument();
     unmount();
     const second = open(820, 'build');
-    await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «Навички»' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «Навички й рятунки»' }));
     expect(screen.queryByRole('button', { name: 'У праву колонку' })).not.toBeInTheDocument();
     second.unmount();
     open(390, 'build');
@@ -203,7 +203,7 @@ describe('sheet on a tablet', () => {
     const panel = screen.getByRole('tabpanel');
     const col = (name: string) => within(panel).getByRole('region', { name }).closest('[class*="column"]');
     // «Навички» (1st) and Т1 (`column: 1`) left; Т2 without a column, 3rd → left too.
-    expect(col('Навички')).toBe(col('Т1'));
+    expect(col('Навички й рятунки')).toBe(col('Т1'));
     expect(col('Т2')).toBe(col('Т1'));
     expect(screen.queryAllByRole('button', { name: /^Перемістити блок/ })).toEqual([]);
   });

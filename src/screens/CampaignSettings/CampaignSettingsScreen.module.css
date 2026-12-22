@@ -138,7 +138,7 @@
 }
 
 .units {
-  height: calc(var(--settings-row-min-h) * 2);
+  height: var(--settings-row-min-h);
 }
 
 .lists {

@@ -165,9 +165,9 @@ test('SHEET-E3 (розд. 3 v30, схеми 31, 32): minimal block set; a mark s
   await expect(page.getByRole('tab')).toHaveText(['Основна', 'Навички', 'Закляття', 'Нотатки']);
   await expect(page.getByRole('region', { name: 'Характеристики' }).getByRole('textbox', { name: 'Клітинка 1, назва' })).toHaveValue('СИЛ');
   await page.getByRole('tab', { name: 'Навички' }).click();
-  const block = page.getByRole('region', { name: 'Навички' });
+  const block = page.getByRole('region', { name: 'Навички й рятунки' });
   // «Збірка»: the headers of the groups; their text is edited in the menu ⋯ (225).
-  await expect(block.getByRole('heading', { level: 3 })).toHaveText(['СИЛ', 'СПР', 'ІНТ', 'МУД', 'ХАР']);
+  await expect(block.getByRole('heading', { level: 3 })).toHaveText(['СИЛ', 'СПР', 'СТА', 'ІНТ', 'МУД', 'ХАР']);
 
   await context.setOffline(true);
   await expect(page.getByText('Без мережі.')).toBeVisible();
@@ -212,8 +212,8 @@ test('SHEET-E4 (схема 25, розд. 3): ⚙ hides a block from the master; 
 
   // Hide «Навички»: the block moves to the private sheet, the tab leaves the public one.
   await page.getByRole('tab', { name: 'Навички' }).click();
-  await page.getByRole('button', { name: 'Налаштування блока «Навички»' }).click();
-  const settings = page.getByRole('dialog', { name: 'Навички' });
+  await page.getByRole('button', { name: 'Налаштування блока «Навички й рятунки»' }).click();
+  const settings = page.getByRole('dialog', { name: 'Навички й рятунки' });
   await settings.getByRole('button', { name: 'Ні' }).click();
   await expect(settings).toContainText('Блок приватний: його немає на пристрої майстра.');
   await settings.getByRole('textbox', { name: 'Назва' }).fill('Вміння');
@@ -335,7 +335,7 @@ test('SHEET-E6 (план 3c, частина 2): grip ⠿ moves «Характе�
   await page.getByRole('button', { name: 'Збірка' }).click();
   expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініціатива · Пас. уваж. · Швидкість', 'Зброя']);
   await page.getByRole('tab', { name: 'Навички' }).click();
-  expect(await grips()).toEqual(['Навички', 'Стани']);
+  expect(await grips()).toEqual(['Навички й рятунки', 'Стани']);
   // In «Гра» the block works in its new tab.
   await page.getByRole('button', { name: 'Гра' }).click();
   await expect(page.getByRole('button', { name: /стан/ }).first()).toBeVisible();

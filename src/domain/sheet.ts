@@ -28,16 +28,22 @@ export const DEFAULT_ABILITY_NAMES = ['СИЛ', 'СПР', 'СТА', 'ІНТ', '�
 
 /**
  * D&D 5e skills of the minimal block set (spec розд. 3, v30): first names from
- * the Player's Handbook, grouped by ability (no СТА group), alphabetical
- * inside a group.
+ * the Player's Handbook, grouped by ability, alphabetical inside a group. СТА
+ * has no skills, only its saving throw.
  */
 export const DEFAULT_SKILLS: readonly { ability: string; skills: readonly string[] }[] = [
   { ability: 'СИЛ', skills: ['Атлетика'] },
   { ability: 'СПР', skills: ['Акробатика', 'Скритність', 'Спритність рук'] },
+  { ability: 'СТА', skills: [] },
   { ability: 'ІНТ', skills: ['Аналіз', 'Історія', 'Магія', 'Природа', 'Релігія'] },
   { ability: 'МУД', skills: ['Виживання', 'Догляд за тваринами', 'Медицина', 'Проникливість', 'Уважність'] },
   { ability: 'ХАР', skills: ['Виступ', 'Залякування', 'Обман', 'Переконання'] },
 ];
+
+/** Title of the starting list; the tab stays «Навички» (0.10, decision 269). */
+export const SKILLS_TITLE = 'Навички й рятунки';
+/** The saving throw row, first in each ability group; capitals set it apart from the skills. */
+export const saveRowName = (ability: string): string => `РЯТУНОК ${ability}`;
 
 /**
  * Standard D&D 5e conditions (spec розд. 3, v28: names from Appendix A of the
@@ -71,7 +77,7 @@ export function newBlockId(): string {
  * Minimal block set of a new character (spec розд. 3, v30; DATA_MODEL_v10
  * розд. 3): tabs «Основна», «Навички», «Закляття» (0.7), «Нотатки». In «Бій» the six system blocks
  * (ХП, КЗ · Ініціатива · Пас. уваж. at 0, Швидкість not filled in, then «Стани» empty) and the regular
- * grid «Характеристики» with an empty block of weapons after it (0.8); in «Навички» the regular list «Навички»; in «Закляття» an empty
+ * grid «Характеристики» with an empty block of weapons after it (0.8); in «Навички» the regular list «Навички й рятунки» (saves from 0.10); in «Закляття» an empty
  * block of spells. Everything
  * unlocked, because a new sheet opens in «Збірка»; no default values.
  */
@@ -138,14 +144,14 @@ function spellsBlock(): Block {
   return { type: 'spells', title: 'Закляття', order: 0, mode: 'static', locked: false, data: { items: {} } };
 }
 
-/** «Навички»: static list, a header per ability and its skills, all ○, numbers empty. */
+/** «Навички й рятунки»: static list, a header per ability, its saving throw, then its skills; all ○, numbers empty. */
 function skillsBlock(): Block {
   const items: ListItem[] = [];
   for (const group of DEFAULT_SKILLS) {
     items.push({ kind: 'header', name: group.ability });
-    for (const name of group.skills) items.push({ kind: 'row', mark: 'none', name, value: '' });
+    for (const name of [saveRowName(group.ability), ...group.skills]) items.push({ kind: 'row', mark: 'none', name, value: '' });
   }
-  return { type: 'list', title: 'Навички', order: 0, mode: 'static', locked: false, data: { items } };
+  return { type: 'list', title: SKILLS_TITLE, order: 0, mode: 'static', locked: false, data: { items } };
 }
 
 function systemNumber<R extends 'ac' | 'passivePerception' | 'initiativeBonus'>(role: R, title: string, order: number) {

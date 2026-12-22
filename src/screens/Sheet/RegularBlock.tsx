@@ -11,6 +11,7 @@ import {
   changeSlotUsed,
   GRID_MAX_CELLS,
   gridData,
+  gridInOneRow,
   listData,
   nextMark,
   numberData,
@@ -130,8 +131,9 @@ function PlayBody({ block, blockId, editable, save }: { block: Block; blockId: s
       return <Slots block={block} editable={editable} onSave={save} />;
     case 'grid': {
       const { cells } = gridData(block.data);
+      const row = gridInOneRow(cells);
       return (
-        <ul className={styles.grid}>
+        <ul className={row ? `${styles.grid} ${styles.gridRow}` : styles.grid}>
           {cells.map((c, i) => (
             <li key={i}>
               <span className={styles.label}>{c.name}</span>

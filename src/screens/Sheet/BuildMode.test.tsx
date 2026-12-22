@@ -128,7 +128,7 @@ describe('BuildBlock: ⚙ and × (схема 25)', () => {
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Готово' }));
 
     await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Налаштування блока «Навички»' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Налаштування блока «Навички й рятунки»' }));
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Ні' }));
     expect(actions.moveBlock).toHaveBeenLastCalledWith('c1', expect.objectContaining({ tab: { title: 'Навички', order: 1 }, dropPublicTab: true }));
   });
@@ -178,14 +178,14 @@ describe('deleting a block with «Повернути»', () => {
     const s = sheet();
     open(s);
     await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Видалити блок «Навички»' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Видалити блок «Навички й рятунки»' }));
     const ref = { sheet: 'public', tabId: 'skills', blockId: 'skills' };
     expect(actions.deleteBlock).toHaveBeenCalledWith('c1', ref);
     const toast = screen.getByRole('status', { name: '' });
-    expect(toast).toHaveTextContent('Блок «Навички» видалено');
+    expect(toast).toHaveTextContent('Блок «Навички й рятунки» видалено');
     await userEvent.click(within(toast).getByRole('button', { name: 'Повернути' }));
     expect(actions.restoreBlock).toHaveBeenCalledWith('c1', ref, s.tabs.skills!.blocks.skills);
-    expect(screen.queryByText('Блок «Навички» видалено')).not.toBeInTheDocument();
+    expect(screen.queryByText('Блок «Навички й рятунки» видалено')).not.toBeInTheDocument();
   });
 
   it('BLD-8 / «Характеристики», offline / «Видалити блок» in ⚙ / sheet closes, deleted; after 5 s no «Повернути»', async () => {
