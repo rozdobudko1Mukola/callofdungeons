@@ -183,4 +183,18 @@ describe('restore from file (схема 24)', () => {
     const p = plan(file((f) => (f.public.system.ac.locked = true)));
     expect(p.publicSheet.system.ac.locked).toBe(true);
   });
+
+  it('RST-14: the column of a block (0.2.1) is kept in both parts and in a system block; any other value → bad', () => {
+    const p = plan(
+      file((f) => {
+        Object.values<any>(f.public.tabs.skills.blocks)[0].column = 2;
+        f.private.tabs.notes.blocks.secret.column = 1;
+        f.public.system.conditions.column = 2;
+      }),
+    );
+    expect(Object.values(p.publicSheet.tabs.skills!.blocks)[0]!.column).toBe(2);
+    expect(p.privateSheet?.tabs.notes?.blocks.secret?.column).toBe(1);
+    expect(p.publicSheet.system.conditions.column).toBe(2);
+    expect(readBackup(file((f) => (f.private.tabs.notes.blocks.secret.column = 3)))).toEqual({ ok: false, reason: 'bad' });
+  });
 });

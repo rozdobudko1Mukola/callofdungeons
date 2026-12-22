@@ -13,6 +13,7 @@ import type {
   Block,
   BlockMode,
   BlockType,
+  Column,
   ConditionsData,
   HpData,
   PrivateSheet,
@@ -58,6 +59,10 @@ const trimmed = (v: unknown, min: number, max: number): string => {
 const onlyKeys = (o: Data, allowed: readonly string[]) => {
   if (!Object.keys(o).every((k) => allowed.includes(k))) bad();
 };
+
+/** `column` of a block (0.2.1, sheet-data.md): 1, 2 or absent. */
+const readColumn = (b: Data): { column?: Column } =>
+  b.column === undefined ? {} : b.column === 1 || b.column === 2 ? { column: b.column } : bad();
 
 /** Tab and block ids become Firestore field names: keep them plain. */
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
@@ -151,6 +156,7 @@ function readSystem(s: Data, knownTabs: Set<string>, pubTabs: Record<string, Tab
       systemRole: key,
       tabId,
       order: finite(b.order),
+      ...readColumn(b),
       data,
     };
   };
@@ -244,7 +250,7 @@ function readTabs(v: unknown): Record<string, Tab> {
 
 function readBlock(b: Data): Block {
   // A regular block never carries a system role: no system block in the private part.
-  onlyKeys(b, ['type', 'title', 'order', 'mode', 'locked', 'data']);
+  onlyKeys(b, ['type', 'title', 'order', 'mode', 'locked', 'column', 'data']);
   const type = TYPES.includes(b.type as BlockType) ? (b.type as BlockType) : bad();
   const mode = MODES.includes(b.mode as BlockMode) ? (b.mode as BlockMode) : bad();
   if (typeof b.locked !== 'boolean' || (b.locked && mode !== 'static')) bad();
@@ -254,6 +260,7 @@ function readBlock(b: Data): Block {
     order: finite(b.order),
     mode,
     locked: b.locked as boolean,
+    ...readColumn(b),
     data: readData(type, obj(b.data)),
   };
 }
