@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.8 is released. Next: **0.9** (`0.9-player-bestiary.md`), **ready**: the rules PR first. Start only tasks marked ready, after the tasks they wait for. Nothing from other versions without the owner's decision.
+- **Version:** 0.9 is released. Next: **0.10**; ready now: `0.10-no-test-site.md` only. Start only tasks marked ready, after the tasks they wait for. Nothing from other versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner has **only a phone**: run every check yourself or in GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
@@ -33,7 +33,7 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 | bestiary, «З бестіарію», example creatures | `docs/spec/bestiary.md`, `data/example-creatures.json` |
 | session notes of the master | `docs/spec/notes.md` |
 | weapons (0.8) | `docs/spec/weapons.md` |
-| player's bestiary, showing creatures (0.9) | `docs/spec/player-bestiary.md`, `docs/spec/bestiary.md` |
+| player's bestiary, showing creatures | `docs/spec/player-bestiary.md`, `docs/spec/bestiary.md` |
 | landing, ready-made characters, how-to (0.10) | `docs/spec/landing.md` |
 | own tabs; spells (0.7) | `docs/spec/tabs.md`; `docs/spec/spells.md`, `data/example-spells.json` |
 | stack, offline, hosting, process | `docs/spec/tech.md` |
@@ -69,7 +69,7 @@ Mobile first (390 px); every screen has empty, loading (skeleton), error and off
 
 ## Workflow
 
-- Branch → PR → GitHub Actions. Never commit to `main`. **Merge order (decision 191):** PRs with `firestore.rules` go to `main` first (only if safe for the live app), then task PRs into `version/<version>`, then the version into `main`, then the release docs. Test site: `callofdungeons-test.web.app` (live database, `spec/tech.md`).
+- Branch → PR → GitHub Actions. Never commit to `main`. **Merge order (decision 191):** PRs with `firestore.rules` go to `main` first (only if safe for the live app), then task PRs into `version/<version>`, then the version into `main`, then the release docs. No test site (261): when every task of the version is done and checks are green, merge the version into `main` yourself, check the deploy and tell the owner what to check on the live site (`spec/tech.md`).
 - **You merge your own PR** only when every check is green, it has no open question for the owner and does not weaken or widen `firestore.rules` (those only the owner merges). Then check the deploy and report.
 - **One task per PR.** Description: what changed, `docs/spec/` sections, test IDs covered, **test results**, open questions, proposed doc changes. No results → not done.
 - For every feature: acceptance criteria and edge cases — offline, deletion, foreign user, interrupted operation. Test cases: ID / preconditions / steps / expected.
