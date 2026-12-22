@@ -1472,10 +1472,108 @@ describe('Суворіші правила (0.6, рішення 229)', () => {
   });
 });
 
-describe('Пізніші версії', () => {
-  it('R-FUT-01: нотатки й журнал закриті', async () => {
+describe('Нотатки сесії (0.6)', () => {
+  const NOTE = 'campaigns/c1/notes/n1';
+  const note = (over = {}) => ({
+    name: 'Барон', text: 'Бреше про скарб.', pinned: false, createdAt: ts, updatedAt: ts, schemaVersion: 1, ...over,
+  });
+  const seedNotes = (n = 1, cid = 'c1') =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      const b = writeBatch(db);
+      for (let i = 1; i <= n; i++) b.set(doc(db, `campaigns/${cid}/notes/n${i}`), note());
+      await b.commit();
+    });
+
+  it('R-NOT-01: майстер створює, читає, запитує, змінює й видаляє нотатку своєї кампанії', async () => {
     const db = as('alice');
-    await assertFails(setDoc(doc(db, 'campaigns/c1/notes/n1'), { text: 'Нотатка' }));
+    await assertSucceeds(setDoc(doc(db, NOTE), note()));
+    await assertSucceeds(getDoc(doc(db, NOTE)));
+    const all = await assertSucceeds(getDocs(collection(db, 'campaigns/c1/notes')));
+    expect(all.size).toBe(1);
+    await assertSucceeds(updateDoc(doc(db, NOTE), { text: 'Правда', updatedAt: Timestamp.now() }));
+    await assertSucceeds(updateDoc(doc(db, NOTE), { pinned: true }));
+    await assertSucceeds(deleteDoc(doc(db, NOTE)));
+  });
+
+  // R-NOT-02: гравець; R-NOT-03: майстер іншої кампанії, сторонній, без входу.
+  for (const [id, uid] of [['R-NOT-02', 'bob'], ['R-NOT-03', 'dave'], ['R-NOT-03', 'eve'], ['R-NOT-03', null]]) {
+    it(`${id}: ${uid ?? 'без входу'} — читання, запит і запис нотатки відхилено`, async () => {
+      await seedNotes();
+      const db = uid ? as(uid) : anon();
+      await assertFails(getDoc(doc(db, NOTE)));
+      await assertFails(getDocs(collection(db, 'campaigns/c1/notes')));
+      await assertFails(getDocs(query(collection(db, 'campaigns/c1/notes'), where('pinned', '==', false))));
+      await assertFails(setDoc(doc(db, 'campaigns/c1/notes/n2'), note()));
+      await assertFails(updateDoc(doc(db, NOTE), { pinned: true }));
+      await assertFails(deleteDoc(doc(db, NOTE)));
+    });
+  }
+
+  it('R-NOT-04: межі назви й тексту', async () => {
+    const ref = doc(as('alice'), NOTE);
+    for (const name of ['', 'Б', str(60)]) await assertSucceeds(setDoc(ref, note({ name })));
+    for (const name of [str(61), 'Барон ', ' Барон', ' ', 5, null]) await assertFails(setDoc(ref, note({ name })));
+    for (const text of ['', str(10000), 'Абзац\n\n  другий\n']) await assertSucceeds(setDoc(ref, note({ text })));
+    for (const text of [str(10001), 5, null]) await assertFails(setDoc(ref, note({ text })));
+    // Те саме при зміні наявної нотатки.
+    await assertFails(updateDoc(ref, { name: str(61) }));
+    await assertFails(updateDoc(ref, { text: str(10001) }));
+  });
+
+  it('R-NOT-05: зайвий ключ, немає тексту, неправильні типи, змінена дата створення — відмова', async () => {
+    const ref = doc(as('alice'), NOTE);
+    const { text, ...noText } = note();
+    for (const bad of [note({ extra: 1 }), noText, note({ pinned: 'так' }), note({ updatedAt: '2026-12-22' }),
+      note({ createdAt: '2026-12-22' }), note({ schemaVersion: '1' })]) {
+      await assertFails(setDoc(ref, bad));
+    }
+    await assertSucceeds(setDoc(ref, note()));
+    await assertFails(updateDoc(ref, { createdAt: Timestamp.now() }));
+    await assertFails(updateDoc(ref, { createdAt: deleteField() }));
+    await assertFails(updateDoc(ref, { text: deleteField() }));
+  });
+
+  it('R-NOT-06: нова кампанія, членство, бій і 200 нотаток одним пакетом; у чужу кампанію — відмова', async () => {
+    const db = as('carol');
+    const notes = (b, cid) => {
+      for (let i = 1; i <= 200; i++) b.set(doc(db, `campaigns/${cid}/notes/n${i}`), note({ name: `Нотатка ${i}` }));
+      return b;
+    };
+    const b = writeBatch(db);
+    b.set(doc(db, 'campaigns/c9'), campaign('carol', 'З копії'));
+    b.set(doc(db, 'memberships/c9_carol'), membership('c9', 'carol', 'master'));
+    b.set(doc(db, 'campaigns/c9/combat/current'), {
+      round: 1, turn: null, participants: {}, out: {}, startedAt: ts, schemaVersion: 1,
+    });
+    await assertSucceeds(notes(b, 'c9').commit());
+    await assertFails(notes(writeBatch(db), 'c1').commit());
+  });
+
+  it('R-NOT-07: кампанія з 200 нотатками, боєм і членством майстра видаляється одним пакетом', async () => {
+    await seedNotes(200);
+    const db = as('alice');
+    const b = writeBatch(db);
+    for (let i = 1; i <= 200; i++) b.delete(doc(db, `campaigns/c1/notes/n${i}`));
+    b.delete(doc(db, 'campaigns/c1/combat/current'));
+    b.delete(doc(db, 'memberships/c1_alice'));
+    b.delete(doc(db, 'campaigns/c1'));
+    await assertSucceeds(b.commit());
+  });
+
+  it('R-NOT-08: кампанію видалено, нотатка лишилась — ніхто її не читає', async () => {
+    await seedNotes();
+    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), 'campaigns/c1')));
+    for (const uid of ['alice', 'bob']) {
+      await assertFails(getDoc(doc(as(uid), NOTE)));
+      await assertFails(getDocs(collection(as(uid), 'campaigns/c1/notes')));
+    }
+  });
+});
+
+describe('Пізніші версії', () => {
+  it('R-FUT-01: журнал закритий', async () => {
+    const db = as('alice');
     await assertFails(setDoc(doc(db, 'campaigns/c1/log/l1'), { text: 'Запис' }));
   });
 });
