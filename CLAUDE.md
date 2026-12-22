@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.4.1 is released. Next: **0.5** (bestiary); its tasks are **ready**, start with `0.5-bestiary.md`. Start only tasks marked ready, after the tasks they wait for. Nothing from other versions without the owner's decision.
+- **Version:** 0.5 is released. Next: **0.5.1** (fixes after 0.5); its tasks are **ready**: `0.5.1-fixes.md`, then `0.5.1-npc-panel.md`. Start only tasks marked ready, after the tasks they wait for. Nothing from other versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner has **only a phone**: run every check yourself or in GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
@@ -30,7 +30,7 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 | profile, sheet menu, unlink notice, delete | `docs/spec/profile.md` |
 | backup files, restore | `docs/spec/backup.md` |
 | combat, applied states | `docs/spec/combat.md`; preparation `docs/spec/combat-prep.md` |
-| bestiary, «З бестіарію», example creatures (0.5) | `docs/spec/bestiary.md`, `data/example-creatures.json` |
+| bestiary, «З бестіарію», example creatures | `docs/spec/bestiary.md`, `data/example-creatures.json` |
 | records, pinned, companion (0.8) | `docs/spec/records.md` |
 | landing, sample characters, how-to (0.7) | `docs/spec/landing.md` |
 | stack, offline, hosting, process | `docs/spec/tech.md` |
