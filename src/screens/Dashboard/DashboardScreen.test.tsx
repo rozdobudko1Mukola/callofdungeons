@@ -190,7 +190,7 @@ describe('3 «Дашборд майстра»', () => {
     expect(router.state.location.pathname).toBe('/campaigns');
   });
 
-  it('DASH-9: bottom menu: «Гравці» current, «Кампанія» opens settings, «Бій» active from 0.2, later items do nothing', async () => {
+  it('DASH-9: bottom menu: «Гравці» current, «Кампанія» opens settings, «Бій» active from 0.2, «Нотатки» from 0.6', async () => {
     setup([member('p1', 'c1')], [character('c1', 'Арін')]);
     const { router } = renderApp(signedIn(), ['/campaigns/k1']);
     const nav = screen.getByRole('navigation', { name: 'Меню кампанії' });
@@ -198,7 +198,7 @@ describe('3 «Дашборд майстра»', () => {
     // CMB-12: no combat → no marker.
     expect(within(nav).getByRole('link', { name: 'Бій' })).not.toHaveAttribute('aria-disabled');
     expect(within(nav).queryByTestId('combat-marker')).toBeNull();
-    await userEvent.click(within(nav).getByRole('link', { name: 'Нотатки, буде у версії 0.6' }));
+    expect(within(nav).getByRole('link', { name: 'Нотатки' })).toHaveAttribute('href', '/campaigns/k1/notes');
     expect(within(nav).getByRole('link', { name: 'Бестіарій' })).toHaveAttribute('href', '/campaigns/k1/bestiary');
     expect(router.state.location.pathname).toBe('/campaigns/k1');
     await userEvent.click(within(nav).getByRole('link', { name: 'Кампанія' }));

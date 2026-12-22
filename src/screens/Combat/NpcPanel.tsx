@@ -265,6 +265,7 @@ function NpcHpValue({ entry, onSave }: { entry: NpcEntry; onSave: (hp: number) =
             pattern="[0-9]*"
             enterKeyHint="done"
             autoComplete="off"
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- Opened by a tap on the number itself (240).
             autoFocus
             value={text}
             onFocus={(e) => e.currentTarget.select()}

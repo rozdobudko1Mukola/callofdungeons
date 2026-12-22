@@ -57,7 +57,7 @@ export function useDocSnapshot<T>(
       },
       (error) => setState({ key, value: { status: 'error', error } }),
     );
-    // `ref` and `parse` are rebuilt every render; `key` names the target.
+    // oxlint-disable-next-line react/exhaustive-deps -- `ref` and `parse` are rebuilt every render; `key` names the target.
   }, [key]);
 
   return state.key === key ? state.value : { status: 'loading' };
@@ -68,6 +68,15 @@ export function useQuerySnapshot<T>(
   key: string | null,
   q: () => Query<DocumentData> | null,
   parse: (id: string, data: DocumentData) => T,
+  {
+    estimate = false,
+    cacheOnly = false,
+  }: {
+    /** A server time not known yet reads as the time of the local write, not as null. */
+    estimate?: boolean;
+    /** Listen to the device cache only: the server does not have the parent document yet. */
+    cacheOnly?: boolean;
+  } = {},
 ): ListState<T> {
   const [state, setState] = useState<{ key: string | null; value: ListState<T> }>({
     key,
@@ -79,13 +88,13 @@ export function useQuerySnapshot<T>(
     if (!query) return;
     return onSnapshot(
       query,
-      { includeMetadataChanges: true },
+      { includeMetadataChanges: true, source: cacheOnly ? 'cache' : 'default' },
       (snap) => {
         setState({
           key,
           value: {
             status: 'ready',
-            data: snap.docs.map((d) => parse(d.id, d.data())),
+            data: snap.docs.map((d) => parse(d.id, d.data({ serverTimestamps: estimate ? 'estimate' : 'none' }))),
             fromCache: snap.metadata.fromCache,
             pending: snap.metadata.hasPendingWrites,
           },
@@ -93,6 +102,7 @@ export function useQuerySnapshot<T>(
       },
       (error) => setState({ key, value: { status: 'error', error } }),
     );
+    // oxlint-disable-next-line react/exhaustive-deps -- `q` and `parse` are rebuilt every render; `key` names the target and its options.
   }, [key]);
 
   return state.key === key ? state.value : { status: 'loading' };

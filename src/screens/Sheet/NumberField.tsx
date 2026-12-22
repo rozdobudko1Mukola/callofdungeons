@@ -25,6 +25,8 @@ type Props = {
    * the grey placeholder, a typed 0 or an empty field saves 0 (no limit).
    */
   emptyZero?: { placeholder: string };
+  /** Only the input, named by `label` for screen readers: a cell of a row (225). */
+  plain?: boolean;
 };
 
 const show = (n: number, signed?: boolean, emptyZero?: boolean) => (signed ? withSign(n) : emptyZero && n === 0 ? '' : String(n));
@@ -34,7 +36,7 @@ const show = (n: number, signed?: boolean, emptyZero?: boolean) => (signed ? wit
  * on top, the number below. Saves on blur or Enter; a value that is not an
  * integer (or negative in an unsigned field) goes back to the stored one.
  */
-export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus, onDone, className, emptyZero }: Props) {
+export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus, onDone, className, emptyZero, plain }: Props) {
   const id = useId();
   const ez = emptyZero !== undefined;
   const [text, setText] = useState(show(value, signed, ez));
@@ -71,43 +73,49 @@ export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus
     else save(limitToMax(n, max));
   };
 
+  const input = (
+    <input
+      id={id}
+      aria-label={plain ? label : undefined}
+      className={plain ? className : styles.fieldInput}
+      inputMode={signed ? 'text' : 'numeric'}
+      pattern={signed ? undefined : '[0-9]*'}
+      aria-invalid={error || undefined}
+      aria-describedby={error ? `${id}-error` : undefined}
+      enterKeyHint="done"
+      autoComplete="off"
+      value={text}
+      placeholder={emptyZero?.placeholder}
+      // oxlint-disable-next-line jsx-a11y/no-autofocus -- Set only where a tap on the number itself opens the field (240).
+      autoFocus={autoFocus}
+      onFocus={(e) => {
+        focused.current = true;
+        e.currentTarget.select();
+      }}
+      onChange={(e) => {
+        setText(e.target.value.slice(0, 8));
+        setError(false);
+      }}
+      onBlur={() => {
+        focused.current = false;
+        commit();
+        onDone?.();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+        if (e.key === 'Escape') {
+          setText(show(shown.current, signed, ez));
+          focused.current = false;
+          onDone?.();
+        }
+      }}
+    />
+  );
+  if (plain) return input;
   const field = (
     <label className={`${styles.field} ${signed ? styles.signedInput : (className ?? '')}`} htmlFor={id}>
       <small>{label}</small>
-      <input
-        id={id}
-        className={styles.fieldInput}
-        inputMode={signed ? 'text' : 'numeric'}
-        pattern={signed ? undefined : '[0-9]*'}
-        aria-invalid={error || undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        enterKeyHint="done"
-        autoComplete="off"
-        value={text}
-        placeholder={emptyZero?.placeholder}
-        autoFocus={autoFocus}
-        onFocus={(e) => {
-          focused.current = true;
-          e.currentTarget.select();
-        }}
-        onChange={(e) => {
-          setText(e.target.value.slice(0, 8));
-          setError(false);
-        }}
-        onBlur={() => {
-          focused.current = false;
-          commit();
-          onDone?.();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape') {
-            setText(show(shown.current, signed, ez));
-            focused.current = false;
-            onDone?.();
-          }
-        }}
-      />
+      {input}
     </label>
   );
   if (!signed) return field;

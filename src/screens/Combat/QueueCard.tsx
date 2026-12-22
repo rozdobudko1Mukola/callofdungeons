@@ -262,6 +262,7 @@ function PlayerInitiative({ name, value, onSave }: { name: string; value: number
         aria-label={t.initiativeOf(name)}
         inputMode="numeric"
         enterKeyHint="done"
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- Opened by a tap on the number itself (240).
         autoFocus
         value={text}
         onChange={(e) => setText(e.target.value)}

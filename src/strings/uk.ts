@@ -160,10 +160,55 @@ export const uk = {
     campaign: 'Кампанія',
     combat: 'Бій',
     bestiary: 'Бестіарій',
-    /** Screen readers: «Бій, буде у версії 0.2». */
-    later: (name: string, version: string) => `${name}, буде у версії ${version}`,
     /** Screen readers: the marker on «Бій» while a combat runs (decision 50). */
     combatRunning: 'Бій, іде бій',
+  },
+  // Session notes of the master (0.6; spec/notes.md; «Екрани 0.6», Notes*).
+  notes: {
+    title: 'Нотатки',
+    noteTitle: 'Нотатка',
+    back: 'До гравців',
+    toList: 'До нотаток',
+    noteWords: ['нотатка', 'нотатки', 'нотаток'] as const,
+    sub: (campaign: string, count: string) => `${campaign} · ${count}`,
+    add: 'Нотатка',
+    limit: 'Не більше 200 нотаток',
+    search: 'Пошук за назвою',
+    clearSearch: 'Очистити пошук',
+    list: 'Нотатки',
+    listPane: 'Список нотаток',
+    changed: (when: string) => `Змінено ${when}`,
+    pinned: 'закріплено', // screen reader only
+    pin: 'Закріпити',
+    unpin: 'Відкріпити',
+    removedEnd: 'видалено',
+    undo: 'Повернути',
+    name: 'НАЗВА',
+    text: 'ТЕКСТ',
+    textPlaceholder: 'Що сталося, хто що сказав, що далі',
+    nameHint: (date: string) => `Без назви у списку буде дата: ${date}`,
+    counter: (length: number, max: number) => `${length.toLocaleString('uk-UA')} / ${max.toLocaleString('uk-UA')}`,
+    autosave: 'Зберігається автоматично',
+    autosaveDevice: 'Зберігається на пристрої',
+    saving: 'Зберігаємо…',
+    saved: 'Збережено',
+    savedDevice: 'Збережено на пристрої',
+    pick: 'Виберіть нотатку зі списку',
+    emptyTitle: 'Нотаток ще немає',
+    emptyText: 'Записуйте хід сесії, імена й таємниці. Гравці цього не бачать.',
+    noneTitle: 'Нічого не знайдено',
+    noneText: 'Шукаємо лише в назвах, не в тексті нотаток.',
+    loadingLabel: 'Завантажуємо нотатки', // screen reader only
+    errorTitle: 'Не вдалося завантажити нотатки',
+    errorText: 'Перевірте мережу й спробуйте ще раз.',
+    errorRetry: 'Спробувати ще раз',
+    offlineLead: 'Немає мережі.',
+    offlineText: 'Нотатки зберігаються на пристрої й надішлються, коли мережа повернеться.',
+    goneTitle: 'Цієї нотатки вже немає',
+    goneText: 'Її видалено на іншому пристрої. Решта нотаток на місці.',
+    goneOk: 'Гаразд',
+    writeFailedLead: 'Не вдалося зберегти зміну.', // not in spec
+    writeFailedText: 'Сервер її не прийняв. Спробуйте ще раз.', // not in spec
   },
   // Master's bestiary (0.5; spec/bestiary.md; «Екрани 0.5»).
   bestiary: {
@@ -277,7 +322,9 @@ export const uk = {
     title: 'Бій',
     back: 'До дашборду',
     emptyTitle: 'Бою немає',
-    emptyText: 'У бій одразу потраплять усі гравці кампанії. Монстрів додасте кнопкою «+».',
+    /** Names the button as it looks (239): «+» on the phone, «+ Додати» from 768 px. */
+    emptyText: (phone: boolean) =>
+      `У бій одразу потраплять усі гравці кампанії. Монстрів додасте кнопкою «${phone ? '+' : '+ Додати'}».`,
     start: 'Почати бій',
     // Preparation (0.4, decisions 149, 150, 167; spec/combat.md «Підготовка бою»).
     prepare: 'Підготувати бій',
@@ -711,11 +758,13 @@ export const uk = {
   // Master's campaign copy (spec/profile-backup.md «Відновлення кампанії», 0.3, decision 131).
   campaignBackup: {
     save: 'Зберегти копію кампанії',
-    saveHint: 'Файл з налаштуваннями, станами й боєм. Листів гравців у ньому немає',
+    saveHint: 'Файл з налаштуваннями, станами, боєм і нотатками сесії. Листів гравців у ньому немає',
     // With the bestiary (0.5, 199). The spec gives the meaning, not the words.
-    saveBestiaryHint: 'У файлі буде весь ваш бестіарій з нотатками майстра. Не надсилайте файл гравцям',
+    saveBestiaryHint: 'У файлі будуть усі нотатки сесії й весь ваш бестіарій з нотатками майстра. Не надсилайте файл гравцям',
     saveNeedsNetwork: "Бестіарій ще не завантажено на цей пристрій. Копія збережеться, коли з'явиться мережа",
     saveLoading: 'Завантажуємо бестіарій, потім збережемо файл…',
+    saveNotesNeedNetwork: "Нотатки сесії ще не завантажено на цей пристрій. Копія збережеться, коли з'явиться мережа",
+    saveNotesLoading: 'Завантажуємо нотатки сесії, потім збережемо файл…',
     restoreLoading: 'Бестіарій ще завантажується. Спробуйте за мить',
     saved: 'Копію кампанії збережено у файл',
     restore: 'Відновити кампанію з файлу',
@@ -724,7 +773,7 @@ export const uk = {
     lead: 'Оберіть копію кампанії (.json), яку зберегли раніше в налаштуваннях кампанії → «Зберегти копію кампанії».',
     infoBefore: 'З копії буде створено ',
     infoBold: 'нову кампанію',
-    infoAfter: ': назва, налаштування, стани з описами й бій з монстрами та НПС. Гравців і накладених станів у ній не буде. Наявні кампанії не зміняться.',
+    infoAfter: ': назва, налаштування, стани з описами, нотатки сесії й бій з монстрами та НПС. Гравців і накладених станів у ній не буде. Наявні кампанії не зміняться.',
     bad: 'Файл пошкоджено або створено не цим застосунком. Кампанію не створено.',
     newer: 'Копію створено новішою версією застосунку. Оновіть застосунок і спробуйте знову. Кампанію не створено.',
     character: 'Це копія листа персонажа, а не кампанії. Її відновлюють на вкладці «Персонажі». Кампанію не створено.',
@@ -769,6 +818,11 @@ export const uk = {
     characterText: 'і його прибрано з пристрою. Увійдіть ще раз і створіть його знову',
   },
   // Player sheet (spec розд. 3, schemes 1, 2, 31; canvas «Лист гравця 0.1»).
+  /** Menu «⋯» of a row (225): «Список», «Ресурс ±», session notes. */
+  rowMenu: {
+    label: (name: string) => `Дії: ${name}`,
+    remove: 'Видалити',
+  },
   sheet: {
     title: 'Лист персонажа',
     back: 'На головний екран',
@@ -935,30 +989,32 @@ export const uk = {
     dragInstructions: 'Пробіл — підняти блок, стрілки — вибрати місце, пробіл — покласти, Esc — скасувати. Торкання відкриває меню переміщення.',
     // Values in «Збірка» (not in spec: field names).
     numberValue: 'значення',
-    resourceFields: { current: 'поточні', max: 'макс.' },
+    // «Ресурс ±» in «Збірка» (225): column captions, field names for screen readers.
+    resourceColumns: { name: 'Назва', current: 'Зараз', max: 'Макс.' },
+    resourceCurrent: (name: string) => `${name}, зараз`,
+    resourceMax: (name: string) => `${name}, максимум, порожнє — без межі`,
+    noLimitHint: '∞ — без межі: максимум порожній',
     noSlots: 'Рівнів слотів ще немає', // not in spec
     gridName: (n: number) => `Клітинка ${n}, назва`, // screen reader only
     gridValue: (name: string) => `${name}, значення`, // screen reader only
     gridNote: (name: string) => `${name}, примітка`, // screen reader only
-    // List rows in «Збірка» (spec розд. 3 «Тип «Список»», DESIGN_SYSTEM ListRows v13).
-    headerTag: 'заголовок',
-    rowName: 'Назва рядка',
-    headerText: 'Текст заголовка',
-    rowNumber: 'Число',
-    rowLabel: (n: number) => `Рядок ${n}`, // screen reader only
-    rowNameLabel: (n: number) => `Рядок ${n}, назва`, // screen reader only
-    headerLabel: (n: number) => `Заголовок ${n}, текст`, // screen reader only
-    markSwitch: (on: boolean) => `Позначка: ${on ? 'є' : 'немає'}`,
-    markSwitchLabel: (name: string) => `${name}: позначка`, // screen reader only
-    deleteRow: (name: string) => `Видалити рядок «${name}»`,
-    deleteHeader: (name: string) => `Видалити заголовок «${name}»`,
+    // Rows of «Список» and «Ресурс ±» in «Збірка» and their menu ⋯ (225).
+    rowLabel: (n: number) => `Рядок ${n}`,
+    rowNoName: 'Без назви',
+    newRow: 'Новий рядок',
+    newHeader: 'Новий заголовок',
+    rowNameField: 'Назва',
+    markSwitch: 'Позначка володіння',
+    addRowHere: '+ рядок у цю групу',
+    lastRow: 'Останній рядок не видаляється',
+    rowDeleted: (name: string) => `«${name}» видалено`,
     addRow: 'рядок',
     addHeader: 'заголовок',
     addRowLabel: 'Додати рядок', // screen reader only
     addHeaderLabel: 'Додати заголовок', // screen reader only
     listLimit: 'Не більше 50 рядків',
     resourceLimit: 'Не більше 20 рядків', // decision 116
-    noLimit: 'без межі', // empty max of a «Ресурс ±» row (decision 102)
+    noLimit: '∞', // empty max of a «Ресурс ±» row (decisions 102, 225)
     // Palette «Додати блок» (spec розд. 3; owner's decision 17.12.2026: the title is the type name).
     addBlockTitle: 'Додати блок',
     addBlockTo: (tab: string) => `Додати блок у «${tab}»`, // tablet: two palettes at once

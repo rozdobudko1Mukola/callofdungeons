@@ -1,0 +1,126 @@
+/* Menu «⋯» of a row (decision 225, design/screens-0.6 Main, Desktop). */
+.more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.more svg,
+.action svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: var(--text-button);
+  cursor: pointer;
+}
+
+.action:disabled {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+/* «Вище» and «Нижче»: side by side in the sheet, one under the other next to the button. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.popover .pair {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.line {
+  display: none;
+}
+
+.popover .line {
+  display: block;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.danger:not(:disabled) {
+  border-color: var(--danger);
+  background: transparent;
+  color: var(--danger);
+}
+
+/* Next to the button: tablet and desktop. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
+.outside {
+  position: absolute;
+  inset: 0;
+}
+
+.popover {
+  /* Used by the items the caller puts inside. */
+  --row-menu-pad: var(--space-3);
+  --row-menu-field: var(--surface);
+
+  position: absolute;
+  gap: var(--space-1);
+  width: 300px;
+  max-width: calc(100vw - 2 * var(--space-2));
+  max-height: calc(100dvh - 2 * var(--space-2));
+  padding: var(--space-3);
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-lift);
+  outline: none;
+}
+
+.popover .action {
+  justify-content: flex-start;
+  border-color: transparent;
+  background: transparent;
+  font: var(--text-body);
+}
+
+@media (hover: hover) {
+  .popover .action:hover:not(:disabled) {
+    background: var(--surface);
+  }
+}

@@ -48,7 +48,7 @@ export function CharacterDataSheet({ meta, onSave, onClose }: Props) {
   };
 
   return (
-    <BottomSheet title={t.characterDataTitle} onClose={onClose} initialFocus={nameRef}>
+    <BottomSheet title={t.characterDataTitle} onClose={onClose}>
       <form className={styles.form} onSubmit={submit} noValidate>
         <CharacterFields form={form} onChange={setForm} errors={errors} nameRef={nameRef} levelRef={levelRef} />
         <Button type="submit" block>

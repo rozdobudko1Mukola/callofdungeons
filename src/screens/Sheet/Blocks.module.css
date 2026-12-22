@@ -269,10 +269,6 @@
   min-width: calc(var(--tap-min) + var(--space-4));
 }
 
-.resourceFields {
-  margin-top: var(--space-1);
-}
-
 .bar {
   height: var(--bar-h);
   margin-top: var(--space-2);
@@ -901,25 +897,43 @@ button.mark {
   color: var(--ink-muted);
 }
 
-/* List rows in «Збірка» (DESIGN_SYSTEM ListRows v13) */
+/* Rows of «Список» and «Ресурс ±» in «Збірка»: one line, the rest is in the menu ⋯ (225). */
 .buildRow {
-  padding: var(--space-2) 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
   border-top: 1px solid var(--line);
 }
 
 .buildRow:first-child {
   border-top: 0;
-  padding-top: 0;
 }
 
-.buildLine {
+.buildHeader {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  padding: var(--space-1) 0 0 var(--space-1);
 }
 
-.buildLine + .buildLine {
-  margin-top: var(--space-1);
+.buildHeader + .buildRow {
+  border-top: 0;
+}
+
+.buildHeader h3 {
+  margin: 0;
+}
+
+/* A long name takes two lines, then an ellipsis. */
+.buildText {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .rowField {
@@ -932,13 +946,6 @@ button.mark {
   background: var(--surface-raised);
   color: var(--ink);
   font-size: 16px; /* no zoom on phones */
-}
-
-.headerField {
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--label-letter-spacing);
-  color: var(--ink-muted);
 }
 
 .rowNumberField {
@@ -957,17 +964,22 @@ button.mark {
 }
 
 .switch {
-  display: inline-flex;
-  flex: 1;
+  display: flex;
   align-items: center;
   gap: var(--space-2);
+  width: 100%;
   min-height: var(--tap-min);
-  padding: 0;
+  padding: 0 var(--row-menu-pad, 0);
   border: 0;
   background: none;
-  color: var(--ink-muted);
+  color: var(--ink);
+  font: var(--text-body);
   text-align: left;
   cursor: pointer;
+}
+
+.switchText {
+  flex: 1;
 }
 
 .track {
@@ -1015,61 +1027,74 @@ button.mark {
   cursor: pointer;
 }
 
-/* «▲ / ▼» of a list or resource row in «Збірка» (decision 103). */
-.rowMove {
-  display: inline-flex;
-  flex: none;
-}
-
-/* «Ресурс ±» in «Збірка» (164): [▲▼] name ✕ on the first line, numbers under the name; ✕ comes last in the reading order. */
+/* «Ресурс ±» in «Збірка» (225): the captions stand over the number fields. */
 .resourceBuildRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--space-2);
+  padding-left: var(--space-1);
 }
 
-.resourceBuildRow > .buildLine {
-  grid-column: 1;
-  grid-row: 1;
+.resourceCaptions {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1) calc(var(--tap-min) + var(--space-1)) var(--space-1) var(--space-1);
 }
 
-.resourceBuildRow > .resourceFields {
-  grid-column: 1 / -1;
-  grid-row: 2;
+.resourceColumn {
+  flex: none;
+  width: 64px;
+  text-align: center;
 }
 
-.resourceBuildRow > .rowDelete {
-  grid-column: 2;
-  grid-row: 1;
-  margin-left: 0;
+.resourceSlash {
+  flex: none;
+  width: 10px;
+  color: var(--ink-muted);
+  text-align: center;
 }
 
-/* The mark switch of a «Список» row lines up under the name, past the arrows. */
-.buildSub {
-  padding-left: calc(2 * var(--tap-min));
-}
-
-.rowMoveButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--tap-min);
+.resourceInput {
+  flex: none;
+  width: 64px;
   height: var(--tap-min);
-  padding: 0;
-  border: 0;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
-  background: none;
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-size: 16px; /* no zoom on phones */
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.resourceInput::placeholder {
   color: var(--ink-muted);
 }
 
-button.rowMoveButton {
-  cursor: pointer;
+.resourceHint {
+  margin-bottom: var(--space-3);
 }
 
-.rowMoveButton svg {
-  width: var(--icon-sm);
-  height: var(--icon-sm);
-  stroke-width: var(--icon-stroke);
+.addWide {
+  width: 100%;
+}
+
+/* Inside the menu ⋯ of a row. */
+.menuName {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.menuName .rowField {
+  background: var(--row-menu-field, var(--surface-raised));
+  flex: none;
+  width: 100%;
+}
+
+.menuNote {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  text-align: center;
 }
 
 .rowDelete svg {

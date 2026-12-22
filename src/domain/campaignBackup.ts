@@ -4,7 +4,8 @@
 // states for reference. No player sheets. Restoring creates a NEW campaign:
 // name, settings and combat with monsters and NPCs only; players and applied
 // states are not restored. From 0.5 (199) it also holds the master's whole
-// bestiary; restoring adds the creatures that are missing. The file is not trusted: everything is checked
+// bestiary; restoring adds the creatures that are missing. From 0.6 (227) it
+// holds the session notes. The file is not trusted: everything is checked
 // against the rules' limits and rebuilt from known fields.
 
 import { fileSlug } from './backup';
@@ -13,14 +14,21 @@ import { CAMPAIGN_CONDITIONS_MAX, CONDITION_DESCRIPTION_MAX, type ConditionList 
 import { NPC_NAME_MAX, NPC_SPEED_MAX, PARTICIPANTS_MAX, entryData, parseCombat, type Combat, type NpcEntry } from './combat';
 import { CONDITION_NAME_MAX, CONDITIONS_MAX, EXHAUSTION_MAX } from './conditions';
 import { LIMITS } from './fields';
+import { NOTE_LIMITS, type Note } from './notes';
 import { charLength } from './text';
 import type { DistanceUnit, WeightUnit } from './types';
 
 export const CAMPAIGN_BACKUP_FORMAT = 'callofdungeons.campaign';
-/** 2 (0.5): `bestiary`, and `creatureId` / `speed` of NPCs. Files of version 1 are still restored. */
-export const CAMPAIGN_BACKUP_VERSION = 2;
-/** Larger than a character file: the bestiary has long texts. */
-export const CAMPAIGN_BACKUP_MAX_BYTES = 10 * 1024 * 1024;
+/** 2 (0.5): `bestiary`, and `creatureId` / `speed` of NPCs. 3 (0.6): `notes`. Older files are still restored. */
+export const CAMPAIGN_BACKUP_VERSION = 3;
+/** The bestiary has long texts; 200 full notes in Cyrillic add 4 MB. */
+export const CAMPAIGN_BACKUP_MAX_BYTES = 16 * 1024 * 1024;
+/**
+ * Notes a file may hold. More than the 200 of the screen: two devices offline
+ * can pass that limit together, and such a copy must still be restored. Together
+ * with the campaign they fit in one batch (500 writes, 10 MB).
+ */
+export const BACKUP_NOTES_MAX = 400;
 /** NPC notes as the combat editor allows. */
 export const NPC_NOTES_MAX = 1000;
 const ROUND_MAX = 9999;
@@ -44,6 +52,8 @@ export type CampaignBackup = {
   appliedStates: { character: string; state: string }[];
   /** Every creature of the master with its id and the master's notes. */
   bestiary: Record<string, unknown>[];
+  /** Session notes (0.6, 227); times in ISO. */
+  notes: { name: string; text: string; pinned: boolean; createdAt: string; updatedAt: string }[];
 };
 
 export function makeCampaignBackup(input: {
@@ -55,8 +65,10 @@ export function makeCampaignBackup(input: {
   roster: RosterHint[];
   appliedStates: { character: string; state: string }[];
   bestiary: Creature[];
+  notes: Note[];
   now?: Date;
 }): CampaignBackup {
+  const now = input.now ?? new Date();
   const combat = input.combat
     ? {
         // The file format has no preparation (0.4): a combat in preparation is saved
@@ -70,7 +82,7 @@ export function makeCampaignBackup(input: {
   return {
     format: CAMPAIGN_BACKUP_FORMAT,
     formatVersion: CAMPAIGN_BACKUP_VERSION,
-    savedAt: (input.now ?? new Date()).toISOString(),
+    savedAt: now.toISOString(),
     campaign: {
       name: input.name,
       settings: {
@@ -84,6 +96,13 @@ export function makeCampaignBackup(input: {
     roster: input.roster,
     appliedStates: input.appliedStates,
     bestiary: input.bestiary.map((c) => ({ id: c.id, ...creatureData(c) })),
+    notes: input.notes.map((n) => ({
+      name: n.name,
+      text: n.text,
+      pinned: n.pinned,
+      createdAt: (n.createdAt ?? now).toISOString(),
+      updatedAt: (n.updatedAt ?? now).toISOString(),
+    })),
   };
 }
 
@@ -109,7 +128,11 @@ export type CampaignRestorePlan = {
   roster: string[];
   /** All creatures of the file; the ones already in the bestiary are left out when writing. */
   creatures: Creature[];
+  /** Written with the campaign, under new ids. */
+  notes: BackupNote[];
 };
+
+export type BackupNote = Omit<Note, 'id' | 'createdAt' | 'updatedAt'> & { createdAt: Date; updatedAt: Date };
 
 export type CampaignRestoreCheck =
   | { ok: true; plan: CampaignRestorePlan }
@@ -198,6 +221,22 @@ function readBestiary(v: unknown): Creature[] {
   });
 }
 
+const date = (v: unknown): Date => {
+  const d = new Date(text(v, 1, 40));
+  return Number.isNaN(d.getTime()) ? bad() : d;
+};
+
+/** One broken note breaks the file (227). Lengths as the note's fields count them. */
+function readNotes(v: unknown): BackupNote[] {
+  if (!Array.isArray(v) || v.length > BACKUP_NOTES_MAX) bad();
+  return (v as unknown[]).map(obj).map((d) => {
+    const name = trimmed(d.name, 0, NOTE_LIMITS.name);
+    const body = text(d.text, 0, NOTE_LIMITS.text);
+    if (name.length > NOTE_LIMITS.name || body.length > NOTE_LIMITS.text || typeof d.pinned !== 'boolean') bad();
+    return { name, text: body, pinned: d.pinned === true, createdAt: date(d.createdAt), updatedAt: date(d.updatedAt) };
+  });
+}
+
 function readCombat(v: unknown): CampaignRestorePlan['combat'] {
   if (v === null || v === undefined) return null;
   const d = obj(v);
@@ -233,8 +272,7 @@ export function readCampaignBackup(raw: string): CampaignRestoreCheck {
     return { ok: false, reason: 'bad' };
   if ((file.formatVersion as number) > CAMPAIGN_BACKUP_VERSION) return { ok: false, reason: 'newer' };
   try {
-    const savedAt = new Date(text(file.savedAt, 1, 40));
-    if (Number.isNaN(savedAt.getTime())) bad();
+    const savedAt = date(file.savedAt);
     const campaign = obj(file.campaign);
     const settings = obj(campaign.settings);
     const distanceUnit = settings.distanceUnit === 'm' || settings.distanceUnit === 'ft' ? settings.distanceUnit : bad();
@@ -253,6 +291,7 @@ export function readCampaignBackup(raw: string): CampaignRestoreCheck {
         combat: readCombat(file.combat),
         roster,
         creatures: file.formatVersion === 1 ? [] : readBestiary(file.bestiary),
+        notes: (file.formatVersion as number) < 3 ? [] : readNotes(file.notes),
       },
     };
   } catch (e) {

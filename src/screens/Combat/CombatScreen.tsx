@@ -420,6 +420,7 @@ function QueueList({
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
   dragRef.current = drag;
+  const isDragging = drag !== null;
   const keys = rows.map((r) => (r.kind === 'separator' ? SEP : r.entry.id));
   const byKey = new Map(rows.map((r) => [r.kind === 'separator' ? SEP : r.entry.id, r]));
 
@@ -457,8 +458,8 @@ function QueueList({
       document.removeEventListener('visibilitychange', hidden);
       window.removeEventListener('blur', cancel);
     };
-    // Listeners live for one drag.
-  }, [drag !== null]);
+    // oxlint-disable-next-line react/exhaustive-deps -- Listeners live for one drag; its current state is in `dragRef`.
+  }, [isDragging]);
 
   const start = (id: string) => (ev: ReactPointerEvent<HTMLElement>) => {
     ev.preventDefault();

@@ -1,6 +1,7 @@
 // A campaign copy as CB-01 saves it: two players, custom descriptions, a combat.
 import { makeCampaignBackup } from '../domain/campaignBackup';
 import { parseCreature } from '../domain/bestiary';
+import { parseNote } from '../domain/notes';
 import type { Combat } from '../domain/combat';
 
 export const backupSavedAt = new Date(2026, 11, 18, 20, 15);
@@ -52,6 +53,13 @@ export const backupCreatures = [
   { id: 'srd-goblin', name: 'Гоблін', hpMax: 10, ac: 15 },
 ];
 
+/** Three session notes, one pinned, one without a name. */
+export const backupNotes = [
+  { name: 'Таємниці барона', text: 'Лист у сейфі.\n\nКлюч у сестри. ', pinned: true, createdAt: new Date(2026, 10, 2, 9), updatedAt: new Date(2026, 11, 18, 19) },
+  { name: 'Сесія 12', text: 'Затоплений штрек', pinned: false, createdAt: new Date(2026, 11, 17, 9), updatedAt: new Date(2026, 11, 17, 23) },
+  { name: '', text: '', pinned: false, createdAt: new Date(2026, 11, 1, 9), updatedAt: new Date(2026, 11, 1, 9) },
+];
+
 export function campaignBackupFile(edit?: (f: any) => void): string {
   const f = JSON.parse(
     JSON.stringify(
@@ -67,6 +75,7 @@ export function campaignBackupFile(edit?: (f: any) => void): string {
         ],
         appliedStates: [{ character: 'Арін', state: 'Натхненний' }],
         bestiary: backupCreatures.map((c) => parseCreature(c.id, c)),
+        notes: backupNotes.map((n, i) => parseNote(`n${i}`, n)),
         now: backupSavedAt,
       }),
     ),
@@ -75,11 +84,19 @@ export function campaignBackupFile(edit?: (f: any) => void): string {
   return JSON.stringify(f);
 }
 
+/** A copy saved by 0.5: no session notes. */
+export const campaignBackupFileV2 = () =>
+  campaignBackupFile((f) => {
+    f.formatVersion = 2;
+    delete f.notes;
+  });
+
 /** A copy saved by 0.3–0.4.1: no bestiary, no creature ids. */
 export const campaignBackupFileV1 = () =>
   campaignBackupFile((f) => {
     f.formatVersion = 1;
     delete f.bestiary;
+    delete f.notes;
     delete f.combat.participants.n1.creatureId;
     delete f.combat.participants.n1.speed;
   });

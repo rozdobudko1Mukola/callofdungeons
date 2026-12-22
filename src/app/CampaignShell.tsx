@@ -1,5 +1,5 @@
 import { ArrowLeft, NotebookPen, Settings, Skull, Swords, Users, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Link } from 'react-router';
 import { useCombat } from '../data/hooks';
 import { uk } from '../strings/uk';
@@ -11,10 +11,12 @@ const t = uk.campaignNav;
 export type CampaignShellProps = {
   campaignId: string;
   title: string;
+  /** The heading takes the focus when the screen opens over another one (a note, 240). */
+  titleRef?: Ref<HTMLHeadingElement>;
   /** Line under the title: «Майстер · 5 гравців, 3 онлайн». */
   sub: ReactNode;
   /** Active item of the bottom menu; a sub-screen (10) has no menu. */
-  active: 'players' | 'campaign' | 'combat' | 'bestiary' | null;
+  active: 'players' | 'notes' | 'campaign' | 'combat' | 'bestiary' | null;
   /** Buttons on the right of the header (combat: sort, «Завершити бій»). */
   actions?: ReactNode;
   /** Pinned under the header, above the banners (combat: «Наступний хід»). */
@@ -41,11 +43,12 @@ export type CampaignShellProps = {
 /**
  * Master's campaign screens (spec розд. 4–5): ← «На головний екран», campaign
  * name and a line under it, the content and the bottom menu «Гравці»,
- * «Нотатки», «Кампанія», «Бій» (0.2), «Бестіарій» (0.5). Later items are grey and do nothing.
+ * «Нотатки» (0.6), «Кампанія», «Бій» (0.2), «Бестіарій» (0.5).
  */
 export function CampaignShell({
   campaignId,
   title,
+  titleRef,
   sub,
   active,
   back,
@@ -72,7 +75,9 @@ export function CampaignShell({
           <ArrowLeft aria-hidden="true" />
         </Link>
         <div className={styles.heading}>
-          <h1 className={styles.title}>{title}</h1>
+          <h1 ref={titleRef} className={styles.title} tabIndex={titleRef ? -1 : undefined}>
+            {title}
+          </h1>
           {sub && <p className={styles.sub}>{sub}</p>}
         </div>
         {actions}
@@ -96,7 +101,7 @@ export function CampaignNav({
   running,
 }: {
   campaignId: string;
-  active: 'players' | 'campaign' | 'combat' | 'bestiary';
+  active: 'players' | 'notes' | 'campaign' | 'combat' | 'bestiary';
   running?: boolean;
 }) {
   const combat = useCombat(running === undefined ? campaignId : null);
@@ -104,7 +109,7 @@ export function CampaignNav({
   return (
     <nav className={styles.nav} aria-label={t.label}>
       <NavItem icon={Users} label={t.players} to={paths.dashboard.replace(':campaignId', campaignId)} current={active === 'players'} />
-      <LaterItem icon={NotebookPen} label={t.notes} version="0.6" />
+      <NavItem icon={NotebookPen} label={t.notes} to={paths.notes.replace(':campaignId', campaignId)} current={active === 'notes'} />
       <NavItem
         icon={Settings}
         label={t.campaign}
@@ -153,15 +158,5 @@ function NavItem({
       {label}
       {marker && <span className={styles.marker} aria-hidden="true" data-testid="combat-marker" />}
     </Link>
-  );
-}
-
-/** A feature of a later version: grey, a tap does nothing (spec розд. 5). */
-function LaterItem({ icon: Icon, label, version }: { icon: LucideIcon; label: string; version: string }) {
-  return (
-    <span className={`${styles.navItem} ${styles.later}`} role="link" aria-disabled="true" aria-label={t.later(label, version)}>
-      <Icon className={styles.navIcon} aria-hidden="true" />
-      {label}
-    </span>
   );
 }

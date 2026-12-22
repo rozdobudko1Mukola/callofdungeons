@@ -81,6 +81,7 @@ export function HitPoints({ hp }: Props) {
               label={uk.sheet.hpExact}
               value={hp.current}
               max={hp.max}
+              // oxlint-disable-next-line jsx-a11y/no-autofocus -- Opened by a tap on the number itself (240).
               autoFocus
               className={styles.hpExact}
               onCommit={(current) => change({ current })}

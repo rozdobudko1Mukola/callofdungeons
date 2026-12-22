@@ -41,6 +41,8 @@ export const data = {
   appliedStates: {} as Record<string, Any>,
   /** 0.5: the master's bestiary. */
   bestiary: { status: 'loading' } as Any,
+  /** 0.6: session notes by campaign id. */
+  notes: {} as Record<string, Any>,
 };
 
 /** Ids every `usePrivateSheet` call asked for: the master's screens never ask. */
@@ -104,6 +106,12 @@ export const actions = {
   removeAppliedState: vi.fn(),
   saveCreature: vi.fn(),
   deleteCreature: vi.fn(),
+  newNoteId: vi.fn(),
+  createNote: vi.fn(),
+  updateNote: vi.fn(),
+  pinNote: vi.fn(),
+  deleteNote: vi.fn(),
+  restoreNote: vi.fn(),
 };
 
 /** Does the server have the created document (224)? By default it does not. */
@@ -122,12 +130,15 @@ export function resetMocks() {
   data.combats = {};
   data.appliedStates = {};
   data.bestiary = { status: 'loading' };
+  data.notes = {};
   privateSheetReads.length = 0;
   for (const fn of Object.values(actions)) fn.mockReset();
-  for (const key of ['changeHp', 'changeSystemValue', 'changeSpeed', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'deleteCharacter', 'updateCharacterMeta', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'unlinkFromDeletedCampaign', 'addCharacter', 'changeDisplayName', 'startCombat', 'updateCombat', 'endCombat', 'applyState', 'removeAppliedState', 'updateConditionList', 'updateCardOrder', 'deleteCreature'] as const) {
+  for (const key of ['changeHp', 'changeSystemValue', 'changeSpeed', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'deleteCharacter', 'updateCharacterMeta', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'unlinkFromDeletedCampaign', 'addCharacter', 'changeDisplayName', 'startCombat', 'updateCombat', 'endCombat', 'applyState', 'removeAppliedState', 'updateConditionList', 'updateCardOrder', 'deleteCreature', 'createNote', 'updateNote', 'pinNote', 'deleteNote', 'restoreNote'] as const) {
     actions[key].mockResolvedValue(undefined);
   }
   actions.saveCreature.mockImplementation((_uid, _input, edited) => ({ id: edited?.id ?? 'new1', committed: Promise.resolve() }));
+  let noteIds = 0;
+  actions.newNoteId.mockImplementation(() => `new${++noteIds}`);
   auth.sendSignInLink.mockReset().mockResolvedValue();
   auth.isSignInLink.mockReset().mockReturnValue(false);
   auth.completeLinkSignIn.mockReset().mockResolvedValue();

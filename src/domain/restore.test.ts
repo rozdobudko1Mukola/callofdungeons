@@ -109,7 +109,10 @@ describe('restore from file (схема 24)', () => {
       },
       (f) => (f.public.system.conditions.mode = 'static'),
       (f) => (f.public.system.conditions.data.exhaustion = 7),
-      (f) => (f.public.system.ac.mode = 'dynamic') && (f.public.system.ac.locked = true),
+      (f) => {
+        f.public.system.ac.mode = 'dynamic';
+        f.public.system.ac.locked = true;
+      },
       (f) => (f.public.system.ac.systemRole = 'hp'),
       (f) => (f.public.system.ac.tabId = 'nowhere'),
       (f) => (f.public.system.extra = {}),

@@ -166,11 +166,8 @@ test('SHEET-E3 (розд. 3 v30, схеми 31, 32): minimal block set; a mark s
   await expect(page.getByRole('region', { name: 'Характеристики' }).getByRole('textbox', { name: 'Клітинка 1, назва' })).toHaveValue('СИЛ');
   await page.getByRole('tab', { name: 'Навички' }).click();
   const block = page.getByRole('region', { name: 'Навички' });
-  // «Збірка»: headers are text fields.
-  const headers = block.getByRole('textbox', { name: /^Заголовок \d+, текст$/ });
-  await expect
-    .poll(() => headers.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value)))
-    .toEqual(['СИЛ', 'СПР', 'ІНТ', 'МУД', 'ХАР']);
+  // «Збірка»: the headers of the groups; their text is edited in the menu ⋯ (225).
+  await expect(block.getByRole('heading', { level: 3 })).toHaveText(['СИЛ', 'СПР', 'ІНТ', 'МУД', 'ХАР']);
 
   await context.setOffline(true);
   await expect(page.getByText('Без мережі.')).toBeVisible();
@@ -230,9 +227,13 @@ test('SHEET-E4 (схема 25, розд. 3): ⚙ hides a block from the master; 
 
   // A new row: written once it has a name.
   await skills.getByRole('button', { name: 'Додати рядок' }).click();
-  await skills.getByRole('textbox', { name: 'Рядок 24, назва' }).fill('Злам замків');
-  await skills.getByRole('textbox', { name: 'Рядок 24, назва' }).press('Enter');
-  await expect(skills.getByRole('switch', { name: 'Злам замків: позначка' })).toBeChecked();
+  const row = page.getByRole('dialog', { name: 'Новий рядок' });
+  await row.getByRole('textbox', { name: 'Назва' }).fill('Злам замків');
+  await row.getByRole('textbox', { name: 'Назва' }).press('Enter');
+  const named = page.getByRole('dialog', { name: 'Злам замків' });
+  await expect(named.getByRole('switch', { name: 'Позначка володіння' })).toBeChecked();
+  await named.getByRole('button', { name: 'Закрити' }).click();
+  await expect(skills.getByRole('button', { name: 'Дії: Злам замків' })).toBeFocused();
 
   // Delete «Характеристики» and bring it back.
   await page.getByRole('tab', { name: 'Основна' }).click();

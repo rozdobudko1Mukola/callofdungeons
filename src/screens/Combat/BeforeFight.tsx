@@ -168,7 +168,7 @@ export function BeforeFight({ campaignId, state, shell, removed, onOpenNpc, onOp
     </>
   );
   const empty = (
-    <EmptyState title={t.emptyTitle} text={t.emptyText}>
+    <EmptyState title={t.emptyTitle} text={t.emptyText(!tablet)}>
       <Button block onClick={() => start()}>
         <Swords aria-hidden="true" />
         {t.start}

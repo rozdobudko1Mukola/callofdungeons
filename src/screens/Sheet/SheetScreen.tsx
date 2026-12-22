@@ -30,10 +30,12 @@ import {
   modeChange,
   publicTabKeepsBlocks,
   reorder,
+  restoreRow,
   sheetTabs,
   tabMovePlan,
   type BlockRef,
   type MoveTarget,
+  type RemovedRow,
   type Reorder,
   type SheetItem,
   type TabView,
@@ -248,6 +250,23 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
     },
     [character.id, track, deleted],
   );
+  const rowRemoved = useCallback((ref: BlockRef, row: RemovedRow) => deleted.show({ ref, row }), [deleted]);
+  // «Повернути»: the block comes back whole; a row goes into the block as it is now,
+  // wherever the block stands, so other changes of these 5 s stay (225).
+  const undo = (d: Deleted) => {
+    deleted.clear();
+    if ('block' in d) {
+      track(actions.restoreBlock(character.id, d.ref, d.block));
+      return;
+    }
+    const now = tabs
+      .flatMap((x) => x.items)
+      .find((i): i is Extract<SheetItem, { kind: 'block' }> => i.kind === 'block' && i.ref.blockId === d.ref.blockId);
+    if (!now) return; // the block is deleted meanwhile
+    const data = restoreRow(now.block, d.row);
+    if (data) track(actions.changeBlockData(character.id, now.ref, data));
+    else notice.show(d.row.type === 'list' ? t.listLimit : t.resourceLimit);
+  };
   // Palette: the new block goes to the end of the open tab, visible to the
   // master, and ⚙ opens at once to give it a name (owner's decision 17.12.2026).
   const addBlock = (tab: TabView, type: BlockType) => {
@@ -278,8 +297,8 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   const screenRef = useRef<HTMLDivElement>(null);
   const { arm: armMove } = useFlip(screenRef, { group: 'block', armed: true });
   const context = useMemo(
-    () => ({ characterId: character.id, distanceUnit: campaignSettings?.distanceUnit ?? 'm', mode, track, openSettings: setSettings, openMove: setMoving, armMove, removeBlock, applied, conditionInfo }),
-    [character.id, campaignSettings, mode, track, armMove, removeBlock, applied, conditionInfo],
+    () => ({ characterId: character.id, distanceUnit: campaignSettings?.distanceUnit ?? 'm', mode, track, openSettings: setSettings, openMove: setMoving, armMove, removeBlock, rowRemoved, applied, conditionInfo }),
+    [character.id, campaignSettings, mode, track, armMove, removeBlock, rowRemoved, applied, conditionInfo],
   );
 
   const classLevel = uk.home.classLevel(character.className, character.level);
@@ -488,23 +507,21 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
           icon={<Trash2 aria-hidden="true" />}
           action={{
             label: t.undo,
-            onClick: () => {
-              const { ref, block } = deleted.item!;
-              track(actions.restoreBlock(character.id, ref, block));
-              deleted.clear();
-            },
+            onClick: () => undo(deleted.item!),
           }}
         >
-          {t.deleted(deleted.item.block.title)}
+          {'block' in deleted.item
+            ? t.deleted(deleted.item.block.title)
+            : t.rowDeleted(deleted.item.row.row.name || t.rowLabel(deleted.item.row.index + 1))}
         </Toast>
       )}
     </SheetContext.Provider>
   );
 }
 
-type Deleted = { ref: BlockRef; block: Block };
+type Deleted = { ref: BlockRef; block: Block } | { ref: BlockRef; row: RemovedRow };
 
-/** The last deleted block, kept in memory for «Повернути» during 5 s (DATA_MODEL ризик 17). */
+/** The last deleted block or row, kept in memory for «Повернути» during 5 s (DATA_MODEL ризик 17). */
 function useUndo() {
   const [item, setItem] = useState<Deleted | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);

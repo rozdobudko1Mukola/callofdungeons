@@ -436,6 +436,7 @@ function CardList({
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
   dragRef.current = drag;
+  const isDragging = drag !== null;
   const uidsRef = useRef(uids);
   uidsRef.current = uids;
 
@@ -469,8 +470,8 @@ function CardList({
       document.removeEventListener('visibilitychange', hidden);
       window.removeEventListener('blur', cancel);
     };
-    // Listeners live for one drag.
-  }, [drag !== null]);
+    // oxlint-disable-next-line react/exhaustive-deps -- Listeners live for one drag; its current state is in `dragRef`.
+  }, [isDragging]);
 
   const start = (uid: string) => (ev: ReactPointerEvent<HTMLElement>) => {
     ev.preventDefault();
@@ -489,6 +490,7 @@ function CardList({
   const listRef = useRef<HTMLUListElement>(null);
   useFlip(listRef);
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The row of cards scrolls sideways: the keyboard needs a stop on it.
     <ul ref={listRef} className={`${styles.cards} ${styles[layout]}`} aria-label={t.cards} tabIndex={layout === 'row' ? 0 : undefined}>
       {order.map((uid) => (
         <li

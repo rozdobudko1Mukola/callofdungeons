@@ -7,12 +7,12 @@ type Props = {
   title: string;
   /** One line under the title (a combat card in preparation). */
   sub?: ReactNode;
-  /** Buttons or a tag between the title and ✕; then ✕ gets the first focus. */
+  /** Buttons or a tag between the title and ✕. */
   headerActions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
-  /** Element to focus when the sheet opens; the first focusable one by default. */
-  initialFocus?: React.RefObject<HTMLElement | null>;
+  /** Button to focus when the sheet opens («Скасувати» of a confirmation); the sheet itself by default, never a text field (240). */
+  initialFocus?: React.RefObject<HTMLButtonElement | null>;
   /** Name of ✕ for screen readers («Закрити меню»). */
   closeLabel?: string;
   /** Confirmations (28B) have no ✕: «Скасувати» closes them. */
@@ -40,12 +40,12 @@ type Drag = { id: number; startY: number; lastY: number; lastT: number; speed: n
  * the header (design/components.md MenuSheet, 0.4-fixes item 8): released past
  * ~30 % of the height or flicked — closes, otherwise snaps back. A scrolled
  * body first scrolls back to the top, then the sheet moves. Notices (`modal`)
- * do not move. Focus returns to the opener.
+ * do not move. Focus goes to the sheet itself, read with its title, so no
+ * keyboard jumps out (240), and returns to the opener on closing.
  */
 export function BottomSheet({ title, sub, headerActions, onClose, children, initialFocus, closeLabel, closeButton = true, modal = false, icon }: Props) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
 
@@ -106,11 +106,7 @@ export function BottomSheet({ title, sub, headerActions, onClose, children, init
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
-    const target =
-      initialFocus?.current ??
-      (headerActions ? closeRef.current : null) ??
-      panel.current?.querySelector<HTMLElement>('input, button:not([disabled]), [tabindex="0"]') ?? panel.current;
-    target?.focus();
+    (initialFocus?.current ?? panel.current)?.focus();
     const self = Symbol('sheet');
     openSheets.push(self);
     const onKey = (e: KeyboardEvent) => {
@@ -122,7 +118,7 @@ export function BottomSheet({ title, sub, headerActions, onClose, children, init
       openSheets.splice(openSheets.indexOf(self), 1);
       opener?.focus?.();
     };
-    // Runs once per opening.
+    // oxlint-disable-next-line react/exhaustive-deps -- Once per opening: a second run would move the focus.
   }, []);
 
   return (
@@ -160,7 +156,7 @@ export function BottomSheet({ title, sub, headerActions, onClose, children, init
             </div>
             {headerActions}
             {closeButton && !modal && (
-              <button ref={closeRef} type="button" className={styles.close} aria-label={closeLabel ?? uk.sheet.close} onClick={() => close.current()}>
+              <button type="button" className={styles.close} aria-label={closeLabel ?? uk.sheet.close} onClick={() => close.current()}>
                 <X aria-hidden="true" />
               </button>
             )}

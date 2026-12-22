@@ -1,11 +1,8 @@
 import { ChevronDown, Circle, Diamond, Minus, Plus, Sparkles, X } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   addGridCell,
-  addResourceRow,
   changeResourceRow,
-  moveItemAt,
-  RESOURCE_LIMITS,
   type ResourceRow,
   addSlotLevel,
   blockRowCount,
@@ -23,6 +20,7 @@ import {
   slotLevels,
   textData,
   type BlockRef,
+  type RemovedRow,
   type GridCell,
   type ListItem,
   type ListMark,
@@ -34,13 +32,12 @@ import { limitChars } from '../../domain/text';
 import type { Block } from '../../domain/types';
 import { actions } from '../../data/actions';
 import { COLLAPSE_AFTER, groupKey, useCollapsed, useCollapsedSet } from '../../data/collapsed';
-import { flipKey, keysDeleted, keysMoved, useFlip, useRowKeys } from '../../app/useFlip';
 import { uk } from '../../strings/uk';
 import { BlockFrame, BuildFrame, type Collapse, type FrameTag } from './BlockFrame';
 import { CommitInput } from './CommitInput';
 import { ListBuild } from './ListBuild';
-import { RowDelete, RowMove, useMoveFocus, type MoveFocus } from './RowMove';
 import { NumberField } from './NumberField';
+import { ResourceBuild } from './ResourceBuild';
 import { useSheet } from './sheetContext';
 import styles from './Blocks.module.css';
 
@@ -53,7 +50,7 @@ type Save = (data: Record<string, unknown>) => void;
  * block. No formulas: the player types every number.
  */
 export function RegularBlock({ block, blockRef }: Props) {
-  const { characterId, mode, track, openSettings, openMove, removeBlock, lit } = useSheet();
+  const { characterId, mode, track, openSettings, openMove, removeBlock, rowRemoved, lit } = useSheet();
   const save: Save = (data) => track(actions.changeBlockData(characterId, blockRef, data));
   const tags: FrameTag[] = [];
   if (block.mode === 'static') tags.push('static');
@@ -76,7 +73,7 @@ export function RegularBlock({ block, blockRef }: Props) {
         collapse={collapse}
       >
         {/* `locked` is not read since 0.3 (decision 101): every block is edited here. */}
-        <BuildBody block={block} save={save} />
+        <BuildBody block={block} save={save} onRemoved={(row) => rowRemoved(blockRef, row)} />
       </BuildFrame>
     );
   }
@@ -137,7 +134,7 @@ function PlayBody({ block, blockId, editable, save }: { block: Block; blockId: s
 }
 
 /** Every value of a block, typed in «Збірка». */
-function BuildBody({ block, save }: { block: Block; save: Save }) {
+function BuildBody({ block, save, onRemoved }: { block: Block; save: Save; onRemoved: (row: RemovedRow) => void }) {
   const title = block.title;
   switch (block.type) {
     case 'number':
@@ -145,7 +142,7 @@ function BuildBody({ block, save }: { block: Block; save: Save }) {
         <NumberField label={uk.sheet.numberValue} value={numberData(block.data).value} onCommit={(value) => save({ value })} />
       );
     case 'resource':
-      return <ResourceBuild rows={resourceData(block.data).rows} onSave={(rows) => save({ rows })} />;
+      return <ResourceBuild data={block.data} onSave={(rows) => save({ rows })} onRemoved={onRemoved} />;
     case 'slots':
       return <SlotsBuild data={block.data} save={save} />;
     case 'grid':
@@ -153,7 +150,7 @@ function BuildBody({ block, save }: { block: Block; save: Save }) {
     case 'text':
       return <TextBody text={textData(block.data).text} editable label={title} onSave={(text) => save({ text })} />;
     case 'list':
-      return <ListBuild items={listData(block.data).items} onSave={(items) => save({ items })} />;
+      return <ListBuild data={block.data} onSave={(items) => save({ items })} onRemoved={onRemoved} />;
   }
 }
 
@@ -212,107 +209,6 @@ function ResourcePlay({
         );
       })}
     </ul>
-  );
-}
-
-/**
- * «Ресурс ±» rows in «Збірка» (decisions 102, 116): name up to 30, current,
- * max (empty = «без межі»), «▲ / ▼» like «Список», × while more than one row
- * is left; «+ рядок» off at 20. One write per change, offline too.
- */
-function ResourceBuild({ rows, onSave }: { rows: ResourceRow[]; onSave: (rows: ResourceRow[]) => void }) {
-  const full = rows.length >= RESOURCE_LIMITS.rows;
-  const listRef = useRef<HTMLUListElement>(null);
-  const [moveFocus, setMoveFocus] = useState<MoveFocus>(null);
-  const clearFocus = useCallback(() => setMoveFocus(null), []);
-  useMoveFocus(listRef, moveFocus, rows, clearFocus);
-  const limitId = useId();
-  const change = (i: number, c: Partial<ResourceRow>) => onSave(changeResourceRow(rows, i, c));
-  // Smooth move (165): each row keeps its key, the list slides it to its place.
-  const rowKeys = useRowKeys(rows);
-  useFlip(listRef);
-  const [announce, setAnnounce] = useState('');
-  return (
-    <>
-      <ul className={styles.rows} ref={listRef}>
-        {rows.map((r, i) => {
-          const label = r.name || uk.sheet.rowLabel(i + 1);
-          return (
-            <li key={rowKeys.keys[i]} className={`${styles.buildRow} ${styles.resourceBuildRow}`} {...flipKey(rowKeys.keys[i]!)}>
-              <div className={styles.buildLine}>
-                <RowMove
-                  index={i}
-                  count={rows.length}
-                  onMove={(dir) => {
-                    setMoveFocus({ index: i + dir, dir });
-                    rowKeys.expect(keysMoved(i, dir));
-                    onSave(moveItemAt(rows, i, dir));
-                    setAnnounce(uk.sheet.rowPlace(i + dir + 1, rows.length));
-                  }}
-                />
-                <CommitInput
-                  className={styles.rowField}
-                  aria-label={uk.sheet.rowNameLabel(i + 1)}
-                  placeholder={uk.sheet.rowName}
-                  value={r.name}
-                  maxChars={RESOURCE_LIMITS.name}
-                  onCommit={(text) => {
-                    const name = normalizeText(text, RESOURCE_LIMITS.name);
-                    if (name !== r.name) change(i, { name });
-                    return name;
-                  }}
-                />
-              </div>
-              <div className={`${styles.fields2} ${styles.resourceFields}`}>
-                <NumberField
-                  label={uk.sheet.resourceFields.current}
-                  value={r.current}
-                  max={r.max}
-                  onCommit={(current) => change(i, { current })}
-                />
-                <NumberField
-                  label={uk.sheet.resourceFields.max}
-                  value={r.max}
-                  emptyZero={{ placeholder: uk.sheet.noLimit }}
-                  onCommit={(max) => change(i, { max })}
-                />
-              </div>
-              {/* ✕ at the right of the name line, read after the numbers (164); the last remaining row has an empty slot. */}
-              <RowDelete
-                label={uk.sheet.deleteRow(label)}
-                onRemove={
-                  rows.length > 1
-                    ? () => {
-                        rowKeys.expect(keysDeleted(i));
-                        onSave(rows.filter((_, j) => j !== i));
-                      }
-                    : undefined
-                }
-              />
-            </li>
-          );
-        })}
-      </ul>
-      <p className="visually-hidden" aria-live="polite">
-        {announce}
-      </p>
-      <button
-        type="button"
-        className={styles.addButton}
-        aria-label={uk.sheet.addRowLabel}
-        aria-describedby={full ? limitId : undefined}
-        disabled={full}
-        onClick={() => onSave(addResourceRow(rows))}
-      >
-        <Plus aria-hidden="true" />
-        {uk.sheet.addRow}
-      </button>
-      {full && (
-        <p id={limitId} className={styles.note}>
-          {uk.sheet.resourceLimit}
-        </p>
-      )}
-    </>
   );
 }
 
@@ -663,6 +559,7 @@ function RowValue({ name, value, editable, onCommit }: { name: string; value: st
       inputMode="text"
       aria-label={uk.sheet.rowValueField(name)}
       value={text}
+      // oxlint-disable-next-line jsx-a11y/no-autofocus -- Opened by a tap on the number itself (240).
       autoFocus
       autoComplete="off"
       enterKeyHint="done"
