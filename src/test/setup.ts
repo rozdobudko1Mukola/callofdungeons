@@ -91,6 +91,8 @@ vi.mock('../data/actions', async () => {
   return { actions: m.actions };
 });
 
+vi.mock('../app/reload', async () => (await import('./mocks')).reload);
+
 vi.mock('../data/config', () => ({
   googleClientId: 'test-client-id',
   useEmulators: false,

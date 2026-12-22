@@ -19,6 +19,7 @@ import AddCharacterScreen from '../screens/AddCharacter/AddCharacterScreen';
 import ProfileScreen from '../screens/Profile/ProfileScreen';
 import CombatScreen from '../screens/Combat/CombatScreen';
 import NpcScreen from '../screens/Combat/NpcScreen';
+import CrashScreen from '../screens/Crash/CrashScreen';
 import NotFoundScreen from '../screens/NotFound/NotFoundScreen';
 
 // Bottom sheets (23 sheet menu, 25 block settings, 27 unlink notice,
@@ -26,6 +27,8 @@ import NotFoundScreen from '../screens/NotFound/NotFoundScreen';
 export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
+    // A render error of any screen, header or the layout itself (0.5, decision 218).
+    errorElement: <CrashScreen />,
     children: [
       { path: paths.login, element: <LoginScreen /> },
       { path: paths.loginName, element: <LoginNameScreen /> },

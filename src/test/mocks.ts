@@ -20,6 +20,9 @@ export const gis = {
   credential: null as null | ((token: string) => void),
 };
 
+/** Full page loads (app/reload.ts). */
+export const reload = { reloadPage: vi.fn<() => void>(), openPage: vi.fn<(path: string) => void>() };
+
 type Any = any; // eslint-free test fakes
 
 /** Fake data hooks: tests set the state each hook returns. */
@@ -124,6 +127,8 @@ export function resetMocks() {
   auth.hasUnsentWrites.mockReset().mockResolvedValue(false);
   auth.signOutAndForget.mockReset().mockResolvedValue();
   auth.switchAccountWithLink.mockReset().mockResolvedValue();
+  reload.reloadPage.mockReset();
+  reload.openPage.mockReset();
   gis.credential = null;
   gis.load.mockReset().mockResolvedValue({});
 }
