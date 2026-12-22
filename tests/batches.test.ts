@@ -20,6 +20,8 @@ import { campaignBackupFile } from '../src/test/campaignBackupFixture';
 import { conditionList, saveListCondition } from '../src/domain/campaignConditions';
 import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from '../src/data/batches/character';
 import { addCondition } from '../src/domain/conditions';
+import { createNote, deleteNote, newNoteId, pinNote, restoreNote, updateNote } from '../src/data/batches/notes';
+import { parseNote } from '../src/domain/notes';
 import { deleteCreature, saveCreature } from '../src/data/batches/bestiary';
 import { checkCreature, CREATURE_LIMITS, draftOf, parseCreature, type CreatureDraft } from '../src/domain/bestiary';
 import { isOnServer } from '../src/data/batches/created';
@@ -903,5 +905,34 @@ describe('profile', () => {
     expect((await read(`memberships/${k.id}_bob`))?.displayName).toBe('Борис');
     expect((await codeOf(a.code)).ownerDisplayName).toBe('Борис');
     expect((await codeOf(n.code)).ownerDisplayName).toBe('Борис');
+  });
+});
+
+describe('session notes (0.6)', () => {
+  const list = async (campaignId: string) => {
+    let out: ReturnType<typeof parseNote>[] = [];
+    await admin(async (db) => {
+      out = (await getDocs(collection(db, `campaigns/${campaignId}/notes`))).docs.map((d) => parseNote(d.id, d.data()));
+    });
+    return out;
+  };
+
+  it('B-NOTE-01 / NT-04, 07, 13 / create, change, pin, delete, return, change a deleted one', async () => {
+    const { id: cid } = await newCampaign();
+    const db = as('alice');
+    const id = newNoteId(db, cid);
+    await createNote(db, cid, id, { name: '', text: 'Міст' });
+    await updateNote(db, cid, id, { name: 'Барон' });
+    const [before] = await list(cid);
+    expect(before).toMatchObject({ id, name: 'Барон', text: 'Міст', pinned: false });
+    await pinNote(db, cid, id, true);
+    const [pinned] = await list(cid);
+    expect(pinned).toEqual({ ...before, pinned: true });
+    await deleteNote(db, cid, id);
+    await expect(updateNote(db, cid, id, { text: 'ще' })).rejects.toThrow();
+    expect(await list(cid)).toEqual([]);
+    await restoreNote(db, cid, pinned!);
+    expect(await list(cid)).toEqual([pinned]);
+    await expect(updateNote(as('bob'), cid, id, { text: 'ще' })).rejects.toThrow();
   });
 });

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { deleteDoc, openSignInLink, readDoc, signInLink, signUp, waitForServiceWorker, writeDoc } from './emulator';
 
 const SHOTS = process.env.SHOTS;
@@ -41,6 +41,19 @@ const seed = (page: Page, campaignId: string, id: string, name: string, day: num
 /** 360, 390, 768, 1024, 1280 px are set by the tests themselves: one project is enough. */
 const onePhone = () => test.skip(test.info().project.name !== 'phone', 'sizes are set by the test');
 
+/** The same account on another device. */
+async function secondDevice(browser: Browser, request: APIRequestContext, baseURL: string, email: string) {
+  const other = await browser.newContext({ baseURL });
+  const second = await other.newPage();
+  await second.goto('/login');
+  await second.getByLabel('Пошта').fill(email);
+  await second.getByRole('button', { name: 'Надіслати посилання для входу' }).click();
+  await second.getByRole('heading', { level: 1, name: 'Перевірте пошту' }).waitFor();
+  await openSignInLink(second, await signInLink(request, baseURL, email));
+  await second.waitForURL(/\/characters$/);
+  return { other, second };
+}
+
 test('NT-01, NT-13, NT-36: written, read on a second device, deleted there', async ({ page, request, baseURL, browser }) => {
   onePhone();
   test.slow();
@@ -59,14 +72,7 @@ test('NT-01, NT-13, NT-36: written, read on a second device, deleted there', asy
   await textField(page).fill('Знав про шахту.\n\nЛист у сейфі.');
   await expect.poll(() => str(page, path, 'text')).toBe('Знав про шахту.\n\nЛист у сейфі.');
 
-  const other = await browser.newContext({ baseURL: baseURL! });
-  const second = await other.newPage();
-  await second.goto('/login');
-  await second.getByLabel('Пошта').fill(email);
-  await second.getByRole('button', { name: 'Надіслати посилання для входу' }).click();
-  await second.getByRole('heading', { level: 1, name: 'Перевірте пошту' }).waitFor();
-  await openSignInLink(second, await signInLink(request, baseURL!, email));
-  await second.waitForURL(/\/characters$/);
+  const { other, second } = await secondDevice(browser, request, baseURL!, email);
   await second.goto(`/campaigns/${cid}/notes`);
   await row(second, /^Барон фон Штрад Змінено сьогодні/).click();
   await expect(textField(second)).toHaveValue('Знав про шахту.\n\nЛист у сейфі.');
@@ -87,6 +93,32 @@ test('NT-01, NT-13, NT-36: written, read on a second device, deleted there', asy
   expect(await readDoc(request, path)).toBeNull();
   await page.getByRole('button', { name: 'До нотаток' }).click();
   await expect(page.getByRole('heading', { name: 'Нотаток ще немає' })).toBeVisible();
+  await other.close();
+});
+
+test('NT-12: two devices offline change different notes: both changes are kept', async ({ page, request, baseURL, browser, context }) => {
+  onePhone();
+  test.slow();
+  const email = await signUp(page, request, baseURL!, 'Мукола');
+  const cid = await openNotes(page);
+  await seed(page, cid, 'a', 'Барон', 1);
+  await seed(page, cid, 'b', 'Шахта', 2);
+  const { other, second } = await secondDevice(browser, request, baseURL!, email);
+  await second.goto(`/campaigns/${cid}/notes`);
+  for (const [p, c, name, text] of [
+    [page, context, /^Барон/, 'З першого'],
+    [second, other, /^Шахта/, 'З другого'],
+  ] as const) {
+    await expect(rows(p)).toHaveCount(2);
+    await c.setOffline(true);
+    await row(p, name).click();
+    await textField(p).fill(text);
+    await expect(p.getByText('Збережено на пристрої')).toBeVisible();
+  }
+  await context.setOffline(false);
+  await other.setOffline(false);
+  await expect.poll(() => str(page, `campaigns/${cid}/notes/a`, 'text'), { timeout: 20_000 }).toBe('З першого');
+  await expect.poll(() => str(page, `campaigns/${cid}/notes/b`, 'text'), { timeout: 20_000 }).toBe('З другого');
   await other.close();
 });
 
