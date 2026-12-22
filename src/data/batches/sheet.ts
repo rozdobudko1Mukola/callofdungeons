@@ -2,6 +2,7 @@
 // work offline: Firestore queues the write and the snapshot shows it at once.
 
 import { deleteField, doc, FieldPath, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { spellData, type Spell, type SpellData } from '../../domain/spells';
 import type { BlockRef, OrderChange, TabMovePlan } from '../../domain/blocks';
 import { newSpeedBlock, SHEET_SCHEMA_VERSION } from '../../domain/sheet';
 import type { TabRemoval } from '../../domain/tabs';
@@ -249,4 +250,39 @@ export function deleteTab(
     if (first) batch.update(sheetDoc(db, characterId, sheet), first, value, ...more);
   }
   return batch.commit();
+}
+
+// ---------- spells (0.7, decision 234) ----------
+
+const spellPath = (ref: BlockRef, spellId: string, ...rest: string[]) => blockPath(ref, 'data', 'items', spellId, ...rest);
+
+/**
+ * New spells, each by its own path, in one write: a spell from the form,
+ * «Додати приклади» (five or none), «Повернути». Other spells are not touched.
+ */
+export function addSpells(db: Firestore, characterId: string, ref: BlockRef, spells: readonly Spell[]): Promise<void> {
+  const pairs = spells.flatMap((s) => [spellPath(ref, s.id), spellData(s)]);
+  const [first, value, ...more] = pairs as [FieldPath, unknown, ...unknown[]];
+  return updateDoc(sheetDoc(db, characterId, ref.sheet), first, value, ...more);
+}
+
+/**
+ * «Змінити»: only the changed fields. A spell deleted on another device
+ * meanwhile does not come back: what is left of it is not whole and is never
+ * read (domain/spells.ts).
+ */
+export function changeSpell(
+  db: Firestore,
+  characterId: string,
+  ref: BlockRef,
+  spellId: string,
+  changes: Partial<SpellData>,
+): Promise<void> {
+  const pairs = Object.entries(changes).flatMap(([key, value]) => [spellPath(ref, spellId, key), value]);
+  const [first, value, ...more] = pairs as [FieldPath, unknown, ...unknown[]];
+  return updateDoc(sheetDoc(db, characterId, ref.sheet), first, value, ...more);
+}
+
+export function deleteSpell(db: Firestore, characterId: string, ref: BlockRef, spellId: string): Promise<void> {
+  return updateDoc(sheetDoc(db, characterId, ref.sheet), spellPath(ref, spellId), deleteField());
 }

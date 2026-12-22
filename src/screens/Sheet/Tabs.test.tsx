@@ -26,7 +26,7 @@ const character = {
 const text = (title: string, order = 0): Block => ({ type: 'text', title, order, mode: 'static', locked: false, data: { text: '' } });
 
 function sheet(edit: (s: PublicSheet) => void = () => {}) {
-  const ids = ['abil', 'skills'];
+  const ids = ['abil', 'skills', 'spells'];
   let n = 0;
   const s = newPublicSheet(() => ids[n++]!);
   edit(s);
@@ -83,8 +83,8 @@ describe('own tabs in «Збірка»', () => {
     expect(d).toHaveFocus();
     await userEvent.type(within(d).getByRole('textbox', { name: /Назва/ }), ' Інвентар {Enter}');
     expect(actions.createTab).toHaveBeenCalledTimes(1);
-    expect(actions.createTab).toHaveBeenCalledWith('c1', expect.stringMatching(/^t[0-9a-f]{18}$/), { title: 'Інвентар', order: 3 });
-    expect(tabs()).toEqual(['Основна', 'Навички', 'Нотатки', 'Інвентар']);
+    expect(actions.createTab).toHaveBeenCalledWith('c1', expect.stringMatching(/^t[0-9a-f]{18}$/), { title: 'Інвентар', order: 4 });
+    expect(tabs()).toEqual(['Основна', 'Навички', 'Закляття', 'Нотатки', 'Інвентар']);
     expect(selected()).toBe('Інвентар');
     expect(screen.getByRole('tab', { name: 'Інвентар' })).toHaveFocus();
     expect(screen.getByRole('heading', { name: 'У вкладці «Інвентар» ще порожньо' })).toBeInTheDocument();
@@ -112,7 +112,7 @@ describe('own tabs in «Збірка»', () => {
 
   it('TB-03 / 31 characters; 9 and 10 tabs / type, paste; «+» / 30 stay with the counter; at 10 «+» is off with the reason', async () => {
     const many = (n: number) => sheet((s) => {
-      for (let i = 3; i < n; i++) s.tabs[`t${i}`] = { title: `В${i}`, order: i, blocks: {} };
+      for (let i = 4; i < n; i++) s.tabs[`t${i}`] = { title: `В${i}`, order: i, blocks: {} };
     });
     open(many(9));
     await click('Нова вкладка');
@@ -174,16 +174,16 @@ describe('own tabs in «Збірка»', () => {
     expect(screen.queryByRole('button', { name: 'Нова вкладка' })).not.toBeInTheDocument();
   });
 
-  it('TB-06 / empty «Нотатки» / «Видалити» / no question; «Навички» on the left opens', async () => {
+  it('TB-06 / empty «Нотатки» / «Видалити» / no question; «Закляття» on the left opens', async () => {
     open();
     await openTab('Нотатки');
     await click('Дії: Нотатки');
     await click('Видалити');
     expect(actions.deleteTab).toHaveBeenCalledWith('c1', { tabId: 'notes', blocks: 0, system: [], mainTabId: 'combat' }, ['public']);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(tabs()).toEqual(['Основна', 'Навички']);
-    expect(selected()).toBe('Навички');
-    expect(screen.getByRole('tab', { name: 'Навички' })).toHaveFocus();
+    expect(tabs()).toEqual(['Основна', 'Навички', 'Закляття']);
+    expect(selected()).toBe('Закляття');
+    expect(screen.getByRole('tab', { name: 'Закляття' })).toHaveFocus();
   });
 
   it('TB-07 / 2 visible and 1 private block / «Видалити» / 3 in the warning; «Скасувати», Esc change nothing; «Видалити» takes both documents', async () => {
@@ -269,6 +269,7 @@ describe('own tabs in «Збірка»', () => {
   it('TB-17 / tablet, only «Основна» / «Збірка», «Гра» / empty state with «Нова вкладка»; in «Гра» «Перейти в «Збірку»»', async () => {
     open(sheet((s) => {
       delete s.tabs.skills;
+      delete s.tabs.spells;
       delete s.tabs.notes;
     }), { width: 1180, mode: 'play' });
     expect(screen.getByRole('heading', { name: 'Інших вкладок немає' })).toBeInTheDocument();

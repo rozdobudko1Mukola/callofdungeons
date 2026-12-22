@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMBAT_TAB, NOTES_TAB, SKILLS_TAB, SYSTEM_KEYS, newBlockId, newPublicSheet, nextHp, hpMinusChange, summaryFromSystem } from './sheet';
+import { COMBAT_TAB, NOTES_TAB, SKILLS_TAB, SPELLS_TAB, SYSTEM_KEYS, newBlockId, newPublicSheet, nextHp, hpMinusChange, summaryFromSystem } from './sheet';
 import type { HpData } from './types';
 
 describe('starting sheet (spec розд. 3, схема 31)', () => {
@@ -31,12 +31,16 @@ describe('starting sheet (spec розд. 3, схема 31)', () => {
     expect(system.ac.mode).toBe('static');
   });
 
-  it('SHEET-3 (v30): tabs «Бій», «Навички», «Нотатки»; «Нотатки» empty', () => {
+  it('SHEET-3 (v30): tabs «Бій», «Навички», «Закляття» (0.7), «Нотатки»; «Нотатки» empty', () => {
     const { tabs } = newPublicSheet();
     expect(Object.entries(tabs).map(([id, t]) => [id, t.title, t.order])).toEqual([
       [COMBAT_TAB, 'Основна', 0],
       [SKILLS_TAB, 'Навички', 1],
-      [NOTES_TAB, 'Нотатки', 2],
+      [SPELLS_TAB, 'Закляття', 2],
+      [NOTES_TAB, 'Нотатки', 3],
+    ]);
+    expect(Object.values(tabs[SPELLS_TAB]!.blocks)).toEqual([
+      { type: 'spells', title: 'Закляття', order: 0, mode: 'static', locked: false, data: { items: {} } },
     ]);
     expect(tabs[NOTES_TAB]!.blocks).toEqual({});
   });

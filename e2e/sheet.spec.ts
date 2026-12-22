@@ -162,7 +162,7 @@ test('SHEET-E3 (розд. 3 v30, схеми 31, 32): minimal block set; a mark s
   await signUp(page, request, baseURL!, 'Ірина');
   const id = await newCharacter(page, 'Тала');
 
-  await expect(page.getByRole('tab')).toHaveText(['Основна', 'Навички', 'Нотатки']);
+  await expect(page.getByRole('tab')).toHaveText(['Основна', 'Навички', 'Закляття', 'Нотатки']);
   await expect(page.getByRole('region', { name: 'Характеристики' }).getByRole('textbox', { name: 'Клітинка 1, назва' })).toHaveValue('СИЛ');
   await page.getByRole('tab', { name: 'Навички' }).click();
   const block = page.getByRole('region', { name: 'Навички' });
@@ -222,7 +222,7 @@ test('SHEET-E4 (схема 25, розд. 3): ⚙ hides a block from the master; 
   await page.getByRole('dialog', { name: 'Вміння' }).getByRole('button', { name: 'Готово' }).click();
   const skills = page.getByRole('region', { name: 'Вміння' });
   await expect(skills.getByRole('img', { name: 'Приховано від майстра' })).toBeVisible();
-  await expect.poll(() => tabsOf(`characters/${id}/sheet/public`)).toEqual(['combat', 'notes']);
+  await expect.poll(() => tabsOf(`characters/${id}/sheet/public`)).toEqual(['combat', 'notes', 'spells']);
   await expect.poll(() => tabsOf(`characters/${id}/sheet/private`)).toEqual(['skills']);
 
   // A new row: written once it has a name.
@@ -363,7 +363,7 @@ test('SHEET-E7 (план 3d, розд. 3 «Планшет»): «Бій» in the 
 
   // «Гра»: «Основна» stays visible while the right part switches tabs.
   await page.getByRole('button', { name: 'Перейти до гри' }).click();
-  expect(await page.getByRole('tab').allTextContents()).toEqual(['Навички', 'Нотатки']);
+  expect(await page.getByRole('tab').allTextContents()).toEqual(['Навички', 'Закляття', 'Нотатки']);
   const hp = left.getByRole('region', { name: 'ХП' });
   await hp.getByRole('button', { name: 'Плюс 1 ХП' }).click();
   await page.getByRole('tab', { name: 'Нотатки' }).click();
@@ -375,7 +375,7 @@ test('SHEET-E7 (план 3d, розд. 3 «Планшет»): «Бій» in the 
   // Portrait tablet: left column 320 px, still no «Бій» tab.
   await page.setViewportSize({ width: 820, height: 1180 });
   await expect.poll(async () => (await left.boundingBox())?.width).toBe(320);
-  expect(await page.getByRole('tab').allTextContents()).toEqual(['Навички', 'Нотатки']);
+  expect(await page.getByRole('tab').allTextContents()).toEqual(['Навички', 'Закляття', 'Нотатки']);
 
   await expect
     .poll(async () => field(await readDoc(request, pubPath), ['system', 'hp', 'data', 'current']))

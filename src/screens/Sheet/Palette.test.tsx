@@ -40,7 +40,7 @@ function open(pub = sheet(), priv: PrivateSheet | null = null, mode: 'build' | '
   return renderApp(signedIn(), [{ pathname: '/characters/c1', state: { mode } }]);
 }
 
-const PALETTE = ['Число', 'Ресурс ±', 'Слоти', 'Сітка', 'Текст', 'Список'];
+const PALETTE = ['Число', 'Ресурс ±', 'Слоти', 'Сітка', 'Текст', 'Список', 'Закляття'];
 const region = (name: string) => screen.getByRole('region', { name });
 const block = (over: Partial<Block>): Block => ({
   type: 'text',
@@ -63,7 +63,7 @@ function addLands() {
 }
 
 describe('palette «Додати блок»', () => {
-  it('PAL-1 / «Збірка» / open «Бій» / six types as buttons, «Список записів · з 0.8» grey and not a button; «Гра» has no palette', async () => {
+  it('PAL-1 / «Збірка» / open «Бій» / seven types as buttons, «Список записів · з 0.8» grey and not a button; «Гра» has no palette', async () => {
     open();
     const palette = region('Додати блок');
     const buttons = within(palette).getAllByRole('button');
@@ -158,7 +158,7 @@ describe('palette «Додати блок»', () => {
     expect(actions.addBlock).toHaveBeenCalledWith(
       'c1',
       expect.objectContaining({ sheet: 'public', tabId: 'notes' }),
-      { title: 'Нотатки', order: 2 },
+      { title: 'Нотатки', order: 3 },
       expect.objectContaining({ type: 'list', order: 0 }),
     );
   });

@@ -14,7 +14,8 @@ const t = uk.sheet;
 type RegularProps = {
   title: string;
   typeName: string;
-  mode: BlockMode;
+  /** Absent: the type has one mode only («Закляття», 0.7), so there is no «Режим». */
+  mode?: BlockMode;
   visible: boolean;
   onRename: (title: string) => void;
   onMode: (mode: BlockMode) => void;
@@ -99,21 +100,23 @@ export function BlockSettingsSheet({ title, typeName, mode, visible, onRename, o
             }}
           />
         </div>
-        <div className={styles.row}>
-          <div className={styles.rowText}>
-            <span className={styles.rowLabel}>{t.blockMode}</span>
-            <span className={styles.rowHint}>{mode === 'dynamic' ? t.modeHintDynamic : t.modeHintStatic}</span>
+        {mode && (
+          <div className={styles.row}>
+            <div className={styles.rowText}>
+              <span className={styles.rowLabel}>{t.blockMode}</span>
+              <span className={styles.rowHint}>{mode === 'dynamic' ? t.modeHintDynamic : t.modeHintStatic}</span>
+            </div>
+            <Segmented
+              label={t.blockMode}
+              value={mode}
+              onChange={onMode}
+              options={[
+                { value: 'static', label: t.modeStatic },
+                { value: 'dynamic', label: t.modeDynamic },
+              ]}
+            />
           </div>
-          <Segmented
-            label={t.blockMode}
-            value={mode}
-            onChange={onMode}
-            options={[
-              { value: 'static', label: t.modeStatic },
-              { value: 'dynamic', label: t.modeDynamic },
-            ]}
-          />
-        </div>
+        )}
         <div className={styles.row}>
           <div className={styles.rowText}>
             <span className={styles.rowLabel}>{t.visibleToMaster}</span>

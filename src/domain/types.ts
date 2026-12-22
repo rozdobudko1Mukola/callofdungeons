@@ -74,7 +74,7 @@ export type CharacterCodeDoc = {
 
 // ---------- sheet ----------
 
-export type BlockType = 'number' | 'resource' | 'slots' | 'grid' | 'text' | 'list';
+export type BlockType = 'number' | 'resource' | 'slots' | 'grid' | 'text' | 'list' | 'spells';
 export type BlockMode = 'static' | 'dynamic';
 export type SystemRole = 'hp' | 'ac' | 'passivePerception' | 'initiativeBonus' | 'conditions' | 'speed';
 
