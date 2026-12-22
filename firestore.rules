@@ -5,7 +5,7 @@ rules_version = '2';
 //  - системні блоки лежать у розділі `system` відкритого листа (hp, ac, passivePerception, initiativeBonus,
 //    (v2) conditions — блок «Стани» з власними станами гравця);
 //  - unlinkReason пише лише майстер; повідомлення на новому пристрої не показується.
-// v3 (18.12.2026, 0.2): відкрито накладені стани й бій. Нотатки й журнал заборонені.
+// v3 (18.12.2026, 0.2): відкрито накладені стани й бій. Нотатки й журнал заборонені (нотатки — до v8).
 // v4 (19.12.2026, 0.3.1, рішення 140): у `settings` кампанії лише відомі ключі; `cardOrder` — список рядків, до 100.
 // v5 (21.12.2026, 0.4.1, рішення 187): кампанії вже немає — власник сам відв'язує свого персонажа.
 // v6 (22.12.2026, 0.5): відкрито бестіарій майстра `users/{uid}/bestiary` (рішення 198, 199) і поле
@@ -13,6 +13,7 @@ rules_version = '2';
 // v7 (22.12.2026, 0.6, рішення 229): лише суворіше. Розмір станів кампанії, назв характеристик і `combat.out`,
 //    ключі `summary`; типи `schemaVersion` і дат; членство гравця видаляється лише разом з відв'язкою
 //    персонажа, персонаж і його код — лише разом.
+// v8 (22.12.2026, 0.6): відкрито нотатки сесії `campaigns/{cid}/notes` — лише майстрові (рішення 226–228).
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -267,8 +268,34 @@ service cloud.firestore {
         }
       }
 
-      // Нотатки (0.6) й журнал (відкладено, рішення 197) — ще не відкрито.
-      match /notes/{id} { allow read, write: if false; }
+      // ---------- нотатки сесії (0.6, рішення 226–228) ----------
+      // Читає й пише лише майстер кампанії: гравець не бачить ні списку, ні тексту.
+      // До 200 на кампанію: межу тримає застосунок, правила документів не рахують.
+      match /notes/{id} {
+        allow read, delete: if signedIn() && isMasterOf(cid);
+
+        // Створення — за станом «після запису», як у бою: нотатки можна створити одним
+        // пакетом із новою кампанією (відновлення з копії).
+        allow create: if signedIn()
+          && getAfter(campaignDoc(cid)).data.masterUid == me()
+          && validNote(newData());
+
+        allow update: if signedIn() && isMasterOf(cid) && validNote(newData())
+          && newData().createdAt == oldData().createdAt;
+
+        function validNote(d) {
+          return d.keys().hasOnly(['name', 'text', 'pinned', 'createdAt', 'updatedAt', 'schemaVersion'])
+            && d.keys().hasAll(['name', 'text', 'pinned', 'createdAt', 'updatedAt', 'schemaVersion'])
+            // Порожня назва — застосунок показує дату створення.
+            && validText(d.name, 0, 60)
+            && d.text is string && d.text.size() <= 10000
+            && d.pinned is bool
+            && d.createdAt is timestamp && d.updatedAt is timestamp
+            && d.schemaVersion is int;
+        }
+      }
+
+      // Журнал відкладено (рішення 197).
       match /log/{id} { allow read, write: if false; }
     }
 
