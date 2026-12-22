@@ -5,9 +5,11 @@ rules_version = '2';
 //  - системні блоки лежать у розділі `system` відкритого листа (hp, ac, passivePerception, initiativeBonus,
 //    (v2) conditions — блок «Стани» з власними станами гравця);
 //  - unlinkReason пише лише майстер; повідомлення на новому пристрої не показується.
-// v3 (18.12.2026, 0.2): відкрито накладені стани й бій. Нотатки, журнал і бестіарій заборонені.
+// v3 (18.12.2026, 0.2): відкрито накладені стани й бій. Нотатки й журнал заборонені.
 // v4 (19.12.2026, 0.3.1, рішення 140): у `settings` кампанії лише відомі ключі; `cardOrder` — список рядків, до 100.
 // v5 (21.12.2026, 0.4.1, рішення 187): кампанії вже немає — власник сам відв'язує свого персонажа.
+// v6 (22.12.2026, 0.5): відкрито бестіарій майстра `users/{uid}/bestiary` (рішення 198, 199) і поле
+//    `users.examplesAdded` (216); необов'язкова швидкість `system.speed` і `summary.speed` (210).
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -61,12 +63,57 @@ service cloud.firestore {
         && validText(newData().displayName, 1, 40)
         && newData().email == request.auth.token.email;
       allow update: if signedIn() && me() == uid
-        && changed().hasOnly(['displayName'])
-        && validText(newData().displayName, 1, 40);
+        && changed().hasOnly(['displayName', 'examplesAdded'])
+        && validText(newData().displayName, 1, 40)
+        // Приклади істот додано (0.5, рішення 216): лише ставиться `true`, назад не змінюється.
+        && (!('examplesAdded' in changed()) || orNull(newData(), 'examplesAdded') == true);
       allow delete: if false;
 
-      // Бестіарій (0.5) — ще не відкрито.
-      match /bestiary/{creatureId} { allow read, write: if false; }
+      // ---------- бестіарій майстра (0.5, рішення 198, 199) ----------
+      // Один на акаунт, спільний для всіх кампаній. Читає й пише лише власник: гравці його
+      // кампаній не бачать ні списку, ні картки. Межі полів — docs/spec/bestiary.md.
+      match /bestiary/{creatureId} {
+        allow read, delete: if signedIn() && me() == uid;
+        allow create, update: if signedIn() && me() == uid && validCreature(newData());
+
+        // Необов'язкові поля: немає ключа — поле порожнє.
+        function optText(d, key, max) {
+          return !(key in d) || (d[key] is string && d[key].size() <= max);
+        }
+        function optStat(d, key) {
+          return !(key in d) || (d[key] is int && d[key] >= 0 && d[key] <= 999);
+        }
+        // Рівно шість рядків: СИЛ, СПР, СТА, ІНТ, МУД, ХАР.
+        function abilityOk(v) { return v is string && v.size() <= 12; }
+        function optAbilities(d) {
+          return !('abilities' in d) || (d.abilities is list && d.abilities.size() == 6
+            && abilityOk(d.abilities[0]) && abilityOk(d.abilities[1]) && abilityOk(d.abilities[2])
+            && abilityOk(d.abilities[3]) && abilityOk(d.abilities[4]) && abilityOk(d.abilities[5]));
+        }
+        function validCreature(d) {
+          return d.keys().hasOnly(['name', 'hpMax', 'hpFormula', 'ac', 'acNote', 'speed',
+                                   'size', 'type', 'alignment', 'challenge', 'abilities',
+                                   'saves', 'skills', 'vulnerabilities', 'resistances',
+                                   'damageImmunities', 'conditionImmunities', 'senses', 'languages',
+                                   'traits', 'actions', 'reactions', 'legendaryActions', 'lair', 'notes',
+                                   'createdAt', 'updatedAt', 'schemaVersion'])
+            && d.keys().hasAll(['name', 'createdAt', 'updatedAt', 'schemaVersion'])
+            && validText(d.name, 1, 40)
+            && d.createdAt is timestamp && d.updatedAt is timestamp && d.schemaVersion is int
+            && optStat(d, 'hpMax') && optStat(d, 'ac')
+            && optText(d, 'hpFormula', 40) && optText(d, 'acNote', 100) && optText(d, 'speed', 100)
+            && optText(d, 'size', 60) && optText(d, 'type', 60)
+            && optText(d, 'alignment', 60) && optText(d, 'challenge', 60)
+            && optAbilities(d)
+            && optText(d, 'saves', 300) && optText(d, 'skills', 300)
+            && optText(d, 'vulnerabilities', 300) && optText(d, 'resistances', 300)
+            && optText(d, 'damageImmunities', 300) && optText(d, 'conditionImmunities', 300)
+            && optText(d, 'senses', 300) && optText(d, 'languages', 300)
+            && optText(d, 'traits', 5000) && optText(d, 'actions', 5000)
+            && optText(d, 'reactions', 5000) && optText(d, 'legendaryActions', 5000)
+            && optText(d, 'lair', 5000) && optText(d, 'notes', 5000);
+        }
+      }
     }
 
     // ---------- campaigns ----------
@@ -199,7 +246,7 @@ service cloud.firestore {
         }
       }
 
-      // Нотатки й журнал (0.5) — ще не відкрито.
+      // Нотатки (0.6) й журнал (відкладено, рішення 197) — ще не відкрито.
       match /notes/{id} { allow read, write: if false; }
       match /log/{id} { allow read, write: if false; }
     }
@@ -332,10 +379,16 @@ service cloud.firestore {
 
     // ---------- characters ----------
 
+    // Швидкість персонажа (0.5, рішення 210): null («—») або число 0–999. Один знак після коми
+    // перевіряє лише застосунок.
+    function validSpeed(v) {
+      return v == null || (v is number && v >= 0 && v <= 999);
+    }
     function validSummary(s) {
       return s.keys().hasAll(['hp', 'hpMax', 'ac', 'passivePerception', 'initiativeBonus'])
         && s.hp is number && s.hpMax is number && s.ac is number
-        && s.passivePerception is number && s.initiativeBonus is number;
+        && s.passivePerception is number && s.initiativeBonus is number
+        && validSpeed(orNull(s, 'speed'));
     }
     function validCharacterMeta(d) {
       return d.keys().hasOnly(['ownerUid', 'characterCode', 'campaignId', 'unlinkReason', 'name', 'className',
@@ -434,7 +487,7 @@ service cloud.firestore {
       }
       function validSystem(s) {
         let hp = s.hp.data;
-        return s.keys().hasOnly(['hp', 'ac', 'passivePerception', 'initiativeBonus', 'conditions'])
+        return s.keys().hasOnly(['hp', 'ac', 'passivePerception', 'initiativeBonus', 'conditions', 'speed'])
           && s.keys().hasAll(['hp', 'ac', 'passivePerception', 'initiativeBonus', 'conditions'])
           && hp.current is number && hp.max is number && hp.temp is number
           && validDeathSaves(hp.deathSaves)
@@ -444,7 +497,14 @@ service cloud.firestore {
           && s.passivePerception.data.value is number
           && s.initiativeBonus.data.value is number
           && lockOk(s.hp) && lockOk(s.ac) && lockOk(s.passivePerception) && lockOk(s.initiativeBonus)
-          && validConditions(s.conditions);
+          && validConditions(s.conditions)
+          && (!('speed' in s) || validSpeedBlock(s.speed));
+      }
+      // Блок «Швидкість» (0.5) необов'язковий: листи й застосунки до 0.5 його не мають.
+      function validSpeedBlock(b) {
+        return b.mode in ['static', 'dynamic'] && lockOk(b)
+          && b.data.keys().hasOnly(['value']) && b.data.keys().hasAll(['value'])
+          && validSpeed(b.data.value);
       }
       // (v2) Блок «Стани»: завжди динамічний, без замка; до 20 назв без точних повторів,
       // виснаження 0–6 (0 = немає). Довжину кожної назви (1–30) і повтори без різниці
@@ -464,7 +524,9 @@ service cloud.firestore {
         return s.hp.mode == old.hp.mode && s.ac.mode == old.ac.mode
           && s.passivePerception.mode == old.passivePerception.mode
           && s.initiativeBonus.mode == old.initiativeBonus.mode
-          && s.conditions.mode == old.conditions.mode;
+          && s.conditions.mode == old.conditions.mode
+          // Додати швидкість у старий лист можна; режим наявної не змінюється.
+          && (!('speed' in s) || !('speed' in old) || s.speed.mode == old.speed.mode);
       }
 
       match /sheet/{sheetId} {
