@@ -5,6 +5,7 @@
 import { collection, doc, query, where } from 'firebase/firestore';
 import { parseCreature, type Creature } from '../../domain/bestiary';
 import { parseCombat, type Combat } from '../../domain/combat';
+import { parseNote, type Note } from '../../domain/notes';
 import {
   parseAppliedState,
   parseCampaign,
@@ -150,5 +151,18 @@ export function useBestiary(uid: string | null, attempt = 0): ListState<Creature
     uid && `users/${uid}/bestiary#${attempt}`,
     () => collection(db, 'users', uid as string, 'bestiary'),
     parseCreature,
+  );
+}
+
+/**
+ * Master: session notes of the campaign (0.6). Players are refused by the
+ * rules. `local`: the campaign is not on the server yet, only the cache answers.
+ */
+export function useCampaignNotes(campaignId: string | null, attempt = 0, local = false): ListState<Note> {
+  return useQuerySnapshot(
+    campaignId && `campaigns/${campaignId}/notes#${attempt}${local ? '#local' : ''}`,
+    () => collection(db, 'campaigns', campaignId as string, 'notes'),
+    parseNote,
+    { estimate: true, cacheOnly: local },
   );
 }

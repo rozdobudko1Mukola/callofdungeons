@@ -5,6 +5,7 @@ import { db } from './firebase';
 import { deleteCreature, saveCreature } from './batches/bestiary';
 import { createCampaign, createCampaignFromBackup, deleteCampaign, updateCampaign, updateCardOrder, updateConditionList } from './batches/campaign';
 import { addCharacter, lookupCode, removePlayer, unlinkFromDeletedCampaign } from './batches/players';
+import { createNote, deleteNote, newNoteId, pinNote, restoreNote, updateNote } from './batches/notes';
 import { changeDisplayName } from './batches/profile';
 import { applyState, endCombat, removeAppliedState, startCombat, updateCombat } from './batches/combat';
 import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from './batches/character';
@@ -61,4 +62,10 @@ export const actions = {
   removeAppliedState: bind(removeAppliedState),
   saveCreature: bind(saveCreature),
   deleteCreature: bind(deleteCreature),
+  newNoteId: bind(newNoteId),
+  createNote: bind(createNote),
+  updateNote: bind(updateNote),
+  pinNote: bind(pinNote),
+  deleteNote: bind(deleteNote),
+  restoreNote: bind(restoreNote),
 };

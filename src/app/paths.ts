@@ -21,6 +21,9 @@ export const paths = {
   // 0.2 combat manager («Екрани 0.2»): the queue and, on a phone, the NPC screen.
   combat: '/campaigns/:campaignId/combat',
   combatNpc: '/campaigns/:campaignId/combat/npc/:npcId',
+  // 0.6 session notes («Екрани 0.6», Notes*): the list and the open note.
+  notes: '/campaigns/:campaignId/notes',
+  note: '/campaigns/:campaignId/notes/:noteId',
   // 0.5 bestiary («Екрани 0.5»): one per account, opened from any campaign.
   bestiary: '/campaigns/:campaignId/bestiary',
   newCreature: '/campaigns/:campaignId/bestiary/new',

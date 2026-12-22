@@ -160,10 +160,55 @@ export const uk = {
     campaign: 'Кампанія',
     combat: 'Бій',
     bestiary: 'Бестіарій',
-    /** Screen readers: «Бій, буде у версії 0.2». */
-    later: (name: string, version: string) => `${name}, буде у версії ${version}`,
     /** Screen readers: the marker on «Бій» while a combat runs (decision 50). */
     combatRunning: 'Бій, іде бій',
+  },
+  // Session notes of the master (0.6; spec/notes.md; «Екрани 0.6», Notes*).
+  notes: {
+    title: 'Нотатки',
+    noteTitle: 'Нотатка',
+    back: 'До гравців',
+    toList: 'До нотаток',
+    noteWords: ['нотатка', 'нотатки', 'нотаток'] as const,
+    sub: (campaign: string, count: string) => `${campaign} · ${count}`,
+    add: 'Нотатка',
+    limit: 'Не більше 200 нотаток',
+    search: 'Пошук за назвою',
+    clearSearch: 'Очистити пошук',
+    list: 'Нотатки',
+    listPane: 'Список нотаток',
+    changed: (when: string) => `Змінено ${when}`,
+    pinned: 'закріплено', // screen reader only
+    pin: 'Закріпити',
+    unpin: 'Відкріпити',
+    removedEnd: 'видалено',
+    undo: 'Повернути',
+    name: 'НАЗВА',
+    text: 'ТЕКСТ',
+    textPlaceholder: 'Що сталося, хто що сказав, що далі',
+    nameHint: (date: string) => `Без назви у списку буде дата: ${date}`,
+    counter: (length: number, max: number) => `${length.toLocaleString('uk-UA')} / ${max.toLocaleString('uk-UA')}`,
+    autosave: 'Зберігається автоматично',
+    autosaveDevice: 'Зберігається на пристрої',
+    saving: 'Зберігаємо…',
+    saved: 'Збережено',
+    savedDevice: 'Збережено на пристрої',
+    pick: 'Виберіть нотатку зі списку',
+    emptyTitle: 'Нотаток ще немає',
+    emptyText: 'Записуйте хід сесії, імена й таємниці. Гравці цього не бачать.',
+    noneTitle: 'Нічого не знайдено',
+    noneText: 'Шукаємо лише в назвах, не в тексті нотаток.',
+    loadingLabel: 'Завантажуємо нотатки', // screen reader only
+    errorTitle: 'Не вдалося завантажити нотатки',
+    errorText: 'Перевірте мережу й спробуйте ще раз.',
+    errorRetry: 'Спробувати ще раз',
+    offlineLead: 'Немає мережі.',
+    offlineText: 'Нотатки зберігаються на пристрої й надішлються, коли мережа повернеться.',
+    goneTitle: 'Цієї нотатки вже немає',
+    goneText: 'Її видалено на іншому пристрої. Решта нотаток на місці.',
+    goneOk: 'Гаразд',
+    writeFailedLead: 'Не вдалося зберегти зміну.', // not in spec
+    writeFailedText: 'Сервер її не прийняв. Спробуйте ще раз.', // not in spec
   },
   // Master's bestiary (0.5; spec/bestiary.md; «Екрани 0.5»).
   bestiary: {
