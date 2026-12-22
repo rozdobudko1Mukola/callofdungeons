@@ -16,7 +16,7 @@ import { Timestamp, collection, deleteDoc, deleteField, doc, getDoc, getDocs, se
 import { addCharacter, lookupCode, removePlayer, unlinkFromDeletedCampaign } from '../src/data/batches/players';
 import { createCampaign, createCampaignFromBackup, deleteCampaign, updateCampaign, updateConditionList } from '../src/data/batches/campaign';
 import { readCampaignBackup } from '../src/domain/campaignBackup';
-import { campaignBackupFile } from '../src/test/campaignBackupFixture';
+import { backupNotes, campaignBackupFile } from '../src/test/campaignBackupFixture';
 import { conditionList, saveListCondition } from '../src/domain/campaignConditions';
 import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from '../src/data/batches/character';
 import { addCondition } from '../src/domain/conditions';
@@ -916,6 +916,11 @@ describe('session notes (0.6)', () => {
     });
     return out;
   };
+  const restore = async (edit?: (f: any) => void) => {
+    const check = readCampaignBackup(campaignBackupFile(edit));
+    if (!check.ok) throw new Error(check.reason);
+    return createCampaignFromBackup(as('alice'), { uid: 'alice', displayName: 'Аліса', plan: check.plan });
+  };
 
   it('B-NOTE-01 / NT-04, 07, 13 / create, change, pin, delete, return, change a deleted one', async () => {
     const { id: cid } = await newCampaign();
@@ -935,4 +940,47 @@ describe('session notes (0.6)', () => {
     expect(await list(cid)).toEqual([pinned]);
     await expect(updateNote(as('bob'), cid, id, { text: 'ще' })).rejects.toThrow();
   });
+
+  it('B-NOTE-02 / NT-16 / restored with the campaign: the same names, texts, dates and pin', async () => {
+    const made = await restore();
+    await made.committed;
+    const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+    expect((await list(made.id)).map(({ id: _, ...n }) => n).sort(byName)).toEqual([...backupNotes].sort(byName));
+  });
+
+  it('B-NOTE-03 / NT-19, 21 / 200 notes of 10 000 Cyrillic letters: restored in one batch, deleted with the campaign', async () => {
+    const made = await restore((f) => (f.notes = Array.from({ length: 200 }, (_, i) => ({ ...f.notes[1], name: `Сесія ${i}`, text: 'ї'.repeat(10_000) }))));
+    await made.committed;
+    expect(await list(made.id)).toHaveLength(200);
+    await deleteCampaign(as('alice'), made.id, 'alice');
+    expect(await list(made.id)).toEqual([]);
+    expect(await exists(`campaigns/${made.id}`)).toBe(false);
+  }, 30_000);
+
+  it('B-NOTE-04 / NT-19 / one refused note: nothing of the campaign is created', async () => {
+    const check = readCampaignBackup(campaignBackupFile());
+    if (!check.ok) throw new Error(check.reason);
+    check.plan.notes[2]!.name = 'я'.repeat(61);
+    const made = createCampaignFromBackup(as('alice'), { uid: 'alice', displayName: 'Аліса', plan: check.plan });
+    await assertFails(made.committed);
+    expect(await exists(`campaigns/${made.id}`)).toBe(false);
+    expect(await list(made.id)).toEqual([]);
+  });
+
+  it('B-NOTE-05 / NT-21 / delete interrupted after the players, more notes than one batch takes / repeated: nothing is left', async () => {
+    const k = await newCampaign();
+    const b = await newCharacter('bob');
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(b.code) });
+    await admin(async (db) => {
+      for (const from of [0, 300]) {
+        const batch = writeBatch(db);
+        for (let i = from; i < from + 300; i++) batch.set(doc(db, `campaigns/${k.id}/notes/n${i}`), { ...backupNotes[1], schemaVersion: 1 });
+        await batch.commit();
+      }
+    });
+    await removePlayer(as('alice'), { campaignId: k.id, uid: 'bob', characterId: b.id, characterCode: b.code, reason: 'campaignDeleted' });
+    await deleteCampaign(as('alice'), k.id, 'alice');
+    expect(await list(k.id)).toEqual([]);
+    expect(await exists(`campaigns/${k.id}`)).toBe(false);
+  }, 30_000);
 });

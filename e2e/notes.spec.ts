@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { deleteDoc, openSignInLink, readDoc, signInLink, signUp, waitForServiceWorker, writeDoc } from './emulator';
 
@@ -333,3 +334,47 @@ for (const [width, height] of [
     await context.setOffline(false);
   });
 }
+
+test('NT-16, NT-21: the copy holds the notes; restored in a new campaign; deleted with the old one', async ({ page, request, baseURL }) => {
+  test.slow();
+  await signUp(page, request, baseURL!, 'Мукола');
+  const cid = await openNotes(page);
+  await seed(page, cid, 'bar', 'Таємниці барона', 3, { pinned: true, text: 'Лист у сейфі.\n\nКлюч у сестри.' });
+  await seed(page, cid, 's12', 'Сесія 12', 1);
+  await seed(page, cid, 'none', '', 7);
+  await expect(rows(page)).toHaveCount(3);
+  const before = await rows(page).allInnerTexts();
+  const nav = page.getByRole('navigation', { name: 'Меню кампанії' });
+  await nav.getByRole('link', { name: 'Кампанія' }).click();
+  await expect(page.getByText(/усі нотатки сесії.*Не надсилайте файл гравцям/)).toBeVisible();
+  await shot(page, `copy-${test.info().project.name}`);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Зберегти копію кампанії' }).click();
+  const buffer = await readFile(await (await download).path());
+
+  await page.goto('/campaigns/restore');
+  await page.getByTestId('restore-campaign-file').setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer });
+  // The bestiary is compared first; until it is here «Створити» asks to try again.
+  await expect(page.getByText('Усі істоти з копії вже є у вашому бестіарії')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Створити' }).click();
+  await expect(page.getByText('Кампанію створено з копії')).toBeVisible();
+  const links = page.getByRole('link', { name: /Загублені копальні/ });
+  await expect(links).toHaveCount(2);
+  const hrefs = await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
+  await page.goto(`${hrefs.find((h) => !h.includes(cid))!}/notes`);
+  await expect(rows(page)).toHaveCount(3);
+  expect(await rows(page).allInnerTexts()).toEqual(before);
+  await row(page, /^Таємниці/).click();
+  await expect(textField(page)).toHaveValue('Лист у сейфі.\n\nКлюч у сестри.');
+
+  await page.goto(`/campaigns/${cid}/settings`);
+  await page.getByRole('button', { name: 'Видалити кампанію' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox').fill('Загублені копальні');
+  await dialog.getByRole('button', { name: 'Видалити' }).click();
+  await page.waitForURL(/\/campaigns$/);
+  await expect(links).toHaveCount(1);
+  // The screen goes away with the campaign in the cache, a moment before the server answers.
+  for (const id of ['bar', 's12', 'none']) await expect.poll(() => readDoc(request, `campaigns/${cid}/notes/${id}`)).toBeNull();
+  await expect.poll(() => readDoc(request, `campaigns/${cid}`)).toBeNull();
+});

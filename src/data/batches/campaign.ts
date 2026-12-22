@@ -20,6 +20,7 @@ import type { ConditionList } from '../../domain/campaignConditions';
 import { COMBAT_SCHEMA_VERSION } from '../../domain/combat';
 import type { DistanceUnit, WeightUnit } from '../../domain/types';
 import { CAMPAIGN_SCHEMA_VERSION, DEFAULT_ABILITY_NAMES, DEFAULT_CONDITIONS } from '../../domain/sheet';
+import { NOTE_SCHEMA_VERSION } from '../../domain/notes';
 import { addExamplesInBatch, restoreCreatures } from './bestiary';
 import { membershipId } from './ids';
 import { removePlayerBatch } from './players';
@@ -82,9 +83,9 @@ export function updateCampaign(
 
 /**
  * Restore from a campaign copy (0.3, decision 131): a NEW campaign, the
- * master membership and the combat (monsters, NPCs, round) in one batch —
- * all or nothing. No players, no applied states. Works offline like
- * creating a campaign. `creatures` (0.5, 199): with a bestiary in the file, the
+ * master membership, the combat (monsters, NPCs, round) and the session notes
+ * (0.6, 227) in one batch — all or nothing. No players, no applied states.
+ * Works offline like creating a campaign. `creatures` (0.5, 199): with a bestiary in the file, the
  * creatures missing here; they are written before the campaign.
  */
 export function createCampaignFromBackup(
@@ -127,6 +128,9 @@ export function createCampaignFromBackup(
       schemaVersion: COMBAT_SCHEMA_VERSION,
     });
   }
+  for (const note of plan.notes) {
+    batch.set(doc(collection(db, 'campaigns', ref.id, 'notes')), { ...note, schemaVersion: NOTE_SCHEMA_VERSION });
+  }
   return { id: ref.id, committed: Promise.all([restored, batch.commit()]).then(() => undefined) };
 }
 
@@ -151,11 +155,13 @@ export function updateCardOrder(db: Firestore, campaignId: string, uids: string[
   return updateDoc(doc(db, 'campaigns', campaignId), { 'settings.cardOrder': uids });
 }
 
+const LAST_BATCH_NOTES = 400;
+
 /**
  * Scenario 6: each player is removed by its own batch with
  * `unlinkReason: campaignDeleted`, then the master membership and the campaign
- * go in one batch. Reads from the server (needs the network). A repeated call
- * finishes an interrupted delete: players already removed are not listed.
+ * go in one batch with the combat and the session notes (0.6). Reads from the
+ * server (needs the network). A repeated call finishes an interrupted delete: players already removed are not listed.
  */
 export async function deleteCampaign(db: Firestore, campaignId: string, masterUid: string): Promise<void> {
   const members = await getDocsFromServer(
@@ -185,7 +191,15 @@ export async function deleteCampaign(db: Firestore, campaignId: string, masterUi
     }
     await batch.commit();
   }
+  const notes = (await getDocsFromServer(collection(db, 'campaigns', campaignId, 'notes'))).docs;
+  // A batch holds 500 writes. The 200 notes of a campaign always go in the last one.
+  while (notes.length > LAST_BATCH_NOTES) {
+    const batch = writeBatch(db);
+    for (const n of notes.splice(0, LAST_BATCH_NOTES)) batch.delete(n.ref);
+    await batch.commit();
+  }
   const last = writeBatch(db);
+  for (const n of notes) last.delete(n.ref);
   deleteCombatInBatch(db, last, campaignId);
   last.delete(doc(db, 'memberships', membershipId(campaignId, masterUid)));
   last.delete(doc(db, 'campaigns', campaignId));
