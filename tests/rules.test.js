@@ -1119,11 +1119,173 @@ describe('Накладені стани (0.2)', () => {
   });
 });
 
+describe('Бестіарій майстра (0.5)', () => {
+  const creature = (over = {}) => ({ name: 'Гоблін', createdAt: ts, updatedAt: ts, schemaVersion: 1, ...over });
+  const full = () => creature({
+    hpMax: 7, hpFormula: '2к6', ac: 15, acNote: 'шкіряний, щит', speed: '6 м',
+    size: 'малий', type: 'гуманоїд', alignment: 'нейтральний злий', challenge: '1/4 (50)',
+    abilities: ['8 (−1)', '14 (+2)', '10 (0)', '10 (0)', '8 (−1)', ''],
+    saves: 'СПР +4', skills: 'Скритність +6', vulnerabilities: 'вогонь', resistances: 'холод',
+    damageImmunities: 'отрута', conditionImmunities: 'отруєний', senses: 'темнозір 12 м', languages: 'гоблінська',
+    traits: 'Спритна втеча.\n\nДругий абзац.', actions: 'Ятаган.', reactions: '-', legendaryActions: '-', lair: '-', notes: 'Боягуз',
+  });
+  const own = (db, id = 'b1') => doc(db, `users/alice/bestiary/${id}`);
+  const seedCreature = () => env.withSecurityRulesDisabled((ctx) => setDoc(own(ctx.firestore()), full()));
+
+  it('R-BST-01: майстер створює, читає, змінює й видаляє свою істоту', async () => {
+    const db = as('alice');
+    await assertSucceeds(setDoc(own(db), full()));
+    await assertSucceeds(getDoc(own(db)));
+    await assertSucceeds(getDocs(collection(db, 'users/alice/bestiary')));
+    await assertSucceeds(setDoc(own(db), creature({ hpMax: 9 })));
+    await assertSucceeds(deleteDoc(own(db)));
+  });
+
+  it('R-BST-02: гравець кампанії не читає й не пише бестіарій майстра', async () => {
+    await seedCreature();
+    const db = as('bob');
+    await assertFails(getDoc(own(db)));
+    await assertFails(getDocs(collection(db, 'users/alice/bestiary')));
+    await assertFails(setDoc(own(db, 'b2'), creature()));
+    await assertFails(updateDoc(own(db), { hpMax: 1 }));
+    await assertFails(deleteDoc(own(db)));
+  });
+
+  it('R-BST-03: стороння людина й без входу — відмова', async () => {
+    await seedCreature();
+    for (const db of [as('carol'), anon()]) {
+      await assertFails(getDoc(own(db)));
+      await assertFails(getDocs(collection(db, 'users/alice/bestiary')));
+      await assertFails(setDoc(own(db, 'b2'), creature()));
+      await assertFails(deleteDoc(own(db)));
+    }
+  });
+
+  it('R-BST-04: назва обов\'язкова, 1–40 без пробілів на краях', async () => {
+    const db = as('alice');
+    const { name, ...nameless } = creature();
+    await assertFails(setDoc(own(db), nameless));
+    for (const bad of ['', '   ', ' Гоблін', str(41, 'ж'), 7]) {
+      await assertFails(setDoc(own(db), creature({ name: bad })));
+    }
+    await assertSucceeds(setDoc(own(db), creature({ name: str(40, 'ж') })));
+    await assertFails(updateDoc(own(db), { name: deleteField() }));
+  });
+
+  it('R-BST-05: зайвий ключ і неправильні числа відхилено', async () => {
+    const db = as('alice');
+    await assertFails(setDoc(own(db), creature({ foo: 1 })));
+    for (const key of ['hpMax', 'ac']) {
+      for (const bad of ['7', -1, 1000, 7.5, null]) {
+        await assertFails(setDoc(own(db), creature({ [key]: bad })));
+      }
+      await assertSucceeds(setDoc(own(db), creature({ [key]: 0 })));
+      await assertSucceeds(setDoc(own(db), creature({ [key]: 999 })));
+    }
+  });
+
+  it('R-BST-06: межі всіх текстів, і при зміні теж', async () => {
+    const limits = {
+      hpFormula: 40, acNote: 100, speed: 100, size: 60, type: 60, alignment: 60, challenge: 60,
+      saves: 300, skills: 300, vulnerabilities: 300, resistances: 300, damageImmunities: 300,
+      conditionImmunities: 300, senses: 300, languages: 300,
+      traits: 5000, actions: 5000, reactions: 5000, legendaryActions: 5000, lair: 5000, notes: 5000,
+    };
+    const db = as('alice');
+    await assertSucceeds(setDoc(own(db), creature(Object.fromEntries(
+      Object.entries(limits).map(([key, max]) => [key, str(max, 'ж')])))));
+    for (const [key, max] of Object.entries(limits)) {
+      await assertFails(updateDoc(own(db), { [key]: str(max + 1, 'ж') }));
+      await assertFails(updateDoc(own(db), { [key]: 5 }));
+    }
+  });
+
+  it('R-BST-06a: характеристики — рівно шість рядків до 12 знаків', async () => {
+    const db = as('alice');
+    const six = (last) => ['1', '2', '3', '4', '5', last];
+    await assertSucceeds(setDoc(own(db), creature({ abilities: six(str(12, 'ж')) })));
+    for (const bad of [six(str(13, 'ж')), six(6), ['1'], [...six('6'), '7'], 'СИЛ']) {
+      await assertFails(setDoc(own(db), creature({ abilities: bad })));
+    }
+  });
+
+  it('R-BST-07: досить назви й службових полів; без службових — відмова', async () => {
+    const db = as('alice');
+    await assertSucceeds(setDoc(own(db), creature()));
+    for (const key of ['createdAt', 'updatedAt', 'schemaVersion']) {
+      await assertFails(setDoc(own(db, 'b2'), creature({ [key]: 'x' })));
+      await assertFails(updateDoc(own(db), { [key]: deleteField() }));
+    }
+  });
+
+  it('R-BST-08: examplesAdded лише ставиться true', async () => {
+    const ref = doc(as('alice'), 'users/alice');
+    await assertFails(updateDoc(ref, { examplesAdded: false }));
+    await assertSucceeds(updateDoc(ref, { examplesAdded: true }));
+    await assertFails(updateDoc(ref, { examplesAdded: false }));
+    await assertFails(updateDoc(ref, { examplesAdded: deleteField() }));
+  });
+
+  it('R-BST-09: examplesAdded не рядок, не чужий; ім\'я змінюється з полем і без', async () => {
+    const ref = doc(as('alice'), 'users/alice');
+    await assertFails(updateDoc(ref, { examplesAdded: 'yes' }));
+    await assertFails(updateDoc(doc(as('bob'), 'users/alice'), { examplesAdded: true }));
+    await assertSucceeds(updateDoc(ref, { displayName: 'Аліса Перша' }));
+    await assertSucceeds(updateDoc(ref, { examplesAdded: true }));
+    await assertSucceeds(updateDoc(ref, { displayName: 'Аліса Друга' }));
+  });
+});
+
+describe('Швидкість персонажа (0.5)', () => {
+  const pub = (db) => doc(db, 'characters/ch_bob/sheet/public');
+  const speed = (value, over = {}) => ({ type: 'number', title: 'Швидкість', mode: 'static', locked: false, tabId: 't1', order: 5, data: { value }, ...over });
+
+  it('R-SPD-01: лист без швидкості працює як раніше', async () => {
+    await assertSucceeds(updateDoc(pub(as('bob')), { 'system.hp.data.current': 5 }));
+  });
+
+  it('R-SPD-02: швидкість додається в старий лист: 7.5, 0, 999, null', async () => {
+    for (const ok of [7.5, 0, 999, null]) {
+      await assertSucceeds(updateDoc(pub(as('bob')), { 'system.speed': speed(ok) }));
+      await assertSucceeds(updateDoc(doc(as('bob'), 'characters/ch_bob'), { 'summary.speed': ok }));
+    }
+  });
+
+  it('R-SPD-03: не число й поза межами — відмова, у зрізі теж', async () => {
+    for (const bad of ['9', -1, 1000, true]) {
+      await assertFails(updateDoc(pub(as('bob')), { 'system.speed': speed(bad) }));
+      await assertFails(updateDoc(doc(as('bob'), 'characters/ch_bob'), { 'summary.speed': bad }));
+    }
+    await assertFails(updateDoc(pub(as('bob')), { 'system.speed': speed(9, { data: {} }) }));
+    await assertFails(updateDoc(pub(as('bob')), { 'system.speed': speed(9, { data: { value: 9, foo: 1 } }) }));
+  });
+
+  it('R-SPD-04: невідомий ключ або швидкість замість КЗ — відмова', async () => {
+    await assertFails(updateDoc(pub(as('bob')), { 'system.speed': speed(9), 'system.foo': speed(9) }));
+    await assertFails(updateDoc(pub(as('bob')), { 'system.speed': speed(9), 'system.ac': deleteField() }));
+  });
+
+  it('R-SPD-05: режим наявної не змінюється; замок лише на статичному', async () => {
+    await assertFails(updateDoc(pub(as('bob')), { 'system.speed': speed(9, { mode: 'dynamic', locked: true }) }));
+    await assertFails(updateDoc(pub(as('bob')), { 'system.speed': speed(9, { mode: 'інший' }) }));
+    await assertSucceeds(updateDoc(pub(as('bob')), { 'system.speed': speed(9) }));
+    await assertFails(updateDoc(pub(as('bob')), { 'system.speed.mode': 'dynamic' }));
+  });
+
+  it('R-SPD-06: майстер лише читає; сторонні не читають і не пишуть', async () => {
+    await assertSucceeds(updateDoc(pub(as('bob')), { 'system.speed': speed(9) }));
+    await assertSucceeds(getDoc(pub(as('alice'))));
+    await assertFails(updateDoc(pub(as('alice')), { 'system.speed.data.value': 1 }));
+    await assertFails(updateDoc(doc(as('alice'), 'characters/ch_bob'), { 'summary.speed': 1 }));
+    await assertFails(getDoc(pub(as('eve'))));
+    await assertFails(updateDoc(pub(as('eve')), { 'system.speed.data.value': 1 }));
+  });
+});
+
 describe('Пізніші версії', () => {
-  it('R-FUT-01: нотатки, журнал і бестіарій закриті', async () => {
+  it('R-FUT-01: нотатки й журнал закриті', async () => {
     const db = as('alice');
     await assertFails(setDoc(doc(db, 'campaigns/c1/notes/n1'), { text: 'Нотатка' }));
     await assertFails(setDoc(doc(db, 'campaigns/c1/log/l1'), { text: 'Запис' }));
-    await assertFails(setDoc(doc(db, 'users/alice/bestiary/b1'), { name: 'Гоблін' }));
   });
 });
