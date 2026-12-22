@@ -16,6 +16,10 @@ type Props = {
   anchor: () => HTMLElement | null;
   onClose: () => void;
   children: ReactNode;
+  /** Under the button, not beside it: a button in a horizontal row (tabs, 0.7). */
+  below?: boolean;
+  /** Plain lines on the phone too: a menu of actions only, without fields. */
+  plain?: boolean;
 };
 
 /**
@@ -24,7 +28,7 @@ type Props = {
  * to a field (240). A field inside saves before the menu closes. The caller
  * returns the focus to the row.
  */
-export function RowMenu({ title, anchor, onClose, children }: Props) {
+export function RowMenu({ title, anchor, onClose, children, below, plain }: Props) {
   const phone = useLayout() === 'phone';
   const close = () => {
     // A field saves on leaving it; removed from the page it would not.
@@ -34,18 +38,18 @@ export function RowMenu({ title, anchor, onClose, children }: Props) {
   if (phone) {
     return (
       <BottomSheet title={title} onClose={close}>
-        <div className={styles.items}>{children}</div>
+        <div className={`${styles.items} ${plain ? styles.plain : ''}`}>{children}</div>
       </BottomSheet>
     );
   }
   return (
-    <Popover title={title} anchor={anchor} onClose={close}>
+    <Popover title={title} anchor={anchor} onClose={close} below={below}>
       {children}
     </Popover>
   );
 }
 
-function Popover({ title, anchor, onClose, children }: Props) {
+function Popover({ title, anchor, onClose, children, below }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const close = useRef(onClose);
@@ -62,10 +66,10 @@ function Popover({ title, anchor, onClose, children }: Props) {
       const b = button.getBoundingClientRect();
       const { width, height } = menu.getBoundingClientRect();
       const right = b.right + GAP;
-      const left = right + width + GAP <= window.innerWidth ? right : b.left - GAP - width;
+      const left = below ? b.left : right + width + GAP <= window.innerWidth ? right : b.left - GAP - width;
       setPlace({
         left: Math.max(GAP, Math.min(left, window.innerWidth - width - GAP)),
-        top: Math.max(GAP, Math.min(b.top, window.innerHeight - height - GAP)),
+        top: Math.max(GAP, Math.min(below ? b.bottom : b.top, window.innerHeight - height - GAP)),
       });
     };
     put();

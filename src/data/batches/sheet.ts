@@ -2,8 +2,10 @@
 // work offline: Firestore queues the write and the snapshot shows it at once.
 
 import { deleteField, doc, FieldPath, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { spellData, type Spell, type SpellData } from '../../domain/spells';
 import type { BlockRef, OrderChange, TabMovePlan } from '../../domain/blocks';
 import { newSpeedBlock, SHEET_SCHEMA_VERSION } from '../../domain/sheet';
+import type { TabRemoval } from '../../domain/tabs';
 import type { Block } from '../../domain/types';
 
 export type TileKey = 'ac' | 'passivePerception' | 'initiativeBonus';
@@ -202,4 +204,85 @@ export function placeBlocks(
     if (first) batch.update(sheetDoc(db, characterId, sheet), first, value, ...more);
   }
   return batch.commit();
+}
+
+// ---------- own tabs (0.7, decision 236) ----------
+
+const tabPath = (tabId: string, ...rest: string[]) => new FieldPath('tabs', tabId, ...rest);
+
+/** «Нова вкладка»: empty, in the public sheet; the private one gets it with its first hidden block. */
+export function createTab(db: Firestore, characterId: string, tabId: string, tab: { title: string; order: number }): Promise<void> {
+  return updateDoc(sheetDoc(db, characterId, 'public'), tabPath(tabId), { ...tab, blocks: {} });
+}
+
+/** «Перейменувати»: the title in every document that has the tab, one batch. */
+export function renameTab(
+  db: Firestore,
+  characterId: string,
+  tabId: string,
+  title: string,
+  sheets: readonly BlockRef['sheet'][],
+): Promise<void> {
+  const batch = writeBatch(db);
+  for (const sheet of sheets) batch.update(sheetDoc(db, characterId, sheet), tabPath(tabId, 'title'), title);
+  return batch.commit();
+}
+
+/**
+ * «Видалити» (scenario 20): the tab leaves both documents and its system
+ * blocks go to the end of «Основна», in one batch: whole or not at all.
+ * `sheets`: the documents that have the tab.
+ */
+export function deleteTab(
+  db: Firestore,
+  characterId: string,
+  removal: TabRemoval,
+  sheets: readonly BlockRef['sheet'][],
+): Promise<void> {
+  const updates: Record<BlockRef['sheet'], unknown[]> = { public: [], private: [] };
+  for (const sheet of sheets) updates[sheet].push(tabPath(removal.tabId), deleteField());
+  for (const { key, order } of removal.system) {
+    updates.public.push(new FieldPath('system', key, 'tabId'), removal.mainTabId, new FieldPath('system', key, 'order'), order);
+  }
+  const batch = writeBatch(db);
+  for (const sheet of ['public', 'private'] as const) {
+    const [first, value, ...more] = updates[sheet] as [FieldPath, unknown, ...unknown[]];
+    if (first) batch.update(sheetDoc(db, characterId, sheet), first, value, ...more);
+  }
+  return batch.commit();
+}
+
+// ---------- spells (0.7, decision 234) ----------
+
+const spellPath = (ref: BlockRef, spellId: string, ...rest: string[]) => blockPath(ref, 'data', 'items', spellId, ...rest);
+
+/**
+ * New spells, each by its own path, in one write: a spell from the form,
+ * «Додати приклади» (five or none), «Повернути». Other spells are not touched.
+ */
+export function addSpells(db: Firestore, characterId: string, ref: BlockRef, spells: readonly Spell[]): Promise<void> {
+  const pairs = spells.flatMap((s) => [spellPath(ref, s.id), spellData(s)]);
+  const [first, value, ...more] = pairs as [FieldPath, unknown, ...unknown[]];
+  return updateDoc(sheetDoc(db, characterId, ref.sheet), first, value, ...more);
+}
+
+/**
+ * «Змінити»: only the changed fields. A spell deleted on another device
+ * meanwhile does not come back: what is left of it is not whole and is never
+ * read (domain/spells.ts).
+ */
+export function changeSpell(
+  db: Firestore,
+  characterId: string,
+  ref: BlockRef,
+  spellId: string,
+  changes: Partial<SpellData>,
+): Promise<void> {
+  const pairs = Object.entries(changes).flatMap(([key, value]) => [spellPath(ref, spellId, key), value]);
+  const [first, value, ...more] = pairs as [FieldPath, unknown, ...unknown[]];
+  return updateDoc(sheetDoc(db, characterId, ref.sheet), first, value, ...more);
+}
+
+export function deleteSpell(db: Firestore, characterId: string, ref: BlockRef, spellId: string): Promise<void> {
+  return updateDoc(sheetDoc(db, characterId, ref.sheet), spellPath(ref, spellId), deleteField());
 }

@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { BlockRef, MoveTarget, RemovedRow } from '../../domain/blocks';
 import type { ConditionList } from '../../domain/campaignConditions';
+import type { Spell } from '../../domain/spells';
 import type { Block, DistanceUnit } from '../../domain/types';
 
 /** «Гра», «Збірка», or the master's read-only sheet (26): nothing changes the sheet. */
@@ -35,6 +36,17 @@ export type SheetContextValue = {
   applied?: string[];
   /** The campaign's conditions list with descriptions (0.3, 125); null without a campaign. */
   conditionInfo?: ConditionList | null;
+  /** «Закляття» (0.7); absent in the master's sheet: the cards only show. */
+  spells?: {
+    /** Spells of the character in all its blocks: at most 100 together. */
+    total: number;
+    /** The form: a new spell (`null`) or «Змінити». */
+    openForm: (ref: BlockRef, spell: Spell | null) => void;
+    /** Deletes at once; «Повернути» for 5 s. */
+    remove: (ref: BlockRef, spell: Spell) => void;
+    /** «Перейти в «Збірку»» of an empty block in «Гра». */
+    toBuild: () => void;
+  };
 };
 
 export const SheetContext = createContext<SheetContextValue>({

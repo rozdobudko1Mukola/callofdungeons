@@ -11,14 +11,20 @@ import { applyState, endCombat, removeAppliedState, startCombat, updateCombat } 
 import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from './batches/character';
 import {
   addBlock,
+  addSpells,
   changeBlockData,
   changeBlockProps,
   changeDeathSaves,
   changeSpeed,
+  changeSpell,
   changeSystemValue,
+  createTab,
   deleteBlock,
+  deleteSpell,
+  deleteTab,
   moveBlock,
   placeBlocks,
+  renameTab,
   restoreBlock,
 } from './batches/sheet';
 
@@ -54,6 +60,12 @@ export const actions = {
   moveBlock: bind(moveBlock),
   placeBlocks: bind(placeBlocks),
   addBlock: bind(addBlock),
+  createTab: bind(createTab),
+  renameTab: bind(renameTab),
+  deleteTab: bind(deleteTab),
+  addSpells: bind(addSpells),
+  changeSpell: bind(changeSpell),
+  deleteSpell: bind(deleteSpell),
   changeDisplayName: bind(changeDisplayName),
   startCombat: bind(startCombat),
   updateCombat: bind(updateCombat),

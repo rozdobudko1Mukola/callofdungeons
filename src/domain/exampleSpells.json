@@ -1,0 +1,101 @@
+{
+  "source": "This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.",
+  "changes": "Перекладено українською, скорочено, відстані в метрах: 5 футів = 1 м.",
+  "spells": [
+    {
+      "id": "srd-fire-bolt",
+      "name": "Вогняний заряд",
+      "level": 0,
+      "school": "evocation",
+      "castingTime": "1 вчинок",
+      "range": "24 м",
+      "components": {
+        "v": true,
+        "s": true,
+        "m": false
+      },
+      "material": "",
+      "duration": "Миттєва",
+      "concentration": false,
+      "ritual": false,
+      "description": "Атака заклинанням на відстані по істоті або предмету: 1к10 ушкоджень вогнем. Легкозаймистий предмет спалахує, якщо його ніхто не тримає й не носить.\n\nУшкодження за рівнем персонажа: 5 рів. — 2к10, 11 рів. — 3к10, 17 рів. — 4к10.",
+      "higherLevels": ""
+    },
+    {
+      "id": "srd-magic-missile",
+      "name": "Магічний постріл",
+      "level": 1,
+      "school": "evocation",
+      "castingTime": "1 вчинок",
+      "range": "24 м",
+      "components": {
+        "v": true,
+        "s": true,
+        "m": false
+      },
+      "material": "",
+      "duration": "Миттєва",
+      "concentration": false,
+      "ritual": false,
+      "description": "Три постріли, кожен завдає 1к4 + 1 ушкоджень силовим полем істоті, яку ти бачиш. Можна всі в одну ціль або в різні, влучають одночасно.",
+      "higherLevels": "+1 постріл за кожен рівень слота понад 1."
+    },
+    {
+      "id": "srd-cure-wounds",
+      "name": "Лікування ран",
+      "level": 1,
+      "school": "evocation",
+      "castingTime": "1 вчинок",
+      "range": "Дотик",
+      "components": {
+        "v": true,
+        "s": true,
+        "m": false
+      },
+      "material": "",
+      "duration": "Миттєва",
+      "concentration": false,
+      "ritual": false,
+      "description": "Істота відновлює 1к8 + модифікатор твоєї базової характеристики ХП. Не діє на нежить і конструктів.",
+      "higherLevels": "+1к8 за кожен рівень слота понад 1."
+    },
+    {
+      "id": "srd-shield",
+      "name": "Щит",
+      "level": 1,
+      "school": "abjuration",
+      "castingTime": "1 реакція, коли в тебе влучає атака або ти стаєш ціллю магічного пострілу",
+      "range": "На себе",
+      "components": {
+        "v": true,
+        "s": true,
+        "m": false
+      },
+      "material": "",
+      "duration": "1 раунд",
+      "concentration": false,
+      "ritual": false,
+      "description": "До початку твого наступного ходу +5 до КЗ, також проти атаки, що викликала реакцію. Магічний постріл тобі не шкодить.",
+      "higherLevels": ""
+    },
+    {
+      "id": "srd-detect-magic",
+      "name": "Виявлення магії",
+      "level": 1,
+      "school": "divination",
+      "castingTime": "1 вчинок",
+      "range": "На себе",
+      "components": {
+        "v": true,
+        "s": true,
+        "m": false
+      },
+      "material": "",
+      "duration": "До 10 хвилин",
+      "concentration": true,
+      "ritual": true,
+      "description": "Відчуваєш магію в межах 6 м. Вчинком бачиш слабку ауру на видимій істоті чи предметі з магією й дізнаєшся школу, якщо вона є.\n\nБлокують: 30 см каменю, 2,5 см звичайного металу, тонкий лист свинцю, 1 м дерева чи землі.",
+      "higherLevels": ""
+    }
+  ]
+}

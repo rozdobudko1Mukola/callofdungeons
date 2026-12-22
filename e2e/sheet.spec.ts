@@ -162,7 +162,7 @@ test('SHEET-E3 (розд. 3 v30, схеми 31, 32): minimal block set; a mark s
   await signUp(page, request, baseURL!, 'Ірина');
   const id = await newCharacter(page, 'Тала');
 
-  await expect(page.getByRole('tab')).toHaveText(['Основна', 'Навички', 'Нотатки']);
+  await expect(page.getByRole('tab')).toHaveText(['Основна', 'Навички', 'Закляття', 'Нотатки']);
   await expect(page.getByRole('region', { name: 'Характеристики' }).getByRole('textbox', { name: 'Клітинка 1, назва' })).toHaveValue('СИЛ');
   await page.getByRole('tab', { name: 'Навички' }).click();
   const block = page.getByRole('region', { name: 'Навички' });
@@ -222,7 +222,7 @@ test('SHEET-E4 (схема 25, розд. 3): ⚙ hides a block from the master; 
   await page.getByRole('dialog', { name: 'Вміння' }).getByRole('button', { name: 'Готово' }).click();
   const skills = page.getByRole('region', { name: 'Вміння' });
   await expect(skills.getByRole('img', { name: 'Приховано від майстра' })).toBeVisible();
-  await expect.poll(() => tabsOf(`characters/${id}/sheet/public`)).toEqual(['combat', 'notes']);
+  await expect.poll(() => tabsOf(`characters/${id}/sheet/public`)).toEqual(['combat', 'notes', 'spells']);
   await expect.poll(() => tabsOf(`characters/${id}/sheet/private`)).toEqual(['skills']);
 
   // A new row: written once it has a name.
@@ -255,7 +255,7 @@ test('SHEET-E5 (розд. 3, план 3c; PT-04): a block from the palette, slot
   const id = await newCharacter(page, 'Нір');
   const pubPath = `characters/${id}/sheet/public`;
 
-  // «Слоти» from the palette in «Навички» («Нотатки» take text only, decision 14): ⚙ opens at once, the player names it.
+  // «Слоти» from the palette in «Навички»: ⚙ opens at once, the player names it.
   await page.getByRole('tab', { name: 'Навички' }).click();
   await page.getByRole('button', { name: 'Додати блок «Слоти»' }).click();
   const settings = page.getByRole('dialog', { name: 'Слоти' });
@@ -320,11 +320,11 @@ test('SHEET-E6 (план 3c, частина 2): grip ⠿ moves «Характе�
   await menu.getByRole('button', { name: 'Закрити' }).click();
   expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініціатива · Пас. уваж. · Швидкість', 'Стани']);
 
-  // «Стани» to «Навички»: the system block changes tab; «Нотатки» is not offered (decision 14).
+  // «Стани» to «Навички»: the system block changes tab; «Нотатки» is offered too (245).
   await page.getByRole('button', { name: 'Перемістити блок «Стани»' }).click();
   await page.getByRole('button', { name: 'В іншу вкладку…' }).click();
   const tabsStep = page.getByRole('dialog', { name: 'В іншу вкладку' });
-  await expect(tabsStep.getByRole('button', { name: 'Нотатки' })).toHaveCount(0);
+  await expect(tabsStep.getByRole('button', { name: 'Нотатки' })).toBeVisible();
   await tabsStep.getByRole('button', { name: 'Навички' }).click();
   await expect(page.getByText('«Стани» перенесено у вкладку «Навички»')).toBeVisible();
   await expect
@@ -363,7 +363,7 @@ test('SHEET-E7 (план 3d, розд. 3 «Планшет»): «Бій» in the 
 
   // «Гра»: «Основна» stays visible while the right part switches tabs.
   await page.getByRole('button', { name: 'Перейти до гри' }).click();
-  expect(await page.getByRole('tab').allTextContents()).toEqual(['Навички', 'Нотатки']);
+  expect(await page.getByRole('tab').allTextContents()).toEqual(['Навички', 'Закляття', 'Нотатки']);
   const hp = left.getByRole('region', { name: 'ХП' });
   await hp.getByRole('button', { name: 'Плюс 1 ХП' }).click();
   await page.getByRole('tab', { name: 'Нотатки' }).click();
@@ -375,7 +375,7 @@ test('SHEET-E7 (план 3d, розд. 3 «Планшет»): «Бій» in the 
   // Portrait tablet: left column 320 px, still no «Бій» tab.
   await page.setViewportSize({ width: 820, height: 1180 });
   await expect.poll(async () => (await left.boundingBox())?.width).toBe(320);
-  expect(await page.getByRole('tab').allTextContents()).toEqual(['Навички', 'Нотатки']);
+  expect(await page.getByRole('tab').allTextContents()).toEqual(['Навички', 'Закляття', 'Нотатки']);
 
   await expect
     .poll(async () => field(await readDoc(request, pubPath), ['system', 'hp', 'data', 'current']))

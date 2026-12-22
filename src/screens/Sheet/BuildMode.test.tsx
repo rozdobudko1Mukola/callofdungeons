@@ -152,7 +152,7 @@ describe('BuildBlock: ⚙ and × (схема 25)', () => {
     expect(actions.moveBlock).toHaveBeenLastCalledWith('c1', {
       ref: { sheet: 'private', tabId: 'notes', blockId: 'p1' },
       block: expect.objectContaining({ title: 'Особисті нотатки' }),
-      tab: { title: 'Нотатки', order: 2 },
+      tab: { title: 'Нотатки', order: 3 },
       dropPublicTab: false,
     });
   });

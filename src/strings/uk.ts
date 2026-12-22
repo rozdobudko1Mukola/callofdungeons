@@ -524,6 +524,7 @@ export const uk = {
     method: 'Спосіб входу',
     methods: { google: 'Google', email: 'Посилання на пошту' }, // «Посилання на пошту»: not in spec
     sources: 'Джерела',
+    sourcesWhat: 'Приклади істот і заклять.', // before the line about the changes (0.7)
     offlineLead: 'Немає мережі.',
     offlineText: "Зміни в листах надішлються, коли вона з'явиться",
     signOut: 'Вийти',
@@ -854,6 +855,21 @@ export const uk = {
     emptyTabText: 'Додайте блоки в режимі «Збірка»',
     toBuild: 'Перейти в «Збірку»',
     emptyTabBuild: 'Додайте блок',
+    // Own tabs (0.7, spec/tabs.md).
+    newTab: 'Нова вкладка',
+    renameTab: 'Перейменувати вкладку',
+    tabName: 'Назва',
+    tabAdd: 'Додати',
+    tabSave: 'Зберегти',
+    errTabName: 'Введіть назву вкладки',
+    tabsLimit: 'Не більше 10 вкладок',
+    tabRename: 'Перейменувати',
+    tabDelete: 'Видалити',
+    deleteTabTitle: (tab: string) => `Видалити вкладку «${tab}»?`,
+    deleteTabBlocks: (n: number) => `Разом із нею видалиться вся інформація з вкладки: блоків — ${n}. Повернути її не можна.`,
+    deleteTabSystem: 'ХП, КЗ та інші системні блоки перейдуть в «Основну».',
+    noOtherTabsTitle: 'Інших вкладок немає',
+    noOtherTabsText: 'Додайте вкладку для навичок, заклять чи нотаток.',
     systemNote: 'Системний блок: видно майстру завжди, назву й видалення заблоковано',
     hpFields: { current: 'поточні', max: 'макс.', temp: 'тимчасові' },
     tileFields: { ac: 'КЗ', initiativeBonus: 'бонус ініц.', passivePerception: 'пас. уваж.' },
@@ -934,6 +950,7 @@ export const uk = {
       grid: 'сітка',
       text: 'текст',
       list: 'список',
+      spells: 'закляття',
     },
     modeWords: { static: 'статичний', dynamic: 'динамічний' },
     buildType: (type: string, mode: string) => `${type} · ${mode}`,
@@ -1019,8 +1036,8 @@ export const uk = {
     addBlockTitle: 'Додати блок',
     addBlockTo: (tab: string) => `Додати блок у «${tab}»`, // tablet: two palettes at once
     combatColumn: (tab: string) => `Колонка «${tab}»`, // tablet: left column
-    paletteChips: { number: 'Число', resource: 'Ресурс ±', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список' },
-    newBlockTitles: { number: 'Число', resource: 'Ресурс', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список' },
+    paletteChips: { number: 'Число', resource: 'Ресурс ±', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список', spells: 'Закляття' },
+    newBlockTitles: { number: 'Число', resource: 'Ресурс', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список', spells: 'Закляття' },
     addBlockLabel: (type: string, tab?: string) => `Додати блок «${type}»${tab ? ` у «${tab}»` : ''}`, // screen reader only
     recordsLater: 'Список записів · з 0.8',
     // Locks (spec розд. 3; DESIGN_SYSTEM BuildBlock: lock / lock-open).
@@ -1063,6 +1080,72 @@ export const uk = {
     saveFirst: 'Спершу зберегти копію',
     cancel: 'Скасувати',
     confirmDelete: 'Видалити',
+  },
+  // «Закляття» block (0.7; spec/spells.md, artboards `Spell*`).
+  spells: {
+    group: (level: number | null) => (level === null ? 'Рівень не вказано' : level === 0 ? 'Заговори' : `${level} рівень`),
+    level: (level: number) => (level === 0 ? 'Заговір' : `${level} рівень`),
+    levelNone: 'Рівень не вказано',
+    schools: {
+      transmutation: 'Видозміна',
+      conjuration: 'Виклик',
+      divination: 'Віщування',
+      evocation: 'Втілення',
+      illusion: 'Ілюзія',
+      necromancy: 'Некромантія',
+      abjuration: 'Огородження',
+      enchantment: 'Причарування',
+    },
+    concentrationMark: 'К',
+    ritualMark: 'Р',
+    legend: 'К — концентрація · Р — ритуал',
+    rowLabel: (name: string, marks: string[]) => [name, ...marks].join(', '), // screen reader
+    concentrationWord: 'концентрація', // screen reader
+    ritualWord: 'ритуал', // screen reader
+    add: 'Додати закляття',
+    addExamples: 'Додати приклади',
+    examplesHint: "П'ять заклять з D&D 5e для знайомства",
+    limit: 'Не більше 100 заклять',
+    emptyBuild: 'Додайте закляття, які знає персонаж',
+    emptyPlay: 'Заклять ще немає',
+    // Card.
+    castingTime: 'Час виконання',
+    range: 'Дистанція',
+    components: 'Компоненти',
+    duration: 'Тривалість',
+    componentLetters: { v: 'С', s: 'Т', m: 'М' },
+    higherLevels: 'На вищих рівнях',
+    bare: 'Заповнено лише назву.',
+    remove: 'Видалити',
+    edit: 'Змінити',
+    // Form.
+    newTitle: 'Нове закляття',
+    editTitle: 'Змінити закляття',
+    close: 'Закрити',
+    name: 'Назва',
+    errName: 'Введіть назву закляття',
+    levelField: 'Рівень',
+    schoolField: 'Школа',
+    notSet: 'Не вказано',
+    castingTimePlaceholder: '1 вчинок',
+    rangePlaceholder: '24 м',
+    durationPlaceholder: 'Миттєва',
+    componentNames: { v: 'С словесний', s: 'Т тілесний', m: 'М матеріальний' },
+    material: 'Матеріал',
+    features: 'Особливості',
+    concentration: 'Концентрація',
+    ritual: 'Ритуал',
+    description: 'Опис',
+    save: 'Зберегти',
+    leaveTitle: 'Вийти без збереження?',
+    leaveText: 'Введене зникне.',
+    leaveStay: 'Лишитися',
+    leaveGo: 'Вийти',
+    goneTitle: 'Цього закляття вже немає',
+    goneText: 'Його видалено на іншому пристрої, тож зміни не збережено.',
+    blockGoneTitle: 'Цього блока вже немає', // not in spec: a new spell for a block deleted elsewhere
+    blockGoneText: 'Його видалено на іншому пристрої, тож закляття не збережено.', // not in spec
+    ok: 'Гаразд',
   },
   session: {
     loading: 'Завантаження', // screen reader only, not in spec

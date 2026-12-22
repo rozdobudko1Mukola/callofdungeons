@@ -3,12 +3,14 @@
 // private). No character code, no campaign, no applied states: restoring
 // always creates a new character (DATA_MODEL сценарій 13).
 
-import type { PrivateSheet, PublicSheet } from './types';
+import { sheetTabs } from './blocks';
+import { mainTab } from './tabs';
+import type { PrivateSheet, PublicSheet, SystemBlocks } from './types';
 
 /** Marks a file as ours; restore refuses anything else. */
 export const BACKUP_FORMAT = 'callofdungeons.character';
-/** Version of the file format; restore refuses a newer one (схема 24). 2 (0.5): `system.speed`. */
-export const BACKUP_VERSION = 2;
+/** Version of the file format; restore refuses a newer one (схема 24). 2 (0.5): `system.speed`; 3 (0.7): blocks `spells`. */
+export const BACKUP_VERSION = 3;
 
 export type Backup = {
   format: typeof BACKUP_FORMAT;
@@ -20,6 +22,19 @@ export type Backup = {
   /** `null` when the sheet has no private blocks. */
   private: PrivateSheet | null;
 };
+
+/**
+ * A system block moved offline into a tab deleted on another device points to
+ * no tab: the sheet shows it in «Основна», so the file says the same (a block
+ * of an unknown tab would make the copy unreadable).
+ */
+function placedSystem(pub: PublicSheet, priv: PrivateSheet | null): SystemBlocks {
+  const main = mainTab(sheetTabs(pub, priv))?.id;
+  const known = (id: string) => id in pub.tabs || id in (priv?.tabs ?? {});
+  return Object.fromEntries(
+    Object.entries(pub.system).map(([key, b]) => [key, main !== undefined && b && !known(b.tabId) ? { ...b, tabId: main } : b]),
+  ) as SystemBlocks;
+}
 
 export function makeBackup(
   character: { name: string; className: string; level: number; race: string },
@@ -37,7 +52,7 @@ export function makeBackup(
       level: character.level,
       race: character.race,
     },
-    public: { schemaVersion: pub.schemaVersion, system: pub.system, tabs: pub.tabs },
+    public: { schemaVersion: pub.schemaVersion, system: placedSystem(pub, priv), tabs: pub.tabs },
     private: priv ? { schemaVersion: priv.schemaVersion, tabs: priv.tabs } : null,
   };
 }

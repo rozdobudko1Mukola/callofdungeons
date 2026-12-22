@@ -112,14 +112,14 @@ describe('grip ⠿', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('MOV-5 / NT-02 / «Стани» / «В іншу вкладку…» → «Навички» / no «Нотатки» for it; system block to the end of «Навички» in one write; toast names the tab', async () => {
+  it('MOV-5 / «Стани» / «В іншу вкладку…» → «Навички» / every other tab listed; system block to the end of «Навички» in one write; toast names the tab', async () => {
     open();
     await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «Стани»' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'В іншу вкладку…' }));
     const d = screen.getByRole('dialog', { name: 'В іншу вкладку' });
     expect(within(d).getByText('Блок стане в кінець вкладки')).toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: 'Основна' })).not.toBeInTheDocument();
-    expect(within(d).queryByRole('button', { name: 'Нотатки' })).not.toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: 'Нотатки' })).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: 'Навички' }));
     expect(actions.placeBlocks).toHaveBeenCalledWith(
       'c1',
@@ -134,14 +134,19 @@ describe('grip ⠿', () => {
     expect(screen.getByRole('status')).toHaveTextContent('«Стани» перенесено у вкладку «Навички»');
   });
 
-  it('NT-02 / «Характеристики» in «Бій», offline / «В іншу вкладку…» / «Навички» listed, «Нотатки» not', async () => {
+  it('TB-20 (245) / «Характеристики» in «Бій», offline / «В іншу вкладку…» → «Нотатки» / one write into «Нотатки»', async () => {
     setOnline(false);
     open();
     await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «Характеристики»' }));
     await userEvent.click(screen.getByRole('button', { name: 'В іншу вкладку…' }));
     const d = screen.getByRole('dialog', { name: 'В іншу вкладку' });
-    expect(within(d).getByRole('button', { name: 'Навички' })).toBeInTheDocument();
-    expect(within(d).queryByRole('button', { name: 'Нотатки' })).not.toBeInTheDocument();
+    await userEvent.click(within(d).getByRole('button', { name: 'Нотатки' }));
+    expect(actions.placeBlocks).toHaveBeenCalledTimes(1);
+    expect(actions.placeBlocks).toHaveBeenCalledWith(
+      'c1',
+      [expect.objectContaining({ kind: 'block', ref: expect.objectContaining({ blockId: 'abil' }), tabId: 'notes' })],
+      expect.objectContaining({ fromTabId: 'combat', toTabId: 'notes' }),
+    );
   });
 
   it('NT-03 / text block in «Бій» / «В іншу вкладку…» → «Нотатки» / listed; block moves to the end of «Нотатки»', async () => {

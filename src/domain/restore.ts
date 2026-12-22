@@ -9,6 +9,7 @@ import { isValidConditions } from './conditions';
 import { BLOCK_TITLE_MAX, GRID_LIMITS, LIST_LIMITS, metaWithinLimits, type CharacterMetaInput } from './fields';
 import { COMBAT_TAB, SHEET_SCHEMA_VERSION, SYSTEM_KEYS } from './sheet';
 import { SPEED_MAX } from './speed';
+import { SPELL_KEYS, SPELL_LIMITS, SPELL_SCHOOLS, SPELLS_MAX, type SpellData, type SpellSchool } from './spells';
 import { charLength } from './text';
 import type {
   Block,
@@ -68,7 +69,7 @@ const readColumn = (b: Data): { column?: Column } =>
 /** Tab and block ids become Firestore field names: keep them plain. */
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
 const MODES: BlockMode[] = ['static', 'dynamic'];
-const TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid', 'text', 'list'];
+const TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid', 'text', 'list', 'spells'];
 const MARKS: unknown[] = ['none', 'proficient', 'expertise'];
 
 /**
@@ -126,6 +127,13 @@ function readPlan(file: Data): RestorePlan {
   const ids = (tabs: Record<string, Tab>) => Object.values(tabs).flatMap((t) => Object.keys(t.blocks));
   const pubIds = new Set(ids(pubTabs));
   if (privTabs && ids(privTabs).some((id) => pubIds.has(id))) bad();
+
+  // 100 spells per character, in all its blocks together (spec/spells.md).
+  const spells = [pubTabs, privTabs ?? {}]
+    .flatMap((tabs) => Object.values(tabs))
+    .flatMap((t) => Object.values(t.blocks))
+    .reduce((n, b) => n + (b.type === 'spells' ? Object.keys(b.data.items as object).length : 0), 0);
+  if (spells > SPELLS_MAX) bad();
 
   const knownTabs = new Set([...Object.keys(pubTabs), ...Object.keys(privTabs ?? {})]);
   const system = readSystem(obj(pub.system), knownTabs, pubTabs);
@@ -328,7 +336,38 @@ function readData(type: BlockType, d: Data): Record<string, unknown> {
       if (!Array.isArray(d.items) || d.items.length > LIST_LIMITS.items) bad();
       return { items: (d.items as unknown[]).map(readListItem) };
     }
+    case 'spells': {
+      onlyKeys(d, ['items']);
+      const items: Record<string, SpellData> = {};
+      for (const [id, raw] of Object.entries(obj(d.items))) {
+        if (!ID.test(id)) bad();
+        items[id] = readSpell(obj(raw));
+      }
+      return { items };
+    }
   }
+}
+
+/** Every field is there and inside its limit (0.7, spec/spells.md «Форма закляття»). */
+function readSpell(o: Data): SpellData {
+  onlyKeys(o, SPELL_KEYS);
+  const flag = (v: unknown): boolean => (typeof v === 'boolean' ? v : bad());
+  const c = obj(o.components);
+  onlyKeys(c, ['v', 's', 'm']);
+  return {
+    name: trimmed(o.name, 1, SPELL_LIMITS.name),
+    level: o.level === null ? null : int(o.level, 0, 9),
+    school: o.school === null || SPELL_SCHOOLS.includes(o.school as SpellSchool) ? (o.school as SpellSchool | null) : bad(),
+    castingTime: text(o.castingTime, 0, SPELL_LIMITS.castingTime),
+    range: text(o.range, 0, SPELL_LIMITS.range),
+    components: { v: flag(c.v), s: flag(c.s), m: flag(c.m) },
+    material: text(o.material, 0, SPELL_LIMITS.material),
+    duration: text(o.duration, 0, SPELL_LIMITS.duration),
+    concentration: flag(o.concentration),
+    ritual: flag(o.ritual),
+    description: text(o.description, 0, SPELL_LIMITS.description),
+    higherLevels: text(o.higherLevels, 0, SPELL_LIMITS.higherLevels),
+  };
 }
 
 /** Rows and headers (DATA_MODEL розд. 3); a plain string is a list row written before v30. */

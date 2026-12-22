@@ -52,7 +52,7 @@ describe('sheet on a tablet', () => {
     expect(within(col).getByRole('region', { name: 'Стани' })).toBeInTheDocument();
     expect(within(col).getByRole('region', { name: 'Характеристики' })).toBeInTheDocument();
     expect(within(col).getByRole('region', { name: 'Смерть-рятунки' })).toBeInTheDocument();
-    expect(tabs()).toEqual(['Навички', 'Нотатки']);
+    expect(tabs()).toEqual(['Навички', 'Закляття', 'Нотатки']);
     expect(screen.getByRole('tab', { name: 'Навички' })).toHaveAttribute('aria-selected', 'true');
     const panel = screen.getByRole('tabpanel');
     expect(within(panel).getByRole('region', { name: 'Навички' })).toBeInTheDocument();
@@ -65,11 +65,11 @@ describe('sheet on a tablet', () => {
   it('TAB-2 / portrait 820 px / open / same columns, portrait class (left 320 px, one column); phone 390 px keeps tabs with «Бій»', () => {
     const { unmount } = open(820);
     expect(columnsClass()).toMatch(/portrait/);
-    expect(tabs()).toEqual(['Навички', 'Нотатки']);
+    expect(tabs()).toEqual(['Навички', 'Закляття', 'Нотатки']);
     unmount();
     open(390);
     expect(screen.queryByRole('region', { name: 'Колонка «Основна»' })).not.toBeInTheDocument();
-    expect(tabs()).toEqual(['Основна', 'Навички', 'Нотатки']);
+    expect(tabs()).toEqual(['Основна', 'Навички', 'Закляття', 'Нотатки']);
   });
 
   it('TAB-3 / landscape / switch to «Нотатки» / the right part changes, «Бій» stays on the left', async () => {
@@ -113,15 +113,14 @@ describe('sheet on a tablet', () => {
     );
   });
 
-  it('TAB-6 / landscape, «Збірка» / move «Стани» to «Навички» / the menu lists «Навички», not «Нотатки» (decision 14); one write', async () => {
+  it('TAB-6 / landscape, «Збірка» / move «Стани» to «Навички» / the menu lists every other tab (245); one write', async () => {
     vi.mocked(actions.placeBlocks).mockResolvedValue(undefined);
     open(1180, 'build');
     await userEvent.click(within(left()).getByRole('button', { name: 'Перемістити блок «Стани»' }));
     await userEvent.click(screen.getByRole('button', { name: 'В іншу вкладку…' }));
     const step = screen.getByRole('dialog', { name: 'В іншу вкладку' });
     const names = within(step).getAllByRole('button').map((b) => b.textContent);
-    expect(names).toContain('Навички');
-    expect(names).not.toContain('Нотатки');
+    expect(names).toEqual(expect.arrayContaining(['Навички', 'Нотатки']));
     await userEvent.click(within(step).getByRole('button', { name: 'Навички' }));
     expect(actions.placeBlocks).toHaveBeenCalledTimes(1);
   });

@@ -24,6 +24,8 @@ type Props = {
   /** Read-only sheet (26): the player has just changed it, for 5 s (DESIGN_SYSTEM Block). */
   lit?: boolean;
   collapse?: Collapse;
+  /** Number of spells, always in the head («Закляття · 8», 0.7). */
+  count?: number;
 };
 
 const TAGS: Record<FrameTag, { icon: ReactNode; text: string }> = {
@@ -45,8 +47,9 @@ function FrameMark({ tag }: { tag: FrameTag }) {
 }
 
 /** Block of the sheet in «Гра» (DESIGN_SYSTEM Block). */
-export function BlockFrame({ title, dashed, tags = [], icon, danger, aside, children, labelId, lit, collapse }: Props) {
+export function BlockFrame({ title, dashed, tags = [], icon, danger, aside, children, labelId, lit, collapse, count }: Props) {
   const shut = collapse?.collapsed === true;
+  const total = shut ? collapse.count : count;
   return (
     <section
       className={`${styles.block} ${dashed ? styles.dashed : ''} ${danger ? styles.danger : ''} ${lit ? styles.lit : ''}`}
@@ -56,7 +59,7 @@ export function BlockFrame({ title, dashed, tags = [], icon, danger, aside, chil
       <div className={styles.head}>
         <h2 id={labelId} className={styles.label}>
           {icon}
-          <span className={styles.labelText}>{shut ? uk.sheet.collapsedTitle(title, collapse.count) : title}</span>
+          <span className={styles.labelText}>{total ? uk.sheet.collapsedTitle(title, total) : title}</span>
         </h2>
         {tags.map((t) => (
           <FrameMark key={t} tag={t} />
@@ -78,7 +81,9 @@ export function JustChanged() {
 type BuildProps = {
   title: string;
   /** Type and mode next to the title («список · статичний»). */
-  typeName: string;
+  typeName?: string;
+  /** Number of spells, always in the head («Закляття · 8», 0.7). */
+  count?: number;
   dashed?: boolean;
   tags?: FrameTag[];
   /** Grip ⠿: opens the move menu (plan 3c). */
@@ -96,14 +101,15 @@ type BuildProps = {
  * then the value fields. No lock toggle since 0.3 (decision 101). The grip ⠿
  * opens the move menu; on a tablet it also lifts the block (0.2.1).
  */
-export function BuildFrame({ title, typeName, dashed, tags = [], onMove, onSettings, onDelete, children, collapse }: BuildProps) {
+export function BuildFrame({ title, typeName, dashed, tags = [], onMove, onSettings, onDelete, children, collapse, count }: BuildProps) {
   const shut = collapse?.collapsed === true;
+  const total = shut ? collapse.count : count;
   return (
     <section className={`${styles.block} ${dashed ? styles.dashed : ''}`} aria-label={title}>
       <div className={styles.buildHead}>
         {onMove && <GripButton title={title} onClick={onMove} />}
         <h2 className={styles.buildName}>
-          <b>{shut ? uk.sheet.collapsedTitle(title, collapse.count) : title}</b> <span className={styles.buildType}>{typeName}</span>
+          <b>{total ? uk.sheet.collapsedTitle(title, total) : title}</b> {typeName && <span className={styles.buildType}>{typeName}</span>}
         </h2>
         {collapse && <CollapseButton title={title} collapse={collapse} />}
         {onSettings && (

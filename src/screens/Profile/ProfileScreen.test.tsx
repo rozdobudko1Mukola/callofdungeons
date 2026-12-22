@@ -69,13 +69,13 @@ describe('22 «Профіль»', () => {
     expect(screen.getByRole('button', { name: 'Вийти' })).toBeEnabled();
   });
 
-  it('EX-15: offline / «Джерела» / the attribution word for word and the changes', async () => {
+  it('EX-15: offline / «Джерела» / the attribution word for word and the changes, spells named (0.7)', async () => {
     setOnline(false);
     open();
     await userEvent.click(screen.getByRole('button', { name: 'Джерела' }));
     const sheet = screen.getByRole('dialog', { name: 'Джерела' });
     expect(within(sheet).getByText(EXAMPLES_SOURCE)).toBeInTheDocument();
-    expect(within(sheet).getByText(EXAMPLES_CHANGES)).toBeInTheDocument();
+    expect(within(sheet).getByText(`Приклади істот і заклять. ${EXAMPLES_CHANGES}`)).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole('button', { name: 'Закрити' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
