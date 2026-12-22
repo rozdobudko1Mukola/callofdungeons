@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.7 is released. Next: **0.8** (records, `docs/spec/records.md`), being planned in the project chat; no task is ready yet. Start only tasks marked ready, after the tasks they wait for. Nothing from other versions without the owner's decision.
+- **Version:** 0.7 is released. Next: **0.8**: `0.8-resource-play.md` is **ready**; `0.8-weapons.md` waits for its mockup. Start only tasks marked ready, after the tasks they wait for. Nothing from other versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner has **only a phone**: run every check yourself or in GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
@@ -32,8 +32,9 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 | combat, applied states | `docs/spec/combat.md`; preparation `docs/spec/combat-prep.md` |
 | bestiary, «З бестіарію», example creatures | `docs/spec/bestiary.md`, `data/example-creatures.json` |
 | session notes of the master | `docs/spec/notes.md` |
-| records, pinned, companion (0.8) | `docs/spec/records.md` |
-| landing, sample characters, how-to (0.9) | `docs/spec/landing.md` |
+| weapons (0.8) | `docs/spec/weapons.md` |
+| player's bestiary, showing creatures (0.9) | `docs/spec/player-bestiary.md`, `docs/spec/bestiary.md` |
+| landing, ready-made characters, how-to (0.10) | `docs/spec/landing.md` |
 | own tabs; spells (0.7) | `docs/spec/tabs.md`; `docs/spec/spells.md`, `data/example-spells.json` |
 | stack, offline, hosting, process | `docs/spec/tech.md` |
 | screens and transitions | `docs/spec/navigation.md` |
