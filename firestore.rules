@@ -10,6 +10,9 @@ rules_version = '2';
 // v5 (21.12.2026, 0.4.1, рішення 187): кампанії вже немає — власник сам відв'язує свого персонажа.
 // v6 (22.12.2026, 0.5): відкрито бестіарій майстра `users/{uid}/bestiary` (рішення 198, 199) і поле
 //    `users.examplesAdded` (216); необов'язкова швидкість `system.speed` і `summary.speed` (210).
+// v7 (22.12.2026, 0.6, рішення 229): лише суворіше. Розмір станів кампанії, назв характеристик і `combat.out`,
+//    ключі `summary`; типи `schemaVersion` і дат; членство гравця видаляється лише разом з відв'язкою
+//    персонажа, персонаж і його код — лише разом.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -37,6 +40,19 @@ service cloud.firestore {
     function validLevel(n) { return n is int && n >= 1 && n <= 20; }
     function orNull(data, key) { return data.get(key, null); }
 
+    // Службові поля (0.6): ключа може не бути або значення порожнє, інакше — правильний тип.
+    function optTime(d, key) { return orNull(d, key) == null || d[key] is timestamp; }
+    function optVersion(d) { return orNull(d, 'schemaVersion') == null || d.schemaVersion is int; }
+
+    // Усі елементи — рядки, разом не довші за межу (0.6). Як у validCardOrder: не-рядок
+    // після join() і split() стає рядком, і список уже не дорівнює вихідному. Назви можуть мати
+    // коми, тому роздільник — переноси рядка з табуляцією: у назві з поля вводу їх не буває.
+    // size() рахує емодзі за два знаки, а застосунок — за один, тому довжину міряє вираз `limit`.
+    function validStrings(list, limit) {
+      return list.size() == 0
+        || (list.join('\n\t\n').split('\n\t\n') == list && list.join('').matches(limit));
+    }
+
     // Код персонажа: 8 символів без O/0, I/1, L.
     function validCode(c) { return c is string && c.matches('^[A-HJKMNP-Z2-9]{8}$'); }
 
@@ -61,7 +77,8 @@ service cloud.firestore {
       allow create: if signedIn() && me() == uid
         && newData().keys().hasOnly(['displayName', 'email', 'createdAt', 'schemaVersion'])
         && validText(newData().displayName, 1, 40)
-        && newData().email == request.auth.token.email;
+        && newData().email == request.auth.token.email
+        && optTime(newData(), 'createdAt') && optVersion(newData());
       allow update: if signedIn() && me() == uid
         && changed().hasOnly(['displayName', 'examplesAdded'])
         && validText(newData().displayName, 1, 40)
@@ -129,10 +146,12 @@ service cloud.firestore {
         && s.abilityNames is list && s.abilityNames.size() == 6
         // Список станів кампанії майстер редагує з 0.3 (рішення 125–128): до 30 назв.
         // Назви (1–30, без повторів, не «Виснаження») перевіряє застосунок (ризик 21).
+        // Правила стежать, що це рядки, разом до 30 × 30 знаків (0.6).
         && s.conditions is list && s.conditions.size() <= 30
+        && validStrings(s.conditions, '(?s)^.{0,900}$')
         && validConditionDescriptions(s, orNull(s, 'conditionDescriptions'))
-        // Назви характеристик не редагуються.
-        && (old == null || s.abilityNames == old.abilityNames);
+        // Назви характеристик не редагуються; при створенні — рядки, разом до 6 × 30 знаків (0.6).
+        && (old == null ? validStrings(s.abilityNames, '(?s)^.{0,180}$') : s.abilityNames == old.abilityNames);
     }
 
     // Порядок карток дашборда (0.3, рішення 129): необов'язковий список рядків (uid), до 100.
@@ -176,7 +195,7 @@ service cloud.firestore {
         && newData().masterUid == me()
         && validText(newData().name, 1, 60)
         && validSettings(newData().settings, null)
-        && newData().createdAt is timestamp
+        && newData().createdAt is timestamp && optVersion(newData())
         && getAfter(memberDoc(cid, me())).data.role == 'master';
 
       allow update: if signedIn() && oldData().masterUid == me()
@@ -206,6 +225,7 @@ service cloud.firestore {
             && d.appliedAt is timestamp
             && (orNull(d, 'rounds') == null || (d.rounds is int && d.rounds >= 1 && d.rounds <= 999))
             && (orNull(d, 'note') == null || validText(d.note, 0, 200))
+            && optVersion(d)
             // Лише на персонажа цієї кампанії; власник дублюється правильно.
             && ch.campaignId == cid
             && ch.ownerUid == d.ownerUid;
@@ -242,7 +262,8 @@ service cloud.firestore {
               || (phaseOf(d) == 'active' && d.round >= 1 && d.round <= 9999))
             && (d.turn == null || d.turn is string)
             && d.participants is map && d.participants.size() <= 100
-            && d.out is map;
+            && d.out is map && d.out.size() <= 100
+            && optTime(d, 'startedAt') && optVersion(d);
         }
       }
 
@@ -269,6 +290,7 @@ service cloud.firestore {
         return newData().role == 'master'
           && newData().uid == me()
           && orNull(newData(), 'characterId') == null
+          && optTime(newData(), 'joinedAt') && optTime(newData(), 'lastSeenAt')
           && getAfter(campaignDoc(newData().campaignId)).data.masterUid == me();
       }
 
@@ -309,9 +331,18 @@ service cloud.firestore {
       // Видаляє лише майстер кампанії (прибрати гравця, видалити кампанію).
       // Виняток: гравець — своє членство, коли документа кампанії вже немає (сценарій 6a).
       allow delete: if signedIn()
-        && (isMasterOf(oldData().campaignId)
+        && ((isMasterOf(oldData().campaignId) && (oldData().role != 'player' || characterLeft()))
             || (oldData().uid == me() && oldData().role == 'master')
             || (oldData().uid == me() && oldData().role == 'player' && campaignGone(oldData().campaignId)));
+
+      // Після пакета персонаж уже не в цій кампанії або його немає (0.6): членство гравця
+      // зникає лише разом з відв'язкою, інакше персонаж лишився б у кампанії без членства.
+      function characterLeft() {
+        let chid = orNull(oldData(), 'characterId');
+        return !(chid is string)
+          || !existsAfter(charDoc(chid))
+          || orNull(getAfter(charDoc(chid)).data, 'campaignId') != oldData().campaignId;
+      }
     }
 
     // ---------- characterCodes ----------
@@ -374,7 +405,10 @@ service cloud.firestore {
 
       allow delete: if signedIn()
         && oldData().ownerUid == me()
-        && orNull(oldData(), 'campaignId') == null;
+        && orNull(oldData(), 'campaignId') == null
+        // Лише разом з персонажем (0.6); код, чийого персонажа вже немає, прибрати можна.
+        && (!existsAfter(charDoc(oldData().characterId))
+            || getAfter(charDoc(oldData().characterId)).data.characterCode != code);
     }
 
     // ---------- characters ----------
@@ -386,6 +420,7 @@ service cloud.firestore {
     }
     function validSummary(s) {
       return s.keys().hasAll(['hp', 'hpMax', 'ac', 'passivePerception', 'initiativeBonus'])
+        && s.keys().hasOnly(['hp', 'hpMax', 'ac', 'passivePerception', 'initiativeBonus', 'speed'])
         && s.hp is number && s.hpMax is number && s.ac is number
         && s.passivePerception is number && s.initiativeBonus is number
         && validSpeed(orNull(s, 'speed'));
@@ -398,7 +433,8 @@ service cloud.firestore {
         && validText(d.className, 0, 40)
         && validText(d.race, 0, 30)
         && validLevel(d.level)
-        && validSummary(d.summary);
+        && validSummary(d.summary)
+        && optTime(d, 'lastChangedAt') && optTime(d, 'createdAt') && optVersion(d);
     }
 
     match /characters/{chid} {
@@ -470,7 +506,10 @@ service cloud.firestore {
       // Видалити можна лише персонажа без кампанії (сценарій 11).
       allow delete: if signedIn()
         && oldData().ownerUid == me()
-        && orNull(oldData(), 'campaignId') == null;
+        && orNull(oldData(), 'campaignId') == null
+        // Лише разом з кодом (0.6); персонажа, чийого коду вже немає, прибрати можна.
+        && (!existsAfter(codeDoc(oldData().characterCode))
+            || getAfter(codeDoc(oldData().characterCode)).data.characterId != chid);
 
       // ---------- листи ----------
 

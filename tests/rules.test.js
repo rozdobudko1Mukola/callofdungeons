@@ -1282,6 +1282,196 @@ describe('Швидкість персонажа (0.5)', () => {
   });
 });
 
+describe('Суворіші правила (0.6, рішення 229)', () => {
+  const adminDo = (fn) => env.withSecurityRulesDisabled((ctx) => fn(ctx.firestore()));
+  const newCampaign = (db, id, uid, over = {}, member = {}) => {
+    const b = writeBatch(db);
+    b.set(doc(db, `campaigns/${id}`), { ...campaign(uid), ...over });
+    b.set(doc(db, `memberships/${id}_${uid}`), { ...membership(id, uid, 'master'), ...member });
+    return b.commit();
+  };
+  const combat = (over = {}) => ({
+    round: 1, turn: null, participants: {}, out: {}, startedAt: ts, schemaVersion: 1, ...over,
+  });
+  const COMBAT = 'campaigns/c1/combat/current';
+  /** Без одного ключа: поле відсутнє. */
+  const without = (data, key) => Object.fromEntries(Object.entries(data).filter(([k]) => k !== key));
+
+  it('R-HRD-01: 30 станів по 30 знаків (з комою, емодзі, описами по 500) і порожній список — дозволено', async () => {
+    const ref = doc(as('alice'), 'campaigns/c1');
+    const long = Array.from({ length: 30 }, (_, i) => `${i + 10}${str(28, 'я')}`);
+    long[3] = `отрута, що пече, ${str(13, 'о')}`;
+    long[4] = `${str(29, '🐉')}а`;
+    expect(long.every((n) => Array.from(n).length === 30)).toBe(true);
+    await assertSucceeds(updateDoc(ref, {
+      'settings.conditions': long,
+      'settings.conditionDescriptions': Object.fromEntries(long.map((n) => [n, str(500, 'о')])),
+      'settings.cardOrder': Array.from({ length: 100 }, (_, i) => `uid${i}${str(24, 'x')}`),
+    }));
+    // Усі назви з емодзі: ліміт рахує знаки так само, як застосунок.
+    const dragons = Array.from({ length: 30 }, (_, i) => `${i + 10}${str(28, '🐉')}`);
+    await assertSucceeds(updateDoc(ref, { 'settings.conditions': dragons, 'settings.conditionDescriptions': {} }));
+    await assertSucceeds(updateDoc(ref, { 'settings.conditions': ['один'] }));
+    await assertSucceeds(updateDoc(ref, { 'settings.conditions': [] }));
+    // Решта налаштувань змінюється і з повним, і з порожнім списком.
+    await assertSucceeds(updateDoc(ref, { name: 'Інша назва' }));
+  });
+
+  it('R-HRD-02: не-рядок серед станів або стан на 5 000 знаків — відмова', async () => {
+    const ref = doc(as('alice'), 'campaigns/c1');
+    for (const list of [['Отруєний', 7], [7], [null], [true, 'x'], [{ a: 'x' }], [str(5000)], [str(901)]]) {
+      await assertFails(updateDoc(ref, { 'settings.conditions': list }));
+    }
+  });
+
+  it('R-HRD-03: нова кампанія з назвою характеристики на 5 000 знаків або числом — відмова', async () => {
+    const names = (last) => ({ settings: { ...settings(), abilityNames: ['СИЛ', 'СПР', 'СТА', 'ІНТ', 'МУД', last] } });
+    await assertFails(newCampaign(as('carol'), 'h1', 'carol', names(str(5000))));
+    await assertFails(newCampaign(as('carol'), 'h1', 'carol', names(5)));
+    await assertSucceeds(newCampaign(as('carol'), 'h1', 'carol', names('ХАР')));
+  });
+
+  it('R-HRD-04: combat.out — 100 ключів дозволено, 101 — відмова', async () => {
+    const out = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`uid${i}`, true]));
+    const ref = doc(as('alice'), COMBAT);
+    await assertFails(setDoc(ref, combat({ out: out(101) })));
+    await assertSucceeds(setDoc(ref, combat({ out: out(100) })));
+    await assertFails(updateDoc(ref, { 'out.ще': true }));
+    await assertSucceeds(updateDoc(ref, { round: 2 }));
+  });
+
+  it('R-HRD-05: summary зі швидкістю і без неї — дозволено; зайвий ключ — відмова', async () => {
+    const ref = doc(as('bob'), 'characters/ch_bob');
+    await assertSucceeds(updateDoc(ref, { summary: summary() }));
+    await assertSucceeds(updateDoc(ref, { summary: { ...summary(), speed: 9 } }));
+    await assertFails(updateDoc(ref, { summary: { ...summary(), extra: 'x' } }));
+    await assertFails(updateDoc(ref, { 'summary.extra': 1 }));
+  });
+
+  it('R-HRD-06: schemaVersion рядком — відмова в кожному документі; без поля — дозволено', async () => {
+    const profile = { displayName: 'Єва', email: EMAIL('eve'), createdAt: ts, schemaVersion: 1 };
+    const applied = {
+      characterId: 'ch_bob', ownerUid: 'bob', state: 'Отруєний', appliedByUid: 'alice', appliedAt: ts,
+      rounds: null, note: null, schemaVersion: 1,
+    };
+    await adminDo((db) => deleteDoc(doc(db, 'users/eve')));
+    const kinds = {
+      profile: (d) => setDoc(doc(as('eve'), 'users/eve'), d(profile)),
+      campaign: (d) => newCampaign(as('carol'), 'h6', 'carol', d({ ...campaign('carol') })),
+      character: (d) => updateDoc(doc(as('bob'), 'characters/ch_bob'), d({ schemaVersion: 1 })),
+      applied: (d) => setDoc(doc(as('alice'), 'campaigns/c1/appliedStates/s6'), d(applied)),
+    };
+    for (const write of Object.values(kinds)) {
+      await assertFails(write((x) => ({ ...x, schemaVersion: '1' })));
+    }
+    // Бій і лист вимагають поле і раніше: лише тип.
+    await assertFails(setDoc(doc(as('alice'), COMBAT), combat({ schemaVersion: '1' })));
+    await assertFails(updateDoc(doc(as('bob'), 'characters/ch_bob/sheet/public'), { schemaVersion: '1' }));
+    await assertSucceeds(kinds.profile((x) => without(x, 'schemaVersion')));
+    await assertSucceeds(kinds.applied((x) => without(x, 'schemaVersion')));
+    await assertSucceeds(kinds.character(() => ({ schemaVersion: deleteField() })));
+    await assertSucceeds((() => {
+      const db = as('carol');
+      const b = writeBatch(db);
+      b.set(doc(db, 'campaigns/h7'), without(campaign('carol'), 'schemaVersion'));
+      b.set(doc(db, 'memberships/h7_carol'), membership('h7', 'carol', 'master'));
+      return b.commit();
+    })());
+  });
+
+  it('R-HRD-06: дата рядком — відмова в кожному документі; без поля або порожня — дозволено', async () => {
+    const day = '2026-12-22';
+    const profile = { displayName: 'Єва', email: EMAIL('eve'), createdAt: ts, schemaVersion: 1 };
+    await adminDo((db) => deleteDoc(doc(db, 'users/eve')));
+    await assertFails(setDoc(doc(as('eve'), 'users/eve'), { ...profile, createdAt: day }));
+    await assertSucceeds(setDoc(doc(as('eve'), 'users/eve'), without(profile, 'createdAt')));
+
+    const ch = doc(as('bob'), 'characters/ch_bob');
+    for (const key of ['createdAt', 'lastChangedAt']) {
+      await assertFails(updateDoc(ch, { [key]: day }));
+      await assertFails(newCharBatch(as('carol'), { over: { [key]: day } }).commit());
+      await assertSucceeds(updateDoc(ch, { [key]: null }));
+      await assertSucceeds(updateDoc(ch, { [key]: deleteField() }));
+    }
+
+    const fight = doc(as('alice'), COMBAT);
+    await assertFails(setDoc(fight, combat({ startedAt: day })));
+    await assertSucceeds(setDoc(fight, without(combat(), 'startedAt')));
+
+    for (const key of ['joinedAt', 'lastSeenAt']) {
+      await assertFails(newCampaign(as('carol'), 'h8', 'carol', {}, { [key]: day }));
+    }
+    await assertSucceeds(newCampaign(as('carol'), 'h8', 'carol', {}, { joinedAt: null, lastSeenAt: null }));
+  });
+
+  it('R-HRD-07: майстер видаляє лише членство bob — відмова; разом з відв\'язкою персонажа й коду — дозволено', async () => {
+    await assertFails(deleteDoc(doc(as('alice'), 'memberships/c1_bob')));
+    await assertSucceeds(removeBobBatch(as('alice')).commit());
+  });
+
+  it('R-HRD-08: персонаж членства вже вільний, в іншій кампанії або не існує — майстер видаляє членство', async () => {
+    const member = 'memberships/c1_bob';
+    const cases = [
+      (db) => updateDoc(doc(db, 'characters/ch_bob'), { campaignId: null }),
+      (db) => updateDoc(doc(db, 'characters/ch_bob'), { campaignId: 'c2' }),
+      (db) => deleteDoc(doc(db, 'characters/ch_bob')),
+      (db) => updateDoc(doc(db, member), { characterId: null }),
+    ];
+    for (const change of cases) {
+      await adminDo(async (db) => {
+        await setDoc(doc(db, 'characters/ch_bob'), character('bob', CODES.ch_bob, 'c1'));
+        await setDoc(doc(db, member), membership('c1', 'bob', 'player', 'ch_bob'));
+        await change(db);
+      });
+      await assertSucceeds(deleteDoc(doc(as('alice'), member)));
+    }
+  });
+
+  it('R-HRD-09: персонаж без коду або код без персонажа не видаляється; разом з листами — дозволено', async () => {
+    const db = as('bob');
+    await assertFails(deleteDoc(doc(db, `characterCodes/${CODES.ch_bob2}`)));
+    await assertFails(deleteDoc(doc(db, 'characters/ch_bob2')));
+    const b = writeBatch(db);
+    b.delete(doc(db, 'characters/ch_bob2/sheet/public'));
+    b.delete(doc(db, 'characters/ch_bob2/sheet/private'));
+    b.delete(doc(db, 'characters/ch_bob2'));
+    await assertFails(b.commit());
+    await assertSucceeds(deleteCharBatch(db, 'ch_bob2').commit());
+  });
+
+  it('R-HRD-10: залишок — персонаж без коду, код без персонажа — власник прибирає', async () => {
+    await adminDo((db) => deleteDoc(doc(db, `characterCodes/${CODES.ch_bob2}`)));
+    await assertSucceeds(deleteDoc(doc(as('bob'), 'characters/ch_bob2')));
+    await adminDo((db) => deleteDoc(doc(db, 'characters/ch_carol')));
+    await assertSucceeds(deleteDoc(doc(as('carol'), `characterCodes/${CODES.ch_carol}`)));
+  });
+
+  // R-HRD-11: R-SUL-01–08 вище, без змін.
+
+  it('R-HRD-12: сторонній — кожне видалення вище відхилено', async () => {
+    const db = as('eve');
+    await assertFails(deleteDoc(doc(db, 'memberships/c1_bob')));
+    await assertFails(removeBobBatch(db).commit());
+    await assertFails(deleteCharBatch(db, 'ch_bob2').commit());
+    await adminDo(async (a) => {
+      await updateDoc(doc(a, 'characters/ch_bob'), { campaignId: null });
+      await deleteDoc(doc(a, `characterCodes/${CODES.ch_bob2}`));
+      await deleteDoc(doc(a, 'characters/ch_carol'));
+    });
+    await assertFails(deleteDoc(doc(db, 'memberships/c1_bob')));
+    await assertFails(deleteDoc(doc(db, 'characters/ch_bob2')));
+    await assertFails(deleteDoc(doc(db, `characterCodes/${CODES.ch_carol}`)));
+  });
+
+  it('RH-02: кампанія, персонаж і бій з полями 0.1–0.2 (без speed, phase, описів) змінюються', async () => {
+    await adminDo((db) => setDoc(doc(db, COMBAT), combat()));
+    await assertSucceeds(updateDoc(doc(as('alice'), 'campaigns/c1'), { 'settings.distanceUnit': 'ft' }));
+    await assertSucceeds(updateDoc(doc(as('alice'), COMBAT), { round: 2, 'out.bob': true }));
+    await assertSucceeds(updateDoc(doc(as('bob'), 'characters/ch_bob'), { 'summary.hp': 4, lastChangedAt: Timestamp.now() }));
+    await assertSucceeds(updateDoc(doc(as('bob'), 'memberships/c1_bob'), { lastSeenAt: Timestamp.now() }));
+  });
+});
+
 describe('Пізніші версії', () => {
   it('R-FUT-01: нотатки й журнал закриті', async () => {
     const db = as('alice');
