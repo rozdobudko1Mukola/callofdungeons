@@ -430,6 +430,8 @@ export const uk = {
     hp: 'ХП',
     ac: 'КЗ',
     passivePerception: 'Пас. уваж.',
+    speed: 'Швидк.',
+    speedFull: 'Швидкість', // screen reader
     justChanged: '· щойно змінилось',
     dying: '· при смерті',
     online: 'онлайн',
@@ -680,7 +682,7 @@ export const uk = {
     lead: 'Оберіть копію листа (.json), яку зберегли раніше через меню листа ≡ → «Зберегти копію».',
     infoBefore: 'З копії буде створено ',
     infoBold: 'нового персонажа',
-    infoAfter: ': вкладки, блоки, значення й замки. У нього буде новий код і не буде кампанії. Наявні персонажі не зміняться.',
+    infoAfter: ': вкладки, блоки й значення. У нього буде новий код і не буде кампанії. Наявні персонажі не зміняться.',
     pick: 'Обрати файл .json',
     pickOther: 'Обрати інший файл',
     checking: 'Перевіряємо файл…',
@@ -817,6 +819,12 @@ export const uk = {
     ac: 'КЗ',
     initiative: 'Ініціатива',
     passive: 'Пас. уваж.',
+    speed: 'Швидкість',
+    speedEmpty: 'Швидкість: не введено', // screen reader only
+    speedField: (unit: string) => `Швидкість, ${unit}`,
+    errSpeed: (kept: string) => `Число від 0 до 999, після коми один знак. Збережено попереднє: ${kept}`,
+    /** Four tiles in a row (217). */
+    tileShort: { ac: 'КЗ', initiativeBonus: 'Ініц.', passivePerception: 'Пас. ув.', speed: 'Швидк.' },
     // Death saves.
     deathSaves: 'Смерть-рятунки',
     deathTag: 'ХП = 0',

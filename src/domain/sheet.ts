@@ -4,7 +4,7 @@
 
 import type { ListItem } from './blocks';
 import { changePair } from './numbers';
-import type { Block, CharacterSummary, HpData, PublicSheet, SystemBlocks } from './types';
+import type { Block, CharacterSummary, HpData, PublicSheet, SystemBlock, SystemBlocks } from './types';
 
 export const SHEET_SCHEMA_VERSION = 1;
 export const CHARACTER_SCHEMA_VERSION = 1;
@@ -17,7 +17,7 @@ export const COMBAT_TAB_TITLE = 'Основна';
 export const SKILLS_TAB = 'skills';
 export const NOTES_TAB = 'notes';
 
-export const SYSTEM_KEYS = ['hp', 'ac', 'passivePerception', 'initiativeBonus', 'conditions'] as const;
+export const SYSTEM_KEYS = ['hp', 'ac', 'passivePerception', 'initiativeBonus', 'speed', 'conditions'] as const;
 
 /**
  * Default ability names (spec розд. 3, 19): campaign settings and the cells of
@@ -68,8 +68,8 @@ export function newBlockId(): string {
 
 /**
  * Minimal block set of a new character (spec розд. 3, v30; DATA_MODEL_v10
- * розд. 3): tabs «Бій», «Навички», «Нотатки». In «Бій» the five system blocks
- * (ХП, КЗ · Ініціатива · Пас. уваж. at 0, then «Стани» empty) and the regular
+ * розд. 3): tabs «Бій», «Навички», «Нотатки». In «Бій» the six system blocks
+ * (ХП, КЗ · Ініціатива · Пас. уваж. at 0, Швидкість not filled in, then «Стани» empty) and the regular
  * grid «Характеристики»; in «Навички» the regular list «Навички». Everything
  * unlocked, because a new sheet opens in «Збірка»; no default values.
  */
@@ -88,6 +88,7 @@ export function newPublicSheet(newId: () => string = newBlockId): PublicSheet {
     ac: systemNumber('ac', 'КЗ', 1),
     initiativeBonus: systemNumber('initiativeBonus', 'Бонус ініціативи', 2),
     passivePerception: systemNumber('passivePerception', 'Пас. уваж.', 3),
+    speed: newSpeedBlock(COMBAT_TAB, 4),
     // Always dynamic, never locked (rules check it).
     conditions: {
       type: 'list',
@@ -96,7 +97,7 @@ export function newPublicSheet(newId: () => string = newBlockId): PublicSheet {
       locked: false,
       systemRole: 'conditions',
       tabId: COMBAT_TAB,
-      order: 4,
+      order: 5,
       data: { items: [], exhaustion: 0 },
     },
   };
@@ -116,7 +117,7 @@ function abilitiesBlock(): Block {
   return {
     type: 'grid',
     title: 'Характеристики',
-    order: 5,
+    order: 6,
     mode: 'static',
     locked: false,
     data: { cells: DEFAULT_ABILITY_NAMES.map((name) => ({ name, value: '', note: '' })) },
@@ -146,6 +147,11 @@ function systemNumber<R extends 'ac' | 'passivePerception' | 'initiativeBonus'>(
   };
 }
 
+/** «Швидкість» (0.5): not filled in is null, not 0 (decision 210). */
+export function newSpeedBlock(tabId: string, order: number, value: number | null = null): SystemBlock<{ value: number | null }> {
+  return { type: 'number', title: 'Швидкість', mode: 'static', locked: false, systemRole: 'speed', tabId, order, data: { value } };
+}
+
 /** Summary of a sheet's system blocks (character card, master dashboard). */
 export function summaryFromSystem(system: SystemBlocks): CharacterSummary {
   return {
@@ -154,6 +160,7 @@ export function summaryFromSystem(system: SystemBlocks): CharacterSummary {
     ac: system.ac.data.value,
     passivePerception: system.passivePerception.data.value,
     initiativeBonus: system.initiativeBonus.data.value,
+    speed: system.speed?.data.value ?? null,
   };
 }
 

@@ -44,6 +44,8 @@ export type CharacterSummary = {
   ac: number;
   passivePerception: number;
   initiativeBonus: number;
+  /** 0.5, optional: null or absent = not filled in (decision 210). */
+  speed?: number | null;
 };
 
 export type Character = {
@@ -74,7 +76,7 @@ export type CharacterCodeDoc = {
 
 export type BlockType = 'number' | 'resource' | 'slots' | 'grid' | 'text' | 'list';
 export type BlockMode = 'static' | 'dynamic';
-export type SystemRole = 'hp' | 'ac' | 'passivePerception' | 'initiativeBonus' | 'conditions';
+export type SystemRole = 'hp' | 'ac' | 'passivePerception' | 'initiativeBonus' | 'conditions' | 'speed';
 
 /** Column of a block in the right part on a landscape tablet and desktop (0.2.1): 1 left, 2 right. */
 export type Column = 1 | 2;
@@ -118,6 +120,8 @@ export type SystemBlocks = {
   passivePerception: SystemBlock<{ value: number }>;
   initiativeBonus: SystemBlock<{ value: number }>;
   conditions: SystemBlock<ConditionsData>;
+  /** 0.5: absent in sheets made before it, until the first value or move. */
+  speed?: SystemBlock<{ value: number | null }>;
 };
 
 export type Tab = {

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readDoc, signUp } from './emulator';
+import { newPublicSheet } from '../src/domain/sheet';
+import { readDoc, signUp, writeDoc } from './emulator';
 
 async function newCharacter(page: Page, name: string) {
   await page.getByRole('button', { name: 'Створити персонажа' }).first().click();
@@ -316,7 +317,7 @@ test('SHEET-E6 (план 3c, частина 2): grip ⠿ moves «Характе�
   await menu.getByRole('button', { name: 'Вище' }).click();
   await expect(menu.getByText('Місце 2 з 4 у вкладці «Основна»')).toBeVisible();
   await menu.getByRole('button', { name: 'Закрити' }).click();
-  expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініціатива · Пас. уваж.', 'Стани']);
+  expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініціатива · Пас. уваж. · Швидкість', 'Стани']);
 
   // «Стани» to «Навички»: the system block changes tab; «Нотатки» is not offered (decision 14).
   await page.getByRole('button', { name: 'Перемістити блок «Стани»' }).click();
@@ -331,7 +332,7 @@ test('SHEET-E6 (план 3c, частина 2): grip ⠿ moves «Характе�
 
   await page.reload();
   await page.getByRole('button', { name: 'Збірка' }).click();
-  expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініціатива · Пас. уваж.']);
+  expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініціатива · Пас. уваж. · Швидкість']);
   await page.getByRole('tab', { name: 'Навички' }).click();
   expect(await grips()).toEqual(['Навички', 'Стани']);
   // In «Гра» the block works in its new tab.
@@ -417,4 +418,58 @@ test('C-01, C-04, C-06 (0.1.1): «Дані персонажа» in «Збірк�
   // «Гра»: the header is not a button.
   await page.getByRole('button', { name: 'Гра' }).click();
   await expect(header).toHaveCount(0);
+});
+
+test('SPD-E1 (SPD-02, 03, 07, 08, 14): old sheet; offline value and reload; sheet and card agree; four tiles fit', async ({
+  page,
+  context,
+  request,
+  baseURL,
+}) => {
+  await signUp(page, request, baseURL!, 'Мукола');
+  const id = await newCharacter(page, 'Арін');
+  // A sheet made before 0.5 has no speed block.
+  const old = newPublicSheet();
+  delete old.system.speed;
+  await writeDoc(request, `characters/${id}/sheet/public`, JSON.parse(JSON.stringify(old)));
+  await expect(page.getByRole('button', { name: 'Перемістити блок «Швидкість»' })).toBeVisible();
+  expect(field(await readDoc(request, `characters/${id}/sheet/public`), ['system', 'speed'])).toBeUndefined();
+
+  await page.waitForFunction(() => navigator.serviceWorker?.controller !== null);
+  await context.setOffline(true);
+  await page.getByRole('textbox', { name: 'Швидкість, м' }).fill('7,5');
+  await page.getByRole('textbox', { name: 'Швидкість, м' }).press('Enter');
+  await page.getByRole('button', { name: 'Гра' }).click();
+  await expect(page.getByRole('region', { name: 'Швидкість' })).toContainText('7,5 м');
+  // «Бій» on a tablet and the tab on a phone: the write is in the device's queue before the reload.
+  await page.waitForTimeout(500);
+  await page.reload();
+  // The sheet may open in «Збірка» again.
+  await page.getByRole('button', { name: 'Гра' }).click();
+  await expect(page.getByRole('region', { name: 'Швидкість' })).toContainText('7,5 м');
+  await context.setOffline(false);
+  await expect
+    .poll(async () => {
+      const value = (doc: unknown, path: string[]) => JSON.stringify(field(doc as never, path));
+      return [
+        value(await readDoc(request, `characters/${id}/sheet/public`), ['system', 'speed', 'data', 'value']),
+        value(await readDoc(request, `characters/${id}`), ['summary', 'speed']),
+      ];
+    }, { timeout: 20_000 })
+    .toEqual(['{"doubleValue":7.5}', '{"doubleValue":7.5}']);
+
+  // The whole row of a new sheet, with long values.
+  const fresh = newPublicSheet();
+  fresh.system.speed!.data.value = 7.5;
+  fresh.system.ac.data.value = 18;
+  fresh.system.initiativeBonus.data.value = 12;
+  fresh.system.passivePerception.data.value = 23;
+  await writeDoc(request, `characters/${id}/sheet/public`, JSON.parse(JSON.stringify(fresh)));
+  const tiles = ['КЗ', 'Ініціатива', 'Пас. уваж.', 'Швидкість'].map((name) => page.getByRole('region', { name, exact: true }));
+  await expect(tiles[2]!).toContainText('23');
+  const boxes = await Promise.all(tiles.map((x) => x.boundingBox()));
+  expect(new Set(boxes.map((b) => Math.round(b!.y))).size).toBe(1);
+  for (const x of tiles) {
+    expect(await x.evaluate((el) => [el, ...el.querySelectorAll('*')].every((n) => n.scrollWidth <= Math.max(n.clientWidth, el.clientWidth)))).toBe(true);
+  }
 });

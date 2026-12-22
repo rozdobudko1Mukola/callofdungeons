@@ -79,12 +79,21 @@ describe('3 «Дашборд майстра»', () => {
     const cards = screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/campaigns/k1/characters/'));
     expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/campaigns/k1/characters/c2', '/campaigns/k1/characters/c1']);
     const arin = cards[1]!;
-    expect(arin).toHaveAccessibleName(/^Арін, Паладин рів\. 3, онлайн, ХП 24 \/ 31, КЗ 16, Пас\. уваж\. 13$/);
+    expect(arin).toHaveAccessibleName(/^Арін, Паладин рів\. 3, онлайн, ХП 24 \/ 31, КЗ 16, Пас\. уваж\. 13, Швидкість —$/);
     expect(within(arin).getByRole('img', { name: 'ХП 77%' })).toBeInTheDocument();
     // Тарн was seen 24 min ago: grey with the time.
     expect(cards[0]).toHaveAccessibleName(/^Тарн, Жрець рів\. 3, не в мережі, останній стан о 20:41/);
     expect(cards[0]!.className).toContain('off');
     expect(within(cards[0]!).getByText('20:41')).toBeInTheDocument();
+  });
+
+  it('SPD-06, 09: speed with the campaign unit; not filled in is «—»', () => {
+    const speed = (v: number) => ({ summary: { hp: 24, hpMax: 31, ac: 16, passivePerception: 13, initiativeBonus: 2, speed: v } });
+    setup([member('p1', 'c1'), member('p2', 'c2')], [character('c1', 'Арін', speed(7.5)), character('c2', 'Тарн')]);
+    data.campaigns.k1 = ready({ ...data.campaigns.k1.data, settings: { distanceUnit: 'ft' } });
+    renderApp(signedIn(), ['/campaigns/k1']);
+    expect(screen.getByRole('link', { name: /^Арін/ })).toHaveTextContent('Швидк. 7,5 фт');
+    expect(screen.getByRole('link', { name: /^Тарн/ })).toHaveTextContent('Швидк. —');
   });
 
   it('DASH-2: HP 0 / 0 is «при смерті»; a 40-character name is truncated, full in the label', () => {
@@ -268,7 +277,7 @@ describe('⚑ on the dashboard cards (0.2.1, decision 72)', () => {
     data.appliedStates.k1 = ready([applied('s2', 'c1', 'Позначений', NOW - 1_000), applied('s1', 'c1', 'Отруєний', NOW - 5_000)]);
     renderApp(signedIn(), ['/campaigns/k1']);
     const arin = screen.getByRole('link', { name: /^Арін/ });
-    expect(arin).toHaveAccessibleName(/КЗ 16, Пас\. уваж\. 13, Отруєний, накладений, Позначений, накладений$/);
+    expect(arin).toHaveAccessibleName(/КЗ 16, Пас\. уваж\. 13, Швидкість —, Отруєний, накладений, Позначений, накладений$/);
     // No native title since 0.3: the desktop tooltip shows a cut name (decision 108).
     const chips = arin.querySelectorAll('.chip');
     expect([...chips].map((c) => c.textContent)).toEqual(['Отруєний', 'Позначений']);

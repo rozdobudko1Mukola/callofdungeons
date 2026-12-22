@@ -171,7 +171,8 @@ export type SystemKey = keyof SystemBlocks;
 export type BlockRef = { sheet: 'public' | 'private'; tabId: string; blockId: string };
 
 export type SheetItem =
-  | { kind: 'system'; key: SystemKey; order: number; column?: Column }
+  /** `absent`: «Швидкість» of a sheet made before 0.5, shown at the end of this tab and not stored yet. */
+  | { kind: 'system'; key: SystemKey; order: number; column?: Column; absent?: string }
   | { kind: 'block'; ref: BlockRef; block: Block; order: number; column?: Column };
 
 /** `column` as stored: 1 or 2; anything else reads as «no column» (data/collections.md). */
@@ -199,7 +200,7 @@ function readBlock(raw: unknown): Block | null {
   };
 }
 
-const SYSTEM_ORDER: SystemKey[] = ['hp', 'ac', 'initiativeBonus', 'passivePerception', 'conditions'];
+const SYSTEM_ORDER: SystemKey[] = ['hp', 'ac', 'initiativeBonus', 'passivePerception', 'conditions', 'speed'];
 
 /**
  * Tabs of the owner's sheet: tabs of both documents merged by id, sorted by
@@ -233,6 +234,12 @@ export function sheetTabs(pub: PublicSheet, priv: PrivateSheet | null): TabView[
     // A missing «Стани» (sheet from before rules v2) still shows, in «Бій».
     const tabId = b?.tabId && tabs.has(b.tabId) ? b.tabId : tabs.has(COMBAT_TAB) ? COMBAT_TAB : [...tabs.keys()][0];
     if (!tabId) continue;
+    if (key === 'speed' && !b) {
+      // Decision 210: last in «Основна», nothing else moves and nothing is written.
+      const view = tabs.get(tabId)!;
+      view.items.push({ kind: 'system', key, order: endOrder(view), absent: tabId });
+      continue;
+    }
     const order = b ? num(b.order) : SYSTEM_ORDER.indexOf(key);
     tabs.get(tabId)!.items.push({ kind: 'system', key, order, column: readColumn(b?.column) });
   }
@@ -243,8 +250,8 @@ export function sheetTabs(pub: PublicSheet, priv: PrivateSheet | null): TabView[
   return list.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 }
 
-/** КЗ, Ініціатива and Пас. уваж. standing next to each other show as one row of tiles. */
-export const TILE_KEYS: SystemKey[] = ['ac', 'initiativeBonus', 'passivePerception'];
+/** КЗ, Ініціатива, Пас. уваж. and Швидкість standing next to each other show as one row of tiles. */
+export const TILE_KEYS: SystemKey[] = ['ac', 'initiativeBonus', 'passivePerception', 'speed'];
 
 export type RowItem = SheetItem | { kind: 'tiles'; keys: SystemKey[] };
 
@@ -453,7 +460,8 @@ export type Reorder = 'up' | 'down' | 'top' | 'bottom';
  * decision 92) and, when it goes to another tab, that tab (`tabId`).
  */
 export type OrderChange =
-  | { kind: 'system'; key: SystemKey; order: number; column?: Column; tabId?: string }
+  /** `absent`: the block is not stored yet and is created whole in this tab (or in `tabId`). */
+  | { kind: 'system'; key: SystemKey; order: number; column?: Column; tabId?: string; absent?: string }
   | { kind: 'block'; ref: BlockRef; block: Block; order: number; column?: Column; tabId?: string };
 
 const rowHas = (row: RowItem, target: MoveTarget): boolean => {
@@ -561,6 +569,7 @@ function place(seq: readonly Unit[], cols: Cols, unit: Unit, col: Column | null,
 function emit(tabId: string, seq: readonly Unit[], cols: Cols, arriving: ReadonlySet<string>, keepOrder = false): OrderChange[] {
   const columns = usesColumns(tabId);
   const out: OrderChange[] = [];
+  const total = seq.reduce((sum, u) => sum + u.items.length, 0);
   let next = 0;
   for (const u of seq) {
     const column = columns ? colOf(u, cols) : undefined;
@@ -568,11 +577,16 @@ function emit(tabId: string, seq: readonly Unit[], cols: Cols, arriving: Readonl
     for (const item of u.items) {
       const order = keepOrder ? item.order : next;
       next++;
+      if (item.kind === 'system' && item.absent && !moving) {
+        // Not stored: it shows last by itself, so it is written only when something stands after it.
+        if (next < total) out.push({ kind: 'system', key: item.key, order, absent: item.absent, ...(column !== undefined ? { column } : {}) });
+        continue;
+      }
       if (!moving && item.order === order && (column === undefined || item.column === column)) continue;
       const extra = { ...(column !== undefined ? { column } : {}), ...(moving ? { tabId } : {}) };
       out.push(
         item.kind === 'system'
-          ? { kind: 'system', key: item.key, order, ...extra }
+          ? { kind: 'system', key: item.key, order, ...(item.absent ? { absent: item.absent } : {}), ...extra }
           : { kind: 'block', ref: item.ref, block: item.block, order, ...extra },
       );
     }

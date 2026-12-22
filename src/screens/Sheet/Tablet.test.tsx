@@ -102,7 +102,7 @@ describe('sheet on a tablet', () => {
       'c1',
       expect.objectContaining({ sheet: 'public', tabId: 'combat' }),
       { title: 'Основна', order: 0 },
-      expect.objectContaining({ type: 'text', order: 6 }),
+      expect.objectContaining({ type: 'text', order: 7 }),
     );
     await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Текст» у «Навички»' }));
     expect(actions.addBlock).toHaveBeenLastCalledWith(

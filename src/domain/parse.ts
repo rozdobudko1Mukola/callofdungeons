@@ -13,6 +13,7 @@ import type {
   Time,
   UnlinkReason,
 } from './types';
+import { readSpeed } from './speed';
 import { DEFAULT_ABILITY_NAMES, DEFAULT_CONDITIONS } from './sheet';
 
 type Data = Record<string, unknown>;
@@ -92,6 +93,7 @@ export function parseCharacter(id: string, d: Data): Character {
       ac: num(s.ac),
       passivePerception: num(s.passivePerception),
       initiativeBonus: num(s.initiativeBonus),
+      speed: readSpeed(s.speed),
     },
     lastChangedAt: toTime(d.lastChangedAt),
     createdAt: toTime(d.createdAt),

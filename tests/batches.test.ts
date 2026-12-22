@@ -12,7 +12,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { Timestamp, collection, deleteDoc, deleteField, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { addCharacter, lookupCode, removePlayer, unlinkFromDeletedCampaign } from '../src/data/batches/players';
 import { createCampaign, createCampaignFromBackup, deleteCampaign, updateCampaign, updateConditionList } from '../src/data/batches/campaign';
 import { readCampaignBackup } from '../src/domain/campaignBackup';
@@ -28,6 +28,7 @@ import {
   changeBlockProps,
   changeDeathSaves,
   changeSystemValue,
+  changeSpeed,
   addBlock,
   deleteBlock,
   moveBlock,
@@ -35,7 +36,7 @@ import {
   restoreBlock,
 } from '../src/data/batches/sheet';
 import { findTarget, moveToTab, newBlock, reorder, sheetTabs, tabMovePlan, type MoveTarget } from '../src/domain/blocks';
-import { newPublicSheet } from '../src/domain/sheet';
+import { newPublicSheet, newSpeedBlock } from '../src/domain/sheet';
 import { parseCharacterCode } from '../src/domain/parse';
 import { isValidCode } from '../src/domain/code';
 import { applyState, endCombat, removeAppliedState, startCombat, updateCombat } from '../src/data/batches/combat';
@@ -173,7 +174,7 @@ describe('create', () => {
       campaignId: null,
       unlinkReason: null,
       name: 'Арін',
-      summary: { hp: 0, hpMax: 0, ac: 0, passivePerception: 0, initiativeBonus: 0 },
+      summary: { hp: 0, hpMax: 0, ac: 0, passivePerception: 0, initiativeBonus: 0, speed: null },
     });
     expect(await read(`characterCodes/${c.code}`)).toMatchObject({
       characterId: c.id,
@@ -272,6 +273,26 @@ describe('edit character', () => {
     const ch = await read(`characters/${c.id}`);
     expect([ch?.summary.ac, ch?.summary.initiativeBonus]).toEqual([16, -1]);
     await assertFails(changeSystemValue(as('alice'), c.id, 'ac', 20));
+  });
+
+  it('B-SPD-01 / SPD-02, 03, 05 / old sheet of bob / first value, move, new value, empty / block whole, summary in the same batch; alice refused', async () => {
+    const c = await newCharacter('bob');
+    const pubPath = `characters/${c.id}/sheet/public`;
+    await admin((db) => updateDoc(doc(db, pubPath), { 'system.speed': deleteField() }));
+    await admin((db) => updateDoc(doc(db, `characters/${c.id}`), { 'summary.speed': deleteField() }));
+    await changeSpeed(as('bob'), c.id, 7.5, { tabId: 'combat', order: 7 });
+    expect((await read(pubPath))?.system.speed).toEqual(newSpeedBlock('combat', 7, 7.5));
+    expect((await read(`characters/${c.id}`))?.summary.speed).toBe(7.5);
+    await placeBlocks(as('bob'), c.id, [{ kind: 'system', key: 'speed', order: 2 }]);
+    await changeSpeed(as('bob'), c.id, null);
+    expect((await read(pubPath))?.system.speed).toEqual(newSpeedBlock('combat', 2));
+    expect((await read(`characters/${c.id}`))?.summary.speed).toBeNull();
+    await assertFails(changeSpeed(as('bob'), c.id, 1000));
+    await assertFails(changeSpeed(as('alice'), c.id, 9));
+
+    await admin((db) => updateDoc(doc(db, pubPath), { 'system.speed': deleteField() }));
+    await placeBlocks(as('bob'), c.id, [{ kind: 'system', key: 'speed', order: 1, absent: 'combat' }]);
+    expect((await read(pubPath))?.system.speed).toEqual(newSpeedBlock('combat', 1));
   });
 
   it('B-DS-01 / bob at 0 HP / death saves 1 and 2 accepted; at HP 5 a mark is refused, changeHp resets them', async () => {
@@ -454,7 +475,7 @@ describe('edit character', () => {
     let v = await view();
     const combat = v.tabs.find((x) => x.id === 'combat')!;
     await placeBlocks(as('bob'), c.id, reorder(combat, { kind: 'system', keys: ['conditions'] }, 'up'));
-    expect(await order('combat')).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'Характеристики']);
+    expect(await order('combat')).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'speed', 'Характеристики']);
     expect((await read(pubPath))?.system.conditions.order).toBe(1);
 
     // «Характеристики» to the top.
@@ -473,7 +494,7 @@ describe('edit character', () => {
       return placeBlocks(as(uid), c.id, changes, { fromTabId: from, toTabId, plan });
     };
     await move({ kind: 'system', keys: ['ac', 'initiativeBonus', 'passivePerception'] }, 'notes');
-    expect(await order('notes')).toEqual(['ac', 'initiativeBonus', 'passivePerception']);
+    expect(await order('notes')).toEqual(['ac', 'initiativeBonus', 'passivePerception', 'speed']);
     expect((await read(pubPath))?.system.ac).toMatchObject({ tabId: 'notes', order: 0 });
 
     // HP to the private-only tab «Секрети»: the tab appears in the public sheet, after «Борги».
