@@ -14,12 +14,13 @@ import {
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
+import type { Creature } from '../../domain/bestiary';
 import type { CampaignRestorePlan } from '../../domain/campaignBackup';
 import type { ConditionList } from '../../domain/campaignConditions';
 import { COMBAT_SCHEMA_VERSION } from '../../domain/combat';
 import type { DistanceUnit, WeightUnit } from '../../domain/types';
 import { CAMPAIGN_SCHEMA_VERSION, DEFAULT_ABILITY_NAMES, DEFAULT_CONDITIONS } from '../../domain/sheet';
-import { addExamplesInBatch } from './bestiary';
+import { addExamplesInBatch, restoreCreatures } from './bestiary';
 import { membershipId } from './ids';
 import { removePlayerBatch } from './players';
 import { deleteCombatInBatch, resetAppliedStatesInBatch } from './combat';
@@ -83,13 +84,15 @@ export function updateCampaign(
  * Restore from a campaign copy (0.3, decision 131): a NEW campaign, the
  * master membership and the combat (monsters, NPCs, round) in one batch —
  * all or nothing. No players, no applied states. Works offline like
- * creating a campaign.
+ * creating a campaign. `creatures` (0.5, 199): with a bestiary in the file, the
+ * creatures missing here; they are written before the campaign.
  */
 export function createCampaignFromBackup(
   db: Firestore,
-  input: { uid: string; displayName: string; plan: CampaignRestorePlan },
+  input: { uid: string; displayName: string; plan: CampaignRestorePlan; creatures?: Creature[] },
 ): Created {
   const { plan } = input;
+  const restored = input.creatures ? restoreCreatures(db, input.uid, input.creatures) : Promise.resolve();
   const ref = doc(collection(db, 'campaigns'));
   const batch = writeBatch(db);
   batch.set(ref, {
@@ -124,7 +127,7 @@ export function createCampaignFromBackup(
       schemaVersion: COMBAT_SCHEMA_VERSION,
     });
   }
-  return { id: ref.id, committed: batch.commit() };
+  return { id: ref.id, committed: Promise.all([restored, batch.commit()]).then(() => undefined) };
 }
 
 /**

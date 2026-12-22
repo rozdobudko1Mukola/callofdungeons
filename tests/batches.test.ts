@@ -807,6 +807,41 @@ describe('bestiary (master, 0.5)', () => {
     expect((await read('users/alice'))?.examplesAdded).toBeUndefined();
   });
 
+  it('B-BB-01 / BB-01–04, 07, 11, 13 / file with 60 creatures / restore as bob, change one, delete one, restore again / nothing written over, the deleted one is back, the examples count as added', async () => {
+    const file = campaignBackupFile((f) => {
+      for (let i = 0; i < 57; i++) f.bestiary.push({ id: `m${i}`, name: `М${i}`, actions: 'я'.repeat(500) });
+    });
+    const check = readCampaignBackup(file);
+    if (!check.ok) throw new Error(check.reason);
+    const bestiary = () => admin(async (db) => (await getDocs(collection(db, 'users/bob/bestiary'))).docs.map((d) => parseCreature(d.id, d.data())));
+    const restore = async () => {
+      const has = new Set((await bestiary()).map((c) => c.id));
+      const c = createCampaignFromBackup(as('bob'), {
+        uid: 'bob',
+        displayName: 'Боб',
+        plan: check.plan,
+        creatures: check.plan.creatures.filter((x) => !has.has(x.id)),
+      });
+      await c.committed;
+      return c.id;
+    };
+    const first = await restore();
+    expect(await bestiary()).toHaveLength(60);
+    expect((await bestiary()).find((c) => c.id === 'c-full')).toMatchObject({ hpMax: 22, notes: 'Боїться вогню', actions: 'Укус.\n\nХвіст.' });
+    expect((await read('users/bob'))?.examplesAdded).toBe(true);
+    expect((await read(`campaigns/${first}/combat/current`))?.participants.n1).toMatchObject({ creatureId: 'srd-goblin', speed: '6 м' });
+    expect(await names()).toEqual([]);
+
+    const goblin = (await bestiary()).find((c) => c.id === 'srd-goblin')!;
+    await saveCreature(as('bob'), 'bob', { ...goblin, name: 'Гоблін-ватажок' }, goblin).committed;
+    await deleteCreature(as('bob'), 'bob', 'c-name');
+    expect(await restore()).not.toBe(first);
+    const after = await bestiary();
+    expect(after).toHaveLength(60);
+    expect(after.find((c) => c.id === 'srd-goblin')?.name).toBe('Гоблін-ватажок');
+    expect(after.find((c) => c.id === 'c-name')?.name).toBe('Тінь');
+  });
+
   it('B-BST-02 / every field at its limit in Cyrillic / the app and the rules agree', async () => {
     const texts = Object.fromEntries(Object.entries(CREATURE_LIMITS).map(([k, max]) => [k, 'я'.repeat(max)])) as Partial<CreatureDraft>;
     const full = input({ ...texts, hpMax: '999', ac: '0', abilities: Array.from({ length: 6 }, () => 'я'.repeat(12)) });

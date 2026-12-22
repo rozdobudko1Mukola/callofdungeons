@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { parseCreature } from '../../domain/bestiary';
 import { actions, data, push, ready } from '../../test/mocks';
 import { renderApp, setOnline, signedIn } from '../../test/session';
 
@@ -319,8 +320,10 @@ describe('«Зберегти копію кампанії» (decision 131)', () =
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       saved[saved.length - 1]!.name = this.download;
     });
+    data.bestiary = ready([parseCreature('c1', { name: 'Гоблін', notes: 'Боягузи' })]);
     setOnline(false);
     renderApp(signedIn(), ['/campaigns/k1/settings']);
+    expect(screen.getByText('У файлі буде весь ваш бестіарій з нотатками майстра. Не надсилайте файл гравцям')).toBeInTheDocument();
     const save = screen.getByRole('button', { name: 'Зберегти копію кампанії' });
     const del = screen.getByRole('button', { name: 'Видалити кампанію' });
     expect(save.compareDocumentPosition(del) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -330,7 +333,8 @@ describe('«Зберегти копію кампанії» (decision 131)', () =
     const file = JSON.parse(await saved[0]!.blob.text());
     expect(file).toMatchObject({
       format: 'callofdungeons.campaign',
-      formatVersion: 1,
+      formatVersion: 2,
+      bestiary: [{ id: 'c1', name: 'Гоблін', notes: 'Боягузи' }],
       campaign: {
         name: NAME,
         settings: {
@@ -346,5 +350,29 @@ describe('«Зберегти копію кампанії» (decision 131)', () =
     });
     expect(Object.keys(file.combat.participants)).toEqual(['p_p0', 'n1']);
     expect(screen.getByText('Копію кампанії збережено у файл')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['BB-09 offline, never loaded', false, [], true, /Копія збережеться, коли з'явиться мережа/],
+    ['online, only the device copy so far', true, [parseCreature('c1', { name: 'Гоблін' })], true, /Завантажуємо бестіарій/],
+  ])('%s: no file, the reason; saved by itself when the server answers', async (_, online, list, fromCache, text) => {
+    setup({}, 1);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    URL.createObjectURL = () => 'blob:x';
+    URL.revokeObjectURL = () => undefined;
+    setOnline(online);
+    data.bestiary = ready(list, { fromCache });
+    renderApp(signedIn(), ['/campaigns/k1/settings']);
+    const save = screen.getByRole('button', { name: 'Зберегти копію кампанії' });
+    await userEvent.click(save);
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(click).not.toHaveBeenCalled();
+    act(() => {
+      setOnline(true);
+      data.bestiary = ready(list);
+      push();
+    });
+    expect(screen.queryByText(text)).toBeNull();
+    expect(click).toHaveBeenCalledTimes(1);
   });
 });

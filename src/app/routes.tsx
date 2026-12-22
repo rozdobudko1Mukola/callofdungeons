@@ -44,7 +44,6 @@ export const routes: RouteObject[] = [
           { path: paths.newCampaign, element: <NewCampaignScreen /> },
           { path: paths.newCharacter, element: <NewCharacterScreen /> },
           { path: paths.restore, element: <RestoreScreen /> },
-          { path: paths.restoreCampaign, element: <RestoreCampaignScreen /> },
           { path: paths.sheet, element: <SheetScreen /> },
           { path: paths.profile, element: <ProfileScreen /> },
           {
@@ -52,6 +51,7 @@ export const routes: RouteObject[] = [
             // so that creature cards open offline in combat (0.5).
             element: <BestiaryProvider />,
             children: [
+              { path: paths.restoreCampaign, element: <RestoreCampaignScreen /> },
               { path: paths.dashboard, element: <DashboardScreen /> },
               { path: paths.readSheet, element: <ReadSheetScreen /> },
               { path: paths.campaignSettings, element: <CampaignSettingsScreen /> },

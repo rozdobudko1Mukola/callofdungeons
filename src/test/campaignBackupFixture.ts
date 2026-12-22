@@ -1,5 +1,6 @@
 // A campaign copy as CB-01 saves it: two players, custom descriptions, a combat.
 import { makeCampaignBackup } from '../domain/campaignBackup';
+import { parseCreature } from '../domain/bestiary';
 import type { Combat } from '../domain/combat';
 
 export const backupSavedAt = new Date(2026, 11, 18, 20, 15);
@@ -25,12 +26,31 @@ export const backupCombat: Combat = {
   turn: 'p_u2',
   entries: [
     { kind: 'player', id: 'p_u2', uid: 'u2', order: 1, initiative: 18 },
-    npc('n1', 2, 'Гоблін'),
+    { ...npc('n1', 2, 'Гоблін'), creatureId: 'srd-goblin', speed: '6 м' },
     { kind: 'player', id: 'p_u3', uid: 'u3', order: 3, initiative: 9 },
     npc('n2', 4, 'Корчмар'),
   ],
   out: ['u3'],
 };
+
+/** Three creatures as they are stored: every field, a name only, an example. */
+export const backupCreatures = [
+  {
+    id: 'c-full',
+    name: 'Мій ящір',
+    hpMax: 22,
+    ac: 13,
+    abilities: ['14 (+2)', '10', '12', '6', '10', '7'],
+    hpFormula: '3к8 + 9',
+    speed: '6 м',
+    type: 'дракон',
+    challenge: '1 (200)',
+    actions: 'Укус.\n\nХвіст.',
+    notes: 'Боїться вогню',
+  },
+  { id: 'c-name', name: 'Тінь' },
+  { id: 'srd-goblin', name: 'Гоблін', hpMax: 10, ac: 15 },
+];
 
 export function campaignBackupFile(edit?: (f: any) => void): string {
   const f = JSON.parse(
@@ -46,6 +66,7 @@ export function campaignBackupFile(edit?: (f: any) => void): string {
           { name: 'Лілея', player: 'Оля', className: 'Друїд', level: 2 },
         ],
         appliedStates: [{ character: 'Арін', state: 'Натхненний' }],
+        bestiary: backupCreatures.map((c) => parseCreature(c.id, c)),
         now: backupSavedAt,
       }),
     ),
@@ -53,3 +74,12 @@ export function campaignBackupFile(edit?: (f: any) => void): string {
   edit?.(f);
   return JSON.stringify(f);
 }
+
+/** A copy saved by 0.3–0.4.1: no bestiary, no creature ids. */
+export const campaignBackupFileV1 = () =>
+  campaignBackupFile((f) => {
+    f.formatVersion = 1;
+    delete f.bestiary;
+    delete f.combat.participants.n1.creatureId;
+    delete f.combat.participants.n1.speed;
+  });

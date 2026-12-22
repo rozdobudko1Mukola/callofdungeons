@@ -99,6 +99,14 @@
   color: var(--ink-muted);
 }
 
+/* «Зберегти копію кампанії» could not save: the bestiary is not here yet. */
+.copyRefused {
+  margin: 0;
+  padding: 0 var(--space-1);
+  font: var(--text-caption);
+  color: var(--danger);
+}
+
 /* Loading: the shape of the groups, the bottom menu stays. */
 .skeleton {
   flex: 1;

@@ -1,10 +1,11 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { makeBackup } from '../../domain/backup';
 import { newPublicSheet } from '../../domain/sheet';
-import { campaignBackupFile } from '../../test/campaignBackupFixture';
-import { actions, data, fbError, ready } from '../../test/mocks';
+import { parseCreature } from '../../domain/bestiary';
+import { campaignBackupFile, campaignBackupFileV1 } from '../../test/campaignBackupFixture';
+import { actions, data, fbError, push, ready } from '../../test/mocks';
 import { renderApp, setOnline, signedIn } from '../../test/session';
 
 async function choose(text: string, name = 'kampaniia-2026-12-18.json') {
@@ -13,6 +14,10 @@ async function choose(text: string, name = 'kampaniia-2026-12-18.json') {
     fireEvent.change(screen.getByTestId('restore-campaign-file'), { target: { files: [file] } });
   });
 }
+
+beforeEach(() => {
+  data.bestiary = ready([]);
+});
 
 const dialog = () => screen.getByRole('dialog', { name: 'Створити кампанію з копії?' });
 
@@ -61,7 +66,7 @@ describe('«Відновити кампанію з файлу» (decision 131)',
     renderApp(signedIn(), ['/campaigns/restore']);
     await choose(campaignBackupFile((f) => (f.campaign.settings.conditions = Array.from({ length: 31 }, (_, i) => `С${i}`))));
     expect(screen.getByRole('alert')).toHaveTextContent('Файл пошкоджено або створено не цим застосунком. Кампанію не створено.');
-    await choose(campaignBackupFile((f) => (f.formatVersion = 2)));
+    await choose(campaignBackupFile((f) => (f.formatVersion = 3)));
     expect(screen.getByRole('alert')).toHaveTextContent('Копію створено новішою версією застосунку');
     expect(actions.createCampaignFromBackup).not.toHaveBeenCalled();
   });
@@ -92,5 +97,50 @@ describe('«Відновити кампанію з файлу» (decision 131)',
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Створити' }));
     expect(router.state.location.pathname).toBe('/campaigns');
     expect(actions.createCampaignFromBackup).toHaveBeenCalledTimes(1);
+  });
+
+  const own = (...ids: string[]) => ids.map((id) => parseCreature(id, { name: id }));
+  const created = () => actions.createCampaignFromBackup.mock.calls[0]?.[0];
+
+  it.each([
+    [[], /додасться 3 істоти\. Наявні не зміняться/, ['c-full', 'c-name', 'srd-goblin']],
+    [['srd-goblin', 'c-name'], /додасться 1 істота\./, ['c-full']],
+    [['srd-goblin', 'c-name', 'c-full', 'x'], /Усі істоти з копії вже є/, []],
+  ])('BB-01, 02, 03, 04: the bestiary has %j: the number in the confirmation; only the missing are written', async (has, text, written) => {
+    actions.createCampaignFromBackup.mockReturnValue({ id: 'k9', committed: Promise.resolve() });
+    data.bestiary = ready(own(...has));
+    renderApp(signedIn(), ['/campaigns/restore']);
+    await choose(campaignBackupFile());
+    expect(within(dialog()).getByText(text)).toBeInTheDocument();
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Створити' }));
+    expect(created().creatures.map((c: { id: string }) => c.id)).toEqual(written);
+  });
+
+  it('BB-05: a file of version 1: no word about creatures, nothing for the bestiary; also when it is not loaded', async () => {
+    data.bestiary = { status: 'loading' };
+    actions.createCampaignFromBackup.mockReturnValue({ id: 'k9', committed: Promise.resolve() });
+    renderApp(signedIn(), ['/campaigns/restore']);
+    await choose(campaignBackupFileV1());
+    expect(within(dialog()).queryByText(/істот/)).toBeNull();
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Створити' }));
+    expect(created().creatures).toBeUndefined();
+  });
+
+  it('BB-09: offline, bestiary never loaded: asks for the network, writes nothing; with the network it goes on', async () => {
+    setOnline(false);
+    data.bestiary = ready([], { fromCache: true });
+    actions.createCampaignFromBackup.mockReturnValue({ id: 'k9', committed: Promise.resolve() });
+    renderApp(signedIn(), ['/campaigns/restore']);
+    await choose(campaignBackupFile());
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Створити' }));
+    expect(within(dialog()).getByText(/Відновіть копію, коли з'явиться мережа/)).toBeInTheDocument();
+    expect(actions.createCampaignFromBackup).not.toHaveBeenCalled();
+    act(() => {
+      setOnline(true);
+      data.bestiary = ready(own('srd-goblin'));
+      push();
+    });
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Створити' }));
+    expect(created().creatures).toHaveLength(2);
   });
 });

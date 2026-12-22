@@ -3,21 +3,24 @@
 // conditions with descriptions), combat, the roster as a hint and applied
 // states for reference. No player sheets. Restoring creates a NEW campaign:
 // name, settings and combat with monsters and NPCs only; players and applied
-// states are not restored. The file is not trusted: everything is checked
+// states are not restored. From 0.5 (199) it also holds the master's whole
+// bestiary; restoring adds the creatures that are missing. The file is not trusted: everything is checked
 // against the rules' limits and rebuilt from known fields.
 
 import { fileSlug } from './backup';
+import { ABILITY_COUNT, ABILITY_MAX, CREATURE_LIMITS, creatureData, parseCreature, type Creature } from './bestiary';
 import { CAMPAIGN_CONDITIONS_MAX, CONDITION_DESCRIPTION_MAX, type ConditionList } from './campaignConditions';
-import { NPC_NAME_MAX, PARTICIPANTS_MAX, entryData, parseCombat, type Combat, type NpcEntry } from './combat';
+import { NPC_NAME_MAX, NPC_SPEED_MAX, PARTICIPANTS_MAX, entryData, parseCombat, type Combat, type NpcEntry } from './combat';
 import { CONDITION_NAME_MAX, CONDITIONS_MAX, EXHAUSTION_MAX } from './conditions';
 import { LIMITS } from './fields';
 import { charLength } from './text';
 import type { DistanceUnit, WeightUnit } from './types';
 
 export const CAMPAIGN_BACKUP_FORMAT = 'callofdungeons.campaign';
-export const CAMPAIGN_BACKUP_VERSION = 1;
-/** The same cap as a character file: the campaign document is far smaller. */
-export const CAMPAIGN_BACKUP_MAX_BYTES = 2 * 1024 * 1024;
+/** 2 (0.5): `bestiary`, and `creatureId` / `speed` of NPCs. Files of version 1 are still restored. */
+export const CAMPAIGN_BACKUP_VERSION = 2;
+/** Larger than a character file: the bestiary has long texts. */
+export const CAMPAIGN_BACKUP_MAX_BYTES = 10 * 1024 * 1024;
 /** NPC notes as the combat editor allows. */
 export const NPC_NOTES_MAX = 1000;
 const ROUND_MAX = 9999;
@@ -39,6 +42,8 @@ export type CampaignBackup = {
   roster: RosterHint[];
   /** For reference: not restored (they belong to characters). */
   appliedStates: { character: string; state: string }[];
+  /** Every creature of the master with its id and the master's notes. */
+  bestiary: Record<string, unknown>[];
 };
 
 export function makeCampaignBackup(input: {
@@ -49,6 +54,7 @@ export function makeCampaignBackup(input: {
   combat: Combat | null;
   roster: RosterHint[];
   appliedStates: { character: string; state: string }[];
+  bestiary: Creature[];
   now?: Date;
 }): CampaignBackup {
   const combat = input.combat
@@ -77,6 +83,7 @@ export function makeCampaignBackup(input: {
     combat,
     roster: input.roster,
     appliedStates: input.appliedStates,
+    bestiary: input.bestiary.map((c) => ({ id: c.id, ...creatureData(c) })),
   };
 }
 
@@ -100,6 +107,8 @@ export type CampaignRestorePlan = {
   combat: { round: number; turn: string | null; participants: Record<string, unknown> } | null;
   /** Character names of the roster, for «У копії були: …». */
   roster: string[];
+  /** All creatures of the file; the ones already in the bestiary are left out when writing. */
+  creatures: Creature[];
 };
 
 export type CampaignRestoreCheck =
@@ -165,7 +174,28 @@ function readNpc(id: string, v: unknown): NpcEntry {
     notes: d.notes === undefined ? '' : text(d.notes, 0, NPC_NOTES_MAX),
     group: d.group === null || d.group === undefined ? null : trimmed(d.group, 1, NPC_NAME_MAX),
     groupIndex: smallOrNull(d.groupIndex),
+    ...(d.creatureId === undefined ? {} : { creatureId: typeof d.creatureId === 'string' && ID.test(d.creatureId) ? d.creatureId : bad() }),
+    ...(d.speed === undefined ? {} : { speed: text(d.speed, 0, NPC_SPEED_MAX) }),
   };
+}
+
+/** Every field against the limits of spec/bestiary.md: one broken creature breaks the file. */
+function readBestiary(v: unknown): Creature[] {
+  const list = Array.isArray(v) ? (v as unknown[]).map(obj) : bad();
+  const ids = new Set<string>();
+  return list.map((d) => {
+    const id = typeof d.id === 'string' && ID.test(d.id) && !ids.has(d.id) ? d.id : bad();
+    ids.add(id);
+    trimmed(d.name, 1, CREATURE_LIMITS.name);
+    for (const [key, max] of Object.entries(CREATURE_LIMITS)) if (d[key] !== undefined) text(d[key], 0, max);
+    smallOrNull(d.hpMax);
+    smallOrNull(d.ac);
+    if (d.abilities !== undefined) {
+      if (!Array.isArray(d.abilities) || d.abilities.length !== ABILITY_COUNT) bad();
+      (d.abilities as unknown[]).forEach((a) => text(a, 0, ABILITY_MAX));
+    }
+    return parseCreature(id, d);
+  });
 }
 
 function readCombat(v: unknown): CampaignRestorePlan['combat'] {
@@ -222,6 +252,7 @@ export function readCampaignBackup(raw: string): CampaignRestoreCheck {
         conditions: readConditions(settings),
         combat: readCombat(file.combat),
         roster,
+        creatures: file.formatVersion === 1 ? [] : readBestiary(file.bestiary),
       },
     };
   } catch (e) {

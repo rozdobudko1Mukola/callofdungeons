@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { readDoc, signUp } from './emulator';
 
@@ -160,4 +161,49 @@ test('BST-E3: first campaign offline brings the examples; «Троль» deleted
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Джерела' }).click();
   await expect(page.getByRole('dialog', { name: 'Джерела' })).toContainText('System Reference Document 5.1');
+});
+
+test('BST-E4 (BB-01, 03, 04, 13): save the copy, delete «Троль», restore: it is back; another account gets all, without the examples again', async ({
+  page,
+  request,
+  baseURL,
+  browser,
+}) => {
+  await signUp(page, request, baseURL!, 'Мукола');
+  await newCampaign(page, 'Копальні');
+  await nav(page).getByRole('link', { name: 'Кампанія' }).click();
+  await expect(page.getByText('Не надсилайте файл гравцям')).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Зберегти копію кампанії' }).click();
+  const file = await (await download).path();
+
+  await nav(page).getByRole('link', { name: 'Бестіарій' }).click();
+  await row(page, /^Троль/).click();
+  await page.getByRole('button', { name: 'Меню істоти' }).click();
+  await page.getByRole('button', { name: 'Видалити' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Видалити' }).click();
+  await expect(page.getByText('Істоту «Троль» видалено')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Істоти' }).getByRole('link')).toHaveCount(9);
+
+  const restore = async (p: Page, text: RegExp) => {
+    await p.goto('/campaigns/restore');
+    await p.getByTestId('restore-campaign-file').setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: await readFile(file) });
+    const dialog = p.getByRole('dialog', { name: 'Створити кампанію з копії?' });
+    await expect(dialog.getByText(text)).toBeVisible();
+    await dialog.getByRole('button', { name: 'Створити' }).click();
+    await expect(p.getByText('Кампанію створено з копії')).toBeVisible();
+    await p.getByRole('link', { name: /Копальні/ }).first().click();
+    await nav(p).getByRole('link', { name: 'Бестіарій' }).click();
+    await expect(p.getByRole('list', { name: 'Істоти' }).getByRole('link')).toHaveCount(10);
+  };
+  await restore(page, /додасться 1 істота/);
+  await expect(row(page, /^Троль/)).toBeVisible();
+
+  const other = await (await browser.newContext({ baseURL })).newPage();
+  await signUp(other, request, baseURL!, 'Оля');
+  await restore(other, /додасться 10 істот/);
+  await newCampaign(other, 'Нова');
+  await nav(other).getByRole('link', { name: 'Бестіарій' }).click();
+  await expect(other.getByRole('list', { name: 'Істоти' }).getByRole('link')).toHaveCount(10);
+  await other.context().close();
 });
