@@ -66,7 +66,7 @@ describe('«Відновити кампанію з файлу» (decision 131)',
     renderApp(signedIn(), ['/campaigns/restore']);
     await choose(campaignBackupFile((f) => (f.campaign.settings.conditions = Array.from({ length: 31 }, (_, i) => `С${i}`))));
     expect(screen.getByRole('alert')).toHaveTextContent('Файл пошкоджено або створено не цим застосунком. Кампанію не створено.');
-    await choose(campaignBackupFile((f) => (f.formatVersion = 3)));
+    await choose(campaignBackupFile((f) => (f.formatVersion = 4)));
     expect(screen.getByRole('alert')).toHaveTextContent('Копію створено новішою версією застосунку');
     expect(actions.createCampaignFromBackup).not.toHaveBeenCalled();
   });

@@ -1,7 +1,8 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { parseCreature } from '../../domain/bestiary';
+import { parseNote } from '../../domain/notes';
 import { actions, data, push, ready } from '../../test/mocks';
 import { renderApp, setOnline, signedIn } from '../../test/session';
 
@@ -277,6 +278,10 @@ describe('28C «Видалити кампанію»', () => {
 });
 
 describe('«Зберегти копію кампанії» (decision 131)', () => {
+  const time = new Date('2026-12-01T10:00:00Z');
+  beforeEach(() => {
+    data.notes.k1 = ready([parseNote('n1', { name: 'План', text: 'Табір', pinned: true, createdAt: time, updatedAt: time })]);
+  });
   afterEach(() => vi.restoreAllMocks());
 
   it('CB-01: above «Видалити кампанію»; a JSON file with settings, descriptions, combat, roster; works offline', async () => {
@@ -323,7 +328,7 @@ describe('«Зберегти копію кампанії» (decision 131)', () =
     data.bestiary = ready([parseCreature('c1', { name: 'Гоблін', notes: 'Боягузи' })]);
     setOnline(false);
     renderApp(signedIn(), ['/campaigns/k1/settings']);
-    expect(screen.getByText('У файлі буде весь ваш бестіарій з нотатками майстра. Не надсилайте файл гравцям')).toBeInTheDocument();
+    expect(screen.getByText('У файлі будуть усі нотатки сесії й весь ваш бестіарій з нотатками майстра. Не надсилайте файл гравцям')).toBeInTheDocument();
     const save = screen.getByRole('button', { name: 'Зберегти копію кампанії' });
     const del = screen.getByRole('button', { name: 'Видалити кампанію' });
     expect(save.compareDocumentPosition(del) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -333,7 +338,8 @@ describe('«Зберегти копію кампанії» (decision 131)', () =
     const file = JSON.parse(await saved[0]!.blob.text());
     expect(file).toMatchObject({
       format: 'callofdungeons.campaign',
-      formatVersion: 2,
+      formatVersion: 3,
+      notes: [{ name: 'План', text: 'Табір', pinned: true, createdAt: '2026-12-01T10:00:00.000Z' }],
       bestiary: [{ id: 'c1', name: 'Гоблін', notes: 'Боягузи' }],
       campaign: {
         name: NAME,
@@ -370,6 +376,31 @@ describe('«Зберегти копію кампанії» (decision 131)', () =
     act(() => {
       setOnline(true);
       data.bestiary = ready(list);
+      push();
+    });
+    expect(screen.queryByText(text)).toBeNull();
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['NT-20 offline, notes never loaded', false, /^Нотатки сесії ще не завантажено.*коли з'явиться мережа/],
+    ['online, only the device copy so far', true, /Завантажуємо нотатки сесії/],
+  ])('%s: no file, the reason; saved by itself when the server answers', async (_, online, text) => {
+    setup({}, 1);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    URL.createObjectURL = () => 'blob:x';
+    URL.revokeObjectURL = () => undefined;
+    data.bestiary = ready([]);
+    data.notes.k1 = ready([], { fromCache: true });
+    if (online) localStorage.setItem('cod.synced.notes:k1', '1');
+    setOnline(online);
+    renderApp(signedIn(), ['/campaigns/k1/settings']);
+    await userEvent.click(screen.getByRole('button', { name: 'Зберегти копію кампанії' }));
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(click).not.toHaveBeenCalled();
+    act(() => {
+      setOnline(true);
+      data.notes.k1 = ready([]);
       push();
     });
     expect(screen.queryByText(text)).toBeNull();

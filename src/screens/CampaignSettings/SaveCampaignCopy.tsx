@@ -4,7 +4,8 @@ import { saveTextFile } from '../../app/saveFile';
 import { Button } from '../../components/Button/Button';
 import { Toast } from '../../components/Toast/Toast';
 import { useBestiary } from '../../data/bestiary';
-import { useCampaignAppliedStates, useCombat } from '../../data/hooks';
+import { useCampaign, useCampaignAppliedStates, useCombat } from '../../data/hooks';
+import { useNotes } from '../../data/notes';
 import { useRoster } from '../../data/useRoster';
 import { campaignBackupFileName, makeCampaignBackup } from '../../domain/campaignBackup';
 import type { ConditionList } from '../../domain/campaignConditions';
@@ -28,15 +29,18 @@ type Props = {
  * «Зберегти копію кампанії» (decision 131): a JSON file on the device from what
  * the device has (works offline from the cache). The roster and applied states
  * go in as a hint and for reference; a part not loaded yet is left empty. The
- * bestiary (0.5, 199) must be complete: without it there is no file.
+ * bestiary (0.5, 199) and the session notes (0.6, 227) must be complete: without
+ * them there is no file.
  */
 export function SaveCampaignCopy({ campaignId, name, distanceUnit, weightUnit, conditions }: Props) {
   const combat = useCombat(campaignId);
   const roster = useRoster(campaignId, 0);
   const applied = useCampaignAppliedStates(campaignId);
-  const { view: bestiary, settled, retry } = useBestiary();
+  const { view: bestiary, settled: bestiarySettled, retry: retryBestiary } = useBestiary();
+  const { view: notes, settled: notesSettled, retry: retryNotes } = useNotes(campaignId, useCampaign(campaignId));
+  const settled = bestiarySettled && notesSettled;
   const [saved, setSaved] = useState(false);
-  /** Pressed before the bestiary was here: the file is saved as soon as it is. */
+  /** Pressed before the bestiary and the notes were here: the file is saved as soon as it is. */
   const [asked, setAsked] = useState(false);
 
   useEffect(() => {
@@ -46,9 +50,10 @@ export function SaveCampaignCopy({ campaignId, name, distanceUnit, weightUnit, c
   }, [saved]);
 
   const save = () => {
-    if (bestiary.kind !== 'list' || !settled) {
+    if (bestiary.kind !== 'list' || notes.kind !== 'list' || !settled) {
       setAsked(true);
-      if (bestiary.kind === 'noCopy') retry();
+      if (bestiary.kind === 'noCopy') retryBestiary();
+      if (notes.kind === 'noCopy') retryNotes();
       return;
     }
     setAsked(false);
@@ -69,6 +74,7 @@ export function SaveCampaignCopy({ campaignId, name, distanceUnit, weightUnit, c
       appliedStates:
         applied.status === 'ready' ? applied.data.map((a) => ({ character: names.get(a.characterId) ?? '', state: a.state })) : [],
       bestiary: bestiary.data,
+      notes: notes.data,
     });
     saveTextFile(campaignBackupFileName(name), JSON.stringify(backup, null, 2));
     setSaved(true);
@@ -79,6 +85,8 @@ export function SaveCampaignCopy({ campaignId, name, distanceUnit, weightUnit, c
     if (asked && settled) saveRef.current();
   }, [asked, settled]);
 
+  const refused = bestiary.kind === 'noCopy' || notes.kind === 'noCopy';
+
   return (
     <>
       <Button block variant="secondary" onClick={save}>
@@ -87,14 +95,14 @@ export function SaveCampaignCopy({ campaignId, name, distanceUnit, weightUnit, c
       </Button>
       <p className={styles.hint}>{t.saveHint}</p>
       <p className={styles.hint}>{t.saveBestiaryHint}</p>
-      {asked && bestiary.kind === 'noCopy' && (
+      {asked && refused && (
         <p className={styles.copyRefused} role="alert">
-          {t.saveNeedsNetwork}
+          {bestiary.kind === 'noCopy' ? t.saveNeedsNetwork : t.saveNotesNeedNetwork}
         </p>
       )}
-      {asked && bestiary.kind !== 'noCopy' && (
+      {asked && !refused && (
         <p className={styles.hint} role="status">
-          {t.saveLoading}
+          {bestiarySettled ? t.saveNotesLoading : t.saveLoading}
         </p>
       )}
       {saved && <Toast icon={<Check aria-hidden="true" />}>{t.saved}</Toast>}
