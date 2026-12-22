@@ -1,11 +1,12 @@
 // Master's bestiary (0.5; spec/bestiary.md): `users/{uid}/bestiary/{creatureId}`.
 // One document per write; works offline.
 
-import { collection, deleteDoc, doc, serverTimestamp, setDoc, writeBatch, type Firestore, type WriteBatch } from 'firebase/firestore';
+import { collection, doc, serverTimestamp, setDoc, writeBatch, type Firestore, type WriteBatch } from 'firebase/firestore';
 import { CREATURE_SCHEMA_VERSION, creatureData, type Creature, type CreatureInput } from '../../domain/bestiary';
 import { EXAMPLE_CREATURES } from '../../domain/exampleCreatures';
 import type { Time } from '../../domain/types';
 import type { Created } from './campaign';
+import { hideInBatch, type ShownIn } from './sharedCreatures';
 
 /**
  * «Зберегти»: the whole form in one write, so the last saved form wins and
@@ -29,9 +30,40 @@ export function saveCreature(
   return { id: ref.id, committed };
 }
 
-/** «Видалити»: gone in every campaign; NPCs in combat keep their own values. */
-export function deleteCreature(db: Firestore, uid: string, creatureId: string): Promise<void> {
-  return deleteDoc(doc(db, 'users', uid, 'bestiary', creatureId));
+/**
+ * «Видалити»: gone in every campaign; NPCs in combat keep their own values.
+ * The cards shown to players go too (0.9): those of the open campaign (`here`)
+ * in the same batch. Cards of other campaigns are found by a query, so the
+ * creature does not wait for them; each campaign has its own batch, because
+ * one deleted meanwhile would refuse the others.
+ */
+export function deleteCreature(
+  db: Firestore,
+  uid: string,
+  creatureId: string,
+  shown?: { here: ShownIn; everywhere: Promise<ShownIn[]> },
+): Promise<void> {
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'users', uid, 'bestiary', creatureId));
+  if (!shown) return batch.commit();
+  const { here, everywhere } = shown;
+  hideInBatch(db, batch, here);
+  const committed = batch.commit();
+  const rest = everywhere
+    .then((all) =>
+      Promise.all(
+        all.map((s) => {
+          const cardIds = s.campaignId === here.campaignId ? s.cardIds.filter((id) => !here.cardIds.includes(id)) : s.cardIds;
+          if (cardIds.length === 0) return undefined;
+          const other = writeBatch(db);
+          hideInBatch(db, other, { campaignId: s.campaignId, cardIds });
+          return other.commit();
+        }),
+      ),
+    )
+    // A card that stays is an accepted limit (risk 31), not a failed delete.
+    .catch(() => undefined);
+  return Promise.all([committed, rest]).then(() => undefined);
 }
 
 /**

@@ -159,7 +159,7 @@ describe('«Бестіарій»: card', () => {
     const ask = screen.getByRole('dialog', { name: 'Видалити істоту «Гоблін»?' });
     expect(ask).toHaveTextContent('Ця істота зараз у бою.');
     await userEvent.click(within(ask).getByRole('button', { name: 'Видалити' }));
-    expect(actions.deleteCreature).toHaveBeenCalledWith('u1', 'gob');
+    expect(actions.deleteCreature).toHaveBeenCalledWith('u1', 'gob', expect.objectContaining({ here: { campaignId: 'k1', cardIds: [] } }));
     expect(router.state.location.pathname).toBe('/campaigns/k1/bestiary');
     expect(screen.getByText('Істоту «Гоблін» видалено')).toBeInTheDocument();
   });

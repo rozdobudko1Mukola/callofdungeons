@@ -1,4 +1,4 @@
-import { Check, Copy, Download, Trash2, WifiOff } from 'lucide-react';
+import { Check, Copy, Download, Skull, Trash2, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
@@ -19,6 +19,11 @@ type MenuProps = {
   online: boolean;
   /** Both sheet parts are known on the device, so the copy is complete. */
   canSave: boolean;
+  /** Own creatures are known (0.9): the copy has them all, the deletion leaves none. */
+  creaturesKnown: boolean;
+  /** A card the player has not seen (260). */
+  newCard: boolean;
+  onBestiary: () => void;
   onSave: () => void;
   onDelete: () => void;
   onClose: () => void;
@@ -26,9 +31,10 @@ type MenuProps = {
 
 /**
  * Sheet menu ≡ (схема 23; DESIGN_SYSTEM MenuSheet): character code with
- * «Копіювати», «Зберегти копію», «Видалити персонажа». Works offline.
+ * «Копіювати», «Бестіарій» (0.9), «Зберегти копію», «Видалити персонажа». Works offline.
  */
-export function SheetMenu({ name, code, inCampaign, online, canSave, onSave, onDelete, onClose }: MenuProps) {
+export function SheetMenu({ name, code, inCampaign, online, canSave, creaturesKnown, newCard, onBestiary, onSave, onDelete, onClose }: MenuProps) {
+  const b = uk.playerBestiary;
   return (
     <BottomSheet title={name} onClose={onClose} closeLabel={t.closeMenu}>
       <div className={styles.menu}>
@@ -42,18 +48,25 @@ export function SheetMenu({ name, code, inCampaign, online, canSave, onSave, onD
         <p className={styles.hint}>{t.codeHint}</p>
         <div className={styles.rows}>
           <ActionRow
+            icon={<Skull aria-hidden="true" />}
+            title={b.title}
+            sub={newCard ? b.menuNew : inCampaign ? b.menuCampaign : b.menuOwn}
+            dot={newCard}
+            onClick={onBestiary}
+          />
+          <ActionRow
             icon={<Download aria-hidden="true" />}
             title={t.saveCopy}
-            sub={canSave ? t.saveCopySub : t.saveCopyWait}
-            disabled={!canSave}
+            sub={!canSave ? t.saveCopyWait : creaturesKnown ? t.saveCopySub : b.wait}
+            disabled={!canSave || !creaturesKnown}
             onClick={onSave}
           />
           <ActionRow
             icon={<Trash2 aria-hidden="true" />}
             title={t.deleteCharacter}
-            sub={inCampaign ? t.deleteInCampaign : t.deleteCharacterSub}
+            sub={inCampaign ? t.deleteInCampaign : creaturesKnown ? t.deleteCharacterSub : b.wait}
             danger
-            disabled={inCampaign}
+            disabled={inCampaign || !creaturesKnown}
             onClick={onDelete}
           />
         </div>
@@ -112,11 +125,13 @@ type RowProps = {
   danger?: boolean;
   /** Grey, does nothing on tap; screen readers hear «недоступно» and why. */
   disabled?: boolean;
+  /** Something new inside; the `sub` says it in words. */
+  dot?: boolean;
   onClick: () => void;
 };
 
 /** ActionRow (DESIGN_SYSTEM розд. 6). */
-function ActionRow({ icon, title, sub, danger, disabled, onClick }: RowProps) {
+function ActionRow({ icon, title, sub, danger, disabled, dot, onClick }: RowProps) {
   const cls = [styles.row, danger ? styles.danger : '', disabled ? styles.disabled : ''].filter(Boolean).join(' ');
   return (
     <button
@@ -133,6 +148,7 @@ function ActionRow({ icon, title, sub, danger, disabled, onClick }: RowProps) {
         </span>
         <span className={styles.rowSub}>{sub}</span>
       </span>
+      {dot && <span className={styles.dot} aria-hidden="true" />}
     </button>
   );
 }

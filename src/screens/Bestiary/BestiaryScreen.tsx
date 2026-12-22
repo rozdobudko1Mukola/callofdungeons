@@ -1,6 +1,6 @@
 import { EllipsisVertical, Pencil, Plus, RotateCw } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, Navigate, useBlocker, useMatch, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, Navigate, useMatch, useNavigate, useParams, useSearchParams } from 'react-router';
 import { CampaignShell } from '../../app/CampaignShell';
 import { paths } from '../../app/paths';
 import { useLayout } from '../../app/useLayout';
@@ -10,18 +10,15 @@ import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { Toast } from '../../components/Toast/Toast';
 import { actions } from '../../data/actions';
+import type { ShownIn } from '../../data/batches/sharedCreatures';
 import { useBestiary } from '../../data/bestiary';
 import { useCampaign, useCombat } from '../../data/hooks';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
 import {
-  challengeOf,
-  draftOf,
   findCreatures,
   NO_FILTER,
-  sameDraft,
   type Creature,
-  type CreatureDraft,
   type CreatureFilter,
   type CreatureInput,
 } from '../../domain/bestiary';
@@ -29,19 +26,14 @@ import { plural } from '../../domain/presence';
 import { uk } from '../../strings/uk';
 import { CreatureCardBody } from './CreatureCard';
 import { CreatureForm } from './CreatureForm';
-import { creatureSub, CreatureSearch, NothingFound } from './CreatureSearch';
+import { CreatureSearch, NothingFound } from './CreatureSearch';
+import { AskSheet, CreatureRow, ListLoading, Message } from './parts';
+import { ShareCreature } from './ShareCreature';
+import { useCreatureDraft } from './useCreatureDraft';
 import styles from './Bestiary.module.css';
 
 const t = uk.bestiary;
 const TOAST_MS = 4_000;
-
-type Form = {
-  key: string;
-  /** The creature being changed; none for a new one and a duplicate. */
-  edited: Creature | null;
-  initial: CreatureDraft;
-  draft: CreatureDraft;
-};
 
 /**
  * «Бестіарій» (0.5; spec/bestiary.md): the list with search and filters, the
@@ -65,15 +57,16 @@ export default function BestiaryScreen() {
   const uid = session.status === 'signedIn' ? session.user.uid : null;
   const campaign = useCampaign(campaignId);
   const combat = useCombat(campaignId);
-  const { view, retry } = useBestiary();
+  const { view, shown, retry } = useBestiary();
 
   const [filter, setFilter] = useState<CreatureFilter>(NO_FILTER);
   const [sheet, setSheet] = useState<'menu' | 'delete' | null>(null);
+  // «Видалити»: where the players see the creature (0.9), asked when the confirmation opens.
+  const [asked, setAsked] = useState<{ id: string; everywhere: Promise<ShownIn[]>; found: boolean } | null>(null);
   const [removed, setRemoved] = useState<string | null>(null);
   const [writeFailed, setWriteFailed] = useState(false);
   // Just saved and not in the list yet: the card opens at once.
   const [fresh, setFresh] = useState<Creature | null>(null);
-  const [form, setForm] = useState<Form | null>(null);
 
   const list = view.kind === 'list' ? view.data : null;
   const find = (creatureId: string | null | undefined) =>
@@ -89,27 +82,14 @@ export default function BestiaryScreen() {
     return () => clearTimeout(timer);
   }, [removed]);
 
-  // The form takes its values once, when it opens: a change or a removal on
-  // another device never touches what is typed.
   const formKey = isNew ? `new:${copyOf ?? ''}` : editId ? `edit:${editId}` : null;
   const source = isNew ? find(copyOf) : creature;
-  const known = isNew && !copyOf ? true : source !== null || list !== null;
-  if (formKey === null && form) setForm(null);
-  if (formKey !== null && form?.key !== formKey && known && (isNew || source)) {
-    const initial = draftOf(source);
-    setForm({ key: formKey, edited: isNew ? null : source, initial, draft: initial });
-  }
-  const openForm = form?.key === formKey ? form : null;
-
-  // Leaving with unsaved changes asks first: ✕, «назад», the menu, another row.
-  const saving = useRef(false);
-  const dirty = openForm !== null && !sameDraft(openForm.initial, openForm.draft);
-  const blocker = useBlocker(
-    ({ currentLocation: a, nextLocation: b }) => dirty && !saving.current && (a.pathname !== b.pathname || a.search !== b.search),
-  );
-  useEffect(() => {
-    saving.current = false;
-  }, [formKey]);
+  const { form: openForm, setDraft, leaving, saved } = useCreatureDraft({
+    formKey,
+    isNew,
+    source,
+    known: (isNew && !copyOf) || source !== null || list !== null,
+  });
 
   if (campaign.status === 'missing' && !campaign.fromCache) return <Navigate to={paths.campaigns} replace />;
 
@@ -129,8 +109,19 @@ export default function BestiaryScreen() {
       setWriteFailed(true);
     });
     setFresh({ ...value, id: created.id, createdAt: edited?.createdAt ?? null });
-    saving.current = true;
+    saved();
     navigate(to(paths.creature, created.id), { replace: true });
+  };
+
+  const cardsHere = (creatureId: string) =>
+    Array.isArray(shown) ? shown.filter((card) => card.creatureId === creatureId).map((card) => card.id) : [];
+
+  const askRemove = (c: Creature) => {
+    setSheet('delete');
+    if (!uid) return;
+    const everywhere = actions.findShown(uid, c.id).catch((): ShownIn[] => []);
+    setAsked({ id: c.id, everywhere, found: false });
+    void everywhere.then((all) => all.length > 0 && setAsked((a) => (a?.id === c.id ? { ...a, found: true } : a)));
   };
 
   const remove = (c: Creature) => {
@@ -139,7 +130,8 @@ export default function BestiaryScreen() {
     setFresh(null);
     setWriteFailed(false);
     setRemoved(c.name);
-    actions.deleteCreature(uid, c.id).catch(() => {
+    const everywhere = asked?.id === c.id ? asked.everywhere : Promise.resolve([]);
+    actions.deleteCreature(uid, c.id, { here: { campaignId, cardIds: cardsHere(c.id) }, everywhere }).catch(() => {
       setRemoved(null);
       setWriteFailed(true);
     });
@@ -232,6 +224,7 @@ export default function BestiaryScreen() {
       </button>
     </>
   );
+  const share = creature && <ShareCreature key={creature.id} creature={creature} />;
   const gone = (
     <Message title={t.goneTitle} text={t.goneText} alert>
       <Button block onClick={() => navigate(toList)}>
@@ -244,7 +237,7 @@ export default function BestiaryScreen() {
       key={openForm.key}
       title={openForm.edited ? t.editTitle : t.newTitle}
       draft={openForm.draft}
-      onDraft={(draft) => setForm((f) => (f ? { ...f, draft } : f))}
+      onDraft={setDraft}
       onSave={save}
       closeTo={openForm.edited ? to(paths.creature, openForm.edited.id) : copyOf ? to(paths.creature, copyOf) : toList}
       pane={split}
@@ -264,7 +257,7 @@ export default function BestiaryScreen() {
           >
             {t.duplicate}
           </button>
-          <button type="button" className={`${styles.option} ${styles.danger}`} onClick={() => setSheet('delete')}>
+          <button type="button" className={`${styles.option} ${styles.danger}`} onClick={() => askRemove(creature)}>
             {t.remove}
           </button>
         </BottomSheet>
@@ -273,7 +266,10 @@ export default function BestiaryScreen() {
         <AskSheet
           title={t.deleteTitle(creature.name)}
           text={t.deleteText}
-          more={inCombat(creature.id) ? t.deleteInCombat : undefined}
+          more={[
+            (cardsHere(creature.id).length > 0 || (asked?.id === creature.id && asked.found)) && t.deleteShown,
+            inCombat(creature.id) && t.deleteInCombat,
+          ]}
           no={t.no}
           yes={t.remove}
           danger
@@ -281,14 +277,14 @@ export default function BestiaryScreen() {
           onYes={() => remove(creature)}
         />
       )}
-      {blocker.state === 'blocked' && (
+      {leaving.state === 'blocked' && (
         <AskSheet
           title={t.leaveTitle}
           text={t.leaveText}
           no={t.leaveStay}
           yes={t.leaveGo}
-          onNo={() => blocker.reset()}
-          onYes={() => blocker.proceed()}
+          onNo={() => leaving.reset()}
+          onYes={() => leaving.proceed()}
         />
       )}
     </>
@@ -333,7 +329,7 @@ export default function BestiaryScreen() {
                 {cardButtons}
               </header>
               <div className={styles.paneBody}>
-                <CreatureCardBody creature={creature} wide />
+                <CreatureCardBody creature={creature} wide top={share} />
               </div>
             </div>
           ) : (
@@ -369,7 +365,7 @@ export default function BestiaryScreen() {
         banners={banners}
         busy={waiting && view.kind === 'loading'}
       >
-        {creature ? <CreatureCardBody creature={creature} /> : waiting ? listBody : gone}
+        {creature ? <CreatureCardBody creature={creature} top={share} /> : waiting ? listBody : gone}
         {sheets}
       </CampaignShell>
     );
@@ -400,80 +396,5 @@ export default function BestiaryScreen() {
       {listBody}
       {hasRows && <div className={styles.fabSpace} aria-hidden="true" />}
     </CampaignShell>
-  );
-}
-
-function CreatureRow({ creature: c, to, current }: { creature: Creature; to: string; current: boolean }) {
-  return (
-    <Link to={to} className={`${styles.row} ${current ? styles.rowCurrent : ''}`} aria-current={current ? 'true' : undefined}>
-      <span className={styles.rowMain}>
-        <span className={styles.rowName}>{c.name}</span> <span className={styles.rowSub}>{creatureSub(c, challengeOf(c))}</span>
-      </span>{' '}
-      <span className={styles.rowStats}>
-        <span>
-          {t.hp} <b>{c.hpMax ?? '—'}</b>
-        </span>{' '}
-        <span>
-          {t.ac} <b>{c.ac ?? '—'}</b>
-        </span>
-      </span>
-    </Link>
-  );
-}
-
-function ListLoading() {
-  return (
-    <div className={styles.list} role="status" aria-busy="true">
-      <span className="visually-hidden">{t.loadingLabel}</span>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <div key={n} className={styles.skeleton} aria-hidden="true" />
-      ))}
-    </div>
-  );
-}
-
-function Message({ title, text, alert, children }: { title: string; text: string; alert?: boolean; children?: ReactNode }) {
-  return (
-    <div className={`${styles.message} ${styles.middle}`} role={alert ? 'alert' : undefined}>
-      <h2 className={styles.messageTitle}>{title}</h2>
-      <p className={styles.messageText}>{text}</p>
-      {children}
-    </div>
-  );
-}
-
-/** Two buttons: the safe one first and focused. */
-function AskSheet({
-  title,
-  text,
-  more,
-  no,
-  yes,
-  danger = false,
-  onNo,
-  onYes,
-}: {
-  title: string;
-  text: string;
-  more?: string;
-  no: string;
-  yes: string;
-  danger?: boolean;
-  onNo: () => void;
-  onYes: () => void;
-}) {
-  return (
-    <BottomSheet title={title} onClose={onNo} closeButton={false}>
-      <p className={styles.sheetText}>{text}</p>
-      {more && <p className={styles.sheetText}>{more}</p>}
-      <div className={styles.sheetButtons}>
-        <Button variant="secondary" block onClick={onNo}>
-          {no}
-        </Button>
-        <Button variant={danger ? 'dangerSolid' : 'primary'} block onClick={onYes}>
-          {yes}
-        </Button>
-      </div>
-    </BottomSheet>
   );
 }

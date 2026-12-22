@@ -109,6 +109,16 @@
   stroke-width: var(--icon-stroke);
 }
 
+/* A new card in the bestiary (0.9). */
+.dot {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  margin-right: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
 .rowText {
   display: flex;
   flex: 1;

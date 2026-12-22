@@ -3,14 +3,16 @@
 // private). No character code, no campaign, no applied states: restoring
 // always creates a new character (DATA_MODEL сценарій 13).
 
+import type { CreatureInput } from './bestiary';
 import { sheetTabs } from './blocks';
+import { shownData } from './sharedCreatures';
 import { mainTab } from './tabs';
 import type { PrivateSheet, PublicSheet, SystemBlocks } from './types';
 
 /** Marks a file as ours; restore refuses anything else. */
 export const BACKUP_FORMAT = 'callofdungeons.character';
-/** Version of the file format; restore refuses a newer one (схема 24). 2 (0.5): `system.speed`; 3 (0.7): blocks `spells`; 4 (0.8): blocks `weapons`. */
-export const BACKUP_VERSION = 4;
+/** Version of the file format; restore refuses a newer one (схема 24). 2 (0.5): `system.speed`; 3 (0.7): blocks `spells`; 4 (0.8): blocks `weapons`; 5 (0.9): `bestiary`. */
+export const BACKUP_VERSION = 5;
 
 export type Backup = {
   format: typeof BACKUP_FORMAT;
@@ -21,6 +23,8 @@ export type Backup = {
   public: PublicSheet;
   /** `null` when the sheet has no private blocks. */
   private: PrivateSheet | null;
+  /** The character's own creatures (0.9). Cards shown by the master are not in the file. */
+  bestiary: Record<string, unknown>[];
 };
 
 /**
@@ -41,6 +45,7 @@ export function makeBackup(
   pub: PublicSheet,
   priv: PrivateSheet | null,
   now: Date = new Date(),
+  creatures: readonly CreatureInput[] = [],
 ): Backup {
   return {
     format: BACKUP_FORMAT,
@@ -54,6 +59,7 @@ export function makeBackup(
     },
     public: { schemaVersion: pub.schemaVersion, system: placedSystem(pub, priv), tabs: pub.tabs },
     private: priv ? { schemaVersion: priv.schemaVersion, tabs: priv.tabs } : null,
+    bestiary: creatures.map(shownData),
   };
 }
 

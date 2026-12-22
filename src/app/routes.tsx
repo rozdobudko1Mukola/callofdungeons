@@ -21,6 +21,7 @@ import ProfileScreen from '../screens/Profile/ProfileScreen';
 import CombatScreen from '../screens/Combat/CombatScreen';
 import NpcScreen from '../screens/Combat/NpcScreen';
 import BestiaryScreen from '../screens/Bestiary/BestiaryScreen';
+import PlayerBestiaryScreen from '../screens/PlayerBestiary/PlayerBestiaryScreen';
 import NotesScreen from '../screens/Notes/NotesScreen';
 import CrashScreen from '../screens/Crash/CrashScreen';
 import NotFoundScreen from '../screens/NotFound/NotFoundScreen';
@@ -46,6 +47,16 @@ export const routes: RouteObject[] = [
           { path: paths.newCharacter, element: <NewCharacterScreen /> },
           { path: paths.restore, element: <RestoreScreen /> },
           { path: paths.sheet, element: <SheetScreen /> },
+          // One screen for the list, the card and the form, as the master's bestiary.
+          {
+            path: paths.playerBestiary,
+            element: <PlayerBestiaryScreen />,
+            children: [
+              { path: paths.newOwnCreature, element: null },
+              { path: paths.ownCreature, element: null },
+              { path: paths.editOwnCreature, element: null },
+            ],
+          },
           { path: paths.profile, element: <ProfileScreen /> },
           {
             // The master's campaign: the bestiary stays subscribed while it is open,

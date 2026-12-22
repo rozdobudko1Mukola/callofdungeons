@@ -26,7 +26,7 @@ export type CampaignShellProps = {
   /** The full width on a tablet without the card grid (combat: queue and panel). */
   wide?: boolean;
   /** ← target; the home screen by default. */
-  back?: { to: string; label: string };
+  back?: { to: string; label: string; state?: unknown };
   /** Pinned under the content (sub-screens: «Додати персонажа за кодом»). */
   footer?: ReactNode;
   banners?: ReactNode;
@@ -71,7 +71,7 @@ export function CampaignShell({
   return (
     <div className={`${styles.shell} ${fill ? styles.filled : ''} ${grid || wide || split || fill ? '' : styles.column}`}>
       <header className={styles.header}>
-        <Link to={back?.to ?? paths.campaigns} className={styles.back} aria-label={back?.label ?? uk.dashboard.back}>
+        <Link to={back?.to ?? paths.campaigns} state={back?.state} className={styles.back} aria-label={back?.label ?? uk.dashboard.back}>
           <ArrowLeft aria-hidden="true" />
         </Link>
         <div className={styles.heading}>

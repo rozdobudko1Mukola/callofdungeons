@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ABILITY_NAMES } from './fields';
 import { creatureData, creatureWho, isBare, type CreatureInput } from '../../domain/bestiary';
 import { uk } from '../../strings/uk';
@@ -13,7 +14,19 @@ const OWN = new Set(['name', 'ac', 'acNote', 'hpMax', 'hpFormula', 'speed']);
  * AC, HP and speed first, then abilities, actions and the rest, the master's
  * notes last. An empty field is not shown.
  */
-export function CreatureCardBody({ creature: c, wide = false }: { creature: CreatureInput; wide?: boolean }) {
+export function CreatureCardBody({
+  creature: c,
+  wide = false,
+  top,
+  bare = t.bare,
+}: {
+  creature: CreatureInput;
+  wide?: boolean;
+  /** Above the card: «Показати гравцям» (0.9). */
+  top?: ReactNode;
+  /** Only a name so far. */
+  bare?: string;
+}) {
   const numbers = [
     { label: t.ac, value: c.ac, note: c.acNote },
     { label: t.hp, value: c.hpMax, note: c.hpFormula },
@@ -21,6 +34,7 @@ export function CreatureCardBody({ creature: c, wide = false }: { creature: Crea
 
   return (
     <div className={styles.cardBody}>
+      {top}
       <About creature={c} />
       {numbers.length > 0 && (
         <div className={styles.numbers}>
@@ -31,7 +45,7 @@ export function CreatureCardBody({ creature: c, wide = false }: { creature: Crea
       )}
       {c.speed && <SpeedBox speed={c.speed} />}
       <Sections creature={c} wide={wide} />
-      {isBare(c) && <p className={styles.dashed}>{t.bare}</p>}
+      {isBare(c) && <p className={styles.dashed}>{bare}</p>}
     </div>
   );
 }

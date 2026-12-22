@@ -36,6 +36,7 @@ vi.mock('../data/hooks', async () => {
   const m = await import('./mocks');
   const { useSyncExternalStore } = await import('react');
   const loading = { status: 'loading' };
+  const none = { status: 'ready', data: [], fromCache: false, pending: false };
   const useLive = () => useSyncExternalStore(m.live.subscribe, m.live.version);
   return {
     useMyMemberships: () => {
@@ -74,6 +75,18 @@ vi.mock('../data/hooks', async () => {
     useCampaignNotes: (id: string | null) => {
       useLive();
       return id ? (m.data.notes[id] ?? loading) : loading;
+    },
+    useCampaignSharedCreatures: (id: string | null) => {
+      useLive();
+      return id ? (m.data.sharedCreatures[id] ?? none) : loading;
+    },
+    useMySharedCreatures: (id: string | null, uid: string | null) => {
+      useLive();
+      return id && uid ? (m.data.mySharedCreatures[id] ?? none) : loading;
+    },
+    useOwnCreatures: (id: string | null) => {
+      useLive();
+      return id ? (m.data.ownCreatures[id] ?? none) : loading;
     },
     useBestiary: () => {
       useLive();

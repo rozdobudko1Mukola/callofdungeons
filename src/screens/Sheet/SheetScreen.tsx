@@ -14,6 +14,7 @@ import { actions } from '../../data/actions';
 import { conditionList } from '../../domain/campaignConditions';
 import { useCampaign, useCharacter, useMyAppliedStates, usePrivateSheet, usePublicSheet } from '../../data/hooks';
 import { useDocView } from '../../data/listView';
+import { useHasNewCard, usePlayerBestiary } from '../../data/playerBestiary';
 import { useOnline } from '../../data/useOnline';
 import {
   endOrder,
@@ -98,8 +99,13 @@ export default function SheetScreen() {
     (location.state as { mode?: SheetMode } | null)?.mode === 'build' ? 'build' : 'play',
   );
 
-  // ← goes back where the player came from (home list), or home.
+  // ← goes back where the player came from (home list), or home; from the
+  // bestiary (0.9) to the home list, not into the bestiary again.
   const back = () => {
+    if ((location.state as { fromBestiary?: boolean } | null)?.fromBestiary) {
+      navigate(paths.characters);
+      return;
+    }
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx > 0) navigate(-1);
     else navigate(paths.home, { replace: true });
@@ -149,6 +155,7 @@ export default function SheetScreen() {
   return (
     <LoadedSheet
       character={character.data}
+      characterPending={character.pending}
       pub={pub.data}
       priv={priv}
       privKnown={privState.status === 'ready' || privState.status === 'missing'}
@@ -187,6 +194,8 @@ function BackButton({ onBack }: { onBack: () => void }) {
 
 type LoadedProps = {
   character: Character;
+  /** The character has writes the server does not have yet. */
+  characterPending: boolean;
   pub: PublicSheet;
   priv: PrivateSheet | null;
   /** The private part is known on the device (a document or none): the copy is complete. */
@@ -200,7 +209,7 @@ type LoadedProps = {
   onRetry: () => void;
 };
 
-function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, setMode, onBack, onRetry }: LoadedProps) {
+function LoadedSheet({ character, characterPending, pub, priv, privKnown, strip, synced, mode, setMode, onBack, onRetry }: LoadedProps) {
   const navigate = useNavigate();
   const online = useOnline();
   const tabs = useMemo(() => sheetTabs(pub, priv), [pub, priv]);
@@ -244,10 +253,15 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   // «Дані персонажа» (0.1.1): only in «Збірка».
   const [editingData, setEditingData] = useState(false);
   const inCampaign = character.campaignId !== null;
+  // The player's bestiary (0.9): the dot on ≡, own creatures for the copy and the deletion.
+  const bestiary = usePlayerBestiary(character, characterPending);
+  const ownCreatures = bestiary.own;
+  const newCard = useHasNewCard(character.id, bestiary.shared);
   const saveCopy = () => {
+    if (!ownCreatures) return;
     const file = backupFileName(character.name);
     try {
-      saveTextFile(file, JSON.stringify(makeBackup(character, pub, priv), null, 2));
+      saveTextFile(file, JSON.stringify(makeBackup(character, pub, priv, new Date(), ownCreatures), null, 2));
       notice.show(t.copySaved(file));
     } catch {
       notice.show(t.copyNotSaved);
@@ -256,9 +270,11 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   // Deletion works offline like any write; the rules refuse it for a
   // character in a campaign, and the menu greys it out then (28A).
   const deleteCharacter = () => {
-    if (deleting || inCampaign) return;
+    if (deleting || inCampaign || !ownCreatures) return;
     setDeleting(true);
-    actions.deleteCharacter({ id: character.id, characterCode: character.characterCode }).catch(() => undefined);
+    actions
+      .deleteCharacter({ id: character.id, characterCode: character.characterCode }, ownCreatures.map((c) => c.id))
+      .catch(() => undefined);
     navigate(paths.characters, { replace: true });
   };
   const removeBlock = useCallback(
@@ -477,8 +493,9 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
       <div ref={screenRef} className={tablet ? `${styles.screen} ${styles.tabletScreen}` : styles.screen} style={form ? { visibility: 'hidden' } : undefined}>
         <header className={styles.header}>
           <BackButton onBack={onBack} />
-          <button type="button" className={styles.headerButton} aria-label={t.menu} onClick={() => setMenu('menu')}>
+          <button type="button" className={styles.headerButton} aria-label={newCard ? uk.playerBestiary.menuButtonNew : t.menu} onClick={() => setMenu('menu')}>
             <Menu aria-hidden="true" />
+            {newCard && <span className={styles.headerDot} aria-hidden="true" />}
           </button>
           <div className={`${styles.who} ${styles.whoLoaded}`}>
             <h1 className={styles.nameRow}>
@@ -685,6 +702,9 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
           inCampaign={inCampaign}
           online={online}
           canSave={privKnown}
+          creaturesKnown={ownCreatures !== null}
+          newCard={newCard}
+          onBestiary={() => navigate(paths.playerBestiary.replace(':characterId', character.id))}
           onSave={() => {
             setMenu(null);
             saveCopy();
