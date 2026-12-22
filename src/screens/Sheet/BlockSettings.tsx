@@ -101,21 +101,21 @@ export function BlockSettingsSheet({ title, typeName, mode, visible, onRename, o
           />
         </div>
         {mode && (
-        <div className={styles.row}>
-          <div className={styles.rowText}>
-            <span className={styles.rowLabel}>{t.blockMode}</span>
-            <span className={styles.rowHint}>{mode === 'dynamic' ? t.modeHintDynamic : t.modeHintStatic}</span>
+          <div className={styles.row}>
+            <div className={styles.rowText}>
+              <span className={styles.rowLabel}>{t.blockMode}</span>
+              <span className={styles.rowHint}>{mode === 'dynamic' ? t.modeHintDynamic : t.modeHintStatic}</span>
+            </div>
+            <Segmented
+              label={t.blockMode}
+              value={mode}
+              onChange={onMode}
+              options={[
+                { value: 'static', label: t.modeStatic },
+                { value: 'dynamic', label: t.modeDynamic },
+              ]}
+            />
           </div>
-          <Segmented
-            label={t.blockMode}
-            value={mode}
-            onChange={onMode}
-            options={[
-              { value: 'static', label: t.modeStatic },
-              { value: 'dynamic', label: t.modeDynamic },
-            ]}
-          />
-        </div>
         )}
         <div className={styles.row}>
           <div className={styles.rowText}>
