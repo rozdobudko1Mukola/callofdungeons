@@ -28,6 +28,30 @@ import type { Block, Column, PrivateSheet, PublicSheet } from './types';
 
 const block = (over: object) => ({ type: 'text', title: 'Т', order: 0, mode: 'dynamic', locked: false, data: {}, ...over });
 
+describe('gridInOneRow (0.10, decision 270)', () => {
+  const cells = (n: number, over: Partial<b.GridCell> = {}) =>
+    Array.from({ length: n }, (_, i) => ({ name: 'СИЛ', value: '', note: '', ...(i === n - 1 ? over : {}) }));
+
+  it('GR-01, GR-02 / 4–6 short cells, empty or full / one row', () => {
+    for (const n of [4, 5, 6]) expect(b.gridInOneRow(cells(n))).toBe(true);
+    expect(b.gridInOneRow(cells(6, { name: 'МУДР', value: '+10', note: '(20)' }))).toBe(true);
+  });
+
+  it('GR-03 / one long name, value or note / 3 per row', () => {
+    for (const over of [{ name: 'МУДРІ' }, { value: '16 (+3)' }, { value: '+100' }, { note: 'рятун' }]) {
+      expect(b.gridInOneRow(cells(6, over))).toBe(false);
+    }
+  });
+
+  it('GR-04 / fewer than 4 or more than 6 cells / 3 per row', () => {
+    for (const n of [0, 1, 3, 7, 12]) expect(b.gridInOneRow(cells(n))).toBe(false);
+  });
+
+  it('length is counted in characters, not in UTF-16 units', () => {
+    expect(b.gridInOneRow(cells(6, { name: '𝟙𝟙𝟙𝟙' }))).toBe(true);
+  });
+});
+
 describe('sheet view', () => {
   it('BLK-1: new sheet: «Бій» with HP, tiles, «Стани», «Характеристики», «Зброя» (0.8); «Навички»; «Закляття» (0.7); «Нотатки» empty', () => {
     const tabs = sheetTabs(newPublicSheet(), null);
@@ -42,7 +66,7 @@ describe('sheet view', () => {
       'Характеристики',
       'Зброя',
     ]);
-    expect(tabs[1]!.items.map((i) => i.kind === 'block' && i.block.title)).toEqual(['Навички']);
+    expect(tabs[1]!.items.map((i) => i.kind === 'block' && i.block.title)).toEqual(['Навички й рятунки']);
     expect(tabs[2]!.items.map((i) => i.kind === 'block' && i.block.type)).toEqual(['spells']);
     expect(tabs[3]!.items).toEqual([]);
     expect(groupTiles(tabs[0]!.items).map((r) => r.kind)).toEqual(['system', 'tiles', 'system', 'block', 'block']);
@@ -332,7 +356,7 @@ describe('reordering (plan 3c, part 2)', () => {
     // Another block below it, from here and from another tab: it is stored where it is.
     expect(names(combat(apply(pub, b.reorder(old, abil, 'bottom')))).slice(-2)).toEqual(['speed', 'Характеристики']);
     const arrive = b.moveToTab(sheetTabs(pub, null), { kind: 'block', tabId: 'skills', blockId: 'skills' }, 'combat');
-    expect(names(combat(apply(pub, arrive))).slice(-2)).toEqual(['speed', 'Навички']);
+    expect(names(combat(apply(pub, arrive))).slice(-2)).toEqual(['speed', 'Навички й рятунки']);
     // To another tab.
     expect(b.moveToTab(sheetTabs(pub, null), speed, 'skills')).toContainEqual(
       { kind: 'system', key: 'speed', order: 1, column: 2, tabId: 'skills', absent: 'combat' },

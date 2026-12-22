@@ -17,7 +17,7 @@ import { useDocView } from '../../data/listView';
 import { useOnline } from '../../data/useOnline';
 import { conditionList, editableNames } from '../../domain/campaignConditions';
 import { LIMITS, normalizeText } from '../../domain/fields';
-import type { DistanceUnit, WeightUnit } from '../../domain/types';
+import type { DistanceUnit } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import { DeleteCampaignSheet } from './DeleteCampaignSheet';
 import { SaveCampaignCopy } from './SaveCampaignCopy';
@@ -120,9 +120,6 @@ export default function CampaignSettingsScreen({ pane = 'players' }: { pane?: Se
   const setDistance = (u: DistanceUnit) => {
     if (u !== data.settings.distanceUnit) actions.updateCampaign(campaignId, { distanceUnit: u }).catch(() => undefined);
   };
-  const setWeight = (u: WeightUnit) => {
-    if (u !== data.settings.weightUnit) actions.updateCampaign(campaignId, { weightUnit: u }).catch(() => undefined);
-  };
 
   return frame(
     {
@@ -171,20 +168,6 @@ export default function CampaignSettingsScreen({ pane = 'players' }: { pane?: Se
                 ]}
                 value={data.settings.distanceUnit}
                 onChange={setDistance}
-              />
-            </div>
-            <div className={styles.row}>
-              <span className={styles.rowLabel} aria-hidden="true">
-                {t.weight}
-              </span>
-              <Segmented
-                label={t.weight}
-                options={[
-                  { value: 'kg', label: t.kg },
-                  { value: 'lb', label: t.lb },
-                ]}
-                value={data.settings.weightUnit}
-                onChange={setWeight}
               />
             </div>
           </div>
