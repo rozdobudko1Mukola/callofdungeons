@@ -228,6 +228,24 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - R-HRD-11 / the campaign is deleted / R-SUL-01–08 / as before
 - R-HRD-12 / eve / every delete above / denied
 
+### Player's bestiary (0.9, decisions 250–252, 259)
+
+- R-SHC-01 / alice, bob's character in c1 / show, update, read, hide a card / allowed
+- R-SHC-02 / cards shown to bob and to another player / bob reads his own; asks for the other one directly / allowed; denied
+- R-SHC-03 / bob / write or delete a shown card / denied
+- R-SHC-04 / a stranger, the master of another campaign, signed out / read or write a card / denied
+- R-SHC-05 / alice / a card with the master's `notes`, on create and update / denied
+- R-SHC-06 / alice / a character outside the campaign, a wrong `ownerUid`, a wrong document id / denied
+- R-SHC-07 / alice / extra fields, fields over the limits, on create and update / denied
+- R-SHC-08 / shown card / remove the player and the cards in one batch / allowed
+- R-SHC-09 / one of the players is already removed / show to all in one batch / the whole batch is denied
+- R-PBS-01 / bob, character in a campaign and without one / create, read, change, delete an own creature / allowed
+- R-PBS-02 / the master, a stranger, signed out / read or write it / denied
+- R-PBS-03 / bob / extra fields, `notes`, fields over the limits / denied
+- R-PBS-04 / bob / a new character with 50 longest creatures in one batch / allowed
+- R-PBS-05 / bob / a creature of a character that does not exist / denied
+- R-PBS-06 / character without a campaign / delete it with its creatures in one batch / allowed
+
 ## Edge cases outside the rules (app tests)
 
 - Offline: a character or campaign created offline and rejected by the server on sync (risks 13, 15).
