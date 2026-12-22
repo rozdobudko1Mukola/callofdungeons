@@ -89,6 +89,7 @@ test('LP-10: offline, never opened before: taken, restart, network on: on the se
 }) => {
   await signUp(page, request, baseURL!, 'Марта');
   await waitForServiceWorker(page);
+  await expect(page.getByRole('heading', { name: 'Персонажів ще немає' })).toBeVisible(); // the list has been here once
   await context.setOffline(true);
   const id = await take(page, HEROES[2]!);
   await page.goto('/characters');
@@ -161,9 +162,9 @@ test('RC-06, RC-07, RC-08: a copy restores the same sheet; the master sees every
   const campaign = master.url().split('/').at(-1)!;
   const { characterCode } = (await stored(request, `characters/${id}`))!;
   await master.goto(`/campaigns/${campaign}/players/add`);
-  await master.getByRole('textbox').first().fill(characterCode);
-  await master.getByRole('button', { name: 'Знайти' }).click();
-  await master.getByRole('button', { name: 'Додати', exact: true }).click();
+  await master.getByRole('textbox', { name: /Код персонажа/ }).fill(characterCode);
+  await expect(master.getByRole('group', { name: /^Знайдено: Дорнар/ })).toBeVisible();
+  await master.getByRole('button', { name: 'Додати в кампанію' }).click();
   await expect.poll(async () => (await stored(request, `characters/${id}`))!.campaignId).toBe(campaign);
   await master.goto(`/campaigns/${campaign}/characters/${id}`);
   await expect(master.getByRole('heading', { level: 1, name: HEROES[1]!.name })).toBeVisible();
