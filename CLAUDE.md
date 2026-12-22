@@ -46,7 +46,7 @@ Never read `docs/DECISIONS.md`, `docs/CHANGELOG.md`, `docs/archive/` or `docs/ta
 
 ## Stack and commands
 
-React + Vite + TypeScript (strict), React Router, `vite-plugin-pwa`. Styles: `src/styles/tokens.css` + CSS Modules; no Tailwind, no CSS-in-JS, no hardcoded colors or sizes. Firebase JS SDK with thin hooks over `onSnapshot`; the Firestore offline cache is the only cache. Auth: Google button + email link, no passwords. Icons `lucide-react` (main) and `@tabler/icons-react` (stroke 1.75), imported one by one; fonts `@fontsource`. **No Cloud Functions, Cloud Storage or server code.**
+React + Vite + TypeScript (strict), React Router, `vite-plugin-pwa`. Styles: `src/styles/tokens.css` + CSS Modules; no Tailwind, no CSS-in-JS, no hardcoded colors or sizes. Firebase JS SDK with thin hooks over `onSnapshot`; the Firestore offline cache is the only cache. Auth: Google button + email and password from 0.10 (before it: email link). Icons `lucide-react` (main) and `@tabler/icons-react` (stroke 1.75), imported one by one; fonts `@fontsource`. **No Cloud Functions, Cloud Storage or server code.**
 
 ```
 npm ci
