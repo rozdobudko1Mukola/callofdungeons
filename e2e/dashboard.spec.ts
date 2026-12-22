@@ -69,7 +69,7 @@ test('DASH-E1 (схема 3, 20B): empty dashboard; a player card appears live; 
   await expect(lit.getByText('· щойно змінилось')).toHaveCount(0, { timeout: 8_000 });
 
   // Later features do nothing; the card opens the read-only sheet.
-  await page.getByRole('link', { name: 'Бестіарій, буде у версії 0.5' }).click({ force: true });
+  await page.getByRole('link', { name: 'Нотатки, буде у версії 0.6' }).click({ force: true });
   await expect(page).toHaveURL(new RegExp(`/campaigns/${campaignId}$`));
   await lit.click();
   await expect(page).toHaveURL(new RegExp(`/campaigns/${campaignId}/characters/${CH}$`));

@@ -71,6 +71,10 @@ vi.mock('../data/hooks', async () => {
       useLive();
       return id ? (m.data.combats[id] ?? loading) : loading;
     },
+    useBestiary: () => {
+      useLive();
+      return m.data.bestiary;
+    },
     useCampaignAppliedStates: (id: string | null) => {
       useLive();
       return id ? (m.data.appliedStates[id] ?? { status: 'ready', data: [], fromCache: false, pending: false }) : loading;

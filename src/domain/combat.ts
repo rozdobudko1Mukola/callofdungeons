@@ -46,6 +46,10 @@ export type NpcEntry = {
   /** Batch ×N: the same group, numbers 1…N (44). */
   group: string | null;
   groupIndex: number | null;
+  /** 0.5: the creature of the master's bestiary this NPC was made from. */
+  creatureId?: string;
+  /** 0.5: speed as text («6 м, політ 18 м»); absent = empty. */
+  speed?: string;
 };
 
 export type Entry = PlayerEntry | NpcEntry;
@@ -101,6 +105,8 @@ export function parseEntry(id: string, v: unknown): Entry | null {
       notes: typeof d.notes === 'string' ? d.notes : '',
       group: typeof d.group === 'string' ? d.group : null,
       groupIndex: numOrNull(d.groupIndex),
+      ...(typeof d.creatureId === 'string' && d.creatureId !== '' ? { creatureId: d.creatureId } : {}),
+      ...(typeof d.speed === 'string' && d.speed !== '' ? { speed: d.speed } : {}),
     };
   }
   return null;
@@ -139,6 +145,8 @@ export function entryData(e: Entry): Data {
     notes: e.notes,
     group: e.group,
     groupIndex: e.groupIndex,
+    ...(e.creatureId ? { creatureId: e.creatureId } : {}),
+    ...(e.speed ? { speed: e.speed } : {}),
   };
 }
 

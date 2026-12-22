@@ -14,7 +14,7 @@ export type CampaignShellProps = {
   /** Line under the title: «Майстер · 5 гравців, 3 онлайн». */
   sub: ReactNode;
   /** Active item of the bottom menu; a sub-screen (10) has no menu. */
-  active: 'players' | 'campaign' | 'combat' | null;
+  active: 'players' | 'campaign' | 'combat' | 'bestiary' | null;
   /** Buttons on the right of the header (combat: sort, «Завершити бій»). */
   actions?: ReactNode;
   /** Pinned under the header, above the banners (combat: «Наступний хід»). */
@@ -39,7 +39,7 @@ export type CampaignShellProps = {
 /**
  * Master's campaign screens (spec розд. 4–5): ← «На головний екран», campaign
  * name and a line under it, the content and the bottom menu «Гравці»,
- * «Нотатки», «Кампанія», «Бій» (0.2), «Бестіарій». Later items are grey and do nothing.
+ * «Нотатки», «Кампанія», «Бій» (0.2), «Бестіарій» (0.5). Later items are grey and do nothing.
  */
 export function CampaignShell({
   campaignId,
@@ -93,7 +93,7 @@ export function CampaignNav({
   running,
 }: {
   campaignId: string;
-  active: 'players' | 'campaign' | 'combat';
+  active: 'players' | 'campaign' | 'combat' | 'bestiary';
   running?: boolean;
 }) {
   const combat = useCombat(running === undefined ? campaignId : null);
@@ -101,7 +101,7 @@ export function CampaignNav({
   return (
     <nav className={styles.nav} aria-label={t.label}>
       <NavItem icon={Users} label={t.players} to={paths.dashboard.replace(':campaignId', campaignId)} current={active === 'players'} />
-      <LaterItem icon={NotebookPen} label={t.notes} version="0.5" />
+      <LaterItem icon={NotebookPen} label={t.notes} version="0.6" />
       <NavItem
         icon={Settings}
         label={t.campaign}
@@ -115,7 +115,12 @@ export function CampaignNav({
         current={active === 'combat'}
         marker={isRunning ? t.combatRunning : undefined}
       />
-      <LaterItem icon={Skull} label={t.bestiary} version="0.5" />
+      <NavItem
+        icon={Skull}
+        label={t.bestiary}
+        to={paths.bestiary.replace(':campaignId', campaignId)}
+        current={active === 'bestiary'}
+      />
     </nav>
   );
 }
