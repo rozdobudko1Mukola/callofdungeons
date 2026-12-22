@@ -21,11 +21,9 @@ import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } 
 import { CSS } from '@dnd-kit/utilities';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  canGoToTab,
   splitColumns,
   tabUnits,
   unitTarget,
-  unitType,
   type MoveTarget,
   type TabView,
   type Unit,
@@ -211,14 +209,8 @@ export function SheetDrag({ enabled, layout, combat, right, system, onDrop, chil
   };
   const tabOf = (c: ContainerId) => (c === 'L' ? combat : right);
   const columnOf = (c: ContainerId): Column | null => (c === 'R1' ? 1 : c === 'R2' ? 2 : null);
-  // «Нотатки» take no non-text block from «Бій» (decision 14): no place, the card returns.
-  const allowed = (c: ContainerId, key: string) => {
-    const unit = units.get(key);
-    const tab = tabOf(c);
-    if (!unit || !tab) return false;
-    const home = base.L?.includes(key) ? 'L' : 'R';
-    return (c === 'L') === (home === 'L') || canGoToTab(unitType(unit), tab.id);
-  };
+  // Every tab takes every block (245); a block or a tab deleted meanwhile has no place.
+  const allowed = (c: ContainerId, key: string) => units.has(key) && !!tabOf(c);
 
   const end = () => {
     lastEnd.current = Date.now();

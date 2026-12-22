@@ -33,14 +33,20 @@ import {
   changeSystemValue,
   changeSpeed,
   addBlock,
+  createTab,
   deleteBlock,
+  deleteTab,
+  renameTab,
   moveBlock,
   placeBlocks,
   restoreBlock,
 } from '../src/data/batches/sheet';
 import { findTarget, moveToTab, newBlock, reorder, sheetTabs, tabMovePlan, type MoveTarget } from '../src/domain/blocks';
 import { newPublicSheet, newSpeedBlock } from '../src/domain/sheet';
-import { parseCharacterCode } from '../src/domain/parse';
+import { parseCharacterCode, parsePrivateSheet, parsePublicSheet } from '../src/domain/parse';
+import { makeBackup } from '../src/domain/backup';
+import { readBackup } from '../src/domain/restore';
+import { newTabId, tabRemoval } from '../src/domain/tabs';
 import { isValidCode } from '../src/domain/code';
 import { applyState, endCombat, removeAppliedState, startCombat, updateCombat } from '../src/data/batches/combat';
 import { addNpcsUpdate, appliedStateId, parseCombat, nextTurnUpdate, visibleEntries } from '../src/domain/combat';
@@ -983,4 +989,109 @@ describe('session notes (0.6)', () => {
     expect(await list(k.id)).toEqual([]);
     expect(await exists(`campaigns/${k.id}`)).toBe(false);
   }, 30_000);
+});
+
+describe('own tabs (0.7, decision 236)', () => {
+  /** bob's character in alice's campaign: «Нотатки» with 2 visible and 1 hidden block. */
+  async function withNotes() {
+    const c = await newCharacter('bob');
+    const text = (title: string) => ({ ...newBlock('text', title, 0) });
+    const notes = { title: 'Нотатки', order: 2 };
+    await addBlock(as('bob'), c.id, { sheet: 'public', tabId: 'notes', blockId: 'a' }, notes, text('А'));
+    await addBlock(as('bob'), c.id, { sheet: 'public', tabId: 'notes', blockId: 'b' }, notes, text('Б'));
+    // «Видно майстру» off, as ⚙ does it.
+    const hidden = { sheet: 'public', tabId: 'notes', blockId: 'p' } as const;
+    await addBlock(as('bob'), c.id, hidden, notes, text('Таємне'));
+    await moveBlock(as('bob'), c.id, { ref: hidden, block: text('Таємне'), tab: notes, dropPublicTab: false });
+    return c;
+  }
+  const sheets = async (id: string) => {
+    const priv = await read(`characters/${id}/sheet/private`);
+    return { pub: parsePublicSheet((await read(`characters/${id}/sheet/public`))!), priv: priv ? parsePrivateSheet(priv) : null };
+  };
+  const removalOf = async (id: string, tabId: string) => {
+    const { pub, priv } = await sheets(id);
+    return tabRemoval(pub, priv, sheetTabs(pub, priv), tabId)!;
+  };
+
+  it('B-TAB-01 (TB-01, TB-04) / bob / create «Інвентар», rename it and «Нотатки» in both documents / accepted; blocks unchanged', async () => {
+    const c = await withNotes();
+    const id = newTabId();
+    await createTab(as('bob'), c.id, id, { title: 'Інвентар', order: 3 });
+    const before = await sheets(c.id);
+    expect(before.pub.tabs[id]).toEqual({ title: 'Інвентар', order: 3, blocks: {} });
+    await renameTab(as('bob'), c.id, id, 'Речі', ['public']);
+    await renameTab(as('bob'), c.id, 'notes', 'Щоденник', ['public', 'private']);
+    const after = await sheets(c.id);
+    expect(after.pub.tabs[id]!.title).toBe('Речі');
+    expect([after.pub.tabs.notes!.title, after.priv!.tabs.notes!.title]).toEqual(['Щоденник', 'Щоденник']);
+    expect(after.pub.tabs.notes!.blocks).toEqual(before.pub.tabs.notes!.blocks);
+    expect(after.priv!.tabs.notes!.blocks).toEqual(before.priv!.tabs.notes!.blocks);
+  });
+
+  it('B-TAB-02 (TB-07, TB-08, TB-19) / КЗ and «Стани» with one state in «Нотатки» / delete the tab / both documents; system blocks end «Основна» with their values; the card is unchanged', async () => {
+    const c = await withNotes();
+    const db = as('bob');
+    await changeSystemValue(db, c.id, 'ac', 17);
+    await updateDoc(doc(db, `characters/${c.id}/sheet/public`), {
+      'system.ac.tabId': 'notes',
+      'system.ac.order': 5,
+      'system.conditions.tabId': 'notes',
+      'system.conditions.order': 6,
+      'system.conditions.data.items': ['Отруєний'],
+    });
+    const card = (await read(`characters/${c.id}`))!.summary;
+    const removal = await removalOf(c.id, 'notes');
+    expect(removal.blocks).toBe(3);
+    await deleteTab(db, c.id, removal, ['public', 'private']);
+    const { pub, priv } = await sheets(c.id);
+    expect(pub.tabs.notes).toBeUndefined();
+    expect(priv!.tabs.notes).toBeUndefined();
+    expect(sheetTabs(pub, priv)[0]!.items.slice(-2).map((i) => (i.kind === 'system' ? i.key : i.kind))).toEqual(['ac', 'conditions']);
+    expect(pub.system.ac.data.value).toBe(17);
+    expect((await read(`characters/${c.id}/sheet/public`))!.system.conditions.data).toEqual({ items: ['Отруєний'], exhaustion: 0 });
+    expect((await read(`characters/${c.id}`))!.summary).toEqual(card);
+  });
+
+  it('B-TAB-03 (TB-11) / one of the two writes is refused / delete / nothing changed in either document', async () => {
+    const c = await withNotes();
+    const before = [await read(`characters/${c.id}/sheet/public`), await read(`characters/${c.id}/sheet/private`)];
+    const removal = await removalOf(c.id, 'notes');
+    // The private sheet is gone on the server: its part of the batch cannot be applied.
+    await admin((db) => deleteDoc(doc(db, `characters/${c.id}/sheet/private`)));
+    await expect(deleteTab(as('bob'), c.id, removal, ['public', 'private'])).rejects.toThrow();
+    expect(await read(`characters/${c.id}/sheet/public`)).toEqual(before[0]);
+    await admin((db) => setDoc(doc(db, `characters/${c.id}/sheet/private`), before[1]!));
+    await deleteTab(as('bob'), c.id, removal, ['public', 'private']);
+    expect((await sheets(c.id)).pub.tabs.notes).toBeUndefined();
+  });
+
+  it('B-TAB-04 (TB-12) / the tab is deleted on device A / late value, rename and order from device B / no tab, no crash; a new copy restores', async () => {
+    const c = await withNotes();
+    const db = as('bob');
+    await deleteTab(db, c.id, await removalOf(c.id, 'notes'), ['public', 'private']);
+    const ref = { sheet: 'public', tabId: 'notes', blockId: 'a' } as const;
+    await changeBlockData(db, c.id, ref, { text: 'пізно' });
+    await changeBlockProps(db, c.id, ref, { title: 'Пізно' });
+    await renameTab(db, c.id, 'notes', 'Пізно', ['public']);
+    expect((await read(`characters/${c.id}/sheet/public`))!.tabs.notes).toBeDefined();
+    const { pub, priv } = await sheets(c.id);
+    expect(sheetTabs(pub, priv).map((t) => t.id)).toEqual(['combat', 'skills']);
+    const copy = makeBackup(meta('Арін'), pub, priv);
+    expect(readBackup(JSON.stringify(copy)).ok).toBe(true);
+  });
+
+  it('B-TAB-05 (TB-14) / master of the campaign, a stranger / create, rename, delete a tab / denied', async () => {
+    const c = await withNotes();
+    const k = await newCampaign();
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    const removal = await removalOf(c.id, 'notes');
+    for (const uid of ['alice', 'carol']) {
+      await assertFails(createTab(as(uid), c.id, newTabId(), { title: 'Чужа', order: 3 }));
+      await assertFails(renameTab(as(uid), c.id, 'notes', 'Чужа', ['public']));
+      await assertFails(deleteTab(as(uid), c.id, removal, ['public', 'private']));
+      await assertFails(getDoc(doc(as(uid), `characters/${c.id}/sheet/private`)));
+    }
+    expect((await sheets(c.id)).pub.tabs.notes!.title).toBe('Нотатки');
+  });
 });

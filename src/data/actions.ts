@@ -16,9 +16,12 @@ import {
   changeDeathSaves,
   changeSpeed,
   changeSystemValue,
+  createTab,
   deleteBlock,
+  deleteTab,
   moveBlock,
   placeBlocks,
+  renameTab,
   restoreBlock,
 } from './batches/sheet';
 
@@ -54,6 +57,9 @@ export const actions = {
   moveBlock: bind(moveBlock),
   placeBlocks: bind(placeBlocks),
   addBlock: bind(addBlock),
+  createTab: bind(createTab),
+  renameTab: bind(renameTab),
+  deleteTab: bind(deleteTab),
   changeDisplayName: bind(changeDisplayName),
   startCombat: bind(startCombat),
   updateCombat: bind(updateCombat),

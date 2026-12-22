@@ -482,13 +482,6 @@ describe('free layout: columns of the right part (0.2.1, decisions 86–92)', ()
     ]);
   });
 
-  it('DL-10 / «Нотатки» / grid or system block / refused; text allowed', () => {
-    expect(b.canGoToTab('grid', 'notes')).toBe(false);
-    expect(b.canGoToTab(null, 'notes')).toBe(false);
-    expect(b.canGoToTab('text', 'notes')).toBe(true);
-    expect(b.canGoToTab('grid', 'skills')).toBe(true);
-  });
-
   it('DL-12 / drop at its own place / nothing to write', () => {
     const t = tab(skills([['a', 1], ['b', 2]]));
     expect(b.dropUnit([t], target('b'), 'skills', 2, 0)).toEqual([]);

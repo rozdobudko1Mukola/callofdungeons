@@ -4,6 +4,7 @@
 import { deleteField, doc, FieldPath, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import type { BlockRef, OrderChange, TabMovePlan } from '../../domain/blocks';
 import { newSpeedBlock, SHEET_SCHEMA_VERSION } from '../../domain/sheet';
+import type { TabRemoval } from '../../domain/tabs';
 import type { Block } from '../../domain/types';
 
 export type TileKey = 'ac' | 'passivePerception' | 'initiativeBonus';
@@ -195,6 +196,52 @@ export function placeBlocks(
         for (const [blockId, block] of Object.entries(arriving[sheet]))
           updates[sheet].push(new FieldPath('tabs', move.toTabId, 'blocks', blockId), block);
     }
+  }
+  const batch = writeBatch(db);
+  for (const sheet of ['public', 'private'] as const) {
+    const [first, value, ...more] = updates[sheet] as [FieldPath, unknown, ...unknown[]];
+    if (first) batch.update(sheetDoc(db, characterId, sheet), first, value, ...more);
+  }
+  return batch.commit();
+}
+
+// ---------- own tabs (0.7, decision 236) ----------
+
+const tabPath = (tabId: string, ...rest: string[]) => new FieldPath('tabs', tabId, ...rest);
+
+/** «Нова вкладка»: empty, in the public sheet; the private one gets it with its first hidden block. */
+export function createTab(db: Firestore, characterId: string, tabId: string, tab: { title: string; order: number }): Promise<void> {
+  return updateDoc(sheetDoc(db, characterId, 'public'), tabPath(tabId), { ...tab, blocks: {} });
+}
+
+/** «Перейменувати»: the title in every document that has the tab, one batch. */
+export function renameTab(
+  db: Firestore,
+  characterId: string,
+  tabId: string,
+  title: string,
+  sheets: readonly BlockRef['sheet'][],
+): Promise<void> {
+  const batch = writeBatch(db);
+  for (const sheet of sheets) batch.update(sheetDoc(db, characterId, sheet), tabPath(tabId, 'title'), title);
+  return batch.commit();
+}
+
+/**
+ * «Видалити» (scenario 20): the tab leaves both documents and its system
+ * blocks go to the end of «Основна», in one batch: whole or not at all.
+ * `sheets`: the documents that have the tab.
+ */
+export function deleteTab(
+  db: Firestore,
+  characterId: string,
+  removal: TabRemoval,
+  sheets: readonly BlockRef['sheet'][],
+): Promise<void> {
+  const updates: Record<BlockRef['sheet'], unknown[]> = { public: [], private: [] };
+  for (const sheet of sheets) updates[sheet].push(tabPath(removal.tabId), deleteField());
+  for (const { key, order } of removal.system) {
+    updates.public.push(new FieldPath('system', key, 'tabId'), removal.mainTabId, new FieldPath('system', key, 'order'), order);
   }
   const batch = writeBatch(db);
   for (const sheet of ['public', 'private'] as const) {

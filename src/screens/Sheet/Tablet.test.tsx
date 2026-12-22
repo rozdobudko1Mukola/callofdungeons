@@ -113,15 +113,14 @@ describe('sheet on a tablet', () => {
     );
   });
 
-  it('TAB-6 / landscape, «Збірка» / move «Стани» to «Навички» / the menu lists «Навички», not «Нотатки» (decision 14); one write', async () => {
+  it('TAB-6 / landscape, «Збірка» / move «Стани» to «Навички» / the menu lists every other tab (245); one write', async () => {
     vi.mocked(actions.placeBlocks).mockResolvedValue(undefined);
     open(1180, 'build');
     await userEvent.click(within(left()).getByRole('button', { name: 'Перемістити блок «Стани»' }));
     await userEvent.click(screen.getByRole('button', { name: 'В іншу вкладку…' }));
     const step = screen.getByRole('dialog', { name: 'В іншу вкладку' });
     const names = within(step).getAllByRole('button').map((b) => b.textContent);
-    expect(names).toContain('Навички');
-    expect(names).not.toContain('Нотатки');
+    expect(names).toEqual(expect.arrayContaining(['Навички', 'Нотатки']));
     await userEvent.click(within(step).getByRole('button', { name: 'Навички' }));
     expect(actions.placeBlocks).toHaveBeenCalledTimes(1);
   });

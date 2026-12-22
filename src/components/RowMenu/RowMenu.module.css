@@ -119,6 +119,17 @@
   font: var(--text-body);
 }
 
+.plain {
+  gap: 0;
+}
+
+.plain .action {
+  justify-content: flex-start;
+  gap: var(--space-3);
+  border-color: transparent;
+  background: transparent;
+}
+
 @media (hover: hover) {
   .popover .action:hover:not(:disabled) {
     background: var(--surface);

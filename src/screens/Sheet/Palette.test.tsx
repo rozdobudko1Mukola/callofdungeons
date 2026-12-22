@@ -40,6 +40,7 @@ function open(pub = sheet(), priv: PrivateSheet | null = null, mode: 'build' | '
   return renderApp(signedIn(), [{ pathname: '/characters/c1', state: { mode } }]);
 }
 
+const PALETTE = ['Число', 'Ресурс ±', 'Слоти', 'Сітка', 'Текст', 'Список'];
 const region = (name: string) => screen.getByRole('region', { name });
 const block = (over: Partial<Block>): Block => ({
   type: 'text',
@@ -66,7 +67,7 @@ describe('palette «Додати блок»', () => {
     open();
     const palette = region('Додати блок');
     const buttons = within(palette).getAllByRole('button');
-    expect(buttons.map((b) => b.textContent)).toEqual(['Число', 'Ресурс ±', 'Слоти', 'Сітка', 'Текст', 'Список']);
+    expect(buttons.map((b) => b.textContent)).toEqual(PALETTE);
     expect(within(palette).getByText('Список записів · з 0.8').tagName).toBe('SPAN');
     await userEvent.click(screen.getByRole('button', { name: 'Гра' }));
     expect(screen.queryByRole('region', { name: 'Додати блок' })).not.toBeInTheDocument();
@@ -145,20 +146,20 @@ describe('palette «Додати блок»', () => {
     }
   });
 
-  it('PAL-4 / NT-01 / NT-05 / empty «Нотатки», offline / «Текст» / only «Текст» offered; written at order 0 (queued offline)', async () => {
+  it('PAL-4 / TB-16 (245) / empty «Нотатки», offline / «Список» / the same types as in «Навички»; written at order 0 (queued offline)', async () => {
     setOnline(false);
     open();
     await userEvent.click(screen.getByRole('tab', { name: 'Нотатки' }));
     expect(screen.getByText('Додайте блок')).toBeInTheDocument();
     const palette = region('Додати блок');
-    expect(within(palette).getAllByRole('button').map((b) => b.textContent)).toEqual(['Текст']);
-    expect(within(palette).queryByText('Список записів · з 0.8')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Текст»' }));
+    expect(within(palette).getAllByRole('button').map((b) => b.textContent)).toEqual(PALETTE);
+    expect(within(palette).getByText('Список записів · з 0.8')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Список»' }));
     expect(actions.addBlock).toHaveBeenCalledWith(
       'c1',
       expect.objectContaining({ sheet: 'public', tabId: 'notes' }),
       { title: 'Нотатки', order: 2 },
-      expect.objectContaining({ order: 0 }),
+      expect.objectContaining({ type: 'list', order: 0 }),
     );
   });
 
