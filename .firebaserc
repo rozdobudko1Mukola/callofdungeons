@@ -7,9 +7,6 @@
       "hosting": {
         "prod": [
           "callofdungeons"
-        ],
-        "test": [
-          "callofdungeons-test"
         ]
       }
     }
