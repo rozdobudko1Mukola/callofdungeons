@@ -15,6 +15,7 @@ import type {
 } from './types';
 import { readSpeed } from './speed';
 import { wholeSpells } from './spells';
+import { wholeWeapons } from './weapons';
 import { COMBAT_TAB, DEFAULT_ABILITY_NAMES, DEFAULT_CONDITIONS } from './sheet';
 
 type Data = Record<string, unknown>;
@@ -113,10 +114,18 @@ export function parseCharacterCode(code: string, d: Data): CharacterCodeDoc {
   };
 }
 
+/** A block of spells or weapons without leftovers; any other as it is. */
+function wholeBlock(b: unknown): unknown {
+  const o = obj(b);
+  if (o.type === 'spells') return { ...o, data: wholeSpells(o.data) };
+  if (o.type === 'weapons') return { ...o, data: wholeWeapons(o.data) };
+  return b;
+}
+
 /**
  * Tabs as stored, without leftovers (risk 30): a tab deleted on one device and
  * edited offline on another comes back without `title` or `order`, a block
- * without `type`; the same with a single spell. The sheet, the read-only sheet
+ * without `type`; the same with a single spell or weapon. The sheet, the read-only sheet
  * and the backup never see them.
  */
 function parseTabs(v: unknown): Record<string, Tab> {
@@ -127,7 +136,7 @@ function parseTabs(v: unknown): Record<string, Tab> {
     if (id !== COMBAT_TAB && (!str(t.title) || typeof t.order !== 'number')) continue;
     const blocks = Object.entries(obj(t.blocks))
       .filter(([, b]) => typeof obj(b).type === 'string')
-      .map(([blockId, b]) => [blockId, obj(b).type === 'spells' ? { ...obj(b), data: wholeSpells(obj(b).data) } : b]);
+      .map(([blockId, b]) => [blockId, wholeBlock(b)]);
     out[id] = { title: str(t.title), order: num(t.order), blocks: Object.fromEntries(blocks) as Tab['blocks'] };
   }
   return out;

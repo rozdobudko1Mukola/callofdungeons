@@ -1,4 +1,4 @@
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useId, useState } from 'react';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
@@ -8,6 +8,7 @@ import { EXAMPLE_SPELLS } from '../../domain/exampleSpells';
 import { isBareSpell, SPELLS_MAX, spellGroups, spellsOf, type Spell } from '../../domain/spells';
 import type { Block } from '../../domain/types';
 import { uk } from '../../strings/uk';
+import { AddRecord } from './AddRecord';
 import { useSheet } from './sheetContext';
 import styles from './Spells.module.css';
 
@@ -32,7 +33,7 @@ export function SpellsBody({ block, blockRef }: { block: Block; blockRef: BlockR
         <p className={styles.emptyText}>{mode === 'build' ? t.emptyBuild : t.emptyPlay}</p>
         {build && (
           <>
-            <AddSpell primary blockId={blockRef.blockId} full={build.total >= SPELLS_MAX} onAdd={() => build.openForm(blockRef, null)} />
+            <AddRecord primary label={t.add} blockId={blockRef.blockId} limit={build.total >= SPELLS_MAX ? t.limit : null} onAdd={() => build.openForm(blockRef, null)} />
             <Examples
               full={build.total + EXAMPLE_SPELLS.length > SPELLS_MAX}
               // Fixed ids in one write: a second quick tap writes the same five.
@@ -51,7 +52,7 @@ export function SpellsBody({ block, blockRef }: { block: Block; blockRef: BlockR
 
   return (
     <>
-      {build && <AddSpell blockId={blockRef.blockId} full={build.total >= SPELLS_MAX} onAdd={() => build.openForm(blockRef, null)} />}
+      {build && <AddRecord label={t.add} blockId={blockRef.blockId} limit={build.total >= SPELLS_MAX ? t.limit : null} onAdd={() => build.openForm(blockRef, null)} />}
       {spellGroups(list).map((g) => (
         <section key={g.level ?? 'none'} aria-label={t.group(g.level)}>
           <h3 className={styles.group}>{t.group(g.level)}</h3>
@@ -100,30 +101,6 @@ export function SpellsBody({ block, blockRef }: { block: Block; blockRef: BlockR
         />
       )}
     </>
-  );
-}
-
-function AddSpell({ primary, blockId, full, onAdd }: { primary?: boolean; blockId: string; full: boolean; onAdd: () => void }) {
-  const id = useId();
-  return (
-    <div className={styles.add}>
-      <Button
-        variant={primary ? 'primary' : 'secondary'}
-        block
-        data-spell-add={blockId}
-        disabled={full}
-        aria-describedby={full ? id : undefined}
-        onClick={onAdd}
-      >
-        <Plus aria-hidden="true" />
-        {t.add}
-      </Button>
-      {full && (
-        <p id={id} className={styles.hint}>
-          {t.limit}
-        </p>
-      )}
-    </div>
   );
 }
 

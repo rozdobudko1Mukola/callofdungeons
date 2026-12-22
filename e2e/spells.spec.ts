@@ -263,7 +263,7 @@ test('SP-07, SP-08: at 360 px: targets ≥ 44 px, the keyboard, no sideways scro
     );
     expect(small).toEqual([]);
   };
-  await check('[data-spell], [data-spell-add]');
+  await check('[data-spell], [data-record-add]');
   await page.locator('[data-spell]').first().focus();
   await page.keyboard.press('Enter');
   await check('[role=dialog] button');

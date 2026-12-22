@@ -71,7 +71,7 @@ export function newBlockId(): string {
  * Minimal block set of a new character (spec розд. 3, v30; DATA_MODEL_v10
  * розд. 3): tabs «Основна», «Навички», «Закляття» (0.7), «Нотатки». In «Бій» the six system blocks
  * (ХП, КЗ · Ініціатива · Пас. уваж. at 0, Швидкість not filled in, then «Стани» empty) and the regular
- * grid «Характеристики»; in «Навички» the regular list «Навички»; in «Закляття» an empty
+ * grid «Характеристики» with an empty block of weapons after it (0.8); in «Навички» the regular list «Навички»; in «Закляття» an empty
  * block of spells. Everything
  * unlocked, because a new sheet opens in «Збірка»; no default values.
  */
@@ -103,13 +103,14 @@ export function newPublicSheet(newId: () => string = newBlockId): PublicSheet {
       data: { items: [], exhaustion: 0 },
     },
   };
+  const [abilities, skills, spells, weapons] = [newId(), newId(), newId(), newId()];
   return {
     schemaVersion: SHEET_SCHEMA_VERSION,
     system,
     tabs: {
-      [COMBAT_TAB]: { title: COMBAT_TAB_TITLE, order: 0, blocks: { [newId()]: abilitiesBlock() } },
-      [SKILLS_TAB]: { title: 'Навички', order: 1, blocks: { [newId()]: skillsBlock() } },
-      [SPELLS_TAB]: { title: 'Закляття', order: 2, blocks: { [newId()]: spellsBlock() } },
+      [COMBAT_TAB]: { title: COMBAT_TAB_TITLE, order: 0, blocks: { [abilities]: abilitiesBlock(), [weapons]: weaponsBlock() } },
+      [SKILLS_TAB]: { title: 'Навички', order: 1, blocks: { [skills]: skillsBlock() } },
+      [SPELLS_TAB]: { title: 'Закляття', order: 2, blocks: { [spells]: spellsBlock() } },
       [NOTES_TAB]: { title: 'Нотатки', order: 3, blocks: {} },
     },
   };
@@ -125,6 +126,11 @@ function abilitiesBlock(): Block {
     locked: false,
     data: { cells: DEFAULT_ABILITY_NAMES.map((name) => ({ name, value: '', note: '' })) },
   };
+}
+
+/** «Зброя» (0.8, decision 247): empty, after «Характеристики»; the player fills it or deletes it. */
+function weaponsBlock(): Block {
+  return { type: 'weapons', title: 'Зброя', order: 7, mode: 'static', locked: false, data: { items: {} } };
 }
 
 /** «Закляття» (0.7, decision 236): empty; the player fills it or deletes it with the tab. */

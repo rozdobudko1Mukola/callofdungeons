@@ -101,6 +101,10 @@ export const actions = {
   addSpells: vi.fn(),
   changeSpell: vi.fn(),
   deleteSpell: vi.fn(),
+  addWeapon: vi.fn(),
+  changeWeapon: vi.fn(),
+  orderWeapons: vi.fn(),
+  deleteWeapon: vi.fn(),
   changeDisplayName: vi.fn(),
   startCombat: vi.fn(),
   updateCombat: vi.fn(),
@@ -139,7 +143,7 @@ export function resetMocks() {
   data.notes = {};
   privateSheetReads.length = 0;
   for (const fn of Object.values(actions)) fn.mockReset();
-  for (const key of ['changeHp', 'changeSystemValue', 'changeSpeed', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'createTab', 'renameTab', 'deleteTab', 'addSpells', 'changeSpell', 'deleteSpell', 'deleteCharacter', 'updateCharacterMeta', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'unlinkFromDeletedCampaign', 'addCharacter', 'changeDisplayName', 'startCombat', 'updateCombat', 'endCombat', 'applyState', 'removeAppliedState', 'updateConditionList', 'updateCardOrder', 'deleteCreature', 'createNote', 'updateNote', 'pinNote', 'deleteNote', 'restoreNote'] as const) {
+  for (const key of ['changeHp', 'changeSystemValue', 'changeSpeed', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'createTab', 'renameTab', 'deleteTab', 'addSpells', 'changeSpell', 'deleteSpell', 'addWeapon', 'changeWeapon', 'orderWeapons', 'deleteWeapon', 'deleteCharacter', 'updateCharacterMeta', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'unlinkFromDeletedCampaign', 'addCharacter', 'changeDisplayName', 'startCombat', 'updateCombat', 'endCombat', 'applyState', 'removeAppliedState', 'updateConditionList', 'updateCardOrder', 'deleteCreature', 'createNote', 'updateNote', 'pinNote', 'deleteNote', 'restoreNote'] as const) {
     actions[key].mockResolvedValue(undefined);
   }
   actions.saveCreature.mockImplementation((_uid, _input, edited) => ({ id: edited?.id ?? 'new1', committed: Promise.resolve() }));

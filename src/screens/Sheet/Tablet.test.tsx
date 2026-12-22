@@ -5,7 +5,7 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { newPublicSheet } from '../../domain/sheet';
+import { sheetBefore08 } from '../../test/sheets';
 import type { PrivateSheet, PublicSheet } from '../../domain/types';
 import { actions, data, ready } from '../../test/mocks';
 import { renderApp, setOnline, setViewport, signedIn } from '../../test/session';
@@ -28,7 +28,7 @@ const character = {
 function sheet() {
   const ids = ['abil', 'skills'];
   let n = 0;
-  return newPublicSheet(() => ids[n++]!);
+  return sheetBefore08(() => ids[n++]!);
 }
 
 function open(width: number, mode: 'build' | 'play' = 'play', pub: PublicSheet = sheet(), priv: PrivateSheet | null = null) {

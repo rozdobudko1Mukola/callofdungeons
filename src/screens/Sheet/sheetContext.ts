@@ -3,12 +3,25 @@ import type { BlockRef, MoveTarget, RemovedRow } from '../../domain/blocks';
 import type { ConditionList } from '../../domain/campaignConditions';
 import type { Spell } from '../../domain/spells';
 import type { Block, DistanceUnit } from '../../domain/types';
+import type { Weapon } from '../../domain/weapons';
 
 /** «Гра», «Збірка», or the master's read-only sheet (26): nothing changes the sheet. */
 export type SheetMode = 'play' | 'build' | 'read';
 
 /** What ⚙ opens: a regular block (found again by tab and id) or system blocks. */
 export type SettingsTarget = MoveTarget;
+
+/** «Закляття» (0.7) and «Зброя» (0.8): what the owner's sheet does for the block. */
+export type RecordTools<T> = {
+  /** Items of the character in all its blocks: the limit counts them together. */
+  total: number;
+  /** The form: a new item (`null`) or «Змінити». */
+  openForm: (ref: BlockRef, item: T | null) => void;
+  /** Deletes at once; «Повернути» for 5 s. */
+  remove: (ref: BlockRef, item: T) => void;
+  /** «Перейти в «Збірку»» of an empty block in «Гра». */
+  toBuild: () => void;
+};
 
 export type SheetContextValue = {
   characterId: string;
@@ -36,17 +49,9 @@ export type SheetContextValue = {
   applied?: string[];
   /** The campaign's conditions list with descriptions (0.3, 125); null without a campaign. */
   conditionInfo?: ConditionList | null;
-  /** «Закляття» (0.7); absent in the master's sheet: the cards only show. */
-  spells?: {
-    /** Spells of the character in all its blocks: at most 100 together. */
-    total: number;
-    /** The form: a new spell (`null`) or «Змінити». */
-    openForm: (ref: BlockRef, spell: Spell | null) => void;
-    /** Deletes at once; «Повернути» for 5 s. */
-    remove: (ref: BlockRef, spell: Spell) => void;
-    /** «Перейти в «Збірку»» of an empty block in «Гра». */
-    toBuild: () => void;
-  };
+  /** Absent in the master's sheet: the cards only show. */
+  spells?: RecordTools<Spell>;
+  weapons?: RecordTools<Weapon>;
 };
 
 export const SheetContext = createContext<SheetContextValue>({

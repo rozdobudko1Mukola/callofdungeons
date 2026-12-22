@@ -4,8 +4,8 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { sheetBefore08 } from '../../test/sheets';
 import type { BlockRef } from '../../domain/blocks';
-import { newPublicSheet } from '../../domain/sheet';
 import type { Block, PrivateSheet, PublicSheet } from '../../domain/types';
 import { actions, data, ready } from '../../test/mocks';
 import { renderApp, setOnline, signedIn } from '../../test/session';
@@ -28,7 +28,7 @@ const character = {
 const ids = ['abil', 'skills'];
 function sheet(edit: (s: PublicSheet) => void = () => {}) {
   let n = 0;
-  const s = newPublicSheet(() => ids[n++]!);
+  const s = sheetBefore08(() => ids[n++]!);
   edit(s);
   return s;
 }
@@ -40,7 +40,7 @@ function open(pub = sheet(), priv: PrivateSheet | null = null, mode: 'build' | '
   return renderApp(signedIn(), [{ pathname: '/characters/c1', state: { mode } }]);
 }
 
-const PALETTE = ['Число', 'Ресурс ±', 'Слоти', 'Сітка', 'Текст', 'Список', 'Закляття'];
+const PALETTE = ['Число', 'Ресурс ±', 'Слоти', 'Сітка', 'Текст', 'Список', 'Закляття', 'Зброя'];
 const region = (name: string) => screen.getByRole('region', { name });
 const block = (over: Partial<Block>): Block => ({
   type: 'text',
@@ -63,12 +63,12 @@ function addLands() {
 }
 
 describe('palette «Додати блок»', () => {
-  it('PAL-1 / «Збірка» / open «Бій» / seven types as buttons, «Список записів · з 0.8» grey and not a button; «Гра» has no palette', async () => {
+  it('PAL-1 / «Збірка» / open «Бій» / eight types as buttons, nothing grey (248); «Гра» has no palette', async () => {
     open();
     const palette = region('Додати блок');
     const buttons = within(palette).getAllByRole('button');
     expect(buttons.map((b) => b.textContent)).toEqual(PALETTE);
-    expect(within(palette).getByText('Список записів · з 0.8').tagName).toBe('SPAN');
+    expect(within(palette).getAllByRole('listitem')).toHaveLength(PALETTE.length);
     await userEvent.click(screen.getByRole('button', { name: 'Гра' }));
     expect(screen.queryByRole('region', { name: 'Додати блок' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Перейти до гри' })).not.toBeInTheDocument();
@@ -138,6 +138,7 @@ describe('palette «Додати блок»', () => {
       ['Сітка', { type: 'grid', title: 'Сітка', mode: 'static', data: { cells: [] } }],
       ['Текст', { type: 'text', title: 'Текст', mode: 'static', data: { text: '' } }],
       ['Список', { type: 'list', title: 'Список', mode: 'static', data: { items: [] } }],
+      ['Зброя', { type: 'weapons', title: 'Зброя', mode: 'static', data: { items: {} } }],
     ];
     for (const [chip, b] of expected) {
       await userEvent.click(screen.getByRole('button', { name: `Додати блок «${chip}»` }));
@@ -153,7 +154,6 @@ describe('palette «Додати блок»', () => {
     expect(screen.getByText('Додайте блок')).toBeInTheDocument();
     const palette = region('Додати блок');
     expect(within(palette).getAllByRole('button').map((b) => b.textContent)).toEqual(PALETTE);
-    expect(within(palette).getByText('Список записів · з 0.8')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Список»' }));
     expect(actions.addBlock).toHaveBeenCalledWith(
       'c1',

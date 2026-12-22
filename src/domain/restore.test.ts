@@ -51,7 +51,7 @@ describe('restore from file (схема 24)', () => {
   });
 
   it('RST-3: a newer format or sheet version → newer', () => {
-    expect(readBackup(file((f) => (f.formatVersion = 4)))).toEqual({ ok: false, reason: 'newer' });
+    expect(readBackup(file((f) => (f.formatVersion = 5)))).toEqual({ ok: false, reason: 'newer' });
     expect(readBackup(file((f) => (f.public.schemaVersion = 2)))).toEqual({ ok: false, reason: 'newer' });
   });
 

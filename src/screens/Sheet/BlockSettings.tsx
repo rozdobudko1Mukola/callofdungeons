@@ -14,7 +14,7 @@ const t = uk.sheet;
 type RegularProps = {
   title: string;
   typeName: string;
-  /** Absent: the type has one mode only («Закляття», 0.7), so there is no «Режим». */
+  /** Absent: the type has one mode only («Закляття», «Зброя»), so there is no «Режим». */
   mode?: BlockMode;
   visible: boolean;
   onRename: (title: string) => void;

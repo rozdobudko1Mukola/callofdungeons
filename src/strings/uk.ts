@@ -941,6 +941,7 @@ export const uk = {
     marksHint: '○ без володіння · ● володіння · ◆ експертиза',
     emptyValue: 'порожньо', // screen reader only
     rowValueLabel: (name: string, value: string) => `${name}, число: ${value || 'порожньо'}. Змінити`, // screen reader only, not in spec
+    resourceValue: (cur: number, max: number) => (max > 0 ? `${cur} з ${max}` : `${cur}`), // screen reader only, inside `rowValueLabel`
     rowValueField: (name: string) => `${name}, число`, // screen reader only, not in spec
     // «Збірка»: regular blocks, ⚙ and deletion (spec розд. 3, 18, схема 25; DESIGN_SYSTEM BuildBlock, BlockSettingsSheet, Toast).
     blockTypes: {
@@ -951,6 +952,7 @@ export const uk = {
       text: 'текст',
       list: 'список',
       spells: 'закляття',
+      weapons: 'зброя',
     },
     modeWords: { static: 'статичний', dynamic: 'динамічний' },
     buildType: (type: string, mode: string) => `${type} · ${mode}`,
@@ -982,7 +984,7 @@ export const uk = {
     moveLabel: (title: string) => `Перемістити блок «${title}»`,
     moveUp: 'Вище',
     moveDown: 'Нижче',
-    /** Screen readers after «▲» / «▼» on a row (165). */
+    /** Screen readers after «▲» / «▼» on a row (165); the card of a weapon (0.8). */
     rowPlace: (n: number, count: number) => `Місце ${n} з ${count}`,
     moveTop: 'На початок',
     moveBottom: 'В кінець',
@@ -1036,10 +1038,9 @@ export const uk = {
     addBlockTitle: 'Додати блок',
     addBlockTo: (tab: string) => `Додати блок у «${tab}»`, // tablet: two palettes at once
     combatColumn: (tab: string) => `Колонка «${tab}»`, // tablet: left column
-    paletteChips: { number: 'Число', resource: 'Ресурс ±', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список', spells: 'Закляття' },
-    newBlockTitles: { number: 'Число', resource: 'Ресурс', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список', spells: 'Закляття' },
+    paletteChips: { number: 'Число', resource: 'Ресурс ±', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список', spells: 'Закляття', weapons: 'Зброя' },
+    newBlockTitles: { number: 'Число', resource: 'Ресурс', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список', spells: 'Закляття', weapons: 'Зброя' },
     addBlockLabel: (type: string, tab?: string) => `Додати блок «${type}»${tab ? ` у «${tab}»` : ''}`, // screen reader only
-    recordsLater: 'Список записів · з 0.8',
     // Locks (spec розд. 3; DESIGN_SYSTEM BuildBlock: lock / lock-open).
     toPlay: 'Перейти до гри',
     // Grid cells and slot levels in «Збірка» (not in spec, proposed in the PR).
@@ -1121,12 +1122,10 @@ export const uk = {
     // Form.
     newTitle: 'Нове закляття',
     editTitle: 'Змінити закляття',
-    close: 'Закрити',
     name: 'Назва',
     errName: 'Введіть назву закляття',
     levelField: 'Рівень',
     schoolField: 'Школа',
-    notSet: 'Не вказано',
     castingTimePlaceholder: '1 вчинок',
     rangePlaceholder: '24 м',
     durationPlaceholder: 'Миттєва',
@@ -1136,16 +1135,82 @@ export const uk = {
     concentration: 'Концентрація',
     ritual: 'Ритуал',
     description: 'Опис',
+    goneTitle: 'Цього закляття вже немає',
+    goneText: 'Його видалено на іншому пристрої, тож зміни не збережено.',
+    blockGoneText: 'Його видалено на іншому пристрої, тож закляття не збережено.', // not in spec
+  },
+  // The full-screen form of a spell or a weapon.
+  recordForm: {
+    close: 'Закрити',
+    notSet: 'Не вказано',
     save: 'Зберегти',
     leaveTitle: 'Вийти без збереження?',
     leaveText: 'Введене зникне.',
     leaveStay: 'Лишитися',
     leaveGo: 'Вийти',
-    goneTitle: 'Цього закляття вже немає',
-    goneText: 'Його видалено на іншому пристрої, тож зміни не збережено.',
-    blockGoneTitle: 'Цього блока вже немає', // not in spec: a new spell for a block deleted elsewhere
-    blockGoneText: 'Його видалено на іншому пристрої, тож закляття не збережено.', // not in spec
+    blockGoneTitle: 'Цього блока вже немає',
     ok: 'Гаразд',
+  },
+  // «Зброя» block (0.8; spec/weapons.md, artboards `Weapon*`).
+  weapons: {
+    add: 'Додати зброю',
+    limit: 'Не більше 30',
+    emptyBuild: 'Додайте зброю, з якою ходить персонаж',
+    emptyPlay: 'Зброї ще немає',
+    // Screen reader: «Довгий меч, попадання +7, шкода 1к8+4».
+    rowLabel: (name: string, attack: string, damage: string) =>
+      `${name}, попадання ${attack || 'не вказано'}, шкода ${damage || 'не вказано'}`,
+    attack: 'Попадання',
+    damage: 'Шкода',
+    damageType: 'Вид шкоди',
+    damageTypes: {
+      slashing: 'Рубана',
+      piercing: 'Колота',
+      bludgeoning: 'Дробильна',
+      fire: 'Вогнем',
+      cold: 'Холодом',
+      lightning: 'Електрикою',
+      thunder: 'Звуком',
+      acid: 'Кислотою',
+      poison: 'Отрутою',
+      radiant: 'Випромінюванням',
+      necrotic: 'Некротичною енергією',
+      psychic: 'Психічною енергією',
+      force: 'Силовим полем',
+    },
+    range: 'Дистанція',
+    properties: 'Властивості',
+    propertyNames: {
+      ammunition: 'Боєприпас',
+      heavy: 'Важка',
+      twoHanded: 'Дворучна',
+      reach: 'Далекосяжна',
+      light: 'Легка',
+      thrown: 'Метальна',
+      special: 'Особлива',
+      loading: 'Перезарядка',
+      versatile: 'Універсальна',
+      finesse: 'Фехтувальна',
+    },
+    // Card.
+    twoHanded: 'Двома руками',
+    bare: 'Заповнено лише назву.',
+    remove: 'Видалити',
+    edit: 'Змінити',
+    // Form.
+    newTitle: 'Нова зброя',
+    editTitle: 'Змінити зброю',
+    name: 'Назва',
+    errName: 'Введіть назву зброї',
+    twoHandedField: 'Шкода двома руками',
+    attackPlaceholder: '+7',
+    damagePlaceholder: '1к8+4',
+    twoHandedPlaceholder: '1к10+4',
+    rangePlaceholder: '30/120 м',
+    description: 'Опис',
+    goneTitle: 'Цієї зброї вже немає',
+    goneText: 'Її видалено на іншому пристрої, тож зміни не збережено.',
+    blockGoneText: 'Його видалено на іншому пристрої, тож зброю не збережено.',
   },
   session: {
     loading: 'Завантаження', // screen reader only, not in spec

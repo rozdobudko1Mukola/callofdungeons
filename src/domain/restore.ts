@@ -24,6 +24,16 @@ import type {
   SystemBlocks,
   Tab,
 } from './types';
+import {
+  DAMAGE_TYPES,
+  WEAPON_KEYS,
+  WEAPON_LIMITS,
+  WEAPON_PROPERTIES,
+  WEAPONS_MAX,
+  type DamageType,
+  type WeaponData,
+  type WeaponProperty,
+} from './weapons';
 
 /** Bigger files are refused unread (a sheet document is at most 1 MiB). */
 export const BACKUP_MAX_BYTES = 2 * 1024 * 1024;
@@ -69,7 +79,7 @@ const readColumn = (b: Data): { column?: Column } =>
 /** Tab and block ids become Firestore field names: keep them plain. */
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
 const MODES: BlockMode[] = ['static', 'dynamic'];
-const TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid', 'text', 'list', 'spells'];
+const TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid', 'text', 'list', 'spells', 'weapons'];
 const MARKS: unknown[] = ['none', 'proficient', 'expertise'];
 
 /**
@@ -128,12 +138,11 @@ function readPlan(file: Data): RestorePlan {
   const pubIds = new Set(ids(pubTabs));
   if (privTabs && ids(privTabs).some((id) => pubIds.has(id))) bad();
 
-  // 100 spells per character, in all its blocks together (spec/spells.md).
-  const spells = [pubTabs, privTabs ?? {}]
-    .flatMap((tabs) => Object.values(tabs))
-    .flatMap((t) => Object.values(t.blocks))
-    .reduce((n, b) => n + (b.type === 'spells' ? Object.keys(b.data.items as object).length : 0), 0);
-  if (spells > SPELLS_MAX) bad();
+  // 100 spells and 30 weapons per character, in all its blocks together (spec/spells.md, spec/weapons.md).
+  const blocks = [pubTabs, privTabs ?? {}].flatMap((tabs) => Object.values(tabs)).flatMap((t) => Object.values(t.blocks));
+  const count = (type: BlockType) =>
+    blocks.reduce((n, b) => n + (b.type === type ? Object.keys(b.data.items as object).length : 0), 0);
+  if (count('spells') > SPELLS_MAX || count('weapons') > WEAPONS_MAX) bad();
 
   const knownTabs = new Set([...Object.keys(pubTabs), ...Object.keys(privTabs ?? {})]);
   const system = readSystem(obj(pub.system), knownTabs, pubTabs);
@@ -345,6 +354,15 @@ function readData(type: BlockType, d: Data): Record<string, unknown> {
       }
       return { items };
     }
+    case 'weapons': {
+      onlyKeys(d, ['items']);
+      const items: Record<string, WeaponData> = {};
+      for (const [id, raw] of Object.entries(obj(d.items))) {
+        if (!ID.test(id)) bad();
+        items[id] = readWeapon(obj(raw));
+      }
+      return { items };
+    }
   }
 }
 
@@ -367,6 +385,24 @@ function readSpell(o: Data): SpellData {
     ritual: flag(o.ritual),
     description: text(o.description, 0, SPELL_LIMITS.description),
     higherLevels: text(o.higherLevels, 0, SPELL_LIMITS.higherLevels),
+  };
+}
+
+/** Every field is there and inside its limit (0.8, spec/weapons.md «Форма»). */
+function readWeapon(o: Data): WeaponData {
+  onlyKeys(o, WEAPON_KEYS);
+  const p = Array.isArray(o.properties) ? (o.properties as WeaponProperty[]) : bad();
+  if (new Set(p).size !== p.length || !p.every((x) => WEAPON_PROPERTIES.includes(x))) bad();
+  return {
+    name: trimmed(o.name, 1, WEAPON_LIMITS.name),
+    attack: text(o.attack, 0, WEAPON_LIMITS.attack),
+    damage: text(o.damage, 0, WEAPON_LIMITS.damage),
+    damageType: o.damageType === null || DAMAGE_TYPES.includes(o.damageType as DamageType) ? (o.damageType as DamageType | null) : bad(),
+    twoHanded: text(o.twoHanded, 0, WEAPON_LIMITS.twoHanded),
+    range: text(o.range, 0, WEAPON_LIMITS.range),
+    properties: [...p],
+    description: text(o.description, 0, WEAPON_LIMITS.description),
+    order: int(o.order, -Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER),
   };
 }
 

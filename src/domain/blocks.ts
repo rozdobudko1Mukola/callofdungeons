@@ -3,6 +3,7 @@
 // placed in their tab by `tabId` and `order`. Pure functions, no Firebase.
 
 import { spellsOf } from './spells';
+import { weaponsOf } from './weapons';
 import { LIST_LIMITS } from './fields';
 import { COMBAT_TAB, COMBAT_TAB_TITLE } from './sheet';
 import type { Block, BlockType, Column, ConditionsData, PrivateSheet, PublicSheet, SystemBlocks, Tab } from './types';
@@ -95,6 +96,8 @@ export function blockRowCount(block: Pick<Block, 'type' | 'data'>): number {
       return slotLevels(block.data).length;
     case 'spells':
       return spellsOf(block.data).length;
+    case 'weapons':
+      return weaponsOf(block.data).length;
     default:
       return 0;
   }
@@ -184,7 +187,10 @@ export const readColumn = (v: unknown): Column | undefined => (v === 1 || v === 
 
 export type TabView = { id: string; title: string; order: number; items: SheetItem[] };
 
-const TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid', 'text', 'list', 'spells'];
+const TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid', 'text', 'list', 'spells', 'weapons'];
+
+/** Types whose rows are changed only in «Збірка» (0.7, 0.8): always static, no «Режим» in ⚙, their number in the head. */
+export const isRecordType = (type: BlockType): boolean => type === 'spells' || type === 'weapons';
 
 function readBlock(raw: unknown): Block | null {
   const o = obj(raw);
@@ -402,7 +408,7 @@ export function publicTabKeepsBlocks(pub: PublicSheet, tabId: string, blockId: s
 // ---------- palette and locks (plan 0.1, п. 3c) ----------
 
 /** Types of the palette «Додати блок», in its order (spec розд. 3). */
-export const PALETTE_TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid', 'text', 'list', 'spells'];
+export const PALETTE_TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid', 'text', 'list', 'spells', 'weapons'];
 
 /** At most this many cells in a grid and slot levels (not in spec, proposed in the PR). */
 export const GRID_MAX_CELLS = 12;
@@ -423,6 +429,7 @@ export function newBlock(type: BlockType, title: string, order: number, column?:
     text: { text: '' },
     list: { items: [] },
     spells: { items: {} },
+    weapons: { items: {} },
   };
   return { type, title, order, mode, locked: false, ...(column ? { column } : {}), data: data[type] };
 }

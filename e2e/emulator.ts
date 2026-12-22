@@ -68,7 +68,7 @@ export async function readDoc(request: APIRequestContext, path: string) {
   return (await res.json()) as { fields: Record<string, unknown> };
 }
 
-type Plain = null | boolean | number | string | Date | Plain[] | { [key: string]: Plain };
+export type Plain = null | boolean | number | string | Date | Plain[] | { [key: string]: Plain };
 
 function toValue(v: Plain): unknown {
   if (v === null) return { nullValue: null };
