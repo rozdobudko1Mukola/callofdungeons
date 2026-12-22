@@ -86,6 +86,7 @@ export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus
       autoComplete="off"
       value={text}
       placeholder={emptyZero?.placeholder}
+      // oxlint-disable-next-line jsx-a11y/no-autofocus -- Set only where a tap on the number itself opens the field (240).
       autoFocus={autoFocus}
       onFocus={(e) => {
         focused.current = true;

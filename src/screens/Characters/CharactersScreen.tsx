@@ -35,7 +35,7 @@ function useRestoredToast(): boolean {
     navigate(location.pathname, { replace: true, state: null });
     const timer = setTimeout(() => setShown(false), TOAST_MS);
     return () => clearTimeout(timer);
-    // Once per arrival.
+    // oxlint-disable-next-line react/exhaustive-deps -- Once per arrival: a changed path must not restart the 5 s.
   }, [shown]);
   return shown;
 }

@@ -62,7 +62,7 @@ describe('30 «Додати персонажа»', () => {
 
   it('ADD-3: the search starts by itself; the card; «Додати» adds once and returns to the players', async () => {
     setup();
-    let answer = (_: unknown) => {};
+    let answer: (found: unknown) => void = () => {};
     actions.lookupCode.mockReturnValue(new Promise((r) => (answer = r)));
     let commit = () => {};
     actions.addCharacter.mockReturnValue(new Promise<void>((r) => (commit = r)));

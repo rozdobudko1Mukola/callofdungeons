@@ -12,6 +12,7 @@ const TABLET = { width: 768, height: 1024 };
 const DESKTOP = { width: 1280, height: 800 };
 const SIZES = [DESKTOP, TABLET, PHONE];
 
+// oxlint-disable-next-line no-empty-pattern -- Playwright takes only a destructured first argument.
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== 'tablet', 'sets its own window sizes');
 });

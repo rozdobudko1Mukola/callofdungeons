@@ -44,7 +44,7 @@ test('CD-01 (145): ✎ «Отруєний», description, «Зберегти», 
   await expect
     .poll(async () => {
       const doc = await readDoc(request, `campaigns/${campaignId}`);
-      const s = (doc?.fields.settings as { mapValue: { fields: Record<string, { mapValue?: { fields: Record<string, { stringValue: string }> } }> } })
+      const s = (doc!.fields.settings as { mapValue: { fields: Record<string, { mapValue?: { fields: Record<string, { stringValue: string }> } }> } })
         .mapValue.fields;
       return s.conditionDescriptions?.mapValue?.fields['Отруєний']?.stringValue;
     })
