@@ -144,6 +144,30 @@
   font: var(--text-body);
 }
 
+.rowButton {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowButton svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin-left: auto;
+  color: var(--ink-muted);
+}
+
+.source {
+  margin: 0 0 var(--space-4);
+  font: var(--text-body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
 .rowLabel {
   flex: none;
 }

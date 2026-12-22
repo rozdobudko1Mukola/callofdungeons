@@ -467,6 +467,7 @@ export const uk = {
     email: 'Пошта',
     method: 'Спосіб входу',
     methods: { google: 'Google', email: 'Посилання на пошту' }, // «Посилання на пошту»: not in spec
+    sources: 'Джерела',
     offlineLead: 'Немає мережі.',
     offlineText: "Зміни в листах надішлються, коли вона з'явиться",
     signOut: 'Вийти',

@@ -12,7 +12,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { Timestamp, deleteDoc, doc, getDoc, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { addCharacter, lookupCode, removePlayer, unlinkFromDeletedCampaign } from '../src/data/batches/players';
 import { createCampaign, createCampaignFromBackup, deleteCampaign, updateCampaign, updateConditionList } from '../src/data/batches/campaign';
 import { readCampaignBackup } from '../src/domain/campaignBackup';
@@ -772,6 +772,39 @@ describe('bestiary (master, 0.5)', () => {
     // «Зберегти» in a form still open on another device makes the creature again.
     await saveCreature(as('alice'), 'alice', input({ name: 'Гоблін' }), edited).committed;
     expect(await exists(path(c.id))).toBe(true);
+  });
+
+  const names = () =>
+    admin(async (db) => (await getDocs(collection(db, 'users/alice/bestiary'))).docs.map((d) => d.data().name as string).sort());
+  const withExamples = (uid = 'alice', owner = uid) => createCampaign(as(uid), { uid: owner, displayName: NAMES[uid]!, name: 'Копальні', examples: true });
+
+  it('B-EX-01 / EX-01, 05, 07, 09 / own creature; first campaign, then the same batch from a second device / ten examples once, own one kept', async () => {
+    await saveCreature(as('alice'), 'alice', input({ name: 'Мій ящір' })).committed;
+    await withExamples().committed;
+    expect(await names()).toHaveLength(11);
+    expect((await read('users/alice'))?.examplesAdded).toBe(true);
+    expect(parseCreature('srd-goblin', (await read(path('srd-goblin')))!)).toMatchObject({ name: 'Гоблін', hpMax: 7, ac: 15, speed: '6 м' });
+    // The second device was offline and did not know: both campaigns, still ten.
+    const second = withExamples();
+    await second.committed;
+    expect(await exists(`campaigns/${second.id}`)).toBe(true);
+    expect(await names()).toHaveLength(11);
+  });
+
+  it('B-EX-02 / EX-03, EX-13 / «Троль» deleted / a campaign without the flag / no «Троль»', async () => {
+    await withExamples().committed;
+    await deleteCreature(as('alice'), 'alice', 'srd-troll');
+    await newCampaign();
+    expect(await names()).toHaveLength(9);
+    expect(await names()).not.toContain('Троль');
+  });
+
+  it('B-EX-03 / EX-10 / the server rejects the batch / no campaign, no creatures, no mark', async () => {
+    const refused = withExamples('bob', 'alice');
+    await assertFails(refused.committed);
+    expect(await exists(`campaigns/${refused.id}`)).toBe(false);
+    expect(await names()).toEqual([]);
+    expect((await read('users/alice'))?.examplesAdded).toBeUndefined();
   });
 
   it('B-BST-02 / every field at its limit in Cyrillic / the app and the rules agree', async () => {
