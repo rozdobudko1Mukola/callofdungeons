@@ -46,6 +46,10 @@ export type NpcEntry = {
   /** Batch ×N: the same group, numbers 1…N (44). */
   group: string | null;
   groupIndex: number | null;
+  /** 0.5: the creature of the master's bestiary this NPC was made from. */
+  creatureId?: string;
+  /** 0.5: speed as text («6 м, політ 18 м»); absent = empty. */
+  speed?: string;
 };
 
 export type Entry = PlayerEntry | NpcEntry;
@@ -101,6 +105,8 @@ export function parseEntry(id: string, v: unknown): Entry | null {
       notes: typeof d.notes === 'string' ? d.notes : '',
       group: typeof d.group === 'string' ? d.group : null,
       groupIndex: numOrNull(d.groupIndex),
+      ...(typeof d.creatureId === 'string' && d.creatureId !== '' ? { creatureId: d.creatureId } : {}),
+      ...(typeof d.speed === 'string' && d.speed !== '' ? { speed: d.speed } : {}),
     };
   }
   return null;
@@ -139,6 +145,8 @@ export function entryData(e: Entry): Data {
     notes: e.notes,
     group: e.group,
     groupIndex: e.groupIndex,
+    ...(e.creatureId ? { creatureId: e.creatureId } : {}),
+    ...(e.speed ? { speed: e.speed } : {}),
   };
 }
 
@@ -410,7 +418,17 @@ export type NpcInput = {
   hpMax: number | null;
   ac: number | null;
   initiative: number | null;
+  /** 0.5: speed as text, `''` = empty. */
+  speed?: string;
+  /** 0.5: the creature the form was filled from («З бестіарію»). */
+  creatureId?: string;
 };
+
+/** 0.5: an NPC's speed, characters. */
+export const NPC_SPEED_MAX = 100;
+
+/** Do `count` more cards fit into the combat (the rules refuse more than 100)? */
+export const fitsInCombat = (c: Combat, count: number) => c.entries.length + count <= PARTICIPANTS_MAX;
 
 export type NpcCheck = { ok: true; name: string } | { ok: false; reason: 'empty' | 'tooLong' };
 
@@ -462,6 +480,8 @@ export function addNpcsUpdate(c: Combat, input: NpcInput, newId: () => string): 
       notes: '',
       group,
       groupIndex: group ? i + 1 : null,
+      creatureId: input.creatureId,
+      speed: input.speed,
     });
   });
   return { update, ids };

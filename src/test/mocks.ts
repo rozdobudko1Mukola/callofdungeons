@@ -20,6 +20,9 @@ export const gis = {
   credential: null as null | ((token: string) => void),
 };
 
+/** Full page loads (app/reload.ts). */
+export const reload = { reloadPage: vi.fn<() => void>(), openPage: vi.fn<(path: string) => void>() };
+
 type Any = any; // eslint-free test fakes
 
 /** Fake data hooks: tests set the state each hook returns. */
@@ -36,6 +39,8 @@ export const data = {
   /** 0.2: combat by campaign id; applied states by campaign id. */
   combats: {} as Record<string, Any>,
   appliedStates: {} as Record<string, Any>,
+  /** 0.5: the master's bestiary. */
+  bestiary: { status: 'loading' } as Any,
 };
 
 /** Ids every `usePrivateSheet` call asked for: the master's screens never ask. */
@@ -78,6 +83,7 @@ export const actions = {
   updateCharacterMeta: vi.fn(),
   changeHp: vi.fn(),
   changeSystemValue: vi.fn(),
+  changeSpeed: vi.fn(),
   changeDeathSaves: vi.fn(),
   changeConditions: vi.fn(),
   changeBlockData: vi.fn(),
@@ -96,6 +102,8 @@ export const actions = {
   updateCardOrder: vi.fn(),
   createCampaignFromBackup: vi.fn(),
   removeAppliedState: vi.fn(),
+  saveCreature: vi.fn(),
+  deleteCreature: vi.fn(),
 };
 
 export function resetMocks() {
@@ -109,11 +117,13 @@ export function resetMocks() {
   data.privateSheets = {};
   data.combats = {};
   data.appliedStates = {};
+  data.bestiary = { status: 'loading' };
   privateSheetReads.length = 0;
   for (const fn of Object.values(actions)) fn.mockReset();
-  for (const key of ['changeHp', 'changeSystemValue', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'deleteCharacter', 'updateCharacterMeta', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'unlinkFromDeletedCampaign', 'addCharacter', 'changeDisplayName', 'startCombat', 'updateCombat', 'endCombat', 'applyState', 'removeAppliedState', 'updateConditionList', 'updateCardOrder'] as const) {
+  for (const key of ['changeHp', 'changeSystemValue', 'changeSpeed', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'deleteCharacter', 'updateCharacterMeta', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'unlinkFromDeletedCampaign', 'addCharacter', 'changeDisplayName', 'startCombat', 'updateCombat', 'endCombat', 'applyState', 'removeAppliedState', 'updateConditionList', 'updateCardOrder', 'deleteCreature'] as const) {
     actions[key].mockResolvedValue(undefined);
   }
+  actions.saveCreature.mockImplementation((_uid, _input, edited) => ({ id: edited?.id ?? 'new1', committed: Promise.resolve() }));
   auth.sendSignInLink.mockReset().mockResolvedValue();
   auth.isSignInLink.mockReset().mockReturnValue(false);
   auth.completeLinkSignIn.mockReset().mockResolvedValue();
@@ -124,6 +134,8 @@ export function resetMocks() {
   auth.hasUnsentWrites.mockReset().mockResolvedValue(false);
   auth.signOutAndForget.mockReset().mockResolvedValue();
   auth.switchAccountWithLink.mockReset().mockResolvedValue();
+  reload.reloadPage.mockReset();
+  reload.openPage.mockReset();
   gis.credential = null;
   gis.load.mockReset().mockResolvedValue({});
 }

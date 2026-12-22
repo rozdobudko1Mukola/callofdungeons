@@ -46,7 +46,11 @@ export default function NewCampaignScreen() {
     setFailed(false);
     setBusy(true);
     const uid = session.user.uid;
-    const created = actions.createCampaign({ uid, displayName: ownerName(session), name: check.value.name });
+    // The first campaign since 0.5 brings the example creatures (216). A profile
+    // not on this device yet: the next campaign brings them.
+    const { profile } = session;
+    const examples = profile.status === 'ready' && !profile.profile.examplesAdded;
+    const created = actions.createCampaign({ uid, displayName: ownerName(session), name: check.value.name, examples });
     const outcome = await runCreate(
       created.committed,
       { uid, kind: 'campaign', path: `campaigns/${created.id}`, name: check.value.name },

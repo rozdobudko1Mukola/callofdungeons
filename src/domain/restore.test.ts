@@ -51,7 +51,7 @@ describe('restore from file (схема 24)', () => {
   });
 
   it('RST-3: a newer format or sheet version → newer', () => {
-    expect(readBackup(file((f) => (f.formatVersion = 2)))).toEqual({ ok: false, reason: 'newer' });
+    expect(readBackup(file((f) => (f.formatVersion = 3)))).toEqual({ ok: false, reason: 'newer' });
     expect(readBackup(file((f) => (f.public.schemaVersion = 2)))).toEqual({ ok: false, reason: 'newer' });
   });
 
@@ -85,11 +85,11 @@ describe('restore from file (схема 24)', () => {
     const raw = file((f) => delete f.public.system.conditions);
     const p = plan(raw);
     const c = p.publicSheet.system.conditions;
-    expect(c).toMatchObject({ tabId: 'combat', mode: 'dynamic', locked: false, order: 4, systemRole: 'conditions' });
+    expect(c).toMatchObject({ tabId: 'combat', mode: 'dynamic', locked: false, order: 5, systemRole: 'conditions' });
     expect(c.data).toEqual({ items: [], exhaustion: 0 });
-    // «Характеристики» stood at 5 and stays after «Стани».
+    // «Характеристики» stood at 6 and stays after «Стани».
     const abilities = Object.values(p.publicSheet.tabs.combat!.blocks).find((b) => b.title === 'Характеристики');
-    expect(abilities?.order).toBe(6);
+    expect(abilities?.order).toBe(7);
     // The same file gives the same result again: the file is not changed.
     expect(plan(raw)).toEqual(p);
     expect(JSON.parse(raw).public.system.conditions).toBeUndefined();
@@ -182,5 +182,46 @@ describe('restore from file (схема 24)', () => {
   it('PT-03 (101): a copy with locked blocks restores without error', () => {
     const p = plan(file((f) => (f.public.system.ac.locked = true)));
     expect(p.publicSheet.system.ac.locked).toBe(true);
+  });
+
+  it('RST-14: the column of a block (0.2.1) is kept in both parts and in a system block; any other value → bad', () => {
+    const p = plan(
+      file((f) => {
+        Object.values<any>(f.public.tabs.skills.blocks)[0].column = 2;
+        f.private.tabs.notes.blocks.secret.column = 1;
+        f.public.system.conditions.column = 2;
+      }),
+    );
+    expect(Object.values(p.publicSheet.tabs.skills!.blocks)[0]!.column).toBe(2);
+    expect(p.privateSheet?.tabs.notes?.blocks.secret?.column).toBe(1);
+    expect(p.publicSheet.system.conditions.column).toBe(2);
+    expect(readBackup(file((f) => (f.private.tabs.notes.blocks.secret.column = 3)))).toEqual({ ok: false, reason: 'bad' });
+  });
+
+  it('SPD-11: a copy from 0.4.1 (version 1, no speed) restores without the block', () => {
+    const p = plan(
+      file((f) => {
+        f.formatVersion = 1;
+        delete f.public.system.speed;
+      }),
+    );
+    expect(p.publicSheet.system).not.toHaveProperty('speed');
+    expect(p.publicSheet.system.ac.data.value).toBe(0);
+  });
+
+  it('SPD-12: speed 7,5 and null restore; a wrong value or speed in the private part → bad', () => {
+    expect(plan(file((f) => (f.public.system.speed.data.value = 7.5))).publicSheet.system.speed?.data.value).toBe(7.5);
+    expect(plan(file()).publicSheet.system.speed?.data.value).toBeNull();
+    for (const v of ['9', -1, 1000, undefined, {}]) {
+      expect(readBackup(file((f) => (f.public.system.speed.data.value = v)))).toEqual({ ok: false, reason: 'bad' });
+    }
+    expect(
+      readBackup(
+        file((f) => {
+          f.private.system = { speed: f.public.system.speed };
+          delete f.public.system.speed;
+        }),
+      ),
+    ).toEqual({ ok: false, reason: 'bad' });
   });
 });

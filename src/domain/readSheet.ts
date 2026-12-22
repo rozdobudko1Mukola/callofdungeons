@@ -28,6 +28,8 @@ export function stableJson(value: unknown): string {
 export function blockSignatures(pub: PublicSheet): Record<string, string> {
   const out: Record<string, string> = {};
   const system = pub.system as Partial<PublicSheet['system']>;
+  // The first value of a sheet made before 0.5 is a change too.
+  if (!system.speed) out.speed = stableJson({ value: null });
   for (const [key, block] of Object.entries(system)) {
     if (!block) continue;
     if (key === 'hp') {

@@ -141,3 +141,24 @@ export function EmptyVault({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/** The vault without its keystone, fallen between the walls: «Щось зламалося» (decision 218). */
+export function BrokenVault({ className }: { className?: string }) {
+  return (
+    <svg
+      className={[styles.ornament, className].filter(Boolean).join(' ')}
+      width="140"
+      height="112"
+      viewBox="0 0 120 96"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      data-testid="ornament-broken-vault"
+    >
+      <path className={styles.lineStrong} d="M14 90V48a46 40 0 0 1 38-39M68 9a46 40 0 0 1 38 39v42" strokeWidth="3" />
+      <path className={styles.line} d="M26 90V50a34 30 0 0 1 28-29M66 21a34 30 0 0 1 28 29v40" strokeWidth="2" />
+      <rect className={styles.keystone} x="55" y="70" width="12" height="14" rx="2" transform="rotate(24 61 77)" />
+      <path className={styles.lineStrong} d="M36 90h48M42 84l5 2M78 83l-6 3" strokeWidth="2" />
+    </svg>
+  );
+}

@@ -12,7 +12,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { Timestamp, deleteDoc, doc, getDoc, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { Timestamp, collection, deleteDoc, deleteField, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { addCharacter, lookupCode, removePlayer, unlinkFromDeletedCampaign } from '../src/data/batches/players';
 import { createCampaign, createCampaignFromBackup, deleteCampaign, updateCampaign, updateConditionList } from '../src/data/batches/campaign';
 import { readCampaignBackup } from '../src/domain/campaignBackup';
@@ -20,12 +20,15 @@ import { campaignBackupFile } from '../src/test/campaignBackupFixture';
 import { conditionList, saveListCondition } from '../src/domain/campaignConditions';
 import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from '../src/data/batches/character';
 import { addCondition } from '../src/domain/conditions';
+import { deleteCreature, saveCreature } from '../src/data/batches/bestiary';
+import { checkCreature, CREATURE_LIMITS, draftOf, parseCreature, type CreatureDraft } from '../src/domain/bestiary';
 import { changeDisplayName } from '../src/data/batches/profile';
 import {
   changeBlockData,
   changeBlockProps,
   changeDeathSaves,
   changeSystemValue,
+  changeSpeed,
   addBlock,
   deleteBlock,
   moveBlock,
@@ -33,7 +36,7 @@ import {
   restoreBlock,
 } from '../src/data/batches/sheet';
 import { findTarget, moveToTab, newBlock, reorder, sheetTabs, tabMovePlan, type MoveTarget } from '../src/domain/blocks';
-import { newPublicSheet } from '../src/domain/sheet';
+import { newPublicSheet, newSpeedBlock } from '../src/domain/sheet';
 import { parseCharacterCode } from '../src/domain/parse';
 import { isValidCode } from '../src/domain/code';
 import { applyState, endCombat, removeAppliedState, startCombat, updateCombat } from '../src/data/batches/combat';
@@ -171,7 +174,7 @@ describe('create', () => {
       campaignId: null,
       unlinkReason: null,
       name: 'Арін',
-      summary: { hp: 0, hpMax: 0, ac: 0, passivePerception: 0, initiativeBonus: 0 },
+      summary: { hp: 0, hpMax: 0, ac: 0, passivePerception: 0, initiativeBonus: 0, speed: null },
     });
     expect(await read(`characterCodes/${c.code}`)).toMatchObject({
       characterId: c.id,
@@ -270,6 +273,26 @@ describe('edit character', () => {
     const ch = await read(`characters/${c.id}`);
     expect([ch?.summary.ac, ch?.summary.initiativeBonus]).toEqual([16, -1]);
     await assertFails(changeSystemValue(as('alice'), c.id, 'ac', 20));
+  });
+
+  it('B-SPD-01 / SPD-02, 03, 05 / old sheet of bob / first value, move, new value, empty / block whole, summary in the same batch; alice refused', async () => {
+    const c = await newCharacter('bob');
+    const pubPath = `characters/${c.id}/sheet/public`;
+    await admin((db) => updateDoc(doc(db, pubPath), { 'system.speed': deleteField() }));
+    await admin((db) => updateDoc(doc(db, `characters/${c.id}`), { 'summary.speed': deleteField() }));
+    await changeSpeed(as('bob'), c.id, 7.5, { tabId: 'combat', order: 7 });
+    expect((await read(pubPath))?.system.speed).toEqual(newSpeedBlock('combat', 7, 7.5));
+    expect((await read(`characters/${c.id}`))?.summary.speed).toBe(7.5);
+    await placeBlocks(as('bob'), c.id, [{ kind: 'system', key: 'speed', order: 2 }]);
+    await changeSpeed(as('bob'), c.id, null);
+    expect((await read(pubPath))?.system.speed).toEqual(newSpeedBlock('combat', 2));
+    expect((await read(`characters/${c.id}`))?.summary.speed).toBeNull();
+    await assertFails(changeSpeed(as('bob'), c.id, 1000));
+    await assertFails(changeSpeed(as('alice'), c.id, 9));
+
+    await admin((db) => updateDoc(doc(db, pubPath), { 'system.speed': deleteField() }));
+    await placeBlocks(as('bob'), c.id, [{ kind: 'system', key: 'speed', order: 1, absent: 'combat' }]);
+    expect((await read(pubPath))?.system.speed).toEqual(newSpeedBlock('combat', 1));
   });
 
   it('B-DS-01 / bob at 0 HP / death saves 1 and 2 accepted; at HP 5 a mark is refused, changeHp resets them', async () => {
@@ -452,7 +475,7 @@ describe('edit character', () => {
     let v = await view();
     const combat = v.tabs.find((x) => x.id === 'combat')!;
     await placeBlocks(as('bob'), c.id, reorder(combat, { kind: 'system', keys: ['conditions'] }, 'up'));
-    expect(await order('combat')).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'Характеристики']);
+    expect(await order('combat')).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'speed', 'Характеристики']);
     expect((await read(pubPath))?.system.conditions.order).toBe(1);
 
     // «Характеристики» to the top.
@@ -471,7 +494,7 @@ describe('edit character', () => {
       return placeBlocks(as(uid), c.id, changes, { fromTabId: from, toTabId, plan });
     };
     await move({ kind: 'system', keys: ['ac', 'initiativeBonus', 'passivePerception'] }, 'notes');
-    expect(await order('notes')).toEqual(['ac', 'initiativeBonus', 'passivePerception']);
+    expect(await order('notes')).toEqual(['ac', 'initiativeBonus', 'passivePerception', 'speed']);
     expect((await read(pubPath))?.system.ac).toMatchObject({ tabId: 'notes', order: 0 });
 
     // HP to the private-only tab «Секрети»: the tab appears in the public sheet, after «Борги».
@@ -745,6 +768,106 @@ describe('combat (master, 0.2)', () => {
     expect(await exists(`campaigns/${k.id}/combat/current`)).toBe(false);
     expect(await exists(`campaigns/${k.id}/appliedStates/${appliedStateId(c.id, 'Отруєний')}`)).toBe(false);
     expect(await exists(`campaigns/${k.id}`)).toBe(false);
+  });
+});
+
+describe('bestiary (master, 0.5)', () => {
+  const input = (d: Partial<CreatureDraft>) => {
+    const check = checkCreature({ ...draftOf(null), ...d });
+    if (!check.ok) throw new Error(JSON.stringify(check.errors));
+    return check.value;
+  };
+  const path = (id: string) => `users/alice/bestiary/${id}`;
+
+  it('B-BST-01 / alice / create with a name only, change, delete / accepted; no empty fields; `createdAt` kept', async () => {
+    const c = saveCreature(as('alice'), 'alice', input({ name: ' Гоблін ' }));
+    await c.committed;
+    const first = (await read(path(c.id)))!;
+    expect(Object.keys(first).sort()).toEqual(['createdAt', 'name', 'schemaVersion', 'updatedAt']);
+    const edited = { id: c.id, createdAt: parseCreature(c.id, first).createdAt };
+    await saveCreature(as('alice'), 'alice', input({ name: 'Гоблін', hpMax: '7', actions: 'Шабля.\n\nЛук.' }), edited).committed;
+    const second = parseCreature(c.id, (await read(path(c.id)))!);
+    expect(second).toMatchObject({ name: 'Гоблін', hpMax: 7, actions: 'Шабля.\n\nЛук.', createdAt: edited.createdAt });
+    await deleteCreature(as('alice'), 'alice', c.id);
+    expect(await exists(path(c.id))).toBe(false);
+    // «Зберегти» in a form still open on another device makes the creature again.
+    await saveCreature(as('alice'), 'alice', input({ name: 'Гоблін' }), edited).committed;
+    expect(await exists(path(c.id))).toBe(true);
+  });
+
+  const names = () =>
+    admin(async (db) => (await getDocs(collection(db, 'users/alice/bestiary'))).docs.map((d) => d.data().name as string).sort());
+  const withExamples = (uid = 'alice', owner = uid) => createCampaign(as(uid), { uid: owner, displayName: NAMES[uid]!, name: 'Копальні', examples: true });
+
+  it('B-EX-01 / EX-01, 05, 07, 09 / own creature; first campaign, then the same batch from a second device / ten examples once, own one kept', async () => {
+    await saveCreature(as('alice'), 'alice', input({ name: 'Мій ящір' })).committed;
+    await withExamples().committed;
+    expect(await names()).toHaveLength(11);
+    expect((await read('users/alice'))?.examplesAdded).toBe(true);
+    expect(parseCreature('srd-goblin', (await read(path('srd-goblin')))!)).toMatchObject({ name: 'Гоблін', hpMax: 7, ac: 15, speed: '6 м' });
+    // The second device was offline and did not know: both campaigns, still ten.
+    const second = withExamples();
+    await second.committed;
+    expect(await exists(`campaigns/${second.id}`)).toBe(true);
+    expect(await names()).toHaveLength(11);
+  });
+
+  it('B-EX-02 / EX-03, EX-13 / «Троль» deleted / a campaign without the flag / no «Троль»', async () => {
+    await withExamples().committed;
+    await deleteCreature(as('alice'), 'alice', 'srd-troll');
+    await newCampaign();
+    expect(await names()).toHaveLength(9);
+    expect(await names()).not.toContain('Троль');
+  });
+
+  it('B-EX-03 / EX-10 / the server rejects the batch / no campaign, no creatures, no mark', async () => {
+    const refused = withExamples('bob', 'alice');
+    await assertFails(refused.committed);
+    expect(await exists(`campaigns/${refused.id}`)).toBe(false);
+    expect(await names()).toEqual([]);
+    expect((await read('users/alice'))?.examplesAdded).toBeUndefined();
+  });
+
+  it('B-BB-01 / BB-01–04, 07, 11, 13 / file with 60 creatures / restore as bob, change one, delete one, restore again / nothing written over, the deleted one is back, the examples count as added', async () => {
+    const file = campaignBackupFile((f) => {
+      for (let i = 0; i < 57; i++) f.bestiary.push({ id: `m${i}`, name: `М${i}`, actions: 'я'.repeat(500) });
+    });
+    const check = readCampaignBackup(file);
+    if (!check.ok) throw new Error(check.reason);
+    const bestiary = () => admin(async (db) => (await getDocs(collection(db, 'users/bob/bestiary'))).docs.map((d) => parseCreature(d.id, d.data())));
+    const restore = async () => {
+      const has = new Set((await bestiary()).map((c) => c.id));
+      const c = createCampaignFromBackup(as('bob'), {
+        uid: 'bob',
+        displayName: 'Боб',
+        plan: check.plan,
+        creatures: check.plan.creatures.filter((x) => !has.has(x.id)),
+      });
+      await c.committed;
+      return c.id;
+    };
+    const first = await restore();
+    expect(await bestiary()).toHaveLength(60);
+    expect((await bestiary()).find((c) => c.id === 'c-full')).toMatchObject({ hpMax: 22, notes: 'Боїться вогню', actions: 'Укус.\n\nХвіст.' });
+    expect((await read('users/bob'))?.examplesAdded).toBe(true);
+    expect((await read(`campaigns/${first}/combat/current`))?.participants.n1).toMatchObject({ creatureId: 'srd-goblin', speed: '6 м' });
+    expect(await names()).toEqual([]);
+
+    const goblin = (await bestiary()).find((c) => c.id === 'srd-goblin')!;
+    await saveCreature(as('bob'), 'bob', { ...goblin, name: 'Гоблін-ватажок' }, goblin).committed;
+    await deleteCreature(as('bob'), 'bob', 'c-name');
+    expect(await restore()).not.toBe(first);
+    const after = await bestiary();
+    expect(after).toHaveLength(60);
+    expect(after.find((c) => c.id === 'srd-goblin')?.name).toBe('Гоблін-ватажок');
+    expect(after.find((c) => c.id === 'c-name')?.name).toBe('Тінь');
+  });
+
+  it('B-BST-02 / every field at its limit in Cyrillic / the app and the rules agree', async () => {
+    const texts = Object.fromEntries(Object.entries(CREATURE_LIMITS).map(([k, max]) => [k, 'я'.repeat(max)])) as Partial<CreatureDraft>;
+    const full = input({ ...texts, hpMax: '999', ac: '0', abilities: Array.from({ length: 6 }, () => 'я'.repeat(12)) });
+    await assertSucceeds(saveCreature(as('alice'), 'alice', full).committed);
+    await assertFails(saveCreature(as('bob'), 'alice', full).committed);
   });
 });
 

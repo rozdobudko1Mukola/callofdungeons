@@ -8,11 +8,13 @@ import { GRID_MAX_CELLS, RESOURCE_LIMITS, SLOT_MAX_LEVEL, type ListItem, type Li
 import { isValidConditions } from './conditions';
 import { BLOCK_TITLE_MAX, GRID_LIMITS, LIST_LIMITS, metaWithinLimits, type CharacterMetaInput } from './fields';
 import { COMBAT_TAB, SHEET_SCHEMA_VERSION, SYSTEM_KEYS } from './sheet';
+import { SPEED_MAX } from './speed';
 import { charLength } from './text';
 import type {
   Block,
   BlockMode,
   BlockType,
+  Column,
   ConditionsData,
   HpData,
   PrivateSheet,
@@ -58,6 +60,10 @@ const trimmed = (v: unknown, min: number, max: number): string => {
 const onlyKeys = (o: Data, allowed: readonly string[]) => {
   if (!Object.keys(o).every((k) => allowed.includes(k))) bad();
 };
+
+/** `column` of a block (0.2.1, sheet-data.md): 1, 2 or absent. */
+const readColumn = (b: Data): { column?: Column } =>
+  b.column === undefined ? {} : b.column === 1 || b.column === 2 ? { column: b.column } : bad();
 
 /** Tab and block ids become Firestore field names: keep them plain. */
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
@@ -151,6 +157,7 @@ function readSystem(s: Data, knownTabs: Set<string>, pubTabs: Record<string, Tab
       systemRole: key,
       tabId,
       order: finite(b.order),
+      ...readColumn(b),
       data,
     };
   };
@@ -165,6 +172,8 @@ function readSystem(s: Data, knownTabs: Set<string>, pubTabs: Record<string, Tab
     ac: value('ac'),
     passivePerception: value('passivePerception'),
     initiativeBonus: value('initiativeBonus'),
+    // A copy without speed (before 0.5) stays without the block: the sheet shows it as «—» at the end.
+    ...(s.speed === undefined ? {} : { speed: head('speed', readSpeedData(obj(obj(s.speed).data))) }),
   };
 
   if (s.conditions === undefined) {
@@ -177,6 +186,13 @@ function readSystem(s: Data, knownTabs: Set<string>, pubTabs: Record<string, Tab
   if (!isValidConditions(data)) bad();
   const d = data as ConditionsData;
   return { ...system, conditions: { ...conditions, data: { items: [...d.items], exhaustion: d.exhaustion } } };
+}
+
+function readSpeedData(d: Data): { value: number | null } {
+  onlyKeys(d, ['value']);
+  if (d.value === null) return { value: null };
+  const value = finite(d.value);
+  return { value: value >= 0 && value <= SPEED_MAX ? value : bad() };
 }
 
 function readHp(d: Data): HpData {
@@ -206,7 +222,7 @@ function emptyConditions(
 ): SystemBlock<ConditionsData> {
   const tabId = knownTabs.has(COMBAT_TAB) ? COMBAT_TAB : system.hp.tabId;
   const orders = Object.values(system)
-    .filter((b) => b.tabId === tabId)
+    .filter((b) => b?.tabId === tabId)
     .map((b) => b.order);
   const order = Math.floor(Math.max(-1, ...orders)) + 1;
   for (const block of Object.values(pubTabs[tabId]?.blocks ?? {})) {
@@ -244,7 +260,7 @@ function readTabs(v: unknown): Record<string, Tab> {
 
 function readBlock(b: Data): Block {
   // A regular block never carries a system role: no system block in the private part.
-  onlyKeys(b, ['type', 'title', 'order', 'mode', 'locked', 'data']);
+  onlyKeys(b, ['type', 'title', 'order', 'mode', 'locked', 'column', 'data']);
   const type = TYPES.includes(b.type as BlockType) ? (b.type as BlockType) : bad();
   const mode = MODES.includes(b.mode as BlockMode) ? (b.mode as BlockMode) : bad();
   if (typeof b.locked !== 'boolean' || (b.locked && mode !== 'static')) bad();
@@ -254,6 +270,7 @@ function readBlock(b: Data): Block {
     order: finite(b.order),
     mode,
     locked: b.locked as boolean,
+    ...readColumn(b),
     data: readData(type, obj(b.data)),
   };
 }

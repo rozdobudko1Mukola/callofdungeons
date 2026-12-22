@@ -266,7 +266,7 @@ test('DT-12 (147): desktop, no fight — «Бою немає» on the left, «Х
   await page.getByRole('navigation', { name: 'Меню кампанії' }).getByRole('link', { name: 'Бій' }).click();
   await expect(page.getByRole('heading', { name: 'Бою немає' })).toBeVisible();
   const right = page.getByRole('region', { name: 'Хто буде в бою' });
-  await expect(right.getByRole('listitem', { name: /^Арін, Паладин рів\. 3, онлайн, ХП 24 \/ 31, КЗ 16, Пас\. уваж\. 13$/ })).toBeVisible();
+  await expect(right.getByRole('listitem', { name: /^Арін, Паладин рів\. 3, онлайн, ХП 24 \/ 31, КЗ 16, Швидкість —, Пас\. уваж\. 13$/ })).toBeVisible();
   await expect(right.getByRole('button')).toHaveCount(0);
   await expect(right.getByRole('link')).toHaveCount(0);
   const start = await page.getByRole('button', { name: 'Почати бій' }).boundingBox();
@@ -306,7 +306,7 @@ test('CP-E1 (CP-01, CP-02, CP-06, CP-08): prepare, add NPCs and initiative, relo
   // CP-08, CP1-11: the same «+» on every device.
   await page.getByRole('button', { name: 'Додати в бій' }).click();
   const add = page.getByRole('dialog', { name: 'Додати в бій' });
-  await expect(add.getByRole('button', { name: 'З бестіарію, буде у версії 0.5' })).toHaveAttribute('aria-disabled', 'true');
+  await expect(add.getByRole('button', { name: 'З бестіарію' })).toBeEnabled();
   await add.getByRole('button', { name: 'НПС або монстр' }).click();
   const form = page.getByRole('dialog', { name: 'Додати НПС' });
   await form.getByRole('textbox', { name: 'Назва' }).fill('Гоблін');

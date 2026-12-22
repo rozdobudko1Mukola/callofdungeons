@@ -27,6 +27,7 @@ function useProfile(uid: string | null): ProfileState {
           const profile: UserProfile = {
             displayName: String(data.displayName ?? ''),
             email: String(data.email ?? ''),
+            examplesAdded: data.examplesAdded === true,
           };
           setState({ status: 'ready', profile });
         } else {

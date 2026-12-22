@@ -15,6 +15,8 @@ export type SessionUser = {
 export type UserProfile = {
   displayName: string;
   email: string;
+  /** 0.5 (216): the ten example creatures were added once; never again. */
+  examplesAdded?: boolean;
 };
 
 export type ProfileState =

@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { BlockRef, MoveTarget } from '../../domain/blocks';
 import type { ConditionList } from '../../domain/campaignConditions';
-import type { Block } from '../../domain/types';
+import type { Block, DistanceUnit } from '../../domain/types';
 
 /** «Гра», «Збірка», or the master's read-only sheet (26): nothing changes the sheet. */
 export type SheetMode = 'play' | 'build' | 'read';
@@ -12,6 +12,8 @@ export type SettingsTarget = MoveTarget;
 export type SheetContextValue = {
   characterId: string;
   mode: SheetMode;
+  /** Unit of «Швидкість»: from the campaign, metres without one (decision 210). */
+  distanceUnit: DistanceUnit;
   /**
    * Tracks a write: offline it stays queued (no wait, the snapshot already
    * shows it); a server refusal shows the error strip (never silent).
@@ -36,6 +38,7 @@ export type SheetContextValue = {
 export const SheetContext = createContext<SheetContextValue>({
   characterId: '',
   mode: 'play',
+  distanceUnit: 'm',
   track: () => undefined,
   openSettings: () => undefined,
   openMove: () => undefined,

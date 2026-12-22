@@ -2,6 +2,7 @@
 // replace this module (src/test/setup.ts).
 
 import { db } from './firebase';
+import { deleteCreature, saveCreature } from './batches/bestiary';
 import { createCampaign, createCampaignFromBackup, deleteCampaign, updateCampaign, updateCardOrder, updateConditionList } from './batches/campaign';
 import { addCharacter, lookupCode, removePlayer, unlinkFromDeletedCampaign } from './batches/players';
 import { changeDisplayName } from './batches/profile';
@@ -12,6 +13,7 @@ import {
   changeBlockData,
   changeBlockProps,
   changeDeathSaves,
+  changeSpeed,
   changeSystemValue,
   deleteBlock,
   moveBlock,
@@ -41,6 +43,7 @@ export const actions = {
   updateCharacterMeta: bind(updateCharacterMeta),
   changeHp: bind(changeHp),
   changeSystemValue: bind(changeSystemValue),
+  changeSpeed: bind(changeSpeed),
   changeDeathSaves: bind(changeDeathSaves),
   changeConditions: bind(changeConditions),
   changeBlockData: bind(changeBlockData),
@@ -56,4 +59,6 @@ export const actions = {
   endCombat: bind(endCombat),
   applyState: bind(applyState),
   removeAppliedState: bind(removeAppliedState),
+  saveCreature: bind(saveCreature),
+  deleteCreature: bind(deleteCreature),
 };

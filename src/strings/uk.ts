@@ -29,6 +29,15 @@ export const uk = {
   notFound: {
     toHome: 'На головний екран',
   },
+  // «Щось зламалося» (0.5, decision 218), design/states-text.md.
+  crash: {
+    title: 'Щось зламалося',
+    text: 'Це помилка застосунку, не ваша. Усе, що вже збережено, лишилося на місці.',
+    reload: 'Перезавантажити',
+    reloading: 'Перезавантажуємо…',
+    toHome: 'На головний екран',
+    again: 'Знову не вийшло? Поверніться на головний екран: решта застосунку має працювати.',
+  },
   // Spec розд. 17, wireframes 14–15, «Екрани 0.1» група 1.
   // Texts marked «not in spec» are proposals listed in the PR.
   login: {
@@ -156,6 +165,113 @@ export const uk = {
     /** Screen readers: the marker on «Бій» while a combat runs (decision 50). */
     combatRunning: 'Бій, іде бій',
   },
+  // Master's bestiary (0.5; spec/bestiary.md; «Екрани 0.5»).
+  bestiary: {
+    title: 'Бестіарій',
+    back: 'До дашборду',
+    creatureWords: ['істота', 'істоти', 'істот'] as const,
+    sub: 'Один на всі ваші кампанії',
+    subCount: (count: string) => `${count} · один на всі ваші кампанії`,
+    search: 'Пошук за назвою',
+    clearSearch: 'Очистити пошук',
+    challenge: 'Небезпечність',
+    challengeChip: (values: string) => `Небезп.: ${values}`,
+    kind: 'Вид',
+    kindChip: (values: string) => `Вид: ${values}`,
+    filterReset: 'Скинути',
+    filterShow: (n: number) => `Показати ${n}`,
+    filterEmpty: 'Тут з\'являться значення з ваших істот', // not in spec
+    list: 'Істоти',
+    listPane: 'Список істот',
+    creaturePane: 'Істота',
+    rowChallenge: (v: string) => `небезп. ${v}`,
+    noDescription: 'без опису',
+    hp: 'ХП',
+    ac: 'КЗ',
+    add: 'Додати істоту',
+    noneTitle: 'Нічого не знайдено',
+    noneText: 'Перевірте назву або зніміть фільтри.',
+    noneReset: 'Скинути пошук і фільтри',
+    emptyTitle: 'Істот ще немає',
+    emptyText: 'Додайте монстра чи НПС, щоб узяти його в бій одним натиском.',
+    loadingLabel: 'Завантажуємо бестіарій', // screen reader only
+    errorTitle: 'Не вдалося завантажити бестіарій',
+    errorText: 'Перевірте мережу й спробуйте ще раз.',
+    errorRetry: 'Спробувати ще раз',
+    neverTitle: 'Бестіарій ще не завантажено',
+    neverText: 'Бестіарій завантажиться, коли з\'явиться мережа.',
+    offlineLead: 'Немає мережі.',
+    offlineText: 'Зміни збережуться на пристрої й надішлються пізніше.',
+    offlineNever: 'На цьому пристрої бестіарію ще немає.',
+    pick: 'Виберіть істоту зі списку',
+    // Card.
+    toList: 'До бестіарію',
+    edit: 'Змінити',
+    menu: 'Меню істоти',
+    duplicate: 'Дублювати',
+    remove: 'Видалити',
+    cardChallenge: (v: string) => `небезпечність ${v}`,
+    speed: 'Швидкість',
+    abilities: 'Характеристики',
+    defence: 'Захист і вміння',
+    notes: 'Нотатки майстра',
+    bare: 'Поки лише назва. Решту можна дописати будь-коли.',
+    goneTitle: 'Істоти вже немає',
+    goneText: 'Її видалено на іншому пристрої.',
+    deleteTitle: (name: string) => `Видалити істоту «${name}»?`,
+    deleteText: 'Вона зникне з бестіарію в усіх ваших кампаніях. Повернути не можна.',
+    deleteInCombat: 'Ця істота зараз у бою. НПС лишаться в бою зі своїми значеннями, але без картки.',
+    no: 'Ні',
+    removed: (name: string) => `Істоту «${name}» видалено`,
+    writeFailedLead: 'Не вдалося зберегти зміну.', // not in spec
+    writeFailedText: 'Сервер її не прийняв, у бестіарії попереднє значення', // not in spec
+    // Form.
+    close: 'Закрити',
+    newTitle: 'Нова істота',
+    editTitle: 'Змінити істоту',
+    name: 'Назва',
+    hpMax: 'ХП макс.',
+    hpFormula: 'Формула ХП',
+    hpFormulaPlaceholder: '2к6',
+    acNote: 'Примітка до КЗ',
+    acNotePlaceholder: 'шкіряний, щит',
+    speedPlaceholder: '6 м, політ 18 м',
+    more: 'Докладніше',
+    moreHint: "Усе необов'язкове. Порожнє на картці не показується.",
+    groupAbout: 'Опис',
+    groupCombat: 'Бій',
+    groupCount: (n: number, all: number) => `${n} з ${all}`,
+    groupHasText: 'є текст',
+    size: 'Розмір',
+    sizePlaceholder: 'малий',
+    kindPlaceholder: 'гуманоїд',
+    alignment: 'Світогляд',
+    challengePlaceholder: '1/4 (50)',
+    abilityPlaceholder: '14 (+2)',
+    saves: 'Кидки рятунку',
+    skills: 'Навички',
+    vulnerabilities: 'Вразливості',
+    resistances: 'Опори',
+    damageImmunities: 'Імунітети до ушкоджень',
+    conditionImmunities: 'Імунітети до станів',
+    senses: 'Чуття',
+    languages: 'Мови',
+    traits: 'Особливості',
+    actions: 'Вчинки',
+    reactions: 'Реакції',
+    legendaryActions: 'Легендарні вчинки',
+    lair: 'Лігво',
+    notesField: 'Про вид загалом, гравці не бачать',
+    save: 'Зберегти',
+    errName: 'Введіть назву',
+    errNumber: 'Ціле число від 0 до 999',
+    errLong: (over: number, max: number) => `Забагато на ${over}. Не більше ${max} знаків`,
+    notSaved: 'Не збережено. Перевірте поля з червоною рамкою.',
+    leaveTitle: 'Вийти без збереження?',
+    leaveText: 'Введене зникне.',
+    leaveStay: 'Лишитися',
+    leaveGo: 'Вийти',
+  },
   // Combat manager (spec/combat.md 37–67; «Екрани 0.2»).
   combat: {
     title: 'Бій',
@@ -174,11 +290,24 @@ export const uk = {
     prepCancelTitle: 'Скасувати підготовку?', // decision 188
     prepCancelText: 'НПС та ініціатива зітруться. Накладені стани ⚑ лишаться на гравцях.',
     prepCancelYes: 'Так, скасувати',
-    // Add sources (167): «З бестіарію» is grey until 0.5.
     fromBestiary: 'З бестіарію',
-    fromBestiaryHint: 'Ваші монстри: кількість та ініціатива одразу', // «Екрани 0.3.1» mockup
+    fromBestiaryHint: 'Ваші монстри: ХП, КЗ і швидкість уже заповнено',
+    // «З бестіарію» (0.5, decisions 200, 214).
+    pickEmpty: 'Істот ще немає.',
+    pickEmptyHint: 'Додайте їх у «Бестіарії» в нижньому меню.',
+    pickNever: "Бестіарій завантажиться, коли з'явиться мережа.",
+    pickNeverHint: 'НПС можна додати вручну.',
+    pickError: 'Не вдалося завантажити бестіарій.',
+    fromCreatureLead: 'З бестіарію:',
+    fromCreatureText: 'Зміни тут діють лише в цьому бою.',
+    speed: 'Швидкість',
+    creatureCard: 'Картка з бестіарію',
+    creatureTag: 'з бестіарію',
+    creatureGone: 'Картку видалено з бестіарію',
+    creatureWait: "Картка завантажиться, коли з'явиться мережа",
+    /** The rules refuse a bigger combat; not in spec. */
+    errTooMany: (max: number, now: number) => `У бою не більше ${max} учасників, зараз ${now}`,
     addNpcRowHint: 'Назва, кількість, ХП, КЗ, ініціатива', // «Екрани 0.3.1» mockup
-    laterTag: 'з 0.5',
     // Without a fight and in preparation (decisions 147, 194).
     whoTitle: 'Хто буде в бою',
     /** From the «Екрани 0.3.1» mockup («4 гравці · лише для перегляду»), not in spec. */
@@ -301,6 +430,8 @@ export const uk = {
     hp: 'ХП',
     ac: 'КЗ',
     passivePerception: 'Пас. уваж.',
+    speed: 'Швидк.',
+    speedFull: 'Швидкість', // screen reader
     justChanged: '· щойно змінилось',
     dying: '· при смерті',
     online: 'онлайн',
@@ -338,6 +469,7 @@ export const uk = {
     email: 'Пошта',
     method: 'Спосіб входу',
     methods: { google: 'Google', email: 'Посилання на пошту' }, // «Посилання на пошту»: not in spec
+    sources: 'Джерела',
     offlineLead: 'Немає мережі.',
     offlineText: "Зміни в листах надішлються, коли вона з'явиться",
     signOut: 'Вийти',
@@ -550,7 +682,7 @@ export const uk = {
     lead: 'Оберіть копію листа (.json), яку зберегли раніше через меню листа ≡ → «Зберегти копію».',
     infoBefore: 'З копії буде створено ',
     infoBold: 'нового персонажа',
-    infoAfter: ': вкладки, блоки, значення й замки. У нього буде новий код і не буде кампанії. Наявні персонажі не зміняться.',
+    infoAfter: ': вкладки, блоки й значення. У нього буде новий код і не буде кампанії. Наявні персонажі не зміняться.',
     pick: 'Обрати файл .json',
     pickOther: 'Обрати інший файл',
     checking: 'Перевіряємо файл…',
@@ -573,6 +705,11 @@ export const uk = {
   campaignBackup: {
     save: 'Зберегти копію кампанії',
     saveHint: 'Файл з налаштуваннями, станами й боєм. Листів гравців у ньому немає',
+    // With the bestiary (0.5, 199). The spec gives the meaning, not the words.
+    saveBestiaryHint: 'У файлі буде весь ваш бестіарій з нотатками майстра. Не надсилайте файл гравцям',
+    saveNeedsNetwork: "Бестіарій ще не завантажено на цей пристрій. Копія збережеться, коли з'явиться мережа",
+    saveLoading: 'Завантажуємо бестіарій, потім збережемо файл…',
+    restoreLoading: 'Бестіарій ще завантажується. Спробуйте за мить',
     saved: 'Копію кампанії збережено у файл',
     restore: 'Відновити кампанію з файлу',
     title: 'Відновити кампанію з файлу',
@@ -586,6 +723,11 @@ export const uk = {
     character: 'Це копія листа персонажа, а не кампанії. Її відновлюють на вкладці «Персонажі». Кампанію не створено.',
     confirmTitle: 'Створити кампанію з копії?',
     points: ["З'явиться нова кампанія без гравців", 'Персонажів додайте знову за кодами'],
+    /** Creatures of the file (0.5, 199). */
+    creaturesAdded: (n: number, words: string) => `До бестіарію додасться ${n} ${words}. Наявні не зміняться`,
+    creaturesNone: 'Усі істоти з копії вже є у вашому бестіарії, вони не зміняться',
+    creaturesUnknown: 'Істоти з копії додадуться до бестіарію. Наявні не зміняться',
+    restoreNeedsNetwork: "Бестіарій ще не завантажено на цей пристрій. Відновіть копію, коли з'явиться мережа",
     create: 'Створити',
     cancel: 'Скасувати',
     errorText: 'Не вдалося створити кампанію. Файл лишився на пристрої, спробуйте ще раз',
@@ -677,6 +819,12 @@ export const uk = {
     ac: 'КЗ',
     initiative: 'Ініціатива',
     passive: 'Пас. уваж.',
+    speed: 'Швидкість',
+    speedEmpty: 'Швидкість: не введено', // screen reader only
+    speedField: (unit: string) => `Швидкість, ${unit}`,
+    errSpeed: (kept: string) => `Число від 0 до 999, після коми один знак. Збережено попереднє: ${kept}`,
+    /** Four tiles in a row (217). */
+    tileShort: { ac: 'КЗ', initiativeBonus: 'Ініц.', passivePerception: 'Пас. ув.', speed: 'Швидк.' },
     // Death saves.
     deathSaves: 'Смерть-рятунки',
     deathTag: 'ХП = 0',
@@ -811,7 +959,7 @@ export const uk = {
     paletteChips: { number: 'Число', resource: 'Ресурс ±', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список' },
     newBlockTitles: { number: 'Число', resource: 'Ресурс', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список' },
     addBlockLabel: (type: string, tab?: string) => `Додати блок «${type}»${tab ? ` у «${tab}»` : ''}`, // screen reader only
-    recordsLater: 'Список записів · з 0.6',
+    recordsLater: 'Список записів · з 0.8',
     // Locks (spec розд. 3; DESIGN_SYSTEM BuildBlock: lock / lock-open).
     toPlay: 'Перейти до гри',
     // Grid cells and slot levels in «Збірка» (not in spec, proposed in the PR).

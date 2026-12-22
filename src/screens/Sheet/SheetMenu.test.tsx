@@ -126,7 +126,7 @@ describe('23 «Зберегти копію»', () => {
     const file = JSON.parse(await saved[0]!.blob.text());
     expect(file.format).toBe('callofdungeons.character');
     expect(file.character).toEqual({ name: 'Арін', className: 'Паладин', level: 3, race: 'людина' });
-    expect(Object.keys(file.public.system).sort()).toEqual(['ac', 'conditions', 'hp', 'initiativeBonus', 'passivePerception']);
+    expect(Object.keys(file.public.system).sort()).toEqual(['ac', 'conditions', 'hp', 'initiativeBonus', 'passivePerception', 'speed']);
     expect(file.private).toEqual(privateSheet);
     expect(JSON.stringify(file)).not.toContain('N4RXK7QM');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

@@ -18,7 +18,7 @@ import { COMBAT_TAB } from '../../domain/sheet';
 import { blockSignatures, readTabs } from '../../domain/readSheet';
 import { removeUpdate } from '../../domain/combat';
 import { clockText, isOnlineAt } from '../../domain/presence';
-import type { Character, PublicSheet } from '../../domain/types';
+import type { Character, DistanceUnit, PublicSheet } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import { RemovePlayer } from '../Combat/RemovePlayer';
 import { useCombatState } from '../Combat/useCombatState';
@@ -219,6 +219,7 @@ export function ReadSheetView({
       footer={footer}
       applied={applied}
       conditionInfo={conditionInfo}
+      distanceUnit={settings?.distanceUnit ?? 'm'}
       classLevel={classLevel}
       strip={strip}
       presence={roster.kind === 'list' && roster.live && live && row ? row : null}
@@ -291,6 +292,7 @@ type LoadedProps = {
   /** States the master applied (⚑), shown in «Стани» (0.2). */
   applied: string[];
   conditionInfo: ConditionList | null;
+  distanceUnit: DistanceUnit;
   classLevel: string;
   strip: 'offline' | 'server' | null;
   /** Live roster row of this character: the player's online status. */
@@ -302,7 +304,7 @@ type LoadedProps = {
   onRetry: () => void;
 };
 
-function LoadedSheet({ character, pub, back, embedded, header, footer, applied, conditionInfo, classLevel, strip, presence, stateTime, now, lit, onRetry }: LoadedProps) {
+function LoadedSheet({ character, pub, back, embedded, header, footer, applied, conditionInfo, distanceUnit, classLevel, strip, presence, stateTime, now, lit, onRetry }: LoadedProps) {
   const tabs = useMemo(() => readTabs(pub), [pub]);
   // Tablet: «Бій» in the left column, the other tabs on the right, as on the player's sheet.
   const windowLayout = useLayout();
@@ -318,6 +320,7 @@ function LoadedSheet({ character, pub, back, embedded, header, footer, applied, 
     () => ({
       characterId: character.id,
       mode: 'read' as const,
+      distanceUnit,
       track: () => undefined,
       openSettings: () => undefined,
       openMove: () => undefined,
@@ -326,7 +329,7 @@ function LoadedSheet({ character, pub, back, embedded, header, footer, applied, 
       applied,
       conditionInfo,
     }),
-    [character.id, lit, applied, conditionInfo],
+    [character.id, distanceUnit, lit, applied, conditionInfo],
   );
 
   const lastSeen = presence?.member.lastSeenAt ?? null;

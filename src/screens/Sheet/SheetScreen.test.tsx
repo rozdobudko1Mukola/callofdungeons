@@ -762,3 +762,67 @@ describe('tap on ⚑ on the own sheet (0.2.1, decisions 73, 79)', () => {
     }
   });
 });
+
+describe('«Швидкість» (0.5)', () => {
+  const old = () =>
+    sheet((s) => {
+      delete s.system.speed;
+    });
+  const field = () => screen.getByRole('textbox', { name: 'Швидкість, м' });
+  const enter = async (text: string) => {
+    await userEvent.clear(field());
+    if (text) await userEvent.type(field(), text);
+    await userEvent.tab();
+  };
+
+  it('SPD-01, 14: new sheet: «—», not 0; four tiles with short labels, full names for screen readers', () => {
+    open();
+    const speed = region('Швидкість: не введено');
+    expect(speed).toHaveTextContent('Швидк.—');
+    expect(region('Ініціатива')).toHaveTextContent('Ініц.');
+    expect(region('Пас. уваж.')).toHaveTextContent('Пас. ув.');
+    expect(within(speed).getByRole('heading', { name: 'Швидкість' })).toBeInTheDocument();
+  });
+
+  it('SPD-02: old sheet: the block is last, three tiles keep the full labels, opening writes nothing; the first value creates it there', async () => {
+    const { unmount } = open(old());
+    const names = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'));
+    expect(names.at(-1)).toBe('Швидкість: не введено');
+    expect(region('Ініціатива')).toHaveTextContent('Ініціатива');
+    expect(actions.changeSpeed).not.toHaveBeenCalled();
+    expect(actions.placeBlocks).not.toHaveBeenCalled();
+    unmount();
+    open(old(), {}, { mode: 'build' });
+    await enter('7,5');
+    expect(actions.changeSpeed).toHaveBeenLastCalledWith('c1', 7.5, { tabId: 'combat', order: 7 });
+  });
+
+  it('SPD-03, 04, 05: comma or dot; a wrong value is an error and keeps 9; empty is null', async () => {
+    open(sheet((s) => (s.system.speed!.data.value = 9)), {}, { mode: 'build' });
+    expect(field()).toHaveValue('9');
+    expect(field()).toHaveAttribute('inputmode', 'decimal');
+    for (const bad of ['-1', '1000', '9 м', '7,55']) {
+      await enter(bad);
+      expect(screen.getByRole('alert')).toHaveTextContent('Число від 0 до 999, після коми один знак. Збережено попереднє: 9 м');
+      expect(field()).toHaveAttribute('aria-invalid', 'true');
+    }
+    expect(actions.changeSpeed).not.toHaveBeenCalled();
+    await enter('7.5');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(actions.changeSpeed).toHaveBeenLastCalledWith('c1', 7.5, undefined);
+    expect(field()).toHaveValue('7,5');
+    await enter('');
+    expect(actions.changeSpeed).toHaveBeenLastCalledWith('c1', null, undefined);
+  });
+
+  it('SPD-06, 10: the campaign gives the unit, the number stays; without a campaign metres', () => {
+    const nine = sheet((s) => (s.system.speed!.data.value = 9));
+    const { unmount } = open(nine);
+    expect(region('Швидкість')).toHaveTextContent('9 м');
+    unmount();
+    data.campaigns.k1 = ready({ id: 'k1', name: 'Тіні', settings: { distanceUnit: 'ft', conditions: [] } });
+    data.characters.c1 = ready(character({ campaignId: 'k1' }));
+    renderApp(signedIn(), ['/characters/c1']);
+    expect(region('Швидкість')).toHaveTextContent('9 фт');
+  });
+});

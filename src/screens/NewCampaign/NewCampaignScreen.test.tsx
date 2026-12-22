@@ -35,7 +35,7 @@ describe('20 «Нова кампанія»', () => {
     const { router } = renderApp(signedIn(), ['/campaigns/new']);
     await userEvent.type(field(), '  Загублені копальні  ');
     await submit();
-    expect(actions.createCampaign).toHaveBeenCalledWith({ uid: 'u1', displayName: 'Мукола', name: 'Загублені копальні' });
+    expect(actions.createCampaign).toHaveBeenCalledWith({ uid: 'u1', displayName: 'Мукола', name: 'Загублені копальні', examples: true });
     expect(screen.getByRole('button', { name: 'Створюємо…' })).toBeDisabled();
     expect(readPending()).toEqual([{ uid: 'u1', kind: 'campaign', path: 'campaigns/k9', name: 'Загублені копальні' }]);
     d.resolve();
@@ -80,6 +80,17 @@ describe('20 «Нова кампанія»', () => {
     await userEvent.type(field(), 'Копальні');
     await userEvent.dblClick(screen.getByRole('button', { name: 'Створити кампанію' }));
     expect(actions.createCampaign).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['added before', { status: 'ready', profile: { displayName: 'М', email: 'm@example.com', examplesAdded: true } }],
+    ['profile not on this device', { status: 'unknown' }],
+  ] as const)('EX-02, EX-03 / examples %s / create / the campaign only', async (_, profile) => {
+    actions.createCampaign.mockReturnValue({ id: 'k9', committed: new Promise(() => {}) });
+    renderApp(signedIn(profile), ['/campaigns/new']);
+    await userEvent.type(field(), 'Копальні');
+    await submit();
+    expect(actions.createCampaign).toHaveBeenCalledWith(expect.objectContaining({ examples: false }));
   });
 
   it('NC-7: ✕ «Закрити» returns to «Кампанії»', async () => {

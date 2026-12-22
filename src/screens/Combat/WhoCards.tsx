@@ -5,7 +5,8 @@ import type { RosterRow } from '../../data/useRoster';
 import { conditionsData } from '../../domain/blocks';
 import { isDown, parseSmallInt, type NpcEntry } from '../../domain/combat';
 import { clockText, isOnlineAt } from '../../domain/presence';
-import type { AppliedState, ConditionsData } from '../../domain/types';
+import type { AppliedState, ConditionsData, DistanceUnit } from '../../domain/types';
+import { speedText } from '../../domain/speed';
 import { uk } from '../../strings/uk';
 import { useDraft } from './NpcEditor';
 import { Chips, mergeChips, type Chip } from './QueueCard';
@@ -32,6 +33,7 @@ export function PlayerWhoCard({
   syncedAt,
   now,
   sheetsOn,
+  distanceUnit,
   unlocked,
 }: {
   row: RosterRow;
@@ -41,6 +43,7 @@ export function PlayerWhoCard({
   now: number;
   /** Subscribe to the player's own conditions (see useCombatState). */
   sheetsOn: boolean;
+  distanceUnit: DistanceUnit;
   unlocked?: Unlocked;
 }) {
   const { member, character: c } = row;
@@ -52,6 +55,7 @@ export function PlayerWhoCard({
   const lastMs = playerOnline ? (syncedAt ?? now) : (member.lastSeenAt?.getTime() ?? null);
   const time = grey && lastMs !== null ? clockText(lastMs, now) : null;
   const { hp, hpMax, ac, passivePerception } = c.summary;
+  const speed = speedText(c.summary.speed, distanceUnit);
   return (
     <WhoCard
       name={c.name}
@@ -63,6 +67,7 @@ export function PlayerWhoCard({
         grey ? [t.offline, time].filter(Boolean).join(' ') : t.online,
         `${t.hp} ${hp} / ${hpMax}`,
         `${t.ac} ${ac}`,
+        `${uk.dashboard.speedFull} ${speed}`,
         `${uk.dashboard.passivePerception} ${passivePerception}`,
         ...chipLabels(chips),
       ].join(', ')}
@@ -77,7 +82,8 @@ export function PlayerWhoCard({
       }
       values={
         <>
-          {t.hp} <b>{`${hp} / ${hpMax}`}</b> · {t.ac} <b>{ac}</b> · {uk.dashboard.passivePerception.toLowerCase()} <b>{passivePerception}</b>
+          {t.hp} <b>{`${hp} / ${hpMax}`}</b> · {t.ac} <b>{ac}</b> · {uk.dashboard.speed.toLowerCase()} <b>{speed}</b> ·{' '}
+          {uk.dashboard.passivePerception.toLowerCase()} <b>{passivePerception}</b>
         </>
       }
       chips={chips}

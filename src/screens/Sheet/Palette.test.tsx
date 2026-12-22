@@ -62,18 +62,18 @@ function addLands() {
 }
 
 describe('palette «Додати блок»', () => {
-  it('PAL-1 / «Збірка» / open «Бій» / six types as buttons, «Список записів · з 0.6» grey and not a button; «Гра» has no palette', async () => {
+  it('PAL-1 / «Збірка» / open «Бій» / six types as buttons, «Список записів · з 0.8» grey and not a button; «Гра» has no palette', async () => {
     open();
     const palette = region('Додати блок');
     const buttons = within(palette).getAllByRole('button');
     expect(buttons.map((b) => b.textContent)).toEqual(['Число', 'Ресурс ±', 'Слоти', 'Сітка', 'Текст', 'Список']);
-    expect(within(palette).getByText('Список записів · з 0.6').tagName).toBe('SPAN');
+    expect(within(palette).getByText('Список записів · з 0.8').tagName).toBe('SPAN');
     await userEvent.click(screen.getByRole('button', { name: 'Гра' }));
     expect(screen.queryByRole('region', { name: 'Додати блок' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Перейти до гри' })).not.toBeInTheDocument();
   });
 
-  it('PAL-2 / «Бій» with blocks at order 0–5 / «Ресурс ±» / public block at the end, title «Ресурс», dynamic, unlocked, empty; ⚙ opens for it', async () => {
+  it('PAL-2 / «Бій» with blocks at order 0–6 / «Ресурс ±» / public block at the end, title «Ресурс», dynamic, unlocked, empty; ⚙ opens for it', async () => {
     addLands();
     open();
     await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Ресурс ±»' }));
@@ -81,7 +81,7 @@ describe('palette «Додати блок»', () => {
       'c1',
       { sheet: 'public', tabId: 'combat', blockId: expect.stringMatching(/^b[0-9a-f]{18}$/) },
       { title: 'Основна', order: 0 },
-      { type: 'resource', title: 'Ресурс', order: 6, mode: 'dynamic', locked: false, data: { rows: [{ name: '', current: 0, max: 0 }] } },
+      { type: 'resource', title: 'Ресурс', order: 7, mode: 'dynamic', locked: false, data: { rows: [{ name: '', current: 0, max: 0 }] } },
     );
     // The fake hooks are not live: a mode round trip re-renders the screen as the next snapshot would.
     await userEvent.click(screen.getByRole('button', { name: 'Гра' }));
@@ -140,7 +140,7 @@ describe('palette «Додати блок»', () => {
     ];
     for (const [chip, b] of expected) {
       await userEvent.click(screen.getByRole('button', { name: `Додати блок «${chip}»` }));
-      expect(vi.mocked(actions.addBlock).mock.lastCall![3]).toEqual({ order: 6, locked: false, ...b });
+      expect(vi.mocked(actions.addBlock).mock.lastCall![3]).toEqual({ order: 7, locked: false, ...b });
       await userEvent.keyboard('{Escape}');
     }
   });
@@ -152,7 +152,7 @@ describe('palette «Додати блок»', () => {
     expect(screen.getByText('Додайте блок')).toBeInTheDocument();
     const palette = region('Додати блок');
     expect(within(palette).getAllByRole('button').map((b) => b.textContent)).toEqual(['Текст']);
-    expect(within(palette).queryByText('Список записів · з 0.6')).not.toBeInTheDocument();
+    expect(within(palette).queryByText('Список записів · з 0.8')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Текст»' }));
     expect(actions.addBlock).toHaveBeenCalledWith(
       'c1',
@@ -190,7 +190,7 @@ describe('no lock since 0.3 (decision 101)', () => {
       }),
     );
     expect(screen.queryByRole('button', { name: /Заблокувати|Розблокувати/ })).not.toBeInTheDocument();
-    const tiles = region('КЗ · Ініціатива · Пас. уваж.');
+    const tiles = region('КЗ · Ініціатива · Пас. уваж. · Швидкість');
     const ac = within(tiles).getAllByRole('textbox')[0]!;
     await userEvent.clear(ac);
     await userEvent.type(ac, '16{Enter}');

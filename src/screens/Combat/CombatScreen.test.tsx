@@ -502,19 +502,6 @@ describe('combat preparation (0.4, 149, 150, 167)', () => {
     expect(actions.endCombat).toHaveBeenCalledWith('k1');
   });
 
-  it('CP-08 / prep, phone / «+» / «З бестіарію» grey with «з 0.5», a tap does nothing', async () => {
-    setup(prepared());
-    renderApp(signedIn(), ['/campaigns/k1/combat']);
-    await userEvent.click(screen.getByRole('button', { name: 'Додати в бій' }));
-    const add = screen.getByRole('dialog', { name: 'Додати в бій' });
-    const bestiary = within(add).getByRole('button', { name: 'З бестіарію, буде у версії 0.5' });
-    expect(bestiary).toHaveAttribute('aria-disabled', 'true');
-    expect(within(add).getByText('з 0.5')).toBeInTheDocument();
-    await userEvent.click(bestiary);
-    expect(screen.getByRole('dialog', { name: 'Додати в бій' })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'Додати НПС' })).toBeNull();
-  });
-
   const sheetOf = (items: string[] = []) => {
     const pub = newPublicSheet();
     pub.system.conditions = { ...pub.system.conditions, data: { items, exhaustion: 0 } };
@@ -582,7 +569,7 @@ describe('combat preparation (0.4, 149, 150, 167)', () => {
     renderApp(signedIn(), ['/campaigns/k1/combat']);
     await userEvent.click(screen.getByRole('button', { name: 'Додати в бій' }));
     const add = screen.getByRole('dialog', { name: 'Додати в бій' });
-    expect(within(add).getByRole('button', { name: 'З бестіарію, буде у версії 0.5' })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(add).getByRole('button', { name: 'З бестіарію' })).toBeEnabled();
     await userEvent.click(within(add).getByRole('button', { name: 'НПС або монстр' }));
     const form = screen.getByRole('dialog', { name: 'Додати НПС' });
     await userEvent.type(within(form).getByRole('textbox', { name: 'Назва' }), 'Гоблін');

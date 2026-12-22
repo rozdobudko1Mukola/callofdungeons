@@ -6,11 +6,13 @@ import { Banner } from '../../components/Banner/Banner';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
 import { actions } from '../../data/actions';
+import { useBestiary } from '../../data/bestiary';
 import { runCreate } from '../../data/createFlow';
 import { rememberRestoredRoster } from '../../data/restoredRoster';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
 import { CAMPAIGN_BACKUP_MAX_BYTES, readCampaignBackup, type CampaignRestorePlan } from '../../domain/campaignBackup';
+import { plural } from '../../domain/presence';
 import { uk } from '../../strings/uk';
 import { ownerName } from '../NewCampaign/NewCampaignScreen';
 import { copyDate } from '../Restore/RestoreScreen';
@@ -25,6 +27,11 @@ type State =
   | { kind: 'bad' | 'newer' | 'character'; file: Picked }
   | { kind: 'confirm'; file: Picked; plan: CampaignRestorePlan }
   | { kind: 'picked'; file: Picked };
+
+function creaturesPoint(missing: number, settled: boolean): string {
+  if (!settled) return t.creaturesUnknown;
+  return missing === 0 ? t.creaturesNone : t.creaturesAdded(missing, plural(missing, ...uk.bestiary.creatureWords));
+}
 
 /** State passed to «Кампанії» after creating: shows the toast there. */
 export type RestoredCampaignState = { restoredCampaign: true };
@@ -43,6 +50,11 @@ export default function RestoreCampaignScreen() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const creating = useRef(false);
+  const { view: bestiary, settled, retry } = useBestiary();
+  /** Pressed «Створити» while the bestiary is unknown: nothing is written (199). */
+  const [unknown, setUnknown] = useState(false);
+  const has = new Set(bestiary.kind === 'list' ? bestiary.data.map((c) => c.id) : []);
+  const missing = (plan: CampaignRestorePlan) => plan.creatures.filter((c) => !has.has(c.id));
 
   async function onFile(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -50,6 +62,7 @@ export default function RestoreCampaignScreen() {
     if (!f) return;
     const file = { name: f.name, size: f.size };
     setFailed(false);
+    setUnknown(false);
     setState({ kind: 'checking', file });
     let check: ReturnType<typeof readCampaignBackup>;
     try {
@@ -62,11 +75,18 @@ export default function RestoreCampaignScreen() {
 
   async function onCreate(plan: CampaignRestorePlan) {
     if (creating.current || session.status !== 'signedIn') return;
+    const withBestiary = plan.creatures.length > 0;
+    if (withBestiary && !settled) {
+      setUnknown(true);
+      if (bestiary.kind === 'noCopy') retry();
+      return;
+    }
+    setUnknown(false);
     creating.current = true;
     setBusy(true);
     setFailed(false);
     const uid = session.user.uid;
-    const created = actions.createCampaignFromBackup({ uid, displayName: ownerName(session), plan });
+    const created = actions.createCampaignFromBackup({ uid, displayName: ownerName(session), plan, creatures: withBestiary ? missing(plan) : undefined });
     rememberRestoredRoster(created.id, plan.roster);
     const outcome = await runCreate(created.committed, { uid, kind: 'campaign', path: `campaigns/${created.id}`, name: plan.name }, online);
     if (outcome === 'refused') {
@@ -154,7 +174,9 @@ export default function RestoreCampaignScreen() {
               {t.points.map((p) => (
                 <li key={p}>{p}</li>
               ))}
+              {state.plan.creatures.length > 0 && <li>{creaturesPoint(missing(state.plan).length, settled)}</li>}
             </ul>
+            {unknown && !settled && <Banner kind="danger">{bestiary.kind === 'noCopy' ? t.restoreNeedsNetwork : t.restoreLoading}</Banner>}
             {failed && <Banner kind="danger">{t.errorText}</Banner>}
             <div className={styles.buttons}>
               <Button variant="secondary" onClick={() => setState({ kind: 'picked', file: state.file })} disabled={busy}>
