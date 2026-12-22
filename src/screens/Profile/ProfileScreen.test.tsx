@@ -75,7 +75,7 @@ describe('22 «Профіль»', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Джерела' }));
     const sheet = screen.getByRole('dialog', { name: 'Джерела' });
     expect(within(sheet).getByText(EXAMPLES_SOURCE)).toBeInTheDocument();
-    expect(within(sheet).getByText(`Приклади істот і заклять. ${EXAMPLES_CHANGES}`)).toBeInTheDocument();
+    expect(within(sheet).getByText(`Приклади істот і заклять, готові персонажі. ${EXAMPLES_CHANGES}`)).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole('button', { name: 'Закрити' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });

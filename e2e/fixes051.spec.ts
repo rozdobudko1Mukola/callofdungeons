@@ -109,7 +109,7 @@ test('FX5-01, FX5-02, FX5-03 (219): empty screens fill the width on tablet and d
   baseURL,
 }) => {
   await signUp(page, request, baseURL!, 'Мукола');
-  await checkEmpty(page, 'Персонажів ще немає', ['Створити персонажа', 'Відновити з файлу']);
+  await checkEmpty(page, 'Персонажів ще немає', ['Створити персонажа', 'Взяти готового', 'Відновити з файлу']);
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await shot(page, 'empty-characters');

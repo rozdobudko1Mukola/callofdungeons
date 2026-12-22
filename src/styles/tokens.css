@@ -88,6 +88,8 @@
   --split-left-col: 400px;
   --tablet-portrait-left-col: 320px;
   --service-col-max: 560px;
+  /* «Готові персонажі» (0.10): two columns of cards */
+  --choice-col-max: 960px;
   /* «Щось зламалося» (decision 218). */
   --crash-col-max: 400px;
   /* Desktop frame (decision 112): the work area is at most this wide, centered. */
