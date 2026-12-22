@@ -18,11 +18,14 @@ export function CreatureCardBody({
   creature: c,
   wide = false,
   top,
+  bare = t.bare,
 }: {
   creature: CreatureInput;
   wide?: boolean;
   /** Above the card: «Показати гравцям» (0.9). */
   top?: ReactNode;
+  /** Only a name so far. */
+  bare?: string;
 }) {
   const numbers = [
     { label: t.ac, value: c.ac, note: c.acNote },
@@ -42,7 +45,7 @@ export function CreatureCardBody({
       )}
       {c.speed && <SpeedBox speed={c.speed} />}
       <Sections creature={c} wide={wide} />
-      {isBare(c) && <p className={styles.dashed}>{t.bare}</p>}
+      {isBare(c) && <p className={styles.dashed}>{bare}</p>}
     </div>
   );
 }

@@ -80,6 +80,14 @@ vi.mock('../data/hooks', async () => {
       useLive();
       return id ? (m.data.sharedCreatures[id] ?? none) : loading;
     },
+    useMySharedCreatures: (id: string | null, uid: string | null) => {
+      useLive();
+      return id && uid ? (m.data.mySharedCreatures[id] ?? none) : loading;
+    },
+    useOwnCreatures: (id: string | null) => {
+      useLive();
+      return id ? (m.data.ownCreatures[id] ?? none) : loading;
+    },
     useBestiary: () => {
       useLive();
       return m.data.bestiary;

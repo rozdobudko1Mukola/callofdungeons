@@ -653,6 +653,36 @@ export const uk = {
     /** The right column of the settings (147): from the «Екрани 0.3.1» mockup, not in spec. */
     paneSub: (count: number) => `${count} · опис бачать гравці й майстер на плашках`,
   },
+  // The player's bestiary (0.9; spec/player-bestiary.md «Гравець»).
+  playerBestiary: {
+    title: 'Бестіарій',
+    back: 'До листа',
+    menuNew: 'Нова картка від майстра',
+    menuCampaign: 'Ваші істоти й картки від майстра',
+    menuOwn: 'Ваші істоти',
+    menuButtonNew: 'Меню листа, нова картка в бестіарії',
+    shared: 'Від майстра',
+    own: 'Мої',
+    group: (title: string, count: number) => (count > 0 ? `${title} · ${count}` : title),
+    noShared: 'Майстер ще не показав жодної істоти',
+    noOwn: 'Тут будуть істоти, яких ви додасте самі',
+    limit: 'Не більше 50 на персонажа. Щоб додати нову, видаліть якусь.',
+    isNew: 'нове',
+    fromMaster: 'від майстра', // screen reader only
+    noneText: 'Перевірте назву.',
+    noneReset: 'Очистити пошук',
+    emptyText: 'Своїх можна додати самому: фамільяра, скакуна чи того, кого вже зустріли.',
+    soloTitle: 'Істот ще немає',
+    soloText: "Додайте свою. Бестіарій майстра з'явиться, коли вас додадуть у кампанію.",
+    neverText: "Завантажиться, коли з'явиться мережа.",
+    readOnly: 'Від майстра · лише читання',
+    bareShared: 'Поки лише назва. Решту майстер ще не заповнив.',
+    goneTitle: 'Картки вже немає',
+    goneText: 'Майстер її прибрав.',
+    deleteText: 'Повернути не можна.',
+    /** The copy and the deletion need all own creatures. */
+    wait: 'Бестіарій персонажа ще не завантажено на цей пристрій', // not in spec
+  },
   // «Показати гравцям» (0.9; spec/player-bestiary.md «Майстер»).
   share: {
     button: 'Показати гравцям',

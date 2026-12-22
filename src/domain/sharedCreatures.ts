@@ -29,6 +29,9 @@ export function shownData(c: CreatureInput): Data {
   return data;
 }
 
+/** Is this the id of a shown card, not of the player's own creature? */
+export const isSharedCardId = (id: string, characterId: string) => id.endsWith(`_${characterId}`);
+
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
 export function parseSharedCard(id: string, d: Data): SharedCard {

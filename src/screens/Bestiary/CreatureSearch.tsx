@@ -19,24 +19,7 @@ export function CreatureSearch({ list, filter, onChange }: Props) {
   const live = liveFilter(list, filter);
   return (
     <div className={styles.search}>
-      <div className={styles.searchField}>
-        <Search className={styles.searchIcon} aria-hidden="true" />
-        <input
-          type="text"
-          className={styles.searchInput}
-          aria-label={t.search}
-          placeholder={t.search}
-          autoComplete="off"
-          enterKeyHint="search"
-          value={filter.query}
-          onChange={(e) => onChange({ ...filter, query: e.target.value })}
-        />
-        {filter.query !== '' && (
-          <button type="button" className={styles.searchClear} aria-label={t.clearSearch} onClick={() => onChange({ ...filter, query: '' })}>
-            <X aria-hidden="true" />
-          </button>
-        )}
-      </div>
+      <SearchField query={filter.query} onChange={(query) => onChange({ ...filter, query })} />
       <div className={styles.chips}>
         <FilterChip
           text={live.challenges.length > 0 ? t.challengeChip(live.challenges.join(', ')) : t.challenge}
@@ -58,6 +41,30 @@ export function CreatureSearch({ list, filter, onChange }: Props) {
           onChange={(values) => onChange({ ...live, [sheet]: values })}
           onClose={() => setSheet(null)}
         />
+      )}
+    </div>
+  );
+}
+
+/** Search by name. */
+export function SearchField({ query, onChange }: { query: string; onChange: (query: string) => void }) {
+  return (
+    <div className={styles.searchField}>
+      <Search className={styles.searchIcon} aria-hidden="true" />
+      <input
+        type="text"
+        className={styles.searchInput}
+        aria-label={t.search}
+        placeholder={t.search}
+        autoComplete="off"
+        enterKeyHint="search"
+        value={query}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {query !== '' && (
+        <button type="button" className={styles.searchClear} aria-label={t.clearSearch} onClick={() => onChange('')}>
+          <X aria-hidden="true" />
+        </button>
       )}
     </div>
   );
@@ -123,13 +130,21 @@ export function creatureSub(c: Creature, challenge: string): string {
 }
 
 /** «Нічого не знайдено». */
-export function NothingFound({ onReset }: { onReset: () => void }) {
+export function NothingFound({
+  onReset,
+  text = t.noneText,
+  reset = t.noneReset,
+}: {
+  onReset: () => void;
+  text?: string;
+  reset?: string;
+}) {
   return (
     <div className={styles.message}>
       <h2 className={styles.messageTitle}>{t.noneTitle}</h2>
-      <p className={styles.messageText}>{t.noneText}</p>
+      <p className={styles.messageText}>{text}</p>
       <Button variant="secondary" block onClick={onReset}>
-        {t.noneReset}
+        {reset}
       </Button>
     </div>
   );

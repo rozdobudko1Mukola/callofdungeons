@@ -30,6 +30,19 @@
   background: transparent;
   color: var(--ink-muted);
   cursor: pointer;
+  position: relative;
+}
+
+/* A new card in the bestiary (0.9); the name of the button says it in words. */
+.headerDot {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  width: var(--space-3);
+  height: var(--space-3);
+  border: 2px solid var(--bg);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
 }
 
 .headerButton svg {

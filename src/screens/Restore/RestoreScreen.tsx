@@ -82,6 +82,7 @@ export default function RestoreScreen() {
           meta: plan.meta,
           publicSheet: plan.publicSheet,
           privateSheet: plan.privateSheet,
+          creatures: plan.creatures,
         }),
       online,
     );

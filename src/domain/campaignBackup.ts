@@ -9,7 +9,7 @@
 // against the rules' limits and rebuilt from known fields.
 
 import { fileSlug } from './backup';
-import { ABILITY_COUNT, ABILITY_MAX, CREATURE_LIMITS, creatureData, parseCreature, type Creature } from './bestiary';
+import { creatureData, isCreatureData, parseCreature, type Creature } from './bestiary';
 import { CAMPAIGN_CONDITIONS_MAX, CONDITION_DESCRIPTION_MAX, type ConditionList } from './campaignConditions';
 import { NPC_NAME_MAX, NPC_SPEED_MAX, PARTICIPANTS_MAX, entryData, parseCombat, type Combat, type NpcEntry } from './combat';
 import { CONDITION_NAME_MAX, CONDITIONS_MAX, EXHAUSTION_MAX } from './conditions';
@@ -209,14 +209,7 @@ function readBestiary(v: unknown): Creature[] {
   return list.map((d) => {
     const id = typeof d.id === 'string' && ID.test(d.id) && !ids.has(d.id) ? d.id : bad();
     ids.add(id);
-    trimmed(d.name, 1, CREATURE_LIMITS.name);
-    for (const [key, max] of Object.entries(CREATURE_LIMITS)) if (d[key] !== undefined) text(d[key], 0, max);
-    smallOrNull(d.hpMax);
-    smallOrNull(d.ac);
-    if (d.abilities !== undefined) {
-      if (!Array.isArray(d.abilities) || d.abilities.length !== ABILITY_COUNT) bad();
-      (d.abilities as unknown[]).forEach((a) => text(a, 0, ABILITY_MAX));
-    }
+    if (!isCreatureData(d)) bad();
     return parseCreature(id, d);
   });
 }

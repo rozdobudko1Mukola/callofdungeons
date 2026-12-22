@@ -39,19 +39,27 @@ export function CreatureForm({
   onSave,
   closeTo,
   pane = false,
+  notes = true,
+  problem,
 }: {
   title: string;
   draft: CreatureDraft;
   onDraft: (d: CreatureDraft) => void;
-  onSave: (value: CreatureInput) => void;
+  /** `false`: not saved, the form stays open. */
+  onSave: (value: CreatureInput) => boolean | void;
   closeTo: string;
   /** The right column on a landscape tablet and desktop. */
   pane?: boolean;
+  /** «Нотатки майстра»: not in the player's own creature (0.9). */
+  notes?: boolean;
+  /** Why «Зберегти» did not save, besides the fields. */
+  problem?: string | null;
 }) {
   const [tried, setTried] = useState(0);
   const [open, setOpen] = useState<string[]>([]);
   const saved = useRef(false);
   const form = useRef<HTMLFormElement>(null);
+  const groups = notes ? GROUPS : GROUPS.filter((g) => g.id !== 'notes');
   const check = checkCreature(draft);
   const all: CreatureErrors = check.ok ? {} : check.errors;
   // Too long is shown at once, the rest after the first «Зберегти».
@@ -70,12 +78,11 @@ export function CreatureForm({
     // A double tap saves one creature.
     if (saved.current) return;
     if (!check.ok) {
-      setOpen((ids) => [...new Set([...ids, ...GROUPS.filter((g) => hasError(g, check.errors)).map((g) => g.id)])]);
+      setOpen((ids) => [...new Set([...ids, ...groups.filter((g) => hasError(g, check.errors)).map((g) => g.id)])]);
       setTried((n) => n + 1);
       return;
     }
-    saved.current = true;
-    onSave(check.value);
+    saved.current = onSave(check.value) !== false;
   };
 
   const short = (key: 'hpFormula' | 'acNote' | 'speed', label: string, placeholder: string) => (
@@ -135,7 +142,7 @@ export function CreatureForm({
             {t.more}
           </h2>
           <p className={styles.hint}>{t.moreHint}</p>
-          {GROUPS.map((g) => (
+          {groups.map((g) => (
             <Group
               key={g.id}
               title={g.title}
@@ -194,6 +201,11 @@ export function CreatureForm({
         {tried > 0 && !check.ok && (
           <p className={styles.notSaved} role="alert">
             {t.notSaved}
+          </p>
+        )}
+        {problem && (
+          <p className={styles.notSaved} role="alert">
+            {problem}
           </p>
         )}
         <Button type="submit" block>
