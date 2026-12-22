@@ -1,0 +1,305 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-22T05:30:00Z"
+ },
+ "title": "Екрани 0.5",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1. Майстер, весь шлях",
+   "is_interactive": true
+  },
+  "BestCard.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2. Картка істоти",
+   "is_interactive": true
+  },
+  "BestForm.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3. Форма істоти",
+   "is_interactive": true
+  },
+  "BestFormError.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4. Помилки у формі",
+   "is_interactive": true
+  },
+  "BestDelete.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5. Видалення істоти, що в бою",
+   "is_interactive": true
+  },
+  "BestGone.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6. Видалено на іншому пристрої",
+   "is_interactive": true
+  },
+  "BestEmpty.dc.html": {
+   "x": 0,
+   "y": 1264,
+   "w": 390,
+   "h": 844,
+   "title": "7. Порожньо",
+   "is_interactive": true
+  },
+  "BestOffline.dc.html": {
+   "x": 470,
+   "y": 1264,
+   "w": 390,
+   "h": 844,
+   "title": "8. Без мережі",
+   "is_interactive": true
+  },
+  "BestNever.dc.html": {
+   "x": 940,
+   "y": 1264,
+   "w": 390,
+   "h": 844,
+   "title": "9. Без мережі, ще не завантажувався",
+   "is_interactive": true
+  },
+  "BestLoading.dc.html": {
+   "x": 1410,
+   "y": 1264,
+   "w": 390,
+   "h": 844,
+   "title": "10. Завантаження",
+   "is_interactive": true
+  },
+  "BestError.dc.html": {
+   "x": 1880,
+   "y": 1264,
+   "w": 390,
+   "h": 844,
+   "title": "11. Помилка",
+   "is_interactive": true
+  },
+  "CombatPrep.dc.html": {
+   "x": 0,
+   "y": 2528,
+   "w": 390,
+   "h": 844,
+   "title": "12. Підготовка: почніть з «+»",
+   "is_interactive": true
+  },
+  "CombatPick.dc.html": {
+   "x": 470,
+   "y": 2528,
+   "w": 390,
+   "h": 844,
+   "title": "13. «З бестіарію»: вибір істоти",
+   "is_interactive": true
+  },
+  "CombatFilter.dc.html": {
+   "x": 940,
+   "y": 2528,
+   "w": 390,
+   "h": 844,
+   "title": "14. Фільтри в «З бестіарію»",
+   "is_interactive": true
+  },
+  "CombatAdd.dc.html": {
+   "x": 1410,
+   "y": 2528,
+   "w": 390,
+   "h": 844,
+   "title": "15. Форма НПС уже заповнена",
+   "is_interactive": true
+  },
+  "Combat.dc.html": {
+   "x": 1880,
+   "y": 2528,
+   "w": 390,
+   "h": 844,
+   "title": "16. Бій: швидкість на картках",
+   "is_interactive": true
+  },
+  "Npc.dc.html": {
+   "x": 2350,
+   "y": 2528,
+   "w": 390,
+   "h": 844,
+   "title": "17. НПС з карткою істоти",
+   "is_interactive": true
+  },
+  "NpcGone.dc.html": {
+   "x": 2820,
+   "y": 2528,
+   "w": 390,
+   "h": 844,
+   "title": "18. Істоту видалено",
+   "is_interactive": true
+  },
+  "NpcWait.dc.html": {
+   "x": 3290,
+   "y": 2528,
+   "w": 390,
+   "h": 844,
+   "title": "19. Картки ще немає, без мережі",
+   "is_interactive": true
+  },
+  "Dash.dc.html": {
+   "x": 0,
+   "y": 3792,
+   "w": 390,
+   "h": 844,
+   "title": "20. Дашборд: швидкість",
+   "is_interactive": true
+  },
+  "Sheet.dc.html": {
+   "x": 470,
+   "y": 3792,
+   "w": 390,
+   "h": 844,
+   "title": "21. Лист: чотири плитки в ряд",
+   "is_interactive": true
+  },
+  "SheetOld.dc.html": {
+   "x": 940,
+   "y": 3792,
+   "w": 390,
+   "h": 844,
+   "title": "22. Лист, створений до 0.5",
+   "is_interactive": true
+  },
+  "Crash.dc.html": {
+   "x": 1410,
+   "y": 3792,
+   "w": 390,
+   "h": 844,
+   "title": "23. Щось зламалося",
+   "is_interactive": true
+  },
+  "Desktop.dc.html": {
+   "x": 0,
+   "y": 5056,
+   "w": 1280,
+   "h": 800,
+   "title": "24. Бестіарій і бій, весь шлях",
+   "is_interactive": true
+  },
+  "DesktopCard.dc.html": {
+   "x": 1360,
+   "y": 5056,
+   "w": 1280,
+   "h": 800,
+   "title": "25. Картка істоти",
+   "is_interactive": true
+  },
+  "DesktopNpc.dc.html": {
+   "x": 2720,
+   "y": 5056,
+   "w": 1280,
+   "h": 800,
+   "title": "26. НПС у бою",
+   "is_interactive": true
+  },
+  "CrashDesktop.dc.html": {
+   "x": 4080,
+   "y": 5056,
+   "w": 1280,
+   "h": 800,
+   "title": "27. Щось зламалося",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "BestCard.dc.html",
+  "BestForm.dc.html",
+  "BestFormError.dc.html",
+  "BestDelete.dc.html",
+  "BestGone.dc.html",
+  "BestEmpty.dc.html",
+  "BestOffline.dc.html",
+  "BestNever.dc.html",
+  "BestLoading.dc.html",
+  "BestError.dc.html",
+  "CombatPrep.dc.html",
+  "CombatPick.dc.html",
+  "CombatFilter.dc.html",
+  "CombatAdd.dc.html",
+  "Combat.dc.html",
+  "Npc.dc.html",
+  "NpcGone.dc.html",
+  "NpcWait.dc.html",
+  "Dash.dc.html",
+  "Sheet.dc.html",
+  "SheetOld.dc.html",
+  "Crash.dc.html",
+  "Desktop.dc.html",
+  "DesktopCard.dc.html",
+  "DesktopNpc.dc.html",
+  "CrashDesktop.dc.html"
+ ],
+ "notes": {
+  "t0": {
+   "x": 0,
+   "y": -260,
+   "text": "0.5 · Бестіарій, телефон",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "t1": {
+   "x": 0,
+   "y": 1004,
+   "text": "0.5 · Бестіарій: стани екрана",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "t2": {
+   "x": 0,
+   "y": 2268,
+   "text": "0.5 · Бій: «З бестіарію» і картка в НПС",
+   "kind": "title1",
+   "maxW": 3680
+  },
+  "t3": {
+   "x": 0,
+   "y": 3532,
+   "text": "0.5 · Швидкість і «Щось зламалося»",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "t9": {
+   "x": 0,
+   "y": 4796,
+   "text": "0.5 · Десктоп і горизонтальний планшет",
+   "kind": "title1",
+   "maxW": 5360
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Поклик Підземелля",
+   "namespace": "tavern",
+   "artifact": "https://claude.ai/artifact/FPTj9eXNVWNuWSyF5atv3M",
+   "version": null,
+   "copiedAt": "2026-12-22T05:25:00Z"
+  }
+ ]
+}

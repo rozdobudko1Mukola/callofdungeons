@@ -8,7 +8,7 @@ English for Claude Code. Details: `collections.md`, `sheet-data.md`, `scenarios.
 4. **Character code:** 8 chars from `A–H J K M N P–Z 2–9` (no O, 0, I, 1, L). Stored without dash (`N4RXK7QM`), shown as `N4RX-K7QM`. Input auto-fixes: uppercase, dash after 4th char, O→0, I→1, strip spaces.
 5. Character documents **always** have `campaignId` and `unlinkReason` (may be `null`).
 6. **Batches** (one `writeBatch`, or the rules reject):
-   - create campaign: campaign + master membership;
+   - create campaign: campaign + master membership; from 0.5, when `users.examplesAdded` is missing, also the ten example creatures (ids `srd-…`, `example-creatures.json`) + `examplesAdded: true`;
    - create / restore character: character + code + public sheet (+ private if needed);
    - rename character / change class or level: character + code `preview`;
    - change HP: `sheet/public.system.hp.data` + `characters.summary.hp` + `lastChangedAt`; if HP > 0, reset death saves in the same write;
