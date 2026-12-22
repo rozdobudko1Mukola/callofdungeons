@@ -22,6 +22,7 @@ import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCha
 import { addCondition } from '../src/domain/conditions';
 import { deleteCreature, saveCreature } from '../src/data/batches/bestiary';
 import { checkCreature, CREATURE_LIMITS, draftOf, parseCreature, type CreatureDraft } from '../src/domain/bestiary';
+import { isOnServer } from '../src/data/batches/created';
 import { changeDisplayName } from '../src/data/batches/profile';
 import {
   changeBlockData,
@@ -868,6 +869,26 @@ describe('bestiary (master, 0.5)', () => {
     const full = input({ ...texts, hpMax: '999', ac: '0', abilities: Array.from({ length: 6 }, () => 'я'.repeat(12)) });
     await assertSucceeds(saveCreature(as('alice'), 'alice', full).committed);
     await assertFails(saveCreature(as('bob'), 'alice', full).committed);
+  });
+});
+
+describe('a refused creation is checked on the server (0.5.1, 224)', () => {
+  it('CR-01, CR-08 / own, missing and foreign documents / only the own one counts, also when the reader may see it', async () => {
+    const k = await newCampaign('alice');
+    const c = await newCharacter('bob');
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    const campaign = (uid: string, id = k.id) => isOnServer(as(uid), { uid, kind: 'campaign', path: `campaigns/${id}` });
+    const character = (uid: string, id = c.id) => isOnServer(as(uid), { uid, kind: 'character', path: `characters/${id}` });
+    expect(await campaign('alice')).toBe(true);
+    expect(await character('bob')).toBe(true);
+    expect(await campaign('alice', 'nothing')).toBe(false);
+    expect(await character('bob', 'nothing')).toBe(false);
+    // A player reads the campaign and the master reads the character, but they did not create them.
+    expect(await campaign('bob')).toBe(false);
+    expect(await character('alice')).toBe(false);
+    // A stranger is denied.
+    expect(await campaign('carol')).toBe(false);
+    expect(await character('carol')).toBe(false);
   });
 });
 

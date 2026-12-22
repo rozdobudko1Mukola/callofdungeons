@@ -95,6 +95,8 @@ vi.mock('../data/actions', async () => {
   return { actions: m.actions };
 });
 
+vi.mock('../data/serverCheck', async () => ({ isOnServer: (await import('./mocks')).isOnServer }));
+
 vi.mock('../app/reload', async () => (await import('./mocks')).reload);
 
 vi.mock('../data/config', () => ({
