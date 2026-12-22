@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Лист гравця: швидкість</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14110e}
+.k-ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.k *{scrollbar-width:thin;scrollbar-color:#7a6a56 transparent}
+.k button{font-family:inherit;cursor:pointer}.k button:focus-visible,.k input:focus-visible,.k textarea:focus-visible{outline:2px solid #f5cf7a;outline-offset:2px}.k button:disabled{color:#8c8172;cursor:default}
+.k-ib{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;background:transparent;color:#f2eadf;padding:0;flex:none}
+.k-b{min-height:48px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;border:0;background:#e6a94e;color:#1a1208;font:700 16px/22px Manrope,sans-serif;padding:0 16px}
+.k-b.s{background:transparent;border:1px solid #7a6a56;color:#f2eadf}.k-b.d{background:#ef6b55;color:#1a0d0a}.k-b.do{background:transparent;border:1px solid #ef6b55;color:#ef6b55}
+.k-m{margin:0;font:500 13px/18px Manrope,sans-serif;color:#b9ad9c}.k-m b{color:#f2eadf;font-weight:700}
+.k-h{margin:0;font:700 20px/26px Alegreya,serif}
+.k-n{font:700 16px/22px Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.k-f{display:flex;flex-direction:column;gap:6px;min-width:0;font:600 13px/18px Manrope,sans-serif;color:#b9ad9c}
+.k-f input,.k-f textarea{width:100%;min-height:48px;box-sizing:border-box;padding:0 12px;border:1px solid #7a6a56;border-radius:10px;background:#28221c;color:#f2eadf;font:500 16px/22px Manrope,sans-serif}.k-f textarea{padding:12px;min-height:80px;resize:none}
+.k-f.bad input,.k-f.bad textarea{border-color:#ef6b55}.k-e{color:#ef6b55;font:600 13px/18px Manrope,sans-serif}
+.k-r{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:4px;border:0;border-bottom:1px solid #3e362d;background:transparent;color:#f2eadf;text-align:left;font:600 16px/22px Manrope,sans-serif}
+.k ::placeholder{color:#b9ad9c;opacity:1}
+.k-nav{display:flex;height:72px;border-top:1px solid #3e362d;background:#1d1915;flex:none}.k-nav button{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;font:700 12px/16px Manrope,sans-serif;color:#b9ad9c}.k-nav button.on{color:#e6a94e}
+.b-row{width:100%;display:flex;align-items:center;gap:12px;min-height:72px;box-sizing:border-box;padding:12px 16px;border:1px solid #3e362d;border-radius:16px;background:#1d1915;color:#f2eadf;text-align:left}
+.b-chip{min-height:44px;display:inline-flex;align-items:center;gap:6px;min-width:0;padding:0 12px;border:1px solid #7a6a56;border-radius:10px;background:transparent;color:#f2eadf;font:600 14px/20px Manrope,sans-serif}.b-chip.on{border-color:#e6a94e;background:#3a2d12;color:#e6a94e}
+.b-box{padding:12px 16px;border:1px solid #3e362d;border-radius:16px;background:#1d1915}.b-box h3{margin:0 0 6px;font:700 16px/22px Manrope,sans-serif}.b-box p{margin:0;font:500 15px/22px Manrope,sans-serif;white-space:pre-line;overflow-wrap:anywhere}
+.b-bn{display:flex;gap:10px;padding:10px 16px;background:#28221c;border-bottom:1px solid #3e362d;flex:none}
+.b-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:0 24px 40px}
+.s-t{flex:1;min-height:44px;border:0;border-bottom:2px solid transparent;background:transparent;color:#b9ad9c;font:700 15px/20px Manrope,sans-serif}.s-t.on{color:#e6a94e;border-color:#e6a94e}
+.s-seg{display:flex;padding:3px;border-radius:10px;background:#28221c;flex:none}.s-seg button{min-height:44px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#f2eadf;font:700 14px/20px Manrope,sans-serif}.s-seg button.on{background:#e6a94e;color:#1a1208}
+.k .s-l{margin:0;font:700 12px/16px Manrope,sans-serif;letter-spacing:.6px;text-transform:uppercase;color:#b9ad9c}.k .s-v{margin:0;font:800 22px/26px Manrope,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.s-d{border:1px dashed #7a6a56}
+</style>
+</helmet>
+<div class="k" style="width:390px;height:844px;background:#14110e;color:#f2eadf;font-family:Manrope,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<header style="display:flex;align-items:center;gap:0;min-height:64px;padding:0 12px 0 4px;flex:none"><button class="k-ib" type="button" aria-label="На головний екран"><svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg></button><button class="k-ib" type="button" aria-label="Меню листа"><svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg></button><div style="flex:1;min-width:0;padding:0 8px"><h1 style="margin:0;font:700 24px/28px Alegreya,serif">Арін</h1><p class="k-m" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ sub }}</p></div><div class="s-seg" role="group" aria-label="Режим листа"><button type="button" class="{{ gCls }}" aria-pressed="{{ game }}" onClick="{{ toGame }}">Гра</button><button type="button" class="{{ bCls }}" aria-pressed="{{ build }}" onClick="{{ toBuild }}">Збірка</button></div></header>
+<div style="display:flex;border-bottom:1px solid #3e362d;padding:0 16px;flex:none"><button type="button" class="s-t on">Основна</button><button type="button" class="s-t">Навички</button><button type="button" class="s-t">Нотатки</button></div>
+<sc-if value="{{ game }}" hint-placeholder-val="{{ true }}"><main style="flex:1;min-height:0;overflow-y:auto;padding:12px 16px 24px;display:flex;flex-direction:column;gap:8px">
+<section aria-label="ХП" class="b-box" style="border-color:#7a6a56"><h2 class="s-l" style="margin-bottom:8px">ХП</h2><div style="display:flex;align-items:center;gap:12px"><button class="k-ib" type="button" aria-label="Мінус 1 ХП" onClick="{{ hpLess }}" style="border:1px solid #7a6a56;background:#28221c"><svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><p aria-live="polite" style="flex:1;margin:0;text-align:center;font:800 36px/40px Manrope,sans-serif">{{ hp }}<span style="font:600 18px/24px Manrope,sans-serif;color:#b9ad9c"> / 31</span></p><button class="k-ib" type="button" aria-label="Плюс 1 ХП" onClick="{{ hpMore }}" style="border:1px solid #7a6a56;background:#28221c"><svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></div><div aria-hidden="true" style="height:8px;margin-top:8px;border-radius:99px;background:#28221c;overflow:hidden"><div style="height:8px;width:{{ hpPct }};background:#7fbf6a"></div></div></section>
+<div style="display:grid;grid-template-columns:{{ cols }};gap:8px"><sc-for list="{{ tiles }}" as="t" hint-placeholder-count="4"><section aria-label="{{ t.aria }}" style="min-width:0;padding:10px 4px;border:1px dashed #7a6a56;border-radius:10px;background:#1d1915;text-align:center;display:flex;flex-direction:column;gap:2px"><h2 class="s-l" style="white-space:nowrap">{{ t.k }}</h2><p class="s-v">{{ t.v }}</p></section></sc-for></div>
+<section class="b-box" style="border-color:#7a6a56"><h2 class="s-l" style="margin-bottom:8px">Стани</h2><button type="button" style="min-height:44px;display:inline-flex;align-items:center;gap:4px;padding:0 12px;border:1px dashed #7a6a56;border-radius:6px;background:transparent;color:#f2eadf;font:600 14px/20px Manrope,sans-serif"><svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12h14M12 5v14"/></svg>стан</button></section>
+<section class="b-box s-d"><h2 class="s-l" style="margin-bottom:8px">Характеристики</h2><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;text-align:center"><sc-for list="{{ abil }}" as="a" hint-placeholder-count="6"><div><p class="s-l">{{ a.k }}</p><p class="s-v">{{ a.v }}</p></div></sc-for></div></section>
+<sc-if value="{{ old }}" hint-placeholder-val="{{ false }}"><section aria-label="{{ spAria }}" style="padding:10px 4px;border:1px dashed #7a6a56;border-radius:10px;background:#1d1915;text-align:center"><h2 class="s-l">Швидкість</h2><p class="s-v">{{ sp }}</p></section></sc-if>
+</main></sc-if>
+<sc-if value="{{ build }}" hint-placeholder-val="{{ false }}"><main style="flex:1;min-height:0;overflow-y:auto;padding:12px 16px 24px;display:flex;flex-direction:column;gap:8px">
+<section class="b-box" style="border-color:#7a6a56;display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:4px;margin:-6px -8px 0"><button class="k-ib" type="button" aria-label="Перемістити блок «ХП»"><svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true" style="color:#b9ad9c"><path d="M9 12h.01M9 5h.01M9 19h.01M15 12h.01M15 5h.01M15 19h.01" stroke-width="3"/></svg></button><h2 style="flex:1;margin:0;font:700 15px/20px Manrope,sans-serif">ХП <span class="k-m">ресурс ±</span></h2></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px"><label class="k-f">поточні<input inputmode="numeric" value="{{ hp }}" readonly></label><label class="k-f">макс.<input inputmode="numeric" value="31" readonly></label><label class="k-f">тимчасові<input inputmode="numeric" value="0" readonly></label></div></section>
+<section class="b-box s-d" style="display:flex;flex-direction:column;gap:8px"><sc-if value="{{ fresh }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:4px;margin:-6px -8px 0"><button class="k-ib" type="button" aria-label="Перемістити блок «КЗ · Ініціатива · Пас. уваж. · Швидкість»"><svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true" style="color:#b9ad9c"><path d="M9 12h.01M9 5h.01M9 19h.01M15 12h.01M15 5h.01M15 19h.01" stroke-width="3"/></svg></button><h2 style="flex:1;margin:0;font:700 15px/20px Manrope,sans-serif">КЗ · Ініціатива · Пас. уваж. · Швидкість <span class="k-m">числа</span></h2></div></sc-if><sc-if value="{{ old }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:4px;margin:-6px -8px 0"><button class="k-ib" type="button" aria-label="Перемістити блок «КЗ · Ініціатива · Пас. уваж.»"><svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true" style="color:#b9ad9c"><path d="M9 12h.01M9 5h.01M9 19h.01M15 12h.01M15 5h.01M15 19h.01" stroke-width="3"/></svg></button><h2 style="flex:1;margin:0;font:700 15px/20px Manrope,sans-serif">КЗ · Ініціатива · Пас. уваж. <span class="k-m">числа</span></h2></div></sc-if>
+<div style="display:grid;grid-template-columns:{{ fcols }};gap:12px"><label class="k-f">КЗ<input inputmode="numeric" autocomplete="off" value="{{ ac }}" onChange="{{ setAc }}"></label><label class="k-f">Бонус ініц.<input inputmode="text" autocomplete="off" value="{{ ini }}" onChange="{{ setIni }}"></label><label class="k-f">Пас. уваж.<input inputmode="numeric" autocomplete="off" value="{{ pp }}" onChange="{{ setPp }}"></label><sc-if value="{{ fresh }}" hint-placeholder-val="{{ true }}"><label class="{{ spCls }}">Швидкість, м<input inputmode="decimal" autocomplete="off" placeholder="—" value="{{ spDraft }}" onChange="{{ setSp }}"></label></sc-if></div><sc-if value="{{ fresh }}" hint-placeholder-val="{{ true }}"><sc-if value="{{ spErr }}" hint-placeholder-val="{{ false }}"><p class="k-e" role="alert" style="margin:0">{{ spErr }}</p></sc-if></sc-if></section>
+<section class="b-box" style="border-color:#7a6a56"><div style="display:flex;align-items:center;gap:4px;margin:-6px -8px 0"><button class="k-ib" type="button" aria-label="Перемістити блок «Стани»"><svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true" style="color:#b9ad9c"><path d="M9 12h.01M9 5h.01M9 19h.01M15 12h.01M15 5h.01M15 19h.01" stroke-width="3"/></svg></button><h2 style="flex:1;margin:0;font:700 15px/20px Manrope,sans-serif">Стани <span class="k-m"></span></h2></div></section><section class="b-box s-d"><div style="display:flex;align-items:center;gap:4px;margin:-6px -8px 0"><button class="k-ib" type="button" aria-label="Перемістити блок «Характеристики»"><svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true" style="color:#b9ad9c"><path d="M9 12h.01M9 5h.01M9 19h.01M15 12h.01M15 5h.01M15 19h.01" stroke-width="3"/></svg></button><h2 style="flex:1;margin:0;font:700 15px/20px Manrope,sans-serif">Характеристики <span class="k-m">сітка</span></h2></div></section>
+<sc-if value="{{ old }}" hint-placeholder-val="{{ false }}"><section class="b-box s-d" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:4px;margin:-6px -8px 0"><button class="k-ib" type="button" aria-label="Перемістити блок «Швидкість»"><svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true" style="color:#b9ad9c"><path d="M9 12h.01M9 5h.01M9 19h.01M15 12h.01M15 5h.01M15 19h.01" stroke-width="3"/></svg></button><h2 style="flex:1;margin:0;font:700 15px/20px Manrope,sans-serif">Швидкість <span class="k-m">число</span></h2></div><label class="{{ spCls }}">Швидкість, м<input inputmode="decimal" autocomplete="off" placeholder="—" value="{{ spDraft }}" onChange="{{ setSp }}"></label><sc-if value="{{ spErr }}" hint-placeholder-val="{{ false }}"><p class="k-e" role="alert" style="margin:0">{{ spErr }}</p></sc-if></section></sc-if>
+</main><div style="padding:12px 16px 16px;border-top:1px solid #3e362d;background:#1d1915;flex:none"><button class="k-b" type="button" onClick="{{ toGame }}">Перейти до гри</button></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); const old = false; this.state = { build: false, hp: 24, ac: '18', ini: '+2', pp: '13', sp: old ? '' : '6', d: old ? '' : '6' }; }
+  renderVals() {
+    const s = this.state; const old = false; const row = 'row' === 'row' && !old; const sp = s.sp === '' ? '—' : s.sp + ' м';
+    const put = (k) => (ev) => this.setState({ [k]: ev.target.value }); const num = (k) => (ev) => { const v = ev.target.value; if (/^\d{0,3}$/.test(v)) this.setState({ [k]: v }); };
+    const good = (v) => v === '' || /^\d{1,3}([.,]\d)?$/.test(v) && Number(v.replace(',', '.')) <= 999;
+    const spAria = 'Швидкість: ' + (s.sp === '' ? 'не введено' : sp); const bad = !good(s.d.trim());
+    const tiles = [{ k: 'КЗ', v: s.ac || '0', aria: 'КЗ' }, { k: row ? 'Ініц.' : 'Ініціатива', v: s.ini || '0', aria: 'Ініціатива' }, { k: row ? 'Пас. ув.' : 'Пас. уваж.', v: s.pp || '0', aria: 'Пасивна уважність' }];
+    if (!old) tiles.push({ k: row ? 'Швидк.' : 'Швидкість', v: sp, aria: spAria });
+    return {
+      old, fresh: !old, game: !s.build, build: s.build, gCls: s.build ? '' : 'on', bCls: s.build ? 'on' : '', toGame: () => this.setState({ build: false, d: s.sp }), toBuild: () => this.setState({ build: true }),
+      sub: s.build ? 'Редагувати лист' : 'Паладин рів. 3', hp: s.hp, hpPct: Math.round(s.hp / 0.31) + '%', hpLess: () => this.setState({ hp: Math.max(1, s.hp - 1) }), hpMore: () => this.setState({ hp: Math.min(31, s.hp + 1) }),
+      cols: old ? 'repeat(3,minmax(0,1fr))' : row ? 'repeat(4,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))', fcols: old ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))', tiles, sp, spAria,
+      abil: [['СИЛ', 16], ['СПР', 10], ['СТА', 14], ['ІНТ', 8], ['МУД', 12], ['ХАР', 15]].map(([k, v]) => ({ k, v })),
+      ac: s.ac, ini: s.ini, pp: s.pp, setAc: num('ac'), setIni: put('ini'), setPp: num('pp'), spDraft: s.d, spCls: 'k-f' + (bad ? ' bad' : ''), spErr: bad ? 'Число від 0 до 999, після коми один знак. Збережено попереднє: ' + sp : '',
+      setSp: (ev) => { const d = ev.target.value; const v = d.trim(); this.setState(good(v) ? { d, sp: v.replace('.', ',') } : { d }); },
+    };
+  }
+}
+</script>
+</body>
+</html>
