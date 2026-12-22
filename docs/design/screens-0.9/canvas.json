@@ -1,0 +1,447 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-22T19:40:00Z"
+ },
+ "title": "Екрани 0.9",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1. Майстер, увесь шлях (натискайте)",
+   "is_interactive": true
+  },
+  "CardNone.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2. Картку ще не показано",
+   "is_interactive": true
+  },
+  "ShowAll.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3. Показати: усі позначені",
+   "is_interactive": true
+  },
+  "ShowNone.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4. Нікого не позначено",
+   "is_interactive": true
+  },
+  "CardSome.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5. Бачать троє з чотирьох",
+   "is_interactive": true
+  },
+  "CardStale.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6. Істоту змінено після показу",
+   "is_interactive": true
+  },
+  "Hide.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "7. Сховати від одного: зняти позначку",
+   "is_interactive": true
+  },
+  "HideAll.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "8. Сховати від усіх",
+   "is_interactive": true
+  },
+  "NpcNone.dc.html": {
+   "x": 0,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "9. НПС з бестіарію в бою",
+   "is_interactive": true
+  },
+  "NpcShown.dc.html": {
+   "x": 470,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "10. НПС: картку показано",
+   "is_interactive": true
+  },
+  "NpcHand.dc.html": {
+   "x": 940,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "11. НПС, доданий вручну: показати нічого",
+   "is_interactive": true
+  },
+  "DeleteShown.dc.html": {
+   "x": 1410,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "12. Видалення показаної істоти",
+   "is_interactive": true
+  },
+  "NoPlayers.dc.html": {
+   "x": 1880,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "13. У кампанії немає гравців",
+   "is_interactive": true
+  },
+  "MasterOffline.dc.html": {
+   "x": 2350,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "14. Майстер без мережі",
+   "is_interactive": true
+  },
+  "Player.dc.html": {
+   "x": 0,
+   "y": 2520,
+   "w": 390,
+   "h": 844,
+   "title": "15. Гравець, увесь шлях (натискайте)",
+   "is_interactive": true
+  },
+  "PlayerMenu.dc.html": {
+   "x": 470,
+   "y": 2520,
+   "w": 390,
+   "h": 844,
+   "title": "16. Меню листа: крапка «нове»",
+   "is_interactive": true
+  },
+  "PlayerList.dc.html": {
+   "x": 940,
+   "y": 2520,
+   "w": 390,
+   "h": 844,
+   "title": "17. Бестіарій персонажа",
+   "is_interactive": true
+  },
+  "PlayerShared.dc.html": {
+   "x": 1410,
+   "y": 2520,
+   "w": 390,
+   "h": 844,
+   "title": "18. Картка від майстра",
+   "is_interactive": true
+  },
+  "PlayerOwn.dc.html": {
+   "x": 1880,
+   "y": 2520,
+   "w": 390,
+   "h": 844,
+   "title": "19. Своя істота",
+   "is_interactive": true
+  },
+  "PlayerForm.dc.html": {
+   "x": 2350,
+   "y": 2520,
+   "w": 390,
+   "h": 844,
+   "title": "20. Нова істота",
+   "is_interactive": true
+  },
+  "PlayerDelete.dc.html": {
+   "x": 2820,
+   "y": 2520,
+   "w": 390,
+   "h": 844,
+   "title": "21. Видалити свою",
+   "is_interactive": true
+  },
+  "PlayerNarrow.dc.html": {
+   "x": 3290,
+   "y": 2520,
+   "w": 360,
+   "h": 740,
+   "title": "22. Найвужчий телефон, 360 px",
+   "is_interactive": true
+  },
+  "PlayerEmpty.dc.html": {
+   "x": 0,
+   "y": 3780,
+   "w": 390,
+   "h": 844,
+   "title": "23. Порожньо, у кампанії",
+   "is_interactive": true
+  },
+  "PlayerEmptySolo.dc.html": {
+   "x": 470,
+   "y": 3780,
+   "w": 390,
+   "h": 844,
+   "title": "24. Порожньо, без кампанії",
+   "is_interactive": true
+  },
+  "PlayerNoShared.dc.html": {
+   "x": 940,
+   "y": 3780,
+   "w": 390,
+   "h": 844,
+   "title": "25. Є лише свої",
+   "is_interactive": true
+  },
+  "PlayerSolo.dc.html": {
+   "x": 1410,
+   "y": 3780,
+   "w": 390,
+   "h": 844,
+   "title": "26. Без кампанії, є свої",
+   "is_interactive": true
+  },
+  "PlayerNothing.dc.html": {
+   "x": 1880,
+   "y": 3780,
+   "w": 390,
+   "h": 844,
+   "title": "27. Нічого не знайдено",
+   "is_interactive": true
+  },
+  "PlayerLimit.dc.html": {
+   "x": 2350,
+   "y": 3780,
+   "w": 390,
+   "h": 844,
+   "title": "28. 50 своїх істот",
+   "is_interactive": true
+  },
+  "PlayerOffline.dc.html": {
+   "x": 2820,
+   "y": 3780,
+   "w": 390,
+   "h": 844,
+   "title": "29. Без мережі",
+   "is_interactive": true
+  },
+  "PlayerNever.dc.html": {
+   "x": 3290,
+   "y": 3780,
+   "w": 390,
+   "h": 844,
+   "title": "30. Без мережі, ще не завантажувався",
+   "is_interactive": true
+  },
+  "PlayerLoading.dc.html": {
+   "x": 0,
+   "y": 5040,
+   "w": 390,
+   "h": 844,
+   "title": "31. Завантаження",
+   "is_interactive": true
+  },
+  "PlayerError.dc.html": {
+   "x": 470,
+   "y": 5040,
+   "w": 390,
+   "h": 844,
+   "title": "32. Помилка",
+   "is_interactive": true
+  },
+  "PlayerGone.dc.html": {
+   "x": 940,
+   "y": 5040,
+   "w": 390,
+   "h": 844,
+   "title": "33. Майстер сховав відкриту картку",
+   "is_interactive": true
+  },
+  "PlayerGoneOwn.dc.html": {
+   "x": 1410,
+   "y": 5040,
+   "w": 390,
+   "h": 844,
+   "title": "34. Видалено на іншому пристрої",
+   "is_interactive": true
+  },
+  "PlayerFormError.dc.html": {
+   "x": 1880,
+   "y": 5040,
+   "w": 390,
+   "h": 844,
+   "title": "35. Порожня назва",
+   "is_interactive": true
+  },
+  "PlayerLeave.dc.html": {
+   "x": 2350,
+   "y": 5040,
+   "w": 390,
+   "h": 844,
+   "title": "36. Вийти без збереження?",
+   "is_interactive": true
+  },
+  "PlayerBare.dc.html": {
+   "x": 2820,
+   "y": 5040,
+   "w": 390,
+   "h": 844,
+   "title": "37. Лише назва",
+   "is_interactive": true
+  },
+  "DesktopMaster.dc.html": {
+   "x": 0,
+   "y": 6300,
+   "w": 1280,
+   "h": 800,
+   "title": "38. Майстер: картка",
+   "is_interactive": true
+  },
+  "DesktopShow.dc.html": {
+   "x": 1360,
+   "y": 6300,
+   "w": 1280,
+   "h": 800,
+   "title": "39. Майстер: показати",
+   "is_interactive": true
+  },
+  "DesktopNpc.dc.html": {
+   "x": 2720,
+   "y": 6300,
+   "w": 1280,
+   "h": 800,
+   "title": "40. Майстер: НПС у бою",
+   "is_interactive": true
+  },
+  "DesktopPlayer.dc.html": {
+   "x": 4080,
+   "y": 6300,
+   "w": 1280,
+   "h": 800,
+   "title": "41. Гравець: список і картка",
+   "is_interactive": true
+  },
+  "DesktopForm.dc.html": {
+   "x": 5440,
+   "y": 6300,
+   "w": 1280,
+   "h": 800,
+   "title": "42. Гравець: форма",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "CardNone.dc.html",
+  "ShowAll.dc.html",
+  "ShowNone.dc.html",
+  "CardSome.dc.html",
+  "CardStale.dc.html",
+  "Hide.dc.html",
+  "HideAll.dc.html",
+  "NpcNone.dc.html",
+  "NpcShown.dc.html",
+  "NpcHand.dc.html",
+  "DeleteShown.dc.html",
+  "NoPlayers.dc.html",
+  "MasterOffline.dc.html",
+  "Player.dc.html",
+  "PlayerMenu.dc.html",
+  "PlayerList.dc.html",
+  "PlayerShared.dc.html",
+  "PlayerOwn.dc.html",
+  "PlayerForm.dc.html",
+  "PlayerDelete.dc.html",
+  "PlayerNarrow.dc.html",
+  "PlayerEmpty.dc.html",
+  "PlayerEmptySolo.dc.html",
+  "PlayerNoShared.dc.html",
+  "PlayerSolo.dc.html",
+  "PlayerNothing.dc.html",
+  "PlayerLimit.dc.html",
+  "PlayerOffline.dc.html",
+  "PlayerNever.dc.html",
+  "PlayerLoading.dc.html",
+  "PlayerError.dc.html",
+  "PlayerGone.dc.html",
+  "PlayerGoneOwn.dc.html",
+  "PlayerFormError.dc.html",
+  "PlayerLeave.dc.html",
+  "PlayerBare.dc.html",
+  "DesktopMaster.dc.html",
+  "DesktopShow.dc.html",
+  "DesktopNpc.dc.html",
+  "DesktopPlayer.dc.html",
+  "DesktopForm.dc.html"
+ ],
+ "notes": {
+  "n0": {
+   "x": 0,
+   "y": -260,
+   "text": "0.9 · Майстер: картка істоти",
+   "kind": "title1",
+   "maxW": 3680
+  },
+  "n1": {
+   "x": 0,
+   "y": 1000,
+   "text": "0.9 · Майстер: бій і стани",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "n2": {
+   "x": 0,
+   "y": 2260,
+   "text": "0.9 · Гравець: від листа до картки",
+   "kind": "title1",
+   "maxW": 3650
+  },
+  "n3": {
+   "x": 0,
+   "y": 3520,
+   "text": "0.9 · Гравець: стани",
+   "kind": "title1",
+   "maxW": 3680
+  },
+  "n4": {
+   "x": 0,
+   "y": 4780,
+   "text": "0.9 · Гравець: стани, далі",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "n5": {
+   "x": 0,
+   "y": 6040,
+   "text": "0.9 · Десктоп і горизонтальний планшет",
+   "kind": "title1",
+   "maxW": 6720
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Поклик Підземелля",
+   "namespace": "tavern",
+   "artifact": "https://claude.ai/artifact/FPTj9eXNVWNuWSyF5atv3M",
+   "version": null,
+   "copiedAt": "2026-12-22T19:40:00Z"
+  }
+ ]
+}
