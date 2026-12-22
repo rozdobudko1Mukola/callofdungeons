@@ -1,3 +1,4 @@
+import { TriangleAlert } from 'lucide-react';
 import { useId } from 'react';
 import { charLength, limitChars } from '../../domain/text';
 import styles from './Field.module.css';
@@ -12,10 +13,13 @@ type Props = {
   counterFrom?: number;
   rows?: number;
   placeholder?: string;
+  error?: string | null;
+  /** `false`: a longer text stays as pasted and the caller shows the error. */
+  cut?: boolean;
 };
 
 /** A multi-line Field (DESIGN_SYSTEM Field): line breaks kept, the same limit and counter. */
-export function TextAreaField({ label, value, onValueChange, maxChars, counterFrom, rows = 5, placeholder }: Props) {
+export function TextAreaField({ label, value, onValueChange, maxChars, counterFrom, rows = 5, placeholder, error, cut = true }: Props) {
   const id = useId();
   const length = charLength(value);
   const showCounter = length >= (counterFrom ?? maxChars - 20);
@@ -26,18 +30,29 @@ export function TextAreaField({ label, value, onValueChange, maxChars, counterFr
       </label>
       <textarea
         id={id}
-        className={`${styles.input} ${styles.textarea}`}
+        className={`${styles.input} ${styles.textarea} ${error ? styles.invalidArea : ''}`}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         value={value}
         rows={rows}
         placeholder={placeholder}
-        onChange={(e) => onValueChange(limitChars(e.target.value, maxChars))}
+        onChange={(e) => onValueChange(cut ? limitChars(e.target.value, maxChars) : e.target.value)}
       />
-      {showCounter && (
+      {(error || showCounter) && (
         <div className={styles.below}>
-          <span />
-          <span className={styles.counter}>
-            {length} / {maxChars}
-          </span>
+          {error ? (
+            <p id={`${id}-error`} className={styles.error}>
+              <TriangleAlert className={styles.errorIcon} aria-hidden="true" />
+              <span>{error}</span>
+            </p>
+          ) : (
+            <span />
+          )}
+          {showCounter && (
+            <span className={styles.counter}>
+              {length} / {maxChars}
+            </span>
+          )}
         </div>
       )}
     </div>

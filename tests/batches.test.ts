@@ -20,6 +20,8 @@ import { campaignBackupFile } from '../src/test/campaignBackupFixture';
 import { conditionList, saveListCondition } from '../src/domain/campaignConditions';
 import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from '../src/data/batches/character';
 import { addCondition } from '../src/domain/conditions';
+import { deleteCreature, saveCreature } from '../src/data/batches/bestiary';
+import { checkCreature, CREATURE_LIMITS, draftOf, parseCreature, type CreatureDraft } from '../src/domain/bestiary';
 import { changeDisplayName } from '../src/data/batches/profile';
 import {
   changeBlockData,
@@ -745,6 +747,38 @@ describe('combat (master, 0.2)', () => {
     expect(await exists(`campaigns/${k.id}/combat/current`)).toBe(false);
     expect(await exists(`campaigns/${k.id}/appliedStates/${appliedStateId(c.id, 'Отруєний')}`)).toBe(false);
     expect(await exists(`campaigns/${k.id}`)).toBe(false);
+  });
+});
+
+describe('bestiary (master, 0.5)', () => {
+  const input = (d: Partial<CreatureDraft>) => {
+    const check = checkCreature({ ...draftOf(null), ...d });
+    if (!check.ok) throw new Error(JSON.stringify(check.errors));
+    return check.value;
+  };
+  const path = (id: string) => `users/alice/bestiary/${id}`;
+
+  it('B-BST-01 / alice / create with a name only, change, delete / accepted; no empty fields; `createdAt` kept', async () => {
+    const c = saveCreature(as('alice'), 'alice', input({ name: ' Гоблін ' }));
+    await c.committed;
+    const first = (await read(path(c.id)))!;
+    expect(Object.keys(first).sort()).toEqual(['createdAt', 'name', 'schemaVersion', 'updatedAt']);
+    const edited = { id: c.id, createdAt: parseCreature(c.id, first).createdAt };
+    await saveCreature(as('alice'), 'alice', input({ name: 'Гоблін', hpMax: '7', actions: 'Шабля.\n\nЛук.' }), edited).committed;
+    const second = parseCreature(c.id, (await read(path(c.id)))!);
+    expect(second).toMatchObject({ name: 'Гоблін', hpMax: 7, actions: 'Шабля.\n\nЛук.', createdAt: edited.createdAt });
+    await deleteCreature(as('alice'), 'alice', c.id);
+    expect(await exists(path(c.id))).toBe(false);
+    // «Зберегти» in a form still open on another device makes the creature again.
+    await saveCreature(as('alice'), 'alice', input({ name: 'Гоблін' }), edited).committed;
+    expect(await exists(path(c.id))).toBe(true);
+  });
+
+  it('B-BST-02 / every field at its limit in Cyrillic / the app and the rules agree', async () => {
+    const texts = Object.fromEntries(Object.entries(CREATURE_LIMITS).map(([k, max]) => [k, 'я'.repeat(max)])) as Partial<CreatureDraft>;
+    const full = input({ ...texts, hpMax: '999', ac: '0', abilities: Array.from({ length: 6 }, () => 'я'.repeat(12)) });
+    await assertSucceeds(saveCreature(as('alice'), 'alice', full).committed);
+    await assertFails(saveCreature(as('bob'), 'alice', full).committed);
   });
 });
 

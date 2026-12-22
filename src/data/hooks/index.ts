@@ -3,6 +3,7 @@
 // the owner reads (розд. 5.10).
 
 import { collection, doc, query, where } from 'firebase/firestore';
+import { parseCreature, type Creature } from '../../domain/bestiary';
 import { parseCombat, type Combat } from '../../domain/combat';
 import {
   parseAppliedState,
@@ -140,5 +141,14 @@ export function useMyAppliedStates(
         where('characterId', '==', characterId),
       ),
     parseAppliedState,
+  );
+}
+
+/** Master: own bestiary, one for all campaigns (0.5). Nobody else may read it. */
+export function useBestiary(uid: string | null, attempt = 0): ListState<Creature> {
+  return useQuerySnapshot(
+    uid && `users/${uid}/bestiary#${attempt}`,
+    () => collection(db, 'users', uid as string, 'bestiary'),
+    parseCreature,
   );
 }
