@@ -224,7 +224,6 @@ function ConditionSheet({
           counterFrom={CONDITION_NAME_MAX - 5}
           error={error}
           autoComplete="off"
-          autoFocus={editing === null}
           onValueChange={(v) => {
             setName(v);
             setError(null);

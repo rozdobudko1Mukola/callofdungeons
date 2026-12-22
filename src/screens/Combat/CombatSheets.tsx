@@ -216,10 +216,9 @@ export function AddNpcSheet({
   /** «З бестіарію»: the form comes filled in. */
   creature?: Creature;
 }) {
-  const nameRef = useRef<HTMLInputElement>(null);
   return (
-    <BottomSheet title={t.addNpcTitle} onClose={onClose} initialFocus={nameRef}>
-      <NpcForm onAdd={onAdd} nameRef={nameRef} creature={creature} />
+    <BottomSheet title={t.addNpcTitle} onClose={onClose}>
+      <NpcForm onAdd={onAdd} creature={creature} />
     </BottomSheet>
   );
 }
@@ -227,13 +226,11 @@ export function AddNpcSheet({
 /** The NPC form (64): «Додати N» always enabled, errors under the fields on press. */
 export function NpcForm({
   onAdd,
-  nameRef: givenRef,
   creature,
 }: {
   /** Returns why nothing was added, or `null`. */
   onAdd: (input: NpcInput) => string | null;
   creature?: Creature;
-  nameRef?: React.RefObject<HTMLInputElement | null>;
 }) {
   const [name, setName] = useState(creature?.name ?? '');
   const [count, setCount] = useState(1);
@@ -252,9 +249,8 @@ export function NpcForm({
     ac: null,
     initiative: null,
   });
-  const ownRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
   const countId = useId();
-  const nameRef = givenRef ?? ownRef;
   const shown = name.trim() === '' ? '' : name.trim();
   const preview = shown ? batchNames(shown, count) : [];
 

@@ -265,7 +265,7 @@ function NpcHpValue({ entry, onSave }: { entry: NpcEntry; onSave: (hp: number) =
             pattern="[0-9]*"
             enterKeyHint="done"
             autoComplete="off"
-            autoFocus
+            autoFocus // Opened by a tap on the number itself (240).
             value={text}
             onFocus={(e) => e.currentTarget.select()}
             onChange={(e) => setText(e.target.value.slice(0, 4))}

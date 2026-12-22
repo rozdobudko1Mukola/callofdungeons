@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Field } from '../../components/Field/Field';
 import {
   checkNpcName,
@@ -21,7 +21,8 @@ type Data = Record<string, unknown>;
 /**
  * «Змінити» (223): name, max HP, AC, initiative, speed, master's notes. Each
  * field saves itself on leaving it, only when it changed. An empty name shows
- * an error and keeps the stored one.
+ * an error and keeps the stored one. The pencil is gone while the form is
+ * open, so focus goes to the form itself, not to a field (240).
  */
 export function NpcForm({
   entry,
@@ -38,11 +39,12 @@ export function NpcForm({
   const fail = () => {
     failed.current = true;
   };
+  const form = useRef<HTMLDivElement>(null);
+  useEffect(() => form.current?.focus(), []);
   return (
-    <div className={styles.npcForm} role="group" aria-label={t.edit}>
+    <div ref={form} className={styles.npcForm} role="group" aria-label={t.edit} tabIndex={-1}>
       <AutoText
         label={t.name}
-        autoFocus
         required
         value={entry.name}
         maxChars={NPC_NAME_MAX}
@@ -96,7 +98,6 @@ export function useDraft(stored: string) {
 
 function AutoText({
   label,
-  autoFocus,
   value,
   required,
   maxChars,
@@ -105,7 +106,6 @@ function AutoText({
   onCommit,
 }: {
   label: string;
-  autoFocus?: boolean;
   value: string;
   placeholder?: string;
   required?: boolean;
@@ -121,7 +121,6 @@ function AutoText({
   return (
     <Field
       label={label}
-      autoFocus={autoFocus}
       required={required}
       placeholder={placeholder}
       value={d.draft}

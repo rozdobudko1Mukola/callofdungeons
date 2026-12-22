@@ -80,7 +80,9 @@ describe('«З бестіарію» in combat (0.5)', () => {
       setViewport(width);
       open();
       const sheet = await pick();
+      expect(sheet).toHaveFocus(); // AC-04: no cursor in the search
       await userEvent.click(within(sheet).getByRole('button', { name: /^Гоблін/ }));
+      expect(form()).toHaveFocus();
       expect(field('Назва')).toHaveValue('Гоблін');
       expect(field('ХП макс.')).toHaveValue('7');
       expect(field('КЗ')).toHaveValue('15');
