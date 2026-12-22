@@ -104,6 +104,7 @@ characters/{characterId}                      персонаж: мета й ка
 | summary.ac | КЗ |
 | summary.passivePerception | пасивна уважність |
 | summary.initiativeBonus | бонус ініціативи |
+| summary.speed | швидкість, з 0.5, необов'язкове: число 0–999 або null; немає чи null — «—» (рішення 210) |
 | lastChangedAt | коли гравець востаннє змінив значення (для підсвітки «щойно змінилось») |
 | createdAt | коли створено |
 
