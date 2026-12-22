@@ -941,6 +941,7 @@ export const uk = {
     marksHint: '○ без володіння · ● володіння · ◆ експертиза',
     emptyValue: 'порожньо', // screen reader only
     rowValueLabel: (name: string, value: string) => `${name}, число: ${value || 'порожньо'}. Змінити`, // screen reader only, not in spec
+    resourceValue: (cur: number, max: number) => (max > 0 ? `${cur} з ${max}` : `${cur}`), // screen reader only, inside `rowValueLabel`
     rowValueField: (name: string) => `${name}, число`, // screen reader only, not in spec
     // «Збірка»: regular blocks, ⚙ and deletion (spec розд. 3, 18, схема 25; DESIGN_SYSTEM BuildBlock, BlockSettingsSheet, Toast).
     blockTypes: {

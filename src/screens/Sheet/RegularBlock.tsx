@@ -174,9 +174,11 @@ function BuildBody({ block, save, onRemoved }: { block: Block; save: Save; onRem
 }
 
 /**
- * «Ресурс ±» in «Гра» (decision 102): each row with its own «−» / «+» in a
- * dynamic block. No max: «Золото 120», no «/»; with a max: «Ки 3 / 5» and
- * «+» off at the max. One unnamed row (a block from before 0.3) looks as before.
+ * «Ресурс ±» in «Гра» (decisions 102, 249): each row with its own «−» / «+» in
+ * a dynamic block. No max: «Золото 120», no «/»; with a max: «Ки 3 / 5» and
+ * «+» off at the max. The numbers of a block stand in one column as wide as
+ * the longest of them, so all «−» and all «+» are one under another. One
+ * unnamed row (a block from before 0.3) looks as before.
  */
 function ResourcePlay({
   title,
@@ -191,13 +193,15 @@ function ResourcePlay({
 }) {
   const single = rows.length === 1 && rows[0]!.name === '';
   return (
-    <ul className={single ? styles.resourceSingle : styles.resourceRows}>
+    <ul className={single ? styles.resourceSingle : `${styles.resourceRows} ${editable ? styles.resourceEditable : ''}`}>
       {rows.map((r, i) => {
-        const label = r.name || title;
+        const caption = r.name || uk.sheet.rowLabel(i + 1);
+        const label = single ? title : caption;
         const set = (current: number) => onSave(changeResourceRow(rows, i, { current }));
         return (
-          <li key={i} className={single ? styles.hpRow : styles.resourceRow}>
-            {!single && <span className={styles.rowName}>{r.name}</span>}
+          // The name in the key: a row moved or deleted on another device closes the open field, nothing goes into the row that took its place.
+          <li key={`${i}:${r.name}`} className={single ? styles.hpRow : styles.resourceRow}>
+            {!single && <span className={styles.rowName}>{caption}</span>}
             {editable && (
               <button
                 type="button"
@@ -209,10 +213,7 @@ function ResourcePlay({
                 <Minus aria-hidden="true" />
               </button>
             )}
-            <p className={styles.resourceValue}>
-              <span className={styles.numMd}>{r.current}</span>
-              {r.max > 0 && <small className={styles.hpMax}> / {r.max}</small>}
-            </p>
+            <ResourceValue row={r} label={label} maxClass={single ? styles.hpMax : styles.resourceMax} editable={editable} onCommit={set} />
             {editable && (
               <button
                 type="button"
@@ -228,6 +229,59 @@ function ResourcePlay({
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * «3 / 5»; in a dynamic block a press opens the field of the current number,
+ * as in ХП (249). The field lies over the number, which only hides: the
+ * column keeps its width and the buttons do not move (255).
+ */
+function ResourceValue({
+  row,
+  label,
+  maxClass,
+  editable,
+  onCommit,
+}: {
+  row: ResourceRow;
+  label: string;
+  maxClass?: string;
+  editable: boolean;
+  onCommit: (current: number) => void;
+}) {
+  const [exact, setExact] = useState(false);
+  const shown = (
+    <>
+      <span className={styles.numMd}>{row.current}</span>
+      {row.max > 0 && <small className={maxClass}> / {row.max}</small>}
+    </>
+  );
+  if (!editable) return <p className={styles.resourceValue}>{shown}</p>;
+  return (
+    <div className={styles.resourceValue}>
+      <button
+        type="button"
+        className={`${styles.resourceNumber} ${exact ? styles.resourceHidden : ''}`}
+        aria-label={uk.sheet.rowValueLabel(label, uk.sheet.resourceValue(row.current, row.max))}
+        onClick={() => setExact(true)}
+      >
+        {shown}
+      </button>
+      {exact && (
+        <NumberField
+          plain
+          label={uk.sheet.rowValueField(label)}
+          value={row.current}
+          max={row.max}
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- Opened by a tap on the number itself (240).
+          autoFocus
+          className={styles.resourceExact}
+          onCommit={onCommit}
+          onDone={() => setExact(false)}
+        />
+      )}
+    </div>
   );
 }
 

@@ -143,5 +143,69 @@ describe('«Ресурс ±» with rows', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ки: мінус 1' }));
     expect(lastRows()).toEqual([{ name: 'Ки', current: 1, max: 5 }]);
   });
+});
 
+describe('«Ресурс ±» in «Гра» (0.8, decisions 249, 255)', () => {
+  const rows = [
+    { name: 'Ки', current: 3, max: 5 },
+    { name: 'Золото', current: 135, max: 0 },
+    { name: '', current: 2, max: 0 },
+  ];
+  const number = (name: string | RegExp) => screen.getByRole('button', { name });
+  const field = (name: string) => screen.getByRole('textbox', { name });
+
+  it('RP-03 / the last of three rows without a name / look, screen reader / «Рядок 3» seen and read in the buttons', () => {
+    open(sheet({ rows }), 'play');
+    expect(within(block()).getAllByRole('listitem')[2]).toHaveTextContent('Рядок 32');
+    for (const x of ['Рядок 3: мінус 1', 'Рядок 3: плюс 1', 'Рядок 3, число: 2. Змінити']) expect(number(x)).toBeInTheDocument();
+    expect(number('Ки, число: 3 з 5. Змінити')).toHaveTextContent('3 / 5');
+  });
+
+  it('RP-04 / one row without a name / look / no caption, read by the title of the block', () => {
+    open(sheet({ rows: [rows[2]] }), 'play');
+    expect(block()).not.toHaveTextContent('Рядок');
+    expect(number('Ресурси: мінус 1')).toBeInTheDocument();
+    expect(number('Ресурси, число: 2. Змінити')).toBeInTheDocument();
+  });
+
+  it('RP-05 / «Золото» 135 without a max / press the number, type 95 / one write, the other rows whole', async () => {
+    open(sheet({ rows }), 'play');
+    await userEvent.click(number(/^Золото, число/));
+    expect(field('Золото, число')).toHaveFocus();
+    // The old number is selected: typing replaces it.
+    await userEvent.keyboard('95{Enter}');
+    expect(actions.changeBlockData).toHaveBeenCalledTimes(1);
+    expect(lastRows()).toEqual([rows[0], { ...rows[1], current: 95 }, rows[2]]);
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('RP-06 / 3 / 5 / type 9 / 5 is saved, «+» inactive', async () => {
+    live();
+    open(sheet({ rows }), 'play');
+    await userEvent.click(number(/^Ки, число/));
+    await userEvent.keyboard('9{Enter}');
+    expect(lastRows()[0]).toEqual({ name: 'Ки', current: 5, max: 5 });
+    await rerender();
+    expect(number('Ки: плюс 1')).toBeDisabled();
+  });
+
+  it('RP-07 / 3 / 5 / empty the field; letters; Esc / 3 stays, nothing written', async () => {
+    open(sheet({ rows }), 'play');
+    for (const typed of ['{Backspace}{Enter}', 'три{Enter}', '4{Escape}']) {
+      await userEvent.click(number(/^Ки, число/));
+      await userEvent.keyboard(typed);
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(number(/^Ки, число/)).toHaveTextContent('3 / 5');
+    }
+    expect(actions.changeBlockData).not.toHaveBeenCalled();
+  });
+
+  it('RP-08 / static block / press the number / no buttons, nothing opens', async () => {
+    const pub = sheet({ rows });
+    pub.tabs.combat!.blocks.r!.mode = 'static';
+    open(pub, 'play');
+    expect(within(block()).queryByRole('button')).toBeNull();
+    await userEvent.click(within(block()).getByText('135'));
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
 });

@@ -240,11 +240,14 @@
 }
 
 .resourceValue {
+  position: relative;
   flex: 1;
+  min-width: 0;
   text-align: center;
+  white-space: nowrap;
 }
 
-/* «Ресурс ±» with rows (decision 102): name on the left, «−» number «+» on the right. */
+/* «Ресурс ±» with rows (decisions 102, 249): name on the left, «−» number «+» on the right, columns shared by all rows. */
 .resourceSingle,
 .resourceRows {
   margin: 0;
@@ -252,11 +255,26 @@
   list-style: none;
 }
 
+.resourceRows {
+  --resource-value-min: calc(var(--tap-min) + var(--space-4));
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(var(--resource-value-min), auto);
+  column-gap: var(--space-1);
+}
+
+.resourceEditable {
+  grid-template-columns: minmax(0, 1fr) var(--tap-min) minmax(var(--resource-value-min), auto) var(--tap-min);
+}
+
+/* The space over and under keeps the buttons off the dividers. */
 .resourceRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   align-items: center;
-  gap: var(--space-1);
   min-height: var(--tap-min);
+  padding: var(--space-1) 0;
   border-top: 1px solid var(--line);
 }
 
@@ -264,9 +282,50 @@
   border-top: 0;
 }
 
-.resourceRow .resourceValue {
-  flex: none;
-  min-width: calc(var(--tap-min) + var(--space-4));
+.resourceMax {
+  font: var(--text-button);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.resourceNumber {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.resourceRow .resourceNumber {
+  width: 100%;
+}
+
+/* Keeps its place under the open field. */
+.resourceHidden {
+  visibility: hidden;
+}
+
+.resourceExact {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: 160px;
+  height: var(--tap-min);
+  margin: 0 auto;
+  padding: 0 var(--space-1);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: var(--text-heading);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  /* The focus ring lies on the border, not over the buttons. */
+  outline-offset: calc(var(--focus-ring-width) * -1);
 }
 
 .bar {

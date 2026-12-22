@@ -44,7 +44,7 @@ import {
   placeBlocks,
   restoreBlock,
 } from '../src/data/batches/sheet';
-import { findTarget, moveToTab, newBlock, reorder, sheetTabs, tabMovePlan, type MoveTarget } from '../src/domain/blocks';
+import { changeResourceRow, findTarget, moveToTab, newBlock, reorder, sheetTabs, tabMovePlan, type MoveTarget } from '../src/domain/blocks';
 import { newPublicSheet, newSpeedBlock } from '../src/domain/sheet';
 import { parseCharacterCode, parsePrivateSheet, parsePublicSheet } from '../src/domain/parse';
 import { makeBackup } from '../src/domain/backup';
@@ -1099,6 +1099,22 @@ describe('own tabs (0.7, decision 236)', () => {
       await assertFails(getDoc(doc(as(uid), `characters/${c.id}/sheet/private`)));
     }
     expect((await sheets(c.id)).pub.tabs.notes!.title).toBe('Нотатки');
+  });
+});
+
+describe('«Ресурс ±» from two devices (0.8)', () => {
+  it('RP-10 / two devices with the same rows / each changes its own row / known limit: `rows` is one field, the later write keeps only its change', async () => {
+    const c = await newCharacter('bob');
+    const ref = { sheet: 'public', tabId: 'combat', blockId: 'r' } as const;
+    const rows = [
+      { name: 'Ки', current: 3, max: 5 },
+      { name: 'Золото', current: 135, max: 0 },
+    ];
+    await addBlock(as('bob'), c.id, ref, { title: 'Основна', order: 0 }, { ...newBlock('resource', 'Ресурс', 9), data: { rows } });
+    await changeBlockData(as('bob'), c.id, ref, { rows: changeResourceRow(rows, 0, { current: 2 }) });
+    await changeBlockData(as('bob'), c.id, ref, { rows: changeResourceRow(rows, 1, { current: 95 }) });
+    const stored = (await read(`characters/${c.id}/sheet/public`))!.tabs.combat.blocks.r.data.rows;
+    expect(stored).toEqual([rows[0], { ...rows[1], current: 95 }]);
   });
 });
 
