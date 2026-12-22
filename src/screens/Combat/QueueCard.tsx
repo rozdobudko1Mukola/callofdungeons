@@ -66,6 +66,8 @@ export function PlayerQueueCard({
   const sheet = usePublicSheet(sheetsOn ? c.id : null);
   const own = sheet.status === 'ready' ? conditionsData(sheet.data.system) : { items: [], exhaustion: 0 };
   const ownNames = [...(own.exhaustion > 0 ? [uk.sheet.exhaustion(own.exhaustion)] : []), ...own.items];
+  // Temporary HP (222): only shown, from the sheet already open for the states; the bar does not count them.
+  const temp = sheet.status === 'ready' ? (sheet.data.system.hp?.data?.temp ?? 0) : 0;
   const chips = mergeChips(ownNames, applied.map((a) => a.state));
   const lastSeen = row.member.lastSeenAt;
   const playerOnline = isOnlineAt(lastSeen, at);
@@ -79,6 +81,7 @@ export function PlayerQueueCard({
     common.turn ? t.turnTag : null,
     grey ? [t.offline, time].filter(Boolean).join(' ') : t.online,
     `${t.hp} ${hp} / ${hpMax}`,
+    temp > 0 ? t.tempHp(temp) : null,
     `${t.ac} ${ac}`,
     ...chips.map((ch) => (ch.imposed ? `${ch.name} (${t.imposed})` : ch.name)),
   ]
@@ -107,6 +110,7 @@ export function PlayerQueueCard({
       <span className={styles.r3}>
         <span>
           {t.hp} <span className={styles.v}>{`${hp} / ${hpMax}`}</span>
+          {temp > 0 && ` +${temp}`}
         </span>
         <span>
           {t.ac} <span className={styles.v}>{ac}</span>

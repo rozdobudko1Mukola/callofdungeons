@@ -220,7 +220,7 @@ test('CMB-E3: the queue stays after «Почати бій» with several players
   await expect(page.getByTestId('queue-card')).toHaveCount(3);
 });
 
-test('UB-01 / UB-02 (155): remove an NPC — «Повернути» left of «+», never over it; «+» opens «Додати в бій» while the bar is shown', async ({
+test('UB-01 / UB-02 (155): remove an NPC — «Повернути» never over «+»; «+» opens «Додати в бій» while the bar is shown', async ({
   page,
   request,
   baseURL,
@@ -249,10 +249,15 @@ test('UB-01 / UB-02 (155): remove an NPC — «Повернути» left of «+�
     page.getByRole('button', { name: 'Додати в бій' }),
     undo,
   ]);
-  // The bar ends left of «+», on the same row, inside the window.
-  expect(bar.x + bar.width).toBeLessThanOrEqual(plus.x);
+  if (info.project.name === 'phone') {
+    // The bar ends left of «+», on the same row, inside the window.
+    expect(bar.x + bar.width).toBeLessThanOrEqual(plus.x);
+    expect(Math.abs(bar.y + bar.height / 2 - (plus.y + plus.height / 2))).toBeLessThan(plus.height / 2);
+  } else {
+    // «+ Додати» is in the header (221), the bar at the bottom of the queue column.
+    expect(plus.y + plus.height).toBeLessThanOrEqual(bar.y);
+  }
   expect(bar.x).toBeGreaterThanOrEqual(0);
-  expect(Math.abs(bar.y + bar.height / 2 - (plus.y + plus.height / 2))).toBeLessThan(plus.height / 2);
   expect(undoBox.height).toBeGreaterThanOrEqual(44);
 
   await page.getByRole('button', { name: 'Додати в бій' }).click();

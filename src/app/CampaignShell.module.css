@@ -109,6 +109,15 @@
 }
 
 @media (min-width: 768px) {
+  /* The empty state keeps the margins of the card grid (219), the strips above it too. */
+  .fill {
+    padding: var(--space-1) var(--space-6) var(--space-6);
+  }
+
+  .filled .banners {
+    padding-inline: var(--space-6);
+  }
+
   .grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

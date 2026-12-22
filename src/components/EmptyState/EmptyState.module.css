@@ -47,3 +47,21 @@
   align-self: stretch;
   margin-top: var(--space-2);
 }
+
+/* Tablet and desktop (219): one row of buttons; those that do not fit go under each other. */
+@media (min-width: 768px) {
+  .fill .title,
+  .fill .text {
+    max-width: var(--service-col-max);
+  }
+
+  .fill .actions {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: var(--space-3);
+  }
+
+  .fill .actions > * {
+    width: auto;
+  }
+}

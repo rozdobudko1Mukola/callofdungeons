@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { Button } from '../../components/Button/Button';
 import { Toast } from '../../components/Toast/Toast';
 import type { Creature } from '../../domain/bestiary';
 import { addNpcsUpdate, addPlayerUpdate, fitsInCombat, PARTICIPANTS_MAX, playersOut, undoRemoveUpdate, type Removed } from '../../domain/combat';
@@ -27,32 +28,60 @@ export function useRemoved(initial: Removed | null) {
 
 export type RemovedState = ReturnType<typeof useRemoved>;
 
-/** «+» with «Повернути» for 5 s left of it; «+» stays tappable (decision 155). */
-export function CombatFab({ state, removed, onAdd }: { state: CombatState; removed: RemovedState; onAdd: () => void }) {
+type UndoProps = { state: CombatState; removed: RemovedState };
+
+/** «Повернути» for 5 s after a card is removed (69). */
+function UndoToast({ state, removed }: UndoProps) {
   const { c, rows, write } = state;
   const { last } = removed;
-  if (!c) return null;
-  const entry = last?.entry;
-  const name = entry?.kind === 'npc' ? entry.name : (rows.find((r) => r.member.uid === entry?.uid)?.character.name ?? '');
+  if (!c || !last) return null;
+  const { entry } = last;
+  const name = entry.kind === 'npc' ? entry.name : (rows.find((r) => r.member.uid === entry.uid)?.character.name ?? '');
+  return (
+    <Toast
+      inline
+      action={{
+        label: t.undo,
+        onClick: () => {
+          write(undoRemoveUpdate(last, c));
+          removed.set(null);
+        },
+      }}
+    >
+      {t.removed(name)}
+    </Toast>
+  );
+}
+
+/** Phone: the round «+» with «Повернути» left of it; «+» stays tappable (decision 155). */
+export function CombatFab({ state, removed, onAdd }: UndoProps & { onAdd: () => void }) {
+  if (!state.c) return null;
   return (
     <div className={styles.fabRow}>
-      {last && (
-        <Toast
-          inline
-          action={{
-            label: t.undo,
-            onClick: () => {
-              write(undoRemoveUpdate(last, c));
-              removed.set(null);
-            },
-          }}
-        >
-          {t.removed(name)}
-        </Toast>
-      )}
+      <UndoToast state={state} removed={removed} />
       <button type="button" className={styles.fab} aria-label={t.add} aria-haspopup="dialog" onClick={onAdd}>
         <Plus aria-hidden="true" />
       </button>
+    </div>
+  );
+}
+
+/** Tablet and desktop: «+ Додати» in the header (221). */
+export function AddButton({ onAdd }: { onAdd: () => void }) {
+  return (
+    <Button variant="secondary" className={styles.addButton} aria-label={t.add} aria-haspopup="dialog" onClick={onAdd}>
+      <Plus aria-hidden="true" />
+      {t.addShort}
+    </Button>
+  );
+}
+
+/** Tablet and desktop: «Повернути» under the scrolled cards, in its own row: it covers no button (221). */
+export function UndoRow(props: UndoProps) {
+  if (!props.state.c || !props.removed.last) return null;
+  return (
+    <div className={styles.undoRow}>
+      <UndoToast {...props} />
     </div>
   );
 }
