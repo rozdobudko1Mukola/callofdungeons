@@ -88,6 +88,8 @@
   --split-left-col: 400px;
   --tablet-portrait-left-col: 320px;
   --service-col-max: 560px;
+  /* «Щось зламалося» (decision 218). */
+  --crash-col-max: 400px;
   /* Desktop frame (decision 112): the work area is at most this wide, centered. */
   --frame-max: 1280px;
   /* Home screen bottom menu on tablet and desktop: items centred, this wide («Екрани 0.4»). */

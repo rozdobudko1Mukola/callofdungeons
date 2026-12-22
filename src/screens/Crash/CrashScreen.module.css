@@ -1,0 +1,41 @@
+/* «Екрани 0.5», Crash: one centred column on every device. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 100dvh;
+  max-width: var(--crash-col-max);
+  margin: 0 auto;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.title {
+  margin-top: var(--space-2);
+  font: var(--text-title-xl);
+}
+
+/* Focused by the app, not by the person: no ring around the heading. */
+.title:focus {
+  outline: none;
+}
+
+.text {
+  margin-bottom: var(--space-2);
+  color: var(--ink-muted);
+}
+
+.busy,
+.busy:active:not(:disabled) {
+  background: var(--surface-raised);
+  color: var(--ink-muted);
+}
+
+/* The place for two lines is kept, so the buttons do not jump. */
+.again {
+  min-height: calc(2 * 18px);
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}

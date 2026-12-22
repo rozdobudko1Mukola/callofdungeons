@@ -29,6 +29,15 @@ export const uk = {
   notFound: {
     toHome: 'На головний екран',
   },
+  // «Щось зламалося» (0.5, decision 218), design/states-text.md.
+  crash: {
+    title: 'Щось зламалося',
+    text: 'Це помилка застосунку, не ваша. Усе, що вже збережено, лишилося на місці.',
+    reload: 'Перезавантажити',
+    reloading: 'Перезавантажуємо…',
+    toHome: 'На головний екран',
+    again: 'Знову не вийшло? Поверніться на головний екран: решта застосунку має працювати.',
+  },
   // Spec розд. 17, wireframes 14–15, «Екрани 0.1» група 1.
   // Texts marked «not in spec» are proposals listed in the PR.
   login: {
