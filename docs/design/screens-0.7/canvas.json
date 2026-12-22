@@ -1,0 +1,334 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-22T15:00:00Z"
+ },
+ "title": "Екрани 0.7",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1. Гравець, увесь шлях (натискайте)",
+   "is_interactive": true
+  },
+  "SpellCard.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2. Картка в «Грі»",
+   "is_interactive": true
+  },
+  "SpellBuild.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3. «Збірка»: список",
+   "is_interactive": true
+  },
+  "SpellCardBuild.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4. Картка в «Збірці»",
+   "is_interactive": true
+  },
+  "SpellToast.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5. Видалено, можна повернути",
+   "is_interactive": true
+  },
+  "SpellForm.dc.html": {
+   "x": 0,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "6. Нове закляття",
+   "is_interactive": true
+  },
+  "SpellFormEdit.dc.html": {
+   "x": 470,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "7. Змінити закляття",
+   "is_interactive": true
+  },
+  "SpellFormError.dc.html": {
+   "x": 940,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "8. Порожня назва",
+   "is_interactive": true
+  },
+  "SpellFormLeave.dc.html": {
+   "x": 1410,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "9. Вийти без збереження?",
+   "is_interactive": true
+  },
+  "SpellFormGone.dc.html": {
+   "x": 1880,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "10. Видалено на іншому пристрої",
+   "is_interactive": true
+  },
+  "SpellEmptyBuild.dc.html": {
+   "x": 0,
+   "y": 2224,
+   "w": 390,
+   "h": 844,
+   "title": "11. Порожній блок, «Збірка»",
+   "is_interactive": true
+  },
+  "SpellEmptyPlay.dc.html": {
+   "x": 470,
+   "y": 2224,
+   "w": 390,
+   "h": 844,
+   "title": "12. Порожній блок, «Гра»",
+   "is_interactive": true
+  },
+  "SpellLimit.dc.html": {
+   "x": 940,
+   "y": 2224,
+   "w": 390,
+   "h": 844,
+   "title": "13. 100 заклять",
+   "is_interactive": true
+  },
+  "SpellOffline.dc.html": {
+   "x": 1410,
+   "y": 2224,
+   "w": 390,
+   "h": 844,
+   "title": "14. Без мережі",
+   "is_interactive": true
+  },
+  "TabMenu.dc.html": {
+   "x": 0,
+   "y": 3484,
+   "w": 390,
+   "h": 844,
+   "title": "15. Меню вкладки",
+   "is_interactive": true
+  },
+  "TabNew.dc.html": {
+   "x": 470,
+   "y": 3484,
+   "w": 390,
+   "h": 844,
+   "title": "16. Нова вкладка",
+   "is_interactive": true
+  },
+  "TabError.dc.html": {
+   "x": 940,
+   "y": 3484,
+   "w": 390,
+   "h": 844,
+   "title": "17. Порожня назва",
+   "is_interactive": true
+  },
+  "TabRename.dc.html": {
+   "x": 1410,
+   "y": 3484,
+   "w": 390,
+   "h": 844,
+   "title": "18. Перейменувати",
+   "is_interactive": true
+  },
+  "TabEmpty.dc.html": {
+   "x": 1880,
+   "y": 3484,
+   "w": 390,
+   "h": 844,
+   "title": "19. Нова вкладка порожня",
+   "is_interactive": true
+  },
+  "TabDelete.dc.html": {
+   "x": 0,
+   "y": 4448,
+   "w": 390,
+   "h": 844,
+   "title": "20. Видалити вкладку з блоками",
+   "is_interactive": true
+  },
+  "TabDeleteSystem.dc.html": {
+   "x": 470,
+   "y": 4448,
+   "w": 390,
+   "h": 844,
+   "title": "21. Є і системний блок",
+   "is_interactive": true
+  },
+  "TabDeleteOnlySystem.dc.html": {
+   "x": 940,
+   "y": 4448,
+   "w": 390,
+   "h": 844,
+   "title": "22. Лише системний блок",
+   "is_interactive": true
+  },
+  "TabLimit.dc.html": {
+   "x": 1410,
+   "y": 4448,
+   "w": 390,
+   "h": 844,
+   "title": "23. 10 вкладок",
+   "is_interactive": true
+  },
+  "DesktopPlay.dc.html": {
+   "x": 0,
+   "y": 5708,
+   "w": 1280,
+   "h": 800,
+   "title": "24. Десктоп: «Гра»",
+   "is_interactive": true
+  },
+  "DesktopBuild.dc.html": {
+   "x": 1360,
+   "y": 5708,
+   "w": 1280,
+   "h": 800,
+   "title": "25. «Збірка»",
+   "is_interactive": true
+  },
+  "DesktopTabMenu.dc.html": {
+   "x": 2720,
+   "y": 5708,
+   "w": 1280,
+   "h": 800,
+   "title": "26. Меню вкладки",
+   "is_interactive": true
+  },
+  "DesktopCard.dc.html": {
+   "x": 4080,
+   "y": 5708,
+   "w": 1280,
+   "h": 800,
+   "title": "27. Картка",
+   "is_interactive": true
+  },
+  "DesktopForm.dc.html": {
+   "x": 0,
+   "y": 6628,
+   "w": 1280,
+   "h": 800,
+   "title": "28. Форма",
+   "is_interactive": true
+  },
+  "DesktopDelete.dc.html": {
+   "x": 1360,
+   "y": 6628,
+   "w": 1280,
+   "h": 800,
+   "title": "29. Видалити вкладку",
+   "is_interactive": true
+  },
+  "DesktopOnlyMain.dc.html": {
+   "x": 2720,
+   "y": 6628,
+   "w": 1280,
+   "h": 800,
+   "title": "30. Лишилась сама «Основна»",
+   "is_interactive": true
+  },
+  "TabletBuild.dc.html": {
+   "x": 4080,
+   "y": 6628,
+   "w": 768,
+   "h": 1024,
+   "title": "31. Планшет вертикально",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "SpellCard.dc.html",
+  "SpellBuild.dc.html",
+  "SpellCardBuild.dc.html",
+  "SpellToast.dc.html",
+  "SpellForm.dc.html",
+  "SpellFormEdit.dc.html",
+  "SpellFormError.dc.html",
+  "SpellFormLeave.dc.html",
+  "SpellFormGone.dc.html",
+  "SpellEmptyBuild.dc.html",
+  "SpellEmptyPlay.dc.html",
+  "SpellLimit.dc.html",
+  "SpellOffline.dc.html",
+  "TabMenu.dc.html",
+  "TabNew.dc.html",
+  "TabError.dc.html",
+  "TabRename.dc.html",
+  "TabEmpty.dc.html",
+  "TabDelete.dc.html",
+  "TabDeleteSystem.dc.html",
+  "TabDeleteOnlySystem.dc.html",
+  "TabLimit.dc.html",
+  "DesktopPlay.dc.html",
+  "DesktopBuild.dc.html",
+  "DesktopTabMenu.dc.html",
+  "DesktopCard.dc.html",
+  "DesktopForm.dc.html",
+  "DesktopDelete.dc.html",
+  "DesktopOnlyMain.dc.html",
+  "TabletBuild.dc.html"
+ ],
+ "notes": {
+  "n1": {
+   "x": 0,
+   "y": -240,
+   "text": "0.7 · Блок «Закляття», телефон",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "n2": {
+   "x": 0,
+   "y": 1020,
+   "text": "0.7 · Форма закляття й стани",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "n3": {
+   "x": 0,
+   "y": 3244,
+   "text": "0.7 · Свої вкладки, телефон",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "n4": {
+   "x": 0,
+   "y": 5468,
+   "text": "0.7 · Десктоп і планшет",
+   "kind": "title1",
+   "maxW": 5360
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Поклик Підземелля",
+   "namespace": "tavern",
+   "artifact": "https://claude.ai/artifact/FPTj9eXNVWNuWSyF5atv3M",
+   "version": null,
+   "copiedAt": "2026-12-22T15:00:00Z"
+  }
+ ]
+}
