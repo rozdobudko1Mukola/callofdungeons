@@ -1,47 +1,35 @@
-# Permanent test site of a version branch (decisions 95, 96, owner decision
-# 2026-12-18). Every push to version/** deploys to the live channel of the
-# separate Hosting site callofdungeons-test: one permanent URL for all versions
-# (https://callofdungeons-test.web.app), so Google sign-in is set up once.
-# Uses the live Firestore and live rules. The live site is deployed only from main.
-name: Deploy version branch preview
+# One-time action (decision 261): switches off the old test site
+# callofdungeons-test. Manual run only; removed from the repository afterwards.
+# The site name is fixed below and is not an input, so the live site
+# callofdungeons cannot be touched. Running it twice is harmless.
+name: Вимкнути тестовий сайт
 on:
-  push:
-    branches:
-      - 'version/**'
-    paths-ignore:
-      - 'docs/**'
-      - 'CLAUDE.md'
-      - 'README.md'
+  workflow_dispatch:
 permissions:
-  checks: write
   contents: read
 concurrency:
-  group: version-test-site
-  cancel-in-progress: true
+  group: disable-test-site
+  cancel-in-progress: false
 jobs:
-  build_and_deploy_test:
+  disable_test_site:
     runs-on: ubuntu-latest
+    env:
+      TEST_SITE: callofdungeons-test
     steps:
+      # firebase-tools needs firebase.json from the repo.
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npm run build
-      - uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CALLOFDUNGEONS }}
-          projectId: callofdungeons
-          target: test
-          channelId: live
-      - name: Summary
+      - name: Disable the test site
         env:
-          BRANCH: ${{ github.ref_name }}
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CALLOFDUNGEONS }}
         run: |
-          {
-            echo "## Тестовий сайт гілки \`$BRANCH\`"
-            echo
-            echo "Адреса: https://callofdungeons-test.web.app"
-          } >> "$GITHUB_STEP_SUMMARY"
+          key="$RUNNER_TEMP/service-account.json"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$SERVICE_ACCOUNT" > "$key"
+          export GOOGLE_APPLICATION_CREDENTIALS="$key"
+          npx firebase hosting:disable --site "$TEST_SITE" --project callofdungeons --force --non-interactive
+          echo "Сайт \`$TEST_SITE\` вимкнено." >> "$GITHUB_STEP_SUMMARY"
