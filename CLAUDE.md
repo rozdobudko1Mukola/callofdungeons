@@ -4,9 +4,9 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.4.1 is released. Next: **0.5** (bestiary); its tasks are **not ready** (they wait for the mockup and the owner's answers). Start only tasks marked ready. Nothing from later versions without the owner's decision.
+- **Version:** 0.4.1 is released. Next: **0.5** (bestiary); its tasks are **not ready**. Start only tasks marked ready. Nothing from other versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
-- The owner works **only from a phone**; all checks run in your environment and GitHub Actions.
+- The owner has **only a phone**: run every check yourself or in GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
 - **Do not edit `docs/`** (the project chat owns it). Propose doc changes in the PR description.
 
@@ -39,15 +39,14 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 | mockups | `docs/design/README.md`, then the artboards in `docs/design/*-<version>/` |
 | words | `docs/GLOSSARY.md` |
 
-Never read `docs/DECISIONS.md`, `docs/CHANGELOG.md`, `docs/archive/` or `docs/tasks/done/` unless the task says so. Search a file for the section you need instead of reading it whole.
+Never read `docs/DECISIONS.md`, `docs/CHANGELOG.md`, `docs/archive/` or `docs/tasks/done/` unless the task says so. Search for the section you need, do not read whole files.
 
 ## Stack and commands
 
-React + Vite + TypeScript (strict); `src/styles/tokens.css` + CSS Modules (no Tailwind, no CSS-in-JS, no hardcoded colors/sizes); React Router; Firebase JS SDK with thin hooks over `onSnapshot` — the Firestore offline cache is the only cache; Auth: Google Identity Services button + email link, no passwords; `vite-plugin-pwa`; icons `lucide-react` (main), `@tabler/icons-react` (stroke 1.75), imported one by one; fonts via `@fontsource`. **No Cloud Functions, no Cloud Storage, no server code.**
+React + Vite + TypeScript (strict), React Router, `vite-plugin-pwa`. Styles: `src/styles/tokens.css` + CSS Modules; no Tailwind, no CSS-in-JS, no hardcoded colors or sizes. Firebase JS SDK with thin hooks over `onSnapshot`; the Firestore offline cache is the only cache. Auth: Google button + email link, no passwords. Icons `lucide-react` (main) and `@tabler/icons-react` (stroke 1.75), imported one by one; fonts `@fontsource`. **No Cloud Functions, Cloud Storage or server code.**
 
 ```
 npm ci
-npm run dev
 npm run build       # tsc -b + vite build → dist/ (not committed)
 npm run typecheck
 npm test            # rules tests on the Firestore emulator
@@ -58,7 +57,7 @@ npm run icons       # PWA icons from public/icons/brama.svg
 
 Emulators: Firestore 8080, Auth 9099. Firebase project `callofdungeons`.
 
-Layout: `src/app` (router), `src/screens/<Screen>/`, `src/components/<Comp>/`, `src/data/` (firebase, hooks, batches), `src/domain/` (pure logic), `src/strings/uk.ts` (all UI text), `e2e/`, `tests/rules.test.js`. Identifiers, files, fields, comments: English. UI text: Ukrainian, exactly as in the spec.
+Layout: `src/app` (router), `src/screens/<Screen>/`, `src/components/<Comp>/`, `src/data/` (firebase, hooks, batches), `src/domain/` (pure logic), `src/strings/uk.ts` (all UI text), `e2e/`, `tests/rules.test.js`. Code and comments in English; UI text in Ukrainian, exactly as in the spec.
 
 ## UI musts
 
@@ -70,22 +69,20 @@ Mobile first (390 px); every screen has empty, loading (skeleton), error and off
 - **You merge your own PR** only when every check is green, it has no open question for the owner and does not weaken or widen `firestore.rules` (those only the owner merges). Then check the deploy and report.
 - **One task per PR.** Description: what changed, `docs/spec/` sections, test IDs covered, **test results**, open questions, proposed doc changes. No results → not done.
 - For every feature: acceptance criteria and edge cases — offline, deletion, foreign user, interrupted operation. Test cases: ID / preconditions / steps / expected.
-- Any change to `firestore.rules` → update `tests/rules.test.js`; all must pass on the emulator. Never weaken rules to make the app work.
-- Secrets are never committed; the Firebase web config is public and may live in code.
-- Skills: only those below; no others without the owner's decision. No Firebase MCP server.
+- Any change to `firestore.rules` → update `tests/rules.test.js`. Never weaken rules to make the app work.
+- Secrets are never committed; the Firebase web config is public.
 
-## Skills: when to use which
+## Skills
 
-- `firebase-firestore`: queries, listeners, batches, indexes; always with `code-rules.md`
-- `firestore-rules-creation`: changing `firestore.rules`
-- `firebase-security-rules-auditor`: before a PR that touches the rules; report only
-- `firebase-auth-basics`: sign-in, `request.auth`
-- `firebase-hosting-basics`: hosting config, deploy workflows
-- `firebase-basics`: CLI, emulators (`demo-callofdungeons`)
-- `playwright-cli`: checking a screen (390 px), PR screenshots, `e2e/`; run `npx playwright cli`
+Only these; no others and no Firebase MCP server without the owner's decision.
+
+- `firebase-firestore`: queries, listeners, batches, indexes; `code-rules.md` wins
+- `firestore-rules-creation`: changing `firestore.rules`; then `firebase-security-rules-auditor` before the PR, report only
+- `firebase-auth-basics`: sign-in; `firebase-hosting-basics`: hosting, deploy; `firebase-basics`: CLI, emulators (`demo-callofdungeons`)
+- `playwright-cli` (`npx playwright cli`): checking a screen at 390 px, PR screenshots, `e2e/`
 - `systematic-debugging`: any failing test, red check or bug, before changing code
 - `verification-before-completion`: before «done», a commit or a PR
 
 ## Don'ts
 
-No features outside the current version. No hiding via UI only — hiding is done by rules. No formulas in the sheet (exceptions are listed in `spec/sheet.md`). No unit conversion. No second client cache. No hardcoded design values. No edits to `docs/`. No merging red.
+No hiding via UI only: hiding is done by rules. No formulas in the sheet (exceptions in `spec/sheet.md`). No unit conversion. No merging red.
