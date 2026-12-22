@@ -277,7 +277,9 @@ export const uk = {
     title: 'Бій',
     back: 'До дашборду',
     emptyTitle: 'Бою немає',
-    emptyText: 'У бій одразу потраплять усі гравці кампанії. Монстрів додасте кнопкою «+».',
+    /** Names the button as it looks (239): «+» on the phone, «+ Додати» from 768 px. */
+    emptyText: (phone: boolean) =>
+      `У бій одразу потраплять усі гравці кампанії. Монстрів додасте кнопкою «${phone ? '+' : '+ Додати'}».`,
     start: 'Почати бій',
     // Preparation (0.4, decisions 149, 150, 167; spec/combat.md «Підготовка бою»).
     prepare: 'Підготувати бій',
@@ -769,6 +771,11 @@ export const uk = {
     characterText: 'і його прибрано з пристрою. Увійдіть ще раз і створіть його знову',
   },
   // Player sheet (spec розд. 3, schemes 1, 2, 31; canvas «Лист гравця 0.1»).
+  /** Menu «⋯» of a row (225): «Список», «Ресурс ±», session notes. */
+  rowMenu: {
+    label: (name: string) => `Дії: ${name}`,
+    remove: 'Видалити',
+  },
   sheet: {
     title: 'Лист персонажа',
     back: 'На головний екран',
@@ -935,30 +942,32 @@ export const uk = {
     dragInstructions: 'Пробіл — підняти блок, стрілки — вибрати місце, пробіл — покласти, Esc — скасувати. Торкання відкриває меню переміщення.',
     // Values in «Збірка» (not in spec: field names).
     numberValue: 'значення',
-    resourceFields: { current: 'поточні', max: 'макс.' },
+    // «Ресурс ±» in «Збірка» (225): column captions, field names for screen readers.
+    resourceColumns: { name: 'Назва', current: 'Зараз', max: 'Макс.' },
+    resourceCurrent: (name: string) => `${name}, зараз`,
+    resourceMax: (name: string) => `${name}, максимум, порожнє — без межі`,
+    noLimitHint: '∞ — без межі: максимум порожній',
     noSlots: 'Рівнів слотів ще немає', // not in spec
     gridName: (n: number) => `Клітинка ${n}, назва`, // screen reader only
     gridValue: (name: string) => `${name}, значення`, // screen reader only
     gridNote: (name: string) => `${name}, примітка`, // screen reader only
-    // List rows in «Збірка» (spec розд. 3 «Тип «Список»», DESIGN_SYSTEM ListRows v13).
-    headerTag: 'заголовок',
-    rowName: 'Назва рядка',
-    headerText: 'Текст заголовка',
-    rowNumber: 'Число',
-    rowLabel: (n: number) => `Рядок ${n}`, // screen reader only
-    rowNameLabel: (n: number) => `Рядок ${n}, назва`, // screen reader only
-    headerLabel: (n: number) => `Заголовок ${n}, текст`, // screen reader only
-    markSwitch: (on: boolean) => `Позначка: ${on ? 'є' : 'немає'}`,
-    markSwitchLabel: (name: string) => `${name}: позначка`, // screen reader only
-    deleteRow: (name: string) => `Видалити рядок «${name}»`,
-    deleteHeader: (name: string) => `Видалити заголовок «${name}»`,
+    // Rows of «Список» and «Ресурс ±» in «Збірка» and their menu ⋯ (225).
+    rowLabel: (n: number) => `Рядок ${n}`,
+    rowNoName: 'Без назви',
+    newRow: 'Новий рядок',
+    newHeader: 'Новий заголовок',
+    rowNameField: 'Назва',
+    markSwitch: 'Позначка володіння',
+    addRowHere: '+ рядок у цю групу',
+    lastRow: 'Останній рядок не видаляється',
+    rowDeleted: (name: string) => `«${name}» видалено`,
     addRow: 'рядок',
     addHeader: 'заголовок',
     addRowLabel: 'Додати рядок', // screen reader only
     addHeaderLabel: 'Додати заголовок', // screen reader only
     listLimit: 'Не більше 50 рядків',
     resourceLimit: 'Не більше 20 рядків', // decision 116
-    noLimit: 'без межі', // empty max of a «Ресурс ±» row (decision 102)
+    noLimit: '∞', // empty max of a «Ресурс ±» row (decisions 102, 225)
     // Palette «Додати блок» (spec розд. 3; owner's decision 17.12.2026: the title is the type name).
     addBlockTitle: 'Додати блок',
     addBlockTo: (tab: string) => `Додати блок у «${tab}»`, // tablet: two palettes at once

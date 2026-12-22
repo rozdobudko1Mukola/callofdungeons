@@ -1,5 +1,5 @@
 // «Збірка» of regular blocks (plan 3b): ⚙ (схема 25), deletion with
-// «Повернути», list rows in «Збірка» (spec розд. 3 «Тип «Список»», розд. 18).
+// «Повернути» (spec розд. 18).
 // Test-case format: ID / preconditions / steps / expected.
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -57,7 +57,6 @@ const row = (name: string, value = '', mark: ListMark | null = null): ListItem =
   name,
   value,
 });
-const lastItems = () => (vi.mocked(actions.changeBlockData).mock.lastCall![2] as { items: ListItem[] }).items;
 
 afterEach(() => {
   vi.useRealTimers();
@@ -248,7 +247,7 @@ describe('values of regular blocks in «Збірка»', () => {
     await userEvent.clear(num);
     await userEvent.type(num, '12{Enter}');
     expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.objectContaining({ blockId: 'n' }), { value: 12 });
-    const max = within(region('Кі')).getByRole('textbox', { name: 'макс.' });
+    const max = within(region('Кі')).getByRole('textbox', { name: 'Рядок 1, максимум, порожнє — без межі' });
     await userEvent.clear(max);
     await userEvent.type(max, '5{Enter}');
     // An old {current, max} block is one row; the edit writes the new shape (decision 102).
@@ -265,119 +264,16 @@ describe('values of regular blocks in «Збірка»', () => {
   });
 });
 
-describe('«Список» in «Збірка» (spec розд. 3 «Тип «Список»»)', () => {
+// The rows of «Збірка» and their menu ⋯: RowMenu.test.tsx.
+describe('«Список» in «Гра»', () => {
   const withList = (b: Block) => sheet((s) => (s.tabs.notes!.blocks = { l: b }));
-  const openList = async (b: Block) => {
-    const view = open(withList(b));
-    await userEvent.click(screen.getByRole('tab', { name: 'Нотатки' }));
-    return Object.assign(region(b.title), { unmount: view.unmount });
-  };
-
-  it('LBU-1 / dynamic list without marks / «+ рядок», name, number / row written once it has a name, without mark', async () => {
-    const block = await openList(list([row('Стріли', '18')]));
-    await userEvent.click(within(block).getByRole('button', { name: 'Додати рядок' }));
-    const name = within(block).getByRole('textbox', { name: 'Рядок 2, назва' });
-    expect(name).toHaveFocus();
-    expect(actions.changeBlockData).not.toHaveBeenCalled();
-    await userEvent.type(name, '  Болти арбалета ');
-    await userEvent.tab();
-    expect(lastItems()).toEqual([row('Стріли', '18'), row('Болти арбалета')]);
-    // The number of the new row before the snapshot brings it: same field, whole list again.
-    await userEvent.type(within(block).getByRole('textbox', { name: 'Болти арбалета, число' }), '6{Enter}');
-    expect(lastItems()).toEqual([row('Стріли', '18'), row('Болти арбалета', '6')]);
-  });
-
-  it('LBU-2 / «+ рядок» and «+ заголовок» left empty / focus leaves / not saved, gone', async () => {
-    const block = await openList(list([row('Стріли')]));
-    await userEvent.click(within(block).getByRole('button', { name: 'Додати рядок' }));
-    // Moving inside the new row keeps it.
-    await userEvent.type(within(block).getByRole('textbox', { name: 'Рядок 2, число' }), '3');
-    expect(within(block).getByRole('textbox', { name: 'Рядок 2, назва' })).toBeInTheDocument();
-    await userEvent.click(within(block).getByRole('button', { name: 'Додати заголовок' }));
-    expect(within(block).queryByRole('textbox', { name: 'Рядок 2, назва' })).not.toBeInTheDocument();
-    expect(within(block).getByRole('textbox', { name: 'Заголовок 2, текст' })).toHaveFocus();
-    await userEvent.click(document.body);
-    expect(within(block).queryByRole('textbox', { name: 'Заголовок 2, текст' })).not.toBeInTheDocument();
-    expect(actions.changeBlockData).not.toHaveBeenCalled();
-  });
-
-  it('LBU-3 / «Навички» (rows with marks) / new row gets ○; header added with text', async () => {
-    open();
-    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
-    const block = region('Навички');
-    await userEvent.click(within(block).getByRole('button', { name: 'Додати заголовок' }));
-    await userEvent.type(within(block).getByRole('textbox', { name: 'Заголовок 24, текст' }), 'Інше{Enter}');
-    expect(lastItems().at(-1)).toEqual({ kind: 'header', name: 'Інше' });
-    expect(lastItems()).toHaveLength(24);
-  });
-
-  it('LBU-4 / row with ● and number / switch «Позначка» off, then on / mark gone, number kept; back to ○', async () => {
-    const block = await openList(list([row('Скритність', '+7', 'proficient')], { mode: 'static' }));
-    const sw = within(block).getByRole('switch', { name: 'Скритність: позначка' });
-    expect(sw).toBeChecked();
-    expect(within(block).getByText('Позначка: є')).toBeInTheDocument();
-    await userEvent.click(sw);
-    expect(lastItems()).toEqual([row('Скритність', '+7', null)]);
-    block.unmount();
-    const next = await openList(list([row('Скритність', '+7')], { mode: 'static' }));
-    const off = within(next).getByRole('switch', { name: 'Скритність: позначка' });
-    expect(off).not.toBeChecked();
-    expect(within(next).queryByRole('button', { name: /Скритність: / })).not.toBeInTheDocument();
-    await userEvent.click(off);
-    expect(lastItems()).toEqual([row('Скритність', '+7', 'none')]);
-  });
-
-  it('LBU-5 / header СИЛ with rows under it / × on the header, × on a row / rows stay; one item removed each time', async () => {
-    const items: ListItem[] = [{ kind: 'header', name: 'СИЛ' }, row('Атлетика', '', 'none'), row('Акробатика', '', 'none')];
-    const block = await openList(list(items));
-    await userEvent.click(within(block).getByRole('button', { name: 'Видалити заголовок «СИЛ»' }));
-    expect(lastItems()).toEqual([row('Атлетика', '', 'none'), row('Акробатика', '', 'none')]);
-    await userEvent.click(within(block).getByRole('button', { name: 'Видалити рядок «Атлетика»' }));
-    expect(lastItems()).toEqual([{ kind: 'header', name: 'СИЛ' }, row('Акробатика', '', 'none')]);
-  });
-
-  it('LBU-6 / existing row / name cleared, name of 31 characters, number of 11 / empty keeps the old name; cut to 30 and 10', async () => {
-    const block = await openList(list([row('Стріли', '18')]));
-    const name = within(block).getByRole('textbox', { name: 'Рядок 1, назва' });
-    await userEvent.clear(name);
-    await userEvent.tab();
-    expect(name).toHaveValue('Стріли');
-    expect(actions.changeBlockData).not.toHaveBeenCalled();
-    await userEvent.clear(name);
-    await userEvent.type(name, 'б'.repeat(31) + '{Enter}');
-    expect(lastItems()).toEqual([row('б'.repeat(30), '18')]);
-    const num = within(block).getByRole('textbox', { name: 'Стріли, число' });
-    await userEvent.clear(num);
-    await userEvent.type(num, '12345678901{Enter}');
-    expect(lastItems()).toEqual([row('Стріли', '1234567890')]);
-  });
-
-  it('LBU-7 / 49 items / add the 50th / both «+» off with «Не більше 50 рядків», also offline; deleting a row turns them on', async () => {
-    setOnline(false);
-    const items = Array.from({ length: 49 }, (_, i) => row(`Рядок ${i + 1}`));
-    const block = await openList(list(items));
-    const addRow = within(block).getByRole('button', { name: 'Додати рядок' });
-    expect(addRow).toBeEnabled();
-    await userEvent.click(addRow);
-    expect(addRow).toBeDisabled();
-    expect(within(block).getByRole('button', { name: 'Додати заголовок' })).toBeDisabled();
-    expect(within(block).getByText('Не більше 50 рядків')).toBeInTheDocument();
-    expect(addRow).toHaveAccessibleDescription('Не більше 50 рядків');
-
-    block.unmount();
-    const full = await openList(list([...items, row('П’ятдесятий')]));
-    expect(within(full).getByRole('button', { name: 'Додати рядок' })).toBeDisabled();
-    await userEvent.click(within(full).getByRole('button', { name: 'Видалити рядок «Рядок 1»' }));
-    expect(lastItems()).toHaveLength(49);
-  });
-
-  it('LBU-8 / dynamic list / «Гра» / no name fields, switch, × or «+»; only the number', async () => {
+  it('LBU-8 / dynamic list / «Гра» / no menu ⋯, switch or «+» (RM-21); only the number', async () => {
     open(withList(list([row('Стріли', '18')])), null, 'play');
     await userEvent.click(screen.getByRole('tab', { name: 'Нотатки' }));
     const block = region('Спорядження');
     expect(within(block).queryByRole('textbox')).not.toBeInTheDocument();
     expect(within(block).queryByRole('switch')).not.toBeInTheDocument();
-    expect(within(block).queryByRole('button', { name: /Додати|Видалити/ })).not.toBeInTheDocument();
+    expect(within(block).queryByRole('button', { name: /Додати|Видалити|Дії/ })).not.toBeInTheDocument();
     expect(within(block).getByRole('button', { name: 'Стріли, число: 18. Змінити' })).toBeInTheDocument();
   });
 });

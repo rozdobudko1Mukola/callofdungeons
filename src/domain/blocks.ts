@@ -2,6 +2,7 @@
 // the public and the private sheet are merged by `tabId`; system blocks are
 // placed in their tab by `tabId` and `order`. Pure functions, no Firebase.
 
+import { LIST_LIMITS } from './fields';
 import { COMBAT_TAB, COMBAT_TAB_TITLE, NOTES_TAB } from './sheet';
 import type { Block, BlockType, Column, ConditionsData, PrivateSheet, PublicSheet, SystemBlocks, Tab } from './types';
 
@@ -306,8 +307,36 @@ export function switchMark(row: ListRow, on: boolean): ListRow {
 }
 
 /** Items without the one at `index`. A removed header leaves the rows under it. */
-export function removeItemAt(items: readonly ListItem[], index: number): ListItem[] {
+export function removeItemAt<T>(items: readonly T[], index: number): T[] {
   return items.filter((_, i) => i !== index);
+}
+
+/** Items with one more at `index` (past the end: last). */
+export function insertItemAt<T>(items: readonly T[], index: number, item: T): T[] {
+  return [...items.slice(0, index), item, ...items.slice(index)];
+}
+
+/** Place of a new row in the group of the header at `index`: right before the next header (225). */
+export function groupEnd(items: readonly ListItem[], index: number): number {
+  const next = items.findIndex((it, i) => i > index && it.kind === 'header');
+  return next === -1 ? items.length : next;
+}
+
+/** A deleted row of a «Список» or «Ресурс ±», kept for «Повернути». */
+export type RemovedRow = { type: 'list'; index: number; row: ListItem } | { type: 'resource'; index: number; row: ResourceRow };
+
+/**
+ * «Повернути» of a row: its place in the current rows of the block, all other
+ * changes stay. `null`: the block is full meanwhile, or is not of this type.
+ */
+export function restoreRow(block: Pick<Block, 'type' | 'data'>, r: RemovedRow): Data | null {
+  if (r.type !== block.type) return null;
+  if (r.type === 'list') {
+    const { items } = listData(block.data);
+    return items.length < LIST_LIMITS.items ? { items: insertItemAt(items, r.index, r.row) } : null;
+  }
+  const { rows } = resourceData(block.data);
+  return rows.length < RESOURCE_LIMITS.rows ? { rows: insertItemAt(rows, r.index, r.row) } : null;
 }
 
 /** Items with the one at `index` replaced. */

@@ -88,33 +88,64 @@ export function useFlip(ref: RefObject<HTMLElement | null>, { armed = false, gro
 let next = 0;
 const newId = () => `r${(next += 1)}`;
 
+const named = (v: unknown) => {
+  const o = (v ?? {}) as { kind?: unknown; name?: unknown };
+  return o.name ? `${String(o.kind)} ${String(o.name)}` : null;
+};
+
 /**
- * Stable keys for items stored without ids («Список» and «Ресурс ±» rows):
- * `expect(fn)` before a local move or delete says how the keys change once the
- * new items arrive, so the row keeps its key (and its element) at its new place.
- * Changes from another device keep the keys by place.
+ * Keys of a list that changed on another device: the same item keeps its key
+ * wherever it stands now, a deleted one loses it. Items are the same when they
+ * are equal, then by kind and name, then (a list of the same length) by place.
  */
-export function useRowKeys(items: readonly unknown[], length = items.length) {
-  const keys = useRef<string[]>([]);
-  const pending = useRef<((keys: string[]) => string[]) | null>(null);
-  const seen = useRef(items);
-  if (seen.current !== items) {
-    seen.current = items;
-    if (pending.current) {
-      keys.current = pending.current(keys.current);
-      pending.current = null;
-    }
+export function followKeys(before: readonly unknown[], after: readonly unknown[], keys: readonly string[]): string[] {
+  const a = before.map((v) => JSON.stringify(v));
+  const b = after.map((v) => JSON.stringify(v));
+  const out: (string | undefined)[] = b.map(() => undefined);
+  const free = new Set(a.keys());
+  const take = (i: number, j: number) => {
+    out[j] = keys[i];
+    free.delete(i);
+  };
+  const shorter = Math.min(a.length, b.length);
+  let head = 0;
+  while (head < shorter && a[head] === b[head]) take(head, head++);
+  let tail = 0;
+  while (tail < shorter - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) {
+    tail += 1;
+    take(a.length - tail, b.length - tail);
   }
-  // `length`: shown rows, a new row not saved yet included (it keeps its key once saved).
-  if (keys.current.length > length) keys.current = keys.current.slice(0, length);
-  while (keys.current.length < length) keys.current = [...keys.current, newId()];
-  const expect = useCallback((fn: (keys: string[]) => string[]) => {
-    pending.current = fn;
-  }, []);
-  return { keys: keys.current, expect };
+  const match = (same: (i: number, j: number) => boolean) => {
+    for (let j = head; j < b.length - tail; j++) {
+      if (out[j] !== undefined) continue;
+      const i = [...free].find((k) => same(k, j));
+      if (i !== undefined) take(i, j);
+    }
+  };
+  match((i, j) => a[i] === b[j]);
+  match((i, j) => named(before[i]) !== null && named(before[i]) === named(after[j]));
+  if (a.length === b.length) match((i, j) => i === j);
+  return out.map((k) => k ?? newId());
 }
 
-/** Key changes for `useRowKeys`: item `i` moves by `dir`, or is deleted. */
+/**
+ * Stable keys for items stored without ids («Список» and «Ресурс ±» rows).
+ * `apply(fn, next)` with a local move, insert or delete says how the keys
+ * change for the new items, so the row keeps its key (and its element) at its
+ * new place. Any other change is followed by `followKeys`.
+ */
+export function useRowKeys(items: readonly unknown[]) {
+  const state = useRef<{ items: readonly unknown[]; keys: string[] }>({ items: [], keys: [] });
+  if (state.current.items !== items) {
+    state.current = { items, keys: followKeys(state.current.items, items, state.current.keys) };
+  }
+  const apply = useCallback((fn: (keys: string[]) => string[], next: readonly unknown[]) => {
+    state.current = { items: next, keys: fn(state.current.keys) };
+  }, []);
+  return { keys: state.current.keys, apply };
+}
+
+/** Key changes for `useRowKeys`: item `i` moves by `dir`, is deleted, or a new one stands at `i`. */
 export const keysMoved = (i: number, dir: -1 | 1) => (keys: string[]) => {
   const out = [...keys];
   const j = i + dir;
@@ -123,3 +154,4 @@ export const keysMoved = (i: number, dir: -1 | 1) => (keys: string[]) => {
   return out;
 };
 export const keysDeleted = (i: number) => (keys: string[]) => keys.filter((_, j) => j !== i);
+export const keysInserted = (i: number) => (keys: string[]) => [...keys.slice(0, i), newId(), ...keys.slice(i)];
