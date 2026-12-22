@@ -24,6 +24,7 @@ export function SheetSkeleton({ label = t.loading }: { label?: string } = {}) {
           <div className={styles.skelBlock} />
           <div className={styles.skelBlock} />
           <div className={styles.skelBlock} />
+          <div className={styles.skelBlock} />
         </div>
         <div className={`${styles.skelBlock} ${styles.skelCard}`} aria-hidden="true" />
         <p className={styles.skelText}>{label}</p>

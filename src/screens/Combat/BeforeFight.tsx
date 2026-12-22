@@ -119,6 +119,7 @@ export function BeforeFight({ campaignId, state, shell, removed, onOpenNpc, onOp
       now={now}
       // Before the tap only ⚑: the players' sheets are opened once the combat is settled (useCombatState).
       sheetsOn={prep && state.sheetsOn}
+      distanceUnit={state.campaign.status === 'ready' ? state.campaign.data.settings.distanceUnit : 'm'}
       unlocked={unlocked}
     />
   );

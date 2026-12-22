@@ -8,6 +8,7 @@ import { GRID_MAX_CELLS, RESOURCE_LIMITS, SLOT_MAX_LEVEL, type ListItem, type Li
 import { isValidConditions } from './conditions';
 import { BLOCK_TITLE_MAX, GRID_LIMITS, LIST_LIMITS, metaWithinLimits, type CharacterMetaInput } from './fields';
 import { COMBAT_TAB, SHEET_SCHEMA_VERSION, SYSTEM_KEYS } from './sheet';
+import { SPEED_MAX } from './speed';
 import { charLength } from './text';
 import type {
   Block,
@@ -171,6 +172,8 @@ function readSystem(s: Data, knownTabs: Set<string>, pubTabs: Record<string, Tab
     ac: value('ac'),
     passivePerception: value('passivePerception'),
     initiativeBonus: value('initiativeBonus'),
+    // A copy without speed (before 0.5) stays without the block: the sheet shows it as «—» at the end.
+    ...(s.speed === undefined ? {} : { speed: head('speed', readSpeedData(obj(obj(s.speed).data))) }),
   };
 
   if (s.conditions === undefined) {
@@ -183,6 +186,13 @@ function readSystem(s: Data, knownTabs: Set<string>, pubTabs: Record<string, Tab
   if (!isValidConditions(data)) bad();
   const d = data as ConditionsData;
   return { ...system, conditions: { ...conditions, data: { items: [...d.items], exhaustion: d.exhaustion } } };
+}
+
+function readSpeedData(d: Data): { value: number | null } {
+  onlyKeys(d, ['value']);
+  if (d.value === null) return { value: null };
+  const value = finite(d.value);
+  return { value: value >= 0 && value <= SPEED_MAX ? value : bad() };
 }
 
 function readHp(d: Data): HpData {
@@ -212,7 +222,7 @@ function emptyConditions(
 ): SystemBlock<ConditionsData> {
   const tabId = knownTabs.has(COMBAT_TAB) ? COMBAT_TAB : system.hp.tabId;
   const orders = Object.values(system)
-    .filter((b) => b.tabId === tabId)
+    .filter((b) => b?.tabId === tabId)
     .map((b) => b.order);
   const order = Math.floor(Math.max(-1, ...orders)) + 1;
   for (const block of Object.values(pubTabs[tabId]?.blocks ?? {})) {

@@ -44,7 +44,7 @@ function ordersLand() {
   vi.mocked(actions.placeBlocks).mockImplementation(async (_c, changes: readonly OrderChange[]) => {
     const pub = structuredClone(data.publicSheets.c1.data) as PublicSheet;
     for (const c of changes) {
-      if (c.kind === 'system') pub.system[c.key].order = c.order;
+      if (c.kind === 'system') pub.system[c.key]!.order = c.order;
       else pub.tabs[c.ref.tabId]!.blocks[c.ref.blockId]!.order = c.order;
     }
     data.publicSheets.c1 = ready(pub);
@@ -64,7 +64,7 @@ const blockNames = () =>
 describe('grip ⠿', () => {
   it('MOV-1 / «Збірка», new sheet / look at «Бій» / a grip on ХП, the tiles (one), «Стани», «Характеристики»; none in «Гра»', async () => {
     open();
-    for (const name of ['ХП', 'КЗ · Ініціатива · Пас. уваж.', 'Стани', 'Характеристики']) {
+    for (const name of ['ХП', 'КЗ · Ініціатива · Пас. уваж. · Швидкість', 'Стани', 'Характеристики']) {
       expect(screen.getByRole('button', { name: `Перемістити блок «${name}»` })).toBeInTheDocument();
     }
     expect(screen.getAllByRole('button', { name: /^Перемістити блок/ })).toHaveLength(4);
@@ -92,8 +92,8 @@ describe('grip ⠿', () => {
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Вище' }));
     expect(actions.placeBlocks).toHaveBeenCalledTimes(1);
     expect(vi.mocked(actions.placeBlocks).mock.lastCall![1]).toEqual([
-      { kind: 'block', ref: { sheet: 'public', tabId: 'combat', blockId: 'abil' }, block: expect.objectContaining({ title: 'Характеристики' }), order: 4 },
-      { kind: 'system', key: 'conditions', order: 5 },
+      { kind: 'block', ref: { sheet: 'public', tabId: 'combat', blockId: 'abil' }, block: expect.objectContaining({ title: 'Характеристики' }), order: 5 },
+      { kind: 'system', key: 'conditions', order: 6 },
     ]);
     expect(screen.getByRole('dialog', { name: 'Характеристики' })).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
@@ -101,14 +101,14 @@ describe('grip ⠿', () => {
     expect(blockNames().indexOf('Характеристики')).toBeLessThan(blockNames().indexOf('Стани'));
   });
 
-  it('MOV-4 / tiles in the middle / «В кінець» / the three tiles written together after «Характеристики»; the menu closes', async () => {
+  it('MOV-4 / tiles in the middle / «В кінець» / the four tiles written together after «Характеристики»; the menu closes', async () => {
     open();
-    await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «КЗ · Ініціатива · Пас. уваж.»' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Перемістити блок «КЗ · Ініціатива · Пас. уваж. · Швидкість»' }));
     expect(screen.getByText('Місце 2 з 4 у вкладці «Основна»')).toBeInTheDocument();
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'В кінець' }));
     const changes = vi.mocked(actions.placeBlocks).mock.lastCall![1] as OrderChange[];
     const order = Object.fromEntries(changes.map((c) => [c.kind === 'system' ? c.key : c.ref.blockId, c.order]));
-    expect(order).toEqual({ conditions: 1, abil: 2, ac: 3, initiativeBonus: 4, passivePerception: 5 });
+    expect(order).toEqual({ conditions: 1, abil: 2, ac: 3, initiativeBonus: 4, passivePerception: 5, speed: 6 });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

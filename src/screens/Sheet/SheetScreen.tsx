@@ -37,6 +37,7 @@ import {
   type Reorder,
   type SheetItem,
   type TabView,
+  TILE_KEYS,
 } from '../../domain/blocks';
 import { backupFileName, makeBackup } from '../../domain/backup';
 import { COMBAT_TAB, newBlockId } from '../../domain/sheet';
@@ -51,6 +52,7 @@ import { SheetDrag, type Drop } from './SheetDrag';
 import { DeleteCharacterSheet, SheetMenu } from './SheetMenu';
 import { SheetSkeleton, TabBlocks, TabList } from './SheetLayout';
 import { SheetContext, useSheet, type SettingsTarget, type SheetMode } from './sheetContext';
+import { SYSTEM_TITLES } from './UnitView';
 import styles from './SheetScreen.module.css';
 
 const t = uk.sheet;
@@ -276,8 +278,8 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   const screenRef = useRef<HTMLDivElement>(null);
   const { arm: armMove } = useFlip(screenRef, { group: 'block', armed: true });
   const context = useMemo(
-    () => ({ characterId: character.id, mode, track, openSettings: setSettings, openMove: setMoving, armMove, removeBlock, applied, conditionInfo }),
-    [character.id, mode, track, armMove, removeBlock, applied, conditionInfo],
+    () => ({ characterId: character.id, distanceUnit: campaignSettings?.distanceUnit ?? 'm', mode, track, openSettings: setSettings, openMove: setMoving, armMove, removeBlock, applied, conditionInfo }),
+    [character.id, campaignSettings, mode, track, armMove, removeBlock, applied, conditionInfo],
   );
 
   const classLevel = uk.home.classLevel(character.className, character.level);
@@ -542,8 +544,6 @@ function useNotice() {
   );
 }
 
-const SYSTEM_TITLES = { hp: t.hp, ac: t.ac, initiativeBonus: t.initiative, passivePerception: t.passive, conditions: t.conditions };
-
 /**
  * ⚙ of the block it was opened for, found again in the live sheet: a block
  * deleted or moved on another device closes it or follows it.
@@ -564,12 +564,12 @@ function Settings({
 
   if (target.kind === 'system') {
     const first = pub.system[target.keys[0]!];
-    const tiles = target.keys.length > 1 || ['ac', 'initiativeBonus', 'passivePerception'].includes(target.keys[0]!);
+    const tiles = target.keys.length > 1 || TILE_KEYS.includes(target.keys[0]!);
     return (
       <SystemSettingsSheet
         title={target.keys.map((k) => SYSTEM_TITLES[k]).join(' · ')}
         typeName={tiles ? t.typeNames.tiles : t.blockTypes[first?.type ?? 'list']}
-        mode={first?.mode ?? 'dynamic'}
+        mode={first?.mode ?? (tiles ? 'static' : 'dynamic')}
         onClose={() => onClose()}
       />
     );

@@ -3,7 +3,7 @@
 
 import { deleteField, doc, FieldPath, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import type { BlockRef, OrderChange, TabMovePlan } from '../../domain/blocks';
-import { SHEET_SCHEMA_VERSION } from '../../domain/sheet';
+import { newSpeedBlock, SHEET_SCHEMA_VERSION } from '../../domain/sheet';
 import type { Block } from '../../domain/types';
 
 export type TileKey = 'ac' | 'passivePerception' | 'initiativeBonus';
@@ -17,6 +17,27 @@ export function changeSystemValue(db: Firestore, characterId: string, key: TileK
   const batch = writeBatch(db);
   batch.update(doc(charRef, 'sheet', 'public'), { [`system.${key}.data.value`]: value });
   batch.update(charRef, { [`summary.${key}`]: value, lastChangedAt: serverTimestamp() });
+  return batch.commit();
+}
+
+/**
+ * «Швидкість» (0.5, decision 210): the block and the summary in one batch.
+ * `create`: the sheet is older than 0.5, the first value writes the whole
+ * block where the sheet already shows it.
+ */
+export function changeSpeed(
+  db: Firestore,
+  characterId: string,
+  value: number | null,
+  create?: { tabId: string; order: number },
+): Promise<void> {
+  const charRef = doc(db, 'characters', characterId);
+  const batch = writeBatch(db);
+  batch.update(
+    doc(charRef, 'sheet', 'public'),
+    create ? { 'system.speed': newSpeedBlock(create.tabId, create.order, value) } : { 'system.speed.data.value': value },
+  );
+  batch.update(charRef, { 'summary.speed': value, lastChangedAt: serverTimestamp() });
   return batch.commit();
 }
 
@@ -149,7 +170,10 @@ export function placeBlocks(
   for (const c of changes) {
     // A change with `tabId` goes to the other tab; the rest get a new place (and column) where they are.
     const moving = move && c.tabId === move.toTabId;
-    if (c.kind === 'system') {
+    if (c.kind === 'system' && c.key === 'speed' && c.absent) {
+      const block = newSpeedBlock(moving ? move.toTabId : c.absent, c.order);
+      updates.public.push(new FieldPath('system', 'speed'), { ...block, ...(c.column !== undefined ? { column: c.column } : {}) });
+    } else if (c.kind === 'system') {
       updates.public.push(new FieldPath('system', c.key, 'order'), c.order);
       if (c.column !== undefined) updates.public.push(new FieldPath('system', c.key, 'column'), c.column);
       if (moving) updates.public.push(new FieldPath('system', c.key, 'tabId'), move.toTabId);

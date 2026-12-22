@@ -27,7 +27,8 @@ import { hpLevel } from '../../domain/blocks';
 import { canMoveCard, dropIndex, moveCard, orderRows, type Box } from '../../domain/cardOrder';
 import { DEFAULT_CONDITIONS } from '../../domain/sheet';
 import { agoText, clockText, isOnlineAt, plural } from '../../domain/presence';
-import type { Character } from '../../domain/types';
+import type { Character, DistanceUnit } from '../../domain/types';
+import { speedText } from '../../domain/speed';
 import { uk } from '../../strings/uk';
 import { CardMenuSheet, StatesSheet } from '../Combat/CombatSheets';
 import styles from './DashboardScreen.module.css';
@@ -63,6 +64,7 @@ export default function DashboardScreen() {
   const [announce, setAnnounce] = useState('');
 
   // The master's order (129), shared through the campaign; new players first.
+  const distanceUnit = (campaign.status === 'ready' && campaign.data.settings?.distanceUnit) || 'm';
   const cardOrder = campaign.status === 'ready' ? campaign.data.settings?.cardOrder : undefined;
   const rows = orderRows(roster.kind === 'list' ? roster.rows : [], Array.isArray(cardOrder) ? cardOrder : undefined, (r) => r.member.uid);
   const live = roster.kind === 'list' && roster.live;
@@ -206,6 +208,7 @@ export default function DashboardScreen() {
               now={now}
               syncedAt={syncedAt}
               justChanged={lit.has(character.id)}
+              distanceUnit={distanceUnit}
               statusText={layout === 'phone' ? 'icon' : layout === 'landscape' ? 'landscape' : 'text'}
               applied={appliedOf(applied, character.id).map((a) => a.state)}
               onMenu={() => setSheet({ kind: 'menu', characterId: character.id })}
@@ -293,6 +296,7 @@ function PlayerCard({
   now,
   syncedAt,
   justChanged,
+  distanceUnit,
   statusText,
   applied,
   onMenu,
@@ -307,6 +311,7 @@ function PlayerCard({
   now: number;
   syncedAt: number | null;
   justChanged: boolean;
+  distanceUnit: DistanceUnit;
   /**
    * Phone: icon only; portrait tablet: icon and text; any landscape screen
    * (tablet by touch too, desktop): online is the filled green circle alone,
@@ -323,6 +328,7 @@ function PlayerCard({
   dragging: boolean;
 }) {
   const { hp, hpMax, ac, passivePerception } = c.summary;
+  const speed = speedText(c.summary.speed, distanceUnit);
   const bar = hpLevel(hp, hpMax);
   const dying = hp <= 0;
   const playerOnline = isOnlineAt(lastSeenAt, at);
@@ -339,6 +345,7 @@ function PlayerCard({
     `${t.hp} ${hp} / ${hpMax}${dying ? ` ${t.dying}` : ''}`,
     `${t.ac} ${ac}`,
     `${t.passivePerception} ${passivePerception}`,
+    `${t.speedFull} ${speed}`,
     ...applied.map((name) => `${name}, ${uk.combat.imposed}`),
     justChanged ? t.justChanged : null,
   ]
@@ -374,7 +381,7 @@ function PlayerCard({
           </span>
           <span>
             {t.ac} <span className={styles.value}>{ac}</span> · {t.passivePerception}{' '}
-            <span className={styles.value}>{passivePerception}</span>
+            <span className={styles.value}>{passivePerception}</span> · {t.speed} <span className={styles.value}>{speed}</span>
           </span>
         </span>
         {applied.length > 0 && (

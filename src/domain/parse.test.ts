@@ -11,7 +11,7 @@ describe('reading documents', () => {
   it('PARSE-2: character without campaign has null campaignId and unlinkReason', () => {
     const c = parseCharacter('c1', { ownerUid: 'u1', campaignId: null, unlinkReason: null, name: 'Арін', level: 3 });
     expect(c).toMatchObject({ id: 'c1', campaignId: null, unlinkReason: null, name: 'Арін', level: 3, className: '' });
-    expect(c.summary).toEqual({ hp: 0, hpMax: 0, ac: 0, passivePerception: 0, initiativeBonus: 0 });
+    expect(c.summary).toEqual({ speed: null, hp: 0, hpMax: 0, ac: 0, passivePerception: 0, initiativeBonus: 0 });
   });
 
   it('PARSE-3: unknown unlink reason and units fall back safely', () => {

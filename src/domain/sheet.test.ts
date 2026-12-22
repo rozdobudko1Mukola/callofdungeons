@@ -14,18 +14,19 @@ describe('starting sheet (spec розд. 3, схема 31)', () => {
     expect(s.system.conditions.mode).toBe('dynamic');
     expect(s.system.conditions.title).toBe('Стани');
     for (const k of SYSTEM_KEYS) {
-      expect(s.system[k].tabId).toBe(COMBAT_TAB);
-      expect(s.system[k].systemRole).toBe(k);
-      expect(s.system[k].locked).toBe(false);
+      expect(s.system[k]!.tabId).toBe(COMBAT_TAB);
+      expect(s.system[k]!.systemRole).toBe(k);
+      expect(s.system[k]!.locked).toBe(false);
     }
     expect(s.tabs[COMBAT_TAB]?.title).toBe('Основна');
   });
 
-  it('SHEET-2: order ХП, КЗ, Ініціатива, Пас. уваж., Стани; ХП dynamic, the rest static', () => {
+  it('SHEET-2, SPD-01: order ХП, КЗ, Ініціатива, Пас. уваж., Швидкість (null), Стани; ХП dynamic, the rest static', () => {
     const { system } = newPublicSheet();
     expect(
-      [system.hp, system.ac, system.initiativeBonus, system.passivePerception, system.conditions].map((b) => b.order),
-    ).toEqual([0, 1, 2, 3, 4]);
+      [system.hp, system.ac, system.initiativeBonus, system.passivePerception, system.speed!, system.conditions].map((b) => b.order),
+    ).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(system.speed).toMatchObject({ mode: 'static', data: { value: null } });
     expect(system.hp.mode).toBe('dynamic');
     expect(system.ac.mode).toBe('static');
   });
@@ -47,7 +48,7 @@ describe('starting sheet (spec розд. 3, схема 31)', () => {
       id0: {
         type: 'grid',
         title: 'Характеристики',
-        order: 5,
+        order: 6,
         mode: 'static',
         locked: false,
         data: {
@@ -120,7 +121,11 @@ describe('HP and death saves', () => {
     s.system.ac.data.value = 16;
     s.system.initiativeBonus.data.value = 3;
     s.system.passivePerception.data.value = 13;
-    expect(summaryFromSystem(s.system)).toEqual({ hp: 24, hpMax: 31, ac: 16, passivePerception: 13, initiativeBonus: 3 });
+    s.system.speed!.data.value = 7.5;
+    const summary = { hp: 24, hpMax: 31, ac: 16, passivePerception: 13, initiativeBonus: 3 };
+    expect(summaryFromSystem(s.system)).toEqual({ ...summary, speed: 7.5 });
+    delete s.system.speed;
+    expect(summaryFromSystem(s.system)).toEqual({ ...summary, speed: null });
   });
 });
 
