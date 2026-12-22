@@ -11,7 +11,7 @@ import {
 } from '../../components/CharacterFields/CharacterFields';
 import { FormScreen, InfoBox } from '../../components/FormScreen/FormScreen';
 import { actions } from '../../data/actions';
-import { runCreate } from '../../data/createFlow';
+import { useCreate } from '../../data/createFlow';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
 import { uk } from '../../strings/uk';
@@ -28,6 +28,7 @@ export default function NewCharacterScreen() {
   const session = useSession();
   const online = useOnline();
   const navigate = useNavigate();
+  const create = useCreate();
   const [form, setForm] = useState<CharacterForm>({ name: '', className: '', level: '', race: '' });
   const [errors, setErrors] = useState<CharacterErrors>({});
   const [busy, setBusy] = useState(false);
@@ -48,18 +49,17 @@ export default function NewCharacterScreen() {
     setFailed(false);
     setBusy(true);
     const uid = session.user.uid;
-    const created = actions.createCharacter({ uid, ownerDisplayName: ownerName(session), meta: check.value });
-    const outcome = await runCreate(
-      created.committed,
-      { uid, kind: 'character', path: `characters/${created.id}`, name: check.value.name },
+    const id = await create(
+      { uid, kind: 'character', name: check.value.name },
+      () => actions.createCharacter({ uid, ownerDisplayName: ownerName(session), meta: check.value }),
       online,
     );
     setBusy(false);
-    if (outcome === 'refused') {
+    if (id === null) {
       setFailed(true);
       return;
     }
-    navigate(paths.sheet.replace(':characterId', created.id), { replace: true, state: { mode: 'build' } });
+    navigate(paths.sheet.replace(':characterId', id), { replace: true, state: { mode: 'build' } });
   }
 
   return (

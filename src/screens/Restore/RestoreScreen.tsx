@@ -6,7 +6,7 @@ import { Banner } from '../../components/Banner/Banner';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
 import { actions } from '../../data/actions';
-import { runCreate } from '../../data/createFlow';
+import { useCreate } from '../../data/createFlow';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
 import { BACKUP_MAX_BYTES, readBackup, type RestorePlan } from '../../domain/restore';
@@ -43,6 +43,7 @@ export default function RestoreScreen() {
   const session = useSession();
   const online = useOnline();
   const navigate = useNavigate();
+  const create = useCreate();
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [busy, setBusy] = useState(false);
@@ -72,19 +73,19 @@ export default function RestoreScreen() {
     setBusy(true);
     setFailed(false);
     const uid = session.user.uid;
-    const created = actions.createCharacter({
-      uid,
-      ownerDisplayName: ownerName(session),
-      meta: plan.meta,
-      publicSheet: plan.publicSheet,
-      privateSheet: plan.privateSheet,
-    });
-    const outcome = await runCreate(
-      created.committed,
-      { uid, kind: 'character', path: `characters/${created.id}`, name: plan.meta.name },
+    const id = await create(
+      { uid, kind: 'character', name: plan.meta.name, source: `${plan.meta.name} ${plan.savedAt}` },
+      () =>
+        actions.createCharacter({
+          uid,
+          ownerDisplayName: ownerName(session),
+          meta: plan.meta,
+          publicSheet: plan.publicSheet,
+          privateSheet: plan.privateSheet,
+        }),
       online,
     );
-    if (outcome === 'refused') {
+    if (id === null) {
       // Only a refusal frees the button: after success the screen is left.
       creating.current = false;
       setBusy(false);

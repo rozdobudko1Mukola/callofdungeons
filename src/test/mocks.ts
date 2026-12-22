@@ -106,7 +106,11 @@ export const actions = {
   deleteCreature: vi.fn(),
 };
 
+/** Does the server have the created document (224)? By default it does not. */
+export const isOnServer = vi.fn<(entry: { path: string }) => Promise<boolean>>();
+
 export function resetMocks() {
+  isOnServer.mockReset().mockResolvedValue(false);
   data.myMemberships = { status: 'loading' };
   data.myCharacters = { status: 'loading' };
   data.campaigns = {};
