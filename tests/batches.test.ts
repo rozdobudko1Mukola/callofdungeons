@@ -34,13 +34,17 @@ import {
   changeSpeed,
   addBlock,
   addSpells,
+  addWeapon,
   changeSpell,
+  changeWeapon,
   createTab,
   deleteBlock,
   deleteSpell,
   deleteTab,
+  deleteWeapon,
   renameTab,
   moveBlock,
+  orderWeapons,
   placeBlocks,
   restoreBlock,
 } from '../src/data/batches/sheet';
@@ -53,6 +57,8 @@ import { newTabId, tabRemoval } from '../src/domain/tabs';
 import { EXAMPLE_SPELLS } from '../src/domain/exampleSpells';
 import { spellsOf } from '../src/domain/spells';
 import { longestSpell, spell } from '../src/test/spells';
+import { moveWeapon, weaponsOf } from '../src/domain/weapons';
+import { longestWeapon, weapon } from '../src/test/weapons';
 import { isValidCode } from '../src/domain/code';
 import { applyState, endCombat, removeAppliedState, startCombat, updateCombat } from '../src/data/batches/combat';
 import { addNpcsUpdate, appliedStateId, parseCombat, nextTurnUpdate, visibleEntries } from '../src/domain/combat';
@@ -347,7 +353,7 @@ describe('edit character', () => {
   it('B-BLK-02 / bob, «Характеристики» in «Бій» / rename, dynamic, static / title and mode written, lock off with dynamic; alice refused', async () => {
     const c = await newCharacter('bob');
     const pub = await read(`characters/${c.id}/sheet/public`);
-    const ref = { sheet: 'public' as const, tabId: 'combat', blockId: Object.keys(pub?.tabs.combat.blocks)[0]! };
+    const ref = { sheet: 'public' as const, tabId: 'combat', blockId: Object.keys(pub?.tabs.combat.blocks).find((id) => pub?.tabs.combat.blocks[id].type === 'grid')! };
     await admin((db) => updateDoc(doc(db, `characters/${c.id}/sheet/public`), `tabs.combat.blocks.${ref.blockId}.locked`, true));
     await changeBlockProps(as('bob'), c.id, ref, { title: 'Атрибути' });
     await changeBlockProps(as('bob'), c.id, ref, { mode: 'dynamic', locked: false });
@@ -392,14 +398,15 @@ describe('edit character', () => {
 
     // «Характеристики» shares «Основна» with system blocks: the tab stays public.
     const combat = (await read(pubPath))?.tabs.combat.blocks;
-    const abilId = Object.keys(combat)[0]!;
+    const abilId = Object.keys(combat).find((id) => combat[id].type === 'grid')!;
+    const { [abilId]: _moved, ...rest } = combat;
     await moveBlock(as('bob'), c.id, {
       ref: { sheet: 'public', tabId: 'combat', blockId: abilId },
       block: combat[abilId],
       tab: { title: 'Основна', order: 0 },
       dropPublicTab: false,
     });
-    expect((await read(pubPath))?.tabs.combat).toEqual({ title: 'Основна', order: 0, blocks: {} });
+    expect((await read(pubPath))?.tabs.combat).toEqual({ title: 'Основна', order: 0, blocks: rest });
 
     // Private → public: the tab comes back with its title and order.
     await moveBlock(as('bob'), c.id, { ref: { sheet: 'private', tabId: 'skills', blockId }, block, tab, dropPublicTab: false });
@@ -417,7 +424,7 @@ describe('edit character', () => {
     await addBlock(as('bob'), c.id, { sheet: 'public', tabId: 'notes', blockId: 'b1' }, { title: 'Нотатки', order: 2 }, res);
     expect((await read(pubPath))?.tabs.notes).toEqual({ title: 'Нотатки', order: 2, blocks: { b1: res } });
     // The rest of the sheet is untouched (merge).
-    expect(Object.keys((await read(pubPath))?.tabs.combat.blocks)).toHaveLength(1);
+    expect(Object.keys((await read(pubPath))?.tabs.combat.blocks)).toHaveLength(2);
 
     // A tab that exists only in the private sheet: the public block brings the tab with it.
     await admin((db) =>
@@ -438,7 +445,7 @@ describe('edit character', () => {
     const c = await newCharacter('bob');
     const pubPath = `characters/${c.id}/sheet/public`;
     const pub0 = await read(pubPath);
-    const abilId = Object.keys(pub0?.tabs.combat.blocks)[0]!;
+    const abilId = Object.keys(pub0?.tabs.combat.blocks).find((id) => pub0?.tabs.combat.blocks[id].type === 'grid')!;
     await admin((db) =>
       updateDoc(doc(db, pubPath), {
         'system.ac.locked': true,
@@ -490,12 +497,12 @@ describe('edit character', () => {
     let v = await view();
     const combat = v.tabs.find((x) => x.id === 'combat')!;
     await placeBlocks(as('bob'), c.id, reorder(combat, { kind: 'system', keys: ['conditions'] }, 'up'));
-    expect(await order('combat')).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'speed', 'Характеристики']);
+    expect(await order('combat')).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'speed', 'Характеристики', 'Зброя']);
     expect((await read(pubPath))?.system.conditions.order).toBe(1);
 
     // «Характеристики» to the top.
     v = await view();
-    const abilities = v.tabs.find((x) => x.id === 'combat')!.items.find((i) => i.kind === 'block')!;
+    const abilities = v.tabs.find((x) => x.id === 'combat')!.items.find((i) => i.kind === 'block' && i.block.type === 'grid')!;
     const abil: MoveTarget = { kind: 'block', tabId: 'combat', blockId: abilities.kind === 'block' ? abilities.ref.blockId : '' };
     await placeBlocks(as('bob'), c.id, reorder(v.tabs.find((x) => x.id === 'combat')!, abil, 'top'));
     expect((await order('combat'))[0]).toBe('Характеристики');
@@ -1196,5 +1203,75 @@ describe('«Закляття» (0.7, decision 234)', () => {
       await assertFails(deleteSpell(as(uid), c.id, ref, 'a'));
     }
     expect(await stored(c.id, ref.blockId)).toEqual([{ id: 'a', ...spell('Аура') }]);
+  });
+});
+
+describe('«Зброя» (0.8, decision 247)', () => {
+  /** bob's character in alice's campaign and its block «Зброя» in «Основна». */
+  async function withBlock() {
+    const c = await newCharacter('bob');
+    const k = await newCampaign();
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    const pub = parsePublicSheet((await read(`characters/${c.id}/sheet/public`))!);
+    const [blockId, block] = Object.entries(pub.tabs.combat!.blocks).find(([, b]) => b.type === 'weapons')!;
+    return { c, ref: { sheet: 'public', tabId: 'combat', blockId } as const, block };
+  }
+  const stored = async (id: string, blockId: string, sheet: 'public' | 'private' = 'public') => {
+    const d = (await read(`characters/${id}/sheet/${sheet}`))!;
+    const tabs = (sheet === 'public' ? parsePublicSheet(d) : parsePrivateSheet(d)).tabs;
+    return weaponsOf(tabs.combat?.blocks[blockId]?.data ?? {});
+  };
+  const a = { id: 'a', ...weapon('Меч', { order: 0 }) };
+  const b = { id: 'b', ...weapon('Лук', { order: 1 }) };
+
+  it('B-WPN-01 (WP-06, WP-08, WP-10, WP-11) / A and B / delete A, change B, A back; order; change and move a deleted one / nothing is lost, the deleted one stays deleted', async () => {
+    const { c, ref } = await withBlock();
+    const db = as('bob');
+    await addWeapon(db, c.id, ref, a);
+    await addWeapon(db, c.id, ref, b);
+    await deleteWeapon(db, c.id, ref, 'a');
+    await changeWeapon(db, c.id, ref, 'b', { range: '30/120 м' });
+    await changeWeapon(db, c.id, ref, 'b', { properties: ['heavy', 'loading'] });
+    await addWeapon(db, c.id, ref, a);
+    const changed = { ...b, range: '30/120 м', properties: ['heavy', 'loading'] };
+    expect(await stored(c.id, ref.blockId)).toEqual([a, changed]);
+    await orderWeapons(db, c.id, ref, moveWeapon(await stored(c.id, ref.blockId), 'b', -1));
+    expect(await stored(c.id, ref.blockId)).toEqual([{ ...changed, order: 0 }, { ...a, order: 1 }]);
+    await deleteWeapon(db, c.id, ref, 'b');
+    await changeWeapon(db, c.id, ref, 'b', { name: 'Пізно' });
+    await orderWeapons(db, c.id, ref, { b: 1, a: 0 });
+    expect(await stored(c.id, ref.blockId)).toEqual([a]);
+  });
+
+  it('B-WPN-02 (WP-05) / 30 of the longest weapons / save, read as the master / accepted, under 1 MiB', async () => {
+    const { c, ref } = await withBlock();
+    for (let i = 0; i < 30; i++) await addWeapon(as('bob'), c.id, ref, { id: `w${i}`, ...longestWeapon(i) });
+    expect(await stored(c.id, ref.blockId)).toHaveLength(30);
+    const seen = await assertSucceeds(getDoc(doc(as('alice'), `characters/${c.id}/sheet/public`)));
+    expect(new TextEncoder().encode(JSON.stringify((seen as { data: () => unknown }).data())).length).toBeLessThan(1024 * 1024);
+  }, 30_000);
+
+  it('B-WPN-03 (WP-12) / a weapon in the block / «Видно майстру» off / the master cannot read it, also by a query', async () => {
+    const { c, ref, block } = await withBlock();
+    await addWeapon(as('bob'), c.id, ref, { ...a, name: 'Таємний клинок' });
+    const data = (await read(`characters/${c.id}/sheet/public`))!.tabs.combat.blocks[ref.blockId].data;
+    await moveBlock(as('bob'), c.id, { ref, block: { ...block, data }, tab: { title: 'Основна', order: 0 }, dropPublicTab: false });
+    expect(await stored(c.id, ref.blockId, 'private')).toHaveLength(1);
+    const seen = await getDoc(doc(as('alice'), `characters/${c.id}/sheet/public`));
+    expect(JSON.stringify(seen.data())).not.toContain('Таємний клинок');
+    await assertFails(getDoc(doc(as('alice'), `characters/${c.id}/sheet/private`)));
+    await assertFails(getDocs(collection(as('alice'), `characters/${c.id}/sheet`)));
+  });
+
+  it('B-WPN-04 (WP-13) / the master of the campaign, a stranger / add, change, order, delete / denied', async () => {
+    const { c, ref } = await withBlock();
+    await addWeapon(as('bob'), c.id, ref, a);
+    for (const uid of ['alice', 'carol']) {
+      await assertFails(addWeapon(as(uid), c.id, ref, b));
+      await assertFails(changeWeapon(as(uid), c.id, ref, 'a', { name: 'Чуже' }));
+      await assertFails(orderWeapons(as(uid), c.id, ref, { a: 5 }));
+      await assertFails(deleteWeapon(as(uid), c.id, ref, 'a'));
+    }
+    expect(await stored(c.id, ref.blockId)).toEqual([a]);
   });
 });

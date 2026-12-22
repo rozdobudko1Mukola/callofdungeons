@@ -7,6 +7,7 @@ import type { BlockRef, OrderChange, TabMovePlan } from '../../domain/blocks';
 import { newSpeedBlock, SHEET_SCHEMA_VERSION } from '../../domain/sheet';
 import type { TabRemoval } from '../../domain/tabs';
 import type { Block } from '../../domain/types';
+import { weaponData, type Weapon, type WeaponFields } from '../../domain/weapons';
 
 export type TileKey = 'ac' | 'passivePerception' | 'initiativeBonus';
 
@@ -252,37 +253,57 @@ export function deleteTab(
   return batch.commit();
 }
 
-// ---------- spells (0.7, decision 234) ----------
+// ---------- spells and weapons (0.7, 0.8; decisions 234, 247): `data.items`, each by its own path ----------
 
-const spellPath = (ref: BlockRef, spellId: string, ...rest: string[]) => blockPath(ref, 'data', 'items', spellId, ...rest);
+const itemPath = (ref: BlockRef, id: string, ...rest: string[]) => blockPath(ref, 'data', 'items', id, ...rest);
+
+/** Several paths of one sheet document in one write: whole or not at all. */
+function writePaths(db: Firestore, characterId: string, ref: BlockRef, pairs: readonly (readonly [FieldPath, unknown])[]): Promise<void> {
+  const [first, value, ...more] = pairs.flat() as [FieldPath, unknown, ...unknown[]];
+  return updateDoc(sheetDoc(db, characterId, ref.sheet), first, value, ...more);
+}
+
+/**
+ * «Змінити»: only the changed fields. An item deleted on another device
+ * meanwhile does not come back: what is left of it is not whole and is never
+ * read (domain/spells.ts, domain/weapons.ts).
+ */
+const changeItem = (db: Firestore, characterId: string, ref: BlockRef, id: string, changes: object): Promise<void> =>
+  writePaths(db, characterId, ref, Object.entries(changes).map(([key, value]) => [itemPath(ref, id, key), value]));
+
+const deleteItem = (db: Firestore, characterId: string, ref: BlockRef, id: string): Promise<void> =>
+  writePaths(db, characterId, ref, [[itemPath(ref, id), deleteField()]]);
 
 /**
  * New spells, each by its own path, in one write: a spell from the form,
  * «Додати приклади» (five or none), «Повернути». Other spells are not touched.
  */
 export function addSpells(db: Firestore, characterId: string, ref: BlockRef, spells: readonly Spell[]): Promise<void> {
-  const pairs = spells.flatMap((s) => [spellPath(ref, s.id), spellData(s)]);
-  const [first, value, ...more] = pairs as [FieldPath, unknown, ...unknown[]];
-  return updateDoc(sheetDoc(db, characterId, ref.sheet), first, value, ...more);
+  return writePaths(db, characterId, ref, spells.map((s) => [itemPath(ref, s.id), spellData(s)]));
 }
 
-/**
- * «Змінити»: only the changed fields. A spell deleted on another device
- * meanwhile does not come back: what is left of it is not whole and is never
- * read (domain/spells.ts).
- */
-export function changeSpell(
-  db: Firestore,
-  characterId: string,
-  ref: BlockRef,
-  spellId: string,
-  changes: Partial<SpellData>,
-): Promise<void> {
-  const pairs = Object.entries(changes).flatMap(([key, value]) => [spellPath(ref, spellId, key), value]);
-  const [first, value, ...more] = pairs as [FieldPath, unknown, ...unknown[]];
-  return updateDoc(sheetDoc(db, characterId, ref.sheet), first, value, ...more);
+export function changeSpell(db: Firestore, characterId: string, ref: BlockRef, spellId: string, changes: Partial<SpellData>): Promise<void> {
+  return changeItem(db, characterId, ref, spellId, changes);
 }
 
 export function deleteSpell(db: Firestore, characterId: string, ref: BlockRef, spellId: string): Promise<void> {
-  return updateDoc(sheetDoc(db, characterId, ref.sheet), spellPath(ref, spellId), deleteField());
+  return deleteItem(db, characterId, ref, spellId);
+}
+
+/** A weapon from the form or «Повернути», whole. */
+export function addWeapon(db: Firestore, characterId: string, ref: BlockRef, weapon: Weapon): Promise<void> {
+  return writePaths(db, characterId, ref, [[itemPath(ref, weapon.id), weaponData(weapon)]]);
+}
+
+export function changeWeapon(db: Firestore, characterId: string, ref: BlockRef, weaponId: string, changes: Partial<WeaponFields>): Promise<void> {
+  return changeItem(db, characterId, ref, weaponId, changes);
+}
+
+/** «Вище» / «Нижче»: the new `order` of every weapon that moves, in one write. */
+export function orderWeapons(db: Firestore, characterId: string, ref: BlockRef, orders: Readonly<Record<string, number>>): Promise<void> {
+  return writePaths(db, characterId, ref, Object.entries(orders).map(([id, order]) => [itemPath(ref, id, 'order'), order]));
+}
+
+export function deleteWeapon(db: Firestore, characterId: string, ref: BlockRef, weaponId: string): Promise<void> {
+  return deleteItem(db, characterId, ref, weaponId);
 }

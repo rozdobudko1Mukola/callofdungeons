@@ -24,7 +24,7 @@ type Props = {
   /** Read-only sheet (26): the player has just changed it, for 5 s (DESIGN_SYSTEM Block). */
   lit?: boolean;
   collapse?: Collapse;
-  /** Number of spells, always in the head («Закляття · 8», 0.7). */
+  /** Number of spells or weapons, always in the head («Закляття · 8», 0.7). */
   count?: number;
 };
 
@@ -82,7 +82,7 @@ type BuildProps = {
   title: string;
   /** Type and mode next to the title («список · статичний»). */
   typeName?: string;
-  /** Number of spells, always in the head («Закляття · 8», 0.7). */
+  /** Number of spells or weapons, always in the head («Закляття · 8», 0.7). */
   count?: number;
   dashed?: boolean;
   tags?: FrameTag[];

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sheetBefore08 } from '../test/sheets';
 import * as b from './blocks';
 import {
   conditionsData,
@@ -28,7 +29,7 @@ import type { Block, Column, PrivateSheet, PublicSheet } from './types';
 const block = (over: object) => ({ type: 'text', title: 'Т', order: 0, mode: 'dynamic', locked: false, data: {}, ...over });
 
 describe('sheet view', () => {
-  it('BLK-1: new sheet: «Бій» with HP, tiles, «Стани», «Характеристики»; «Навички»; «Закляття» (0.7); «Нотатки» empty', () => {
+  it('BLK-1: new sheet: «Бій» with HP, tiles, «Стани», «Характеристики», «Зброя» (0.8); «Навички»; «Закляття» (0.7); «Нотатки» empty', () => {
     const tabs = sheetTabs(newPublicSheet(), null);
     expect(tabs.map((t) => t.title)).toEqual(['Основна', 'Навички', 'Закляття', 'Нотатки']);
     expect(tabs[0]!.items.map((i) => (i.kind === 'system' ? i.key : i.block.title))).toEqual([
@@ -39,11 +40,12 @@ describe('sheet view', () => {
       'speed',
       'conditions',
       'Характеристики',
+      'Зброя',
     ]);
     expect(tabs[1]!.items.map((i) => i.kind === 'block' && i.block.title)).toEqual(['Навички']);
     expect(tabs[2]!.items.map((i) => i.kind === 'block' && i.block.type)).toEqual(['spells']);
     expect(tabs[3]!.items).toEqual([]);
-    expect(groupTiles(tabs[0]!.items).map((r) => r.kind)).toEqual(['system', 'tiles', 'system', 'block']);
+    expect(groupTiles(tabs[0]!.items).map((r) => r.kind)).toEqual(['system', 'tiles', 'system', 'block', 'block']);
   });
 
   it('BLK-2: public and private blocks merge by tab id and sort with system blocks by order', () => {
@@ -81,7 +83,7 @@ describe('sheet view', () => {
   });
 
   it('BLK-4: a sheet from before rules v2 shows «Стани» empty in «Бій»', () => {
-    const pub = newPublicSheet();
+    const pub = sheetBefore08();
     delete (pub.system as Partial<typeof pub.system>).conditions;
     delete pub.system.speed;
     const abil = Object.values(pub.tabs.combat!.blocks)[0]!;
@@ -230,7 +232,7 @@ describe('reordering (plan 3c, part 2)', () => {
   const ids = ['abil', 'skills'];
   const fresh = () => {
     let n = 0;
-    return newPublicSheet(() => ids[n++]!);
+    return sheetBefore08(() => ids[n++]!);
   };
   const names = (tab: b.TabView) => tab.items.map((i) => (i.kind === 'system' ? i.key : i.block.title));
   /** Applies the changes to a copy of the public sheet (as the write does: `tabId` moves, `column` is set). */
@@ -377,7 +379,7 @@ describe('free layout: columns of the right part (0.2.1, decisions 86–92)', ()
   /** «Навички» with text blocks named by `titles`, each with the stored column (undefined: none). */
   const skills = (blocks: [string, Column | undefined][]) => {
     let n = 0;
-    const pub = newPublicSheet(() => ['abil', 'skills'][n++]!);
+    const pub = sheetBefore08(() => ['abil', 'skills'][n++]!);
     pub.tabs.skills!.blocks = {};
     blocks.forEach(([title, column], i) => {
       pub.tabs.skills!.blocks[title] = { ...b.newBlock('text', title, i), ...(column ? { column } : {}) };
@@ -453,7 +455,7 @@ describe('free layout: columns of the right part (0.2.1, decisions 86–92)', ()
 
   it('DL-09 / «Навички» on the right / dropped at place 2 of «Бій» / moves to «Бій» there; «Навички» keeps its places, gets columns', () => {
     let n = 0;
-    const pub = newPublicSheet(() => ['abil', 'skills'][n++]!);
+    const pub = sheetBefore08(() => ['abil', 'skills'][n++]!);
     pub.tabs.skills!.blocks.t1 = b.newBlock('text', 'Т', 1);
     const tabs = sheetTabs(pub, null);
     const changes = b.dropUnit(tabs, { kind: 'block', tabId: 'skills', blockId: 'skills' }, 'combat', null, 1);
@@ -472,7 +474,7 @@ describe('free layout: columns of the right part (0.2.1, decisions 86–92)', ()
 
   it('DL-09b / a system block in two columns / into the empty right column / `tabId` and `column` written, tiles move together', () => {
     let n = 0;
-    const pub = newPublicSheet(() => ['abil', 'skills'][n++]!);
+    const pub = sheetBefore08(() => ['abil', 'skills'][n++]!);
     const tabs = sheetTabs(pub, null);
     const tiles: b.MoveTarget = { kind: 'system', keys: ['ac', 'initiativeBonus', 'passivePerception'] };
     // The right column is empty: by `order` the tiles come after «Навички» (left).

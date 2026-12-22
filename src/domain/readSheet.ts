@@ -4,6 +4,7 @@
 import { sheetTabs, type TabView } from './blocks';
 import { isEmptySpells } from './spells';
 import type { PublicSheet } from './types';
+import { isEmptyWeapons } from './weapons';
 
 /** Key of the death saves in the highlight map (they live inside `hp.data`). */
 export const DEATH_SAVES_KEY = 'deathSaves';
@@ -67,10 +68,11 @@ export function changedKeys(seen: Map<string, string>, current: Record<string, s
  * Tabs of the read-only sheet: only the public part, and without empty tabs.
  * Hidden blocks never reach the master's device (they are in `sheet/private`);
  * a tab with nothing to show is absent, not empty (spec розд. 18). «Закляття»
- * without a spell is nothing to show (0.7, spec/spells.md «Майстер»).
+ * without a spell and «Зброя» without a weapon are nothing to show (spec/spells.md
+ * «Майстер», spec/weapons.md «Майстер і копія»).
  */
 export function readTabs(pub: PublicSheet): TabView[] {
   return sheetTabs(pub, null)
-    .map((t) => ({ ...t, items: t.items.filter((i) => i.kind === 'system' || !isEmptySpells(i.block)) }))
+    .map((t) => ({ ...t, items: t.items.filter((i) => i.kind === 'system' || !(isEmptySpells(i.block) || isEmptyWeapons(i.block))) }))
     .filter((t) => t.items.length > 0);
 }

@@ -132,7 +132,7 @@ test('DL-09, DL-12, TB-20 (рішення 90, 245): drag between «Бій» and 
   await addText(page, 'Навички', 'А');
   // А into «Бій», above «Характеристики».
   await drag(page, grip(page, 'А'), left.getByRole('region', { name: 'Характеристики' }), 'above');
-  await expect.poll(async () => Object.keys(await places(request, id, 'combat')).sort()).toEqual(['А', 'Характеристики']);
+  await expect.poll(async () => Object.keys(await places(request, id, 'combat')).sort()).toEqual(['А', 'Зброя', 'Характеристики']);
   await expect(left.getByRole('region', { name: 'А', exact: true })).toBeVisible();
   const combat = await places(request, id, 'combat');
   expect(combat['А']![0]).toBeLessThan(combat['Характеристики']![0]);

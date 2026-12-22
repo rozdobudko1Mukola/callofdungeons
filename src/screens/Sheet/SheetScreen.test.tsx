@@ -748,6 +748,8 @@ describe('«Швидкість» (0.5)', () => {
   const old = () =>
     sheet((s) => {
       delete s.system.speed;
+      // Such a sheet has no «Зброя» either.
+      for (const [id, b] of Object.entries(s.tabs.combat!.blocks)) if (b.type === 'weapons') delete s.tabs.combat!.blocks[id];
     });
   const field = () => screen.getByRole('textbox', { name: 'Швидкість, м' });
   const enter = async (text: string) => {

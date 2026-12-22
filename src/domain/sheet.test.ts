@@ -45,7 +45,7 @@ describe('starting sheet (spec розд. 3, схема 31)', () => {
     expect(tabs[NOTES_TAB]!.blocks).toEqual({});
   });
 
-  it('SHEET-5 (v30): «Характеристики» in «Бій» after «Стани»: static, unlocked, six empty cells', () => {
+  it('SHEET-5 (v30), WP-01: «Характеристики» in «Бій» after «Стани»: static, unlocked, six empty cells; then an empty «Зброя»', () => {
     let n = 0;
     const s = newPublicSheet(() => `id${n++}`);
     expect(s.tabs[COMBAT_TAB]!.blocks).toEqual({
@@ -59,6 +59,7 @@ describe('starting sheet (spec розд. 3, схема 31)', () => {
           cells: ['СИЛ', 'СПР', 'СТА', 'ІНТ', 'МУД', 'ХАР'].map((name) => ({ name, value: '', note: '' })),
         },
       },
+      id3: { type: 'weapons', title: 'Зброя', order: 7, mode: 'static', locked: false, data: { items: {} } },
     });
   });
 

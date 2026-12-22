@@ -1226,12 +1226,6 @@ button.mark {
   stroke-width: var(--icon-stroke);
 }
 
-.chipLater {
-  border-style: dashed;
-  color: var(--ink-faint);
-  cursor: default;
-}
-
 /* One «+» under grid cells or slot levels. */
 .addOne {
   margin-top: var(--space-2);

@@ -3,7 +3,7 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { newPublicSheet } from '../../domain/sheet';
+import { sheetBefore08 } from '../../test/sheets';
 import type { TabRemoval } from '../../domain/tabs';
 import type { Block, PrivateSheet, PublicSheet } from '../../domain/types';
 import { actions, data, push, ready } from '../../test/mocks';
@@ -28,7 +28,7 @@ const text = (title: string, order = 0): Block => ({ type: 'text', title, order,
 function sheet(edit: (s: PublicSheet) => void = () => {}) {
   const ids = ['abil', 'skills', 'spells'];
   let n = 0;
-  const s = newPublicSheet(() => ids[n++]!);
+  const s = sheetBefore08(() => ids[n++]!);
   edit(s);
   return s;
 }

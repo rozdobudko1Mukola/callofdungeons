@@ -19,6 +19,7 @@ import {
   endOrder,
   findTarget,
   groupTiles,
+  isRecordType,
   columnPlace,
   dropUnit,
   moveToColumn,
@@ -45,6 +46,16 @@ import { COMBAT_TAB, newBlockId } from '../../domain/sheet';
 import { countSpells, newSpellId, spellChanges, spellsOf, SPELLS_MAX, type Spell, type SpellData } from '../../domain/spells';
 import { canAddTab, newTabId, nextTabOrder, tabAfter, tabRemoval } from '../../domain/tabs';
 import type { Block, BlockType, Character, Column, PrivateSheet, PublicSheet } from '../../domain/types';
+import {
+  countWeapons,
+  newWeaponId,
+  nextWeaponOrder,
+  weaponChanges,
+  weaponsOf,
+  WEAPONS_MAX,
+  type Weapon,
+  type WeaponFields,
+} from '../../domain/weapons';
 import { useFlip } from '../../app/useFlip';
 import { uk } from '../../strings/uk';
 import { CharacterDataSheet } from './CharacterData';
@@ -53,7 +64,9 @@ import { MoveSheet } from './MoveSheet';
 import { Palette } from './Palette';
 import { SheetDrag, type Drop } from './SheetDrag';
 import { DeleteCharacterSheet, SheetMenu } from './SheetMenu';
-import { SpellForm, type SpellSaved } from './SpellForm';
+import type { RecordSaved } from './RecordForm';
+import { SpellForm } from './SpellForm';
+import { WeaponForm } from './WeaponForm';
 import { SheetSkeleton, TabBlocks, TabList } from './SheetLayout';
 import { DeleteTabSheet, TabForm, TabMenu } from './TabSheets';
 import { SheetContext, useSheet, type SettingsTarget, type SheetMode } from './sheetContext';
@@ -273,12 +286,19 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
       else track(actions.addSpells(character.id, now.ref, [d.spell]));
       return;
     }
+    if ('weapon' in d) {
+      // With its own `order` it stands where it was.
+      if (weaponsOf(now.block.data).some((x) => x.id === d.weapon.id)) return;
+      if (countWeapons(tabs) >= WEAPONS_MAX) notice.show(uk.weapons.limit);
+      else track(actions.addWeapon(character.id, now.ref, d.weapon));
+      return;
+    }
     const data = restoreRow(now.block, d.row);
     if (data) track(actions.changeBlockData(character.id, now.ref, data));
     else notice.show(d.row.type === 'list' ? t.listLimit : t.resourceLimit);
   };
-  // «Закляття» (0.7): the form covers the sheet; the block is found again when saving.
-  const [spellForm, setSpellForm] = useState<{ blockId: string; spell: Spell | null } | null>(null);
+  // «Закляття» (0.7), «Зброя» (0.8): the form covers the sheet; the block is found again when saving.
+  const [form, setForm] = useState<RecordFormState | null>(null);
   const [focusOn, setFocusOn] = useState<string | null>(null);
   // «Назад» of the phone closes the form, not the sheet under it. The guard
   // belongs to the sheet: one made with the form would start a moment after it.
@@ -291,9 +311,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
     blocker.reset();
     formBack.current?.();
   }, [blocker]);
-  const saveSpell = (value: SpellData): SpellSaved => {
-    if (!spellForm) return 'saved';
-    const { blockId, spell } = spellForm;
+  const saveSpell = (blockId: string, spell: Spell | null, value: SpellData): RecordSaved => {
     const now = blockNow(tabs, blockId);
     if (spell) {
       if (!now || !spellsOf(now.block.data).some((x) => x.id === spell.id)) return 'gone';
@@ -303,13 +321,26 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
     }
     if (!now) return 'blockGone';
     if (countSpells(tabs) >= SPELLS_MAX) return 'full';
-    const id = newSpellId();
-    track(actions.addSpells(character.id, now.ref, [{ id, ...value }]));
+    track(actions.addSpells(character.id, now.ref, [{ id: newSpellId(), ...value }]));
     return 'saved';
   };
-  const closeSpellForm = () => {
-    if (spellForm) setFocusOn(spellForm.spell ? `[data-spell="${spellForm.spell.id}"]` : `[data-spell-add="${spellForm.blockId}"]`);
-    setSpellForm(null);
+  const saveWeapon = (blockId: string, weapon: Weapon | null, value: WeaponFields): RecordSaved => {
+    const now = blockNow(tabs, blockId);
+    if (!now) return 'blockGone';
+    const list = weaponsOf(now.block.data);
+    if (weapon) {
+      if (!list.some((x) => x.id === weapon.id)) return 'gone';
+      const changes = weaponChanges(weapon, value);
+      if (Object.keys(changes).length > 0) track(actions.changeWeapon(character.id, now.ref, weapon.id, changes));
+      return 'saved';
+    }
+    if (countWeapons(tabs) >= WEAPONS_MAX) return 'full';
+    track(actions.addWeapon(character.id, now.ref, { id: newWeaponId(), ...value, order: nextWeaponOrder(list) }));
+    return 'saved';
+  };
+  const closeForm = () => {
+    if (form) setFocusOn(form.item ? `[data-${form.kind}="${form.item.id}"]` : `[data-record-add="${form.blockId}"]`);
+    setForm(null);
   };
   // Back in the sheet: the keyboard and screen readers go on from the same place.
   useEffect(() => {
@@ -320,13 +351,28 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   const spells = useMemo(
     () => ({
       total: countSpells(tabs),
-      openForm: (ref: BlockRef, spell: Spell | null) => {
+      openForm: (ref: BlockRef, item: Spell | null) => {
         deleted.clear();
-        setSpellForm({ blockId: ref.blockId, spell });
+        setForm({ kind: 'spell', blockId: ref.blockId, item });
       },
       remove: (ref: BlockRef, spell: Spell) => {
         track(actions.deleteSpell(character.id, ref, spell.id));
         deleted.show({ ref, spell });
+      },
+      toBuild: () => setMode('build'),
+    }),
+    [tabs, deleted, track, character.id, setMode],
+  );
+  const weapons = useMemo(
+    () => ({
+      total: countWeapons(tabs),
+      openForm: (ref: BlockRef, item: Weapon | null) => {
+        deleted.clear();
+        setForm({ kind: 'weapon', blockId: ref.blockId, item });
+      },
+      remove: (ref: BlockRef, weapon: Weapon) => {
+        track(actions.deleteWeapon(character.id, ref, weapon.id));
+        deleted.show({ ref, weapon });
       },
       toBuild: () => setMode('build'),
     }),
@@ -416,8 +462,8 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   const screenRef = useRef<HTMLDivElement>(null);
   const { arm: armMove } = useFlip(screenRef, { group: 'block', armed: true });
   const context = useMemo(
-    () => ({ characterId: character.id, distanceUnit: campaignSettings?.distanceUnit ?? 'm', mode, track, openSettings: setSettings, openMove: setMoving, armMove, removeBlock, rowRemoved, applied, conditionInfo, spells }),
-    [character.id, campaignSettings, mode, track, armMove, removeBlock, rowRemoved, applied, conditionInfo, spells],
+    () => ({ characterId: character.id, distanceUnit: campaignSettings?.distanceUnit ?? 'm', mode, track, openSettings: setSettings, openMove: setMoving, armMove, removeBlock, rowRemoved, applied, conditionInfo, spells, weapons }),
+    [character.id, campaignSettings, mode, track, armMove, removeBlock, rowRemoved, applied, conditionInfo, spells, weapons],
   );
 
   const classLevel = uk.home.classLevel(character.className, character.level);
@@ -428,7 +474,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
 
   return (
     <SheetContext.Provider value={context}>
-      <div ref={screenRef} className={tablet ? `${styles.screen} ${styles.tabletScreen}` : styles.screen} style={spellForm ? { visibility: 'hidden' } : undefined}>
+      <div ref={screenRef} className={tablet ? `${styles.screen} ${styles.tabletScreen}` : styles.screen} style={form ? { visibility: 'hidden' } : undefined}>
         <header className={styles.header}>
           <BackButton onBack={onBack} />
           <button type="button" className={styles.headerButton} aria-label={t.menu} onClick={() => setMenu('menu')}>
@@ -568,7 +614,22 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
           </>
         )}
       </div>
-      {spellForm && <SpellForm spell={spellForm.spell ?? undefined} onSave={saveSpell} onClose={closeSpellForm} onBack={formBack} />}
+      {form?.kind === 'spell' && (
+        <SpellForm
+          spell={form.item ?? undefined}
+          onSave={(value) => saveSpell(form.blockId, form.item, value)}
+          onClose={closeForm}
+          onBack={formBack}
+        />
+      )}
+      {form?.kind === 'weapon' && (
+        <WeaponForm
+          weapon={form.item ?? undefined}
+          onSave={(value) => saveWeapon(form.blockId, form.item, value)}
+          onClose={closeForm}
+          onBack={formBack}
+        />
+      )}
       {mode === 'build' && settings && (
         <Settings
           target={settings}
@@ -657,7 +718,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
         >
           {'block' in deleted.item
             ? t.deleted(deleted.item.block.title)
-            : t.rowDeleted('spell' in deleted.item ? deleted.item.spell.name : deleted.item.row.row.name || t.rowLabel(deleted.item.row.index + 1))}
+            : t.rowDeleted(deletedName(deleted.item))}
         </Toast>
       )}
     </SheetContext.Provider>
@@ -668,7 +729,17 @@ type TabDialog = { kind: 'new' } | { kind: 'menu' | 'rename' | 'delete'; tabId: 
 /** `focusTab`: the ⋯ button instead of a tab. */
 const TAB_MENU = '';
 
-type Deleted = { ref: BlockRef; block: Block } | { ref: BlockRef; row: RemovedRow } | { ref: BlockRef; spell: Spell };
+/** `item`: «Змінити»; `null`: a new one. */
+type RecordFormState = { kind: 'spell'; blockId: string; item: Spell | null } | { kind: 'weapon'; blockId: string; item: Weapon | null };
+
+type DeletedPart = { ref: BlockRef; row: RemovedRow } | { ref: BlockRef; spell: Spell } | { ref: BlockRef; weapon: Weapon };
+type Deleted = { ref: BlockRef; block: Block } | DeletedPart;
+
+function deletedName(d: DeletedPart): string {
+  if ('spell' in d) return d.spell.name;
+  if ('weapon' in d) return d.weapon.name;
+  return d.row.row.name || t.rowLabel(d.row.index + 1);
+}
 
 /** The block where it stands now: moved, hidden or shown again meanwhile. */
 const blockNow = (tabs: readonly TabView[], blockId: string) =>
@@ -756,7 +827,7 @@ function Settings({
     <BlockSettingsSheet
       title={block.title}
       typeName={t.blockTypes[block.type]}
-      mode={block.type === 'spells' ? undefined : block.mode}
+      mode={isRecordType(block.type) ? undefined : block.mode}
       visible={ref.sheet === 'public'}
       onRename={(title) => track(actions.changeBlockProps(characterId, ref, { title }))}
       onMode={(mode) => mode !== block.mode && track(actions.changeBlockProps(characterId, ref, modeChange(mode)))}

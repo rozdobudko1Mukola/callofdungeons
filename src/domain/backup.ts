@@ -9,8 +9,8 @@ import type { PrivateSheet, PublicSheet, SystemBlocks } from './types';
 
 /** Marks a file as ours; restore refuses anything else. */
 export const BACKUP_FORMAT = 'callofdungeons.character';
-/** Version of the file format; restore refuses a newer one (схема 24). 2 (0.5): `system.speed`; 3 (0.7): blocks `spells`. */
-export const BACKUP_VERSION = 3;
+/** Version of the file format; restore refuses a newer one (схема 24). 2 (0.5): `system.speed`; 3 (0.7): blocks `spells`; 4 (0.8): blocks `weapons`. */
+export const BACKUP_VERSION = 4;
 
 export type Backup = {
   format: typeof BACKUP_FORMAT;

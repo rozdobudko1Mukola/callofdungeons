@@ -1,5 +1,6 @@
 // Own tabs (0.7, spec/tabs.md). Test-case format: ID / preconditions / steps / expected.
 import { describe, expect, it } from 'vitest';
+import { sheetBefore08 } from '../test/sheets';
 import { makeBackup } from './backup';
 import { sheetTabs } from './blocks';
 import { parsePrivateSheet, parsePublicSheet } from './parse';
@@ -33,7 +34,7 @@ describe('own tabs', () => {
   });
 
   it('TB-07, TB-08, TB-19 / private and system blocks in the tab / removal / private counted, system named, after the last block of «Основна»', () => {
-    const pub = newPublicSheet();
+    const pub = sheetBefore08();
     pub.tabs.notes!.blocks = { a: text('А'), b: text('Б', 1) };
     pub.system.conditions = { ...pub.system.conditions, tabId: 'notes', order: 3 };
     pub.system.ac = { ...pub.system.ac, tabId: 'notes', order: 2 };

@@ -9,8 +9,7 @@ const t = uk.sheet;
 
 /**
  * «Додати блок» in «Збірка» (spec розд. 3, artboard «Збірка»), the same types
- * in every tab (245); «Список записів» shows as a later version (0.8), grey
- * and not a button. On a tablet two tabs are open at once (left column
+ * in every tab (245). On a tablet two tabs are open at once (left column
  * and right part), so the title names the tab (artboard «Збірка на планшеті»).
  */
 export function Palette({ tabTitle, onAdd }: { tabTitle?: string; onAdd: (type: BlockType) => void }) {
@@ -36,9 +35,6 @@ export function Palette({ tabTitle, onAdd }: { tabTitle?: string; onAdd: (type: 
             </button>
           </li>
         ))}
-        <li>
-          <span className={`${styles.chip} ${styles.chipLater}`}>{t.recordsLater}</span>
-        </li>
       </ul>
     </section>
   );

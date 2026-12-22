@@ -6,6 +6,7 @@ import {
   type ResourceRow,
   addSlotLevel,
   blockRowCount,
+  isRecordType,
   canAddSlotLevel,
   changeSlotUsed,
   GRID_MAX_CELLS,
@@ -39,6 +40,7 @@ import { ListBuild } from './ListBuild';
 import { NumberField } from './NumberField';
 import { ResourceBuild } from './ResourceBuild';
 import { SpellsBody } from './Spells';
+import { WeaponsBody } from './Weapons';
 import { useSheet } from './sheetContext';
 import styles from './Blocks.module.css';
 
@@ -60,16 +62,17 @@ export function RegularBlock({ block, blockRef }: Props) {
   const count = blockRowCount(block);
   const collapse: Collapse | undefined = count > COLLAPSE_AFTER ? { collapsed, count, onToggle: toggle } : undefined;
 
-  // The number of spells is always in the head; the type would only repeat the title.
-  const isSpells = block.type === 'spells';
-  const total = isSpells ? count : undefined;
+  // The number of spells or weapons is always in the head; the type would only repeat the title.
+  const isRecords = isRecordType(block.type);
+  const total = isRecords ? count : undefined;
+  const Records = block.type === 'weapons' ? WeaponsBody : SpellsBody;
 
   if (mode === 'build') {
     const typeName = uk.sheet.buildType(uk.sheet.blockTypes[block.type], uk.sheet.modeWords[block.mode]);
     return (
       <BuildFrame
         title={block.title}
-        typeName={isSpells ? undefined : typeName}
+        typeName={isRecords ? undefined : typeName}
         count={total}
         dashed={block.mode === 'static'}
         tags={blockRef.sheet === 'private' ? ['private'] : []}
@@ -79,8 +82,8 @@ export function RegularBlock({ block, blockRef }: Props) {
         collapse={collapse}
       >
         {/* `locked` is not read since 0.3 (decision 101): every block is edited here. */}
-        {isSpells ? (
-          <SpellsBody block={block} blockRef={blockRef} />
+        {isRecords ? (
+          <Records block={block} blockRef={blockRef} />
         ) : (
           <BuildBody block={block} save={save} onRemoved={(row) => rowRemoved(blockRef, row)} />
         )}
@@ -100,8 +103,8 @@ export function RegularBlock({ block, blockRef }: Props) {
       collapse={collapse}
       count={total}
     >
-      {isSpells ? (
-        <SpellsBody block={block} blockRef={blockRef} />
+      {isRecords ? (
+        <Records block={block} blockRef={blockRef} />
       ) : (
         <PlayBody block={block} blockId={blockRef.blockId} editable={!read && block.mode === 'dynamic'} save={save} />
       )}
@@ -146,7 +149,8 @@ function PlayBody({ block, blockId, editable, save }: { block: Block; blockId: s
       // Static: only in «Збірка»; dynamic: also in «Гра», mark and number only (spec розд. 3 «Тип «Список»»).
       return <ListBody blockId={blockId} items={listData(block.data).items} editable={editable} onSave={(items) => save({ items })} />;
     case 'spells':
-      return null; // SpellsBody
+    case 'weapons':
+      return null; // SpellsBody, WeaponsBody
   }
 }
 
@@ -169,7 +173,8 @@ function BuildBody({ block, save, onRemoved }: { block: Block; save: Save; onRem
     case 'list':
       return <ListBuild data={block.data} onSave={(items) => save({ items })} onRemoved={onRemoved} />;
     case 'spells':
-      return null; // SpellsBody
+    case 'weapons':
+      return null; // SpellsBody, WeaponsBody
   }
 }
 
