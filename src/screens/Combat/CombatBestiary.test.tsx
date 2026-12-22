@@ -123,7 +123,7 @@ describe('«З бестіарію» in combat (0.5)', () => {
     data.bestiary = creatures([]);
     open('/npc/n_1');
     expect(screen.getByText('Картку видалено з бестіарію')).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Швидкість' })).toHaveValue('6 м');
+    expect(screen.getByRole('region', { name: 'Швидкість' })).toHaveTextContent('6 м');
     expect(card()).toBeNull();
   });
 
@@ -140,6 +140,7 @@ describe('«З бестіарію» in combat (0.5)', () => {
     open('/npc/n_1');
     expect(card()).toBeNull();
     expect(screen.queryByText(/Картк[ау] (видалено|завантажиться)/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Змінити' }));
     const speed = screen.getByRole('textbox', { name: 'Швидкість' });
     expect(speed).toHaveValue('');
     await userEvent.type(speed, ' 9 м ');

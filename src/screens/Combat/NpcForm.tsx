@@ -1,0 +1,206 @@
+import { useEffect, useId, useState, type ReactNode, type RefObject } from 'react';
+import { Field } from '../../components/Field/Field';
+import {
+  checkNpcName,
+  DELETE,
+  NPC_NAME_MAX,
+  NPC_SPEED_MAX,
+  npcMaxUpdate,
+  parseSmallInt,
+  type NpcEntry,
+} from '../../domain/combat';
+import { uk } from '../../strings/uk';
+import styles from './Combat.module.css';
+
+const t = uk.combat;
+const dash = '—';
+const NPC_NOTES_MAX = 1000;
+
+type Data = Record<string, unknown>;
+
+/**
+ * «Змінити» (223): name, max HP, AC, initiative, speed, master's notes. Each
+ * field saves itself on leaving it, only when it changed. An empty name shows
+ * an error and keeps the stored one.
+ */
+export function NpcForm({
+  entry,
+  write,
+  failed,
+}: {
+  entry: NpcEntry;
+  write: (update: Data) => void;
+  /** Set when a field refuses its value: «Готово» then stays to show the error. */
+  failed: RefObject<boolean>;
+}) {
+  const field = (key: string) => `participants.${entry.id}.${key}`;
+  const [nameError, setNameError] = useState<string | null>(null);
+  const fail = () => {
+    failed.current = true;
+  };
+  return (
+    <div className={styles.npcForm} role="group" aria-label={t.edit}>
+      <AutoText
+        label={t.name}
+        autoFocus
+        required
+        value={entry.name}
+        maxChars={NPC_NAME_MAX}
+        error={nameError}
+        onCommit={(text) => {
+          const check = checkNpcName(text);
+          if (!check.ok) {
+            setNameError(check.reason === 'empty' ? t.errNameEmpty(entry.name) : t.errNameLong);
+            fail();
+            return;
+          }
+          setNameError(null);
+          if (check.name !== entry.name) write({ [field('name')]: check.name });
+        }}
+      />
+      <div className={styles.three}>
+        <AutoNumber label={t.hpMax} value={entry.hpMax} min={0} onCommit={(v) => write(npcMaxUpdate(entry, v))} onFail={fail} />
+        <AutoNumber label={t.ac} value={entry.ac} min={0} onCommit={(v) => write({ [field('ac')]: v })} onFail={fail} />
+        <AutoNumber label={t.initiative} value={entry.initiative} onCommit={(v) => write({ [field('initiative')]: v })} onFail={fail} />
+      </div>
+      <AutoText
+        label={t.speed}
+        value={entry.speed ?? ''}
+        maxChars={NPC_SPEED_MAX}
+        placeholder={dash}
+        error={null}
+        onCommit={(text) => {
+          const speed = text.trim();
+          // An empty speed has no key, as in combats made before 0.5.
+          if (speed !== (entry.speed ?? '')) write({ [field('speed')]: speed === '' ? DELETE : speed });
+        }}
+      />
+      <AutoArea label={t.notes} value={entry.notes} onCommit={(v) => write({ [field('notes')]: v })} />
+      <p className={`${styles.hint} ${styles.center}`}>{t.autosave}</p>
+    </div>
+  );
+}
+
+/**
+ * A field with a draft while it has focus; saved on leaving it or Enter. When
+ * not focused it follows the stored value (a change from another device).
+ */
+export function useDraft(stored: string) {
+  const [draft, setDraft] = useState(stored);
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (!focused) setDraft(stored);
+  }, [stored, focused]);
+  return { draft, setDraft, focused, setFocused };
+}
+
+function AutoText({
+  label,
+  autoFocus,
+  value,
+  required,
+  maxChars,
+  error,
+  placeholder,
+  onCommit,
+}: {
+  label: string;
+  autoFocus?: boolean;
+  value: string;
+  placeholder?: string;
+  required?: boolean;
+  maxChars: number;
+  error: string | null;
+  onCommit: (text: string) => void;
+}) {
+  const d = useDraft(value);
+  const commit = () => {
+    d.setFocused(false);
+    onCommit(d.draft);
+  };
+  return (
+    <Field
+      label={label}
+      autoFocus={autoFocus}
+      required={required}
+      placeholder={placeholder}
+      value={d.draft}
+      maxChars={maxChars}
+      error={error}
+      autoComplete="off"
+      enterKeyHint="done"
+      onFocus={() => d.setFocused(true)}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+      onValueChange={d.setDraft}
+    />
+  );
+}
+
+function AutoNumber({
+  label,
+  value,
+  min,
+  onCommit,
+  onFail,
+}: {
+  label: string;
+  value: number | null;
+  min?: number;
+  onCommit: (v: number | null) => void;
+  onFail: () => void;
+}) {
+  const d = useDraft(value === null ? '' : String(value));
+  const [error, setError] = useState<string | null>(null);
+  const commit = () => {
+    d.setFocused(false);
+    const v = parseSmallInt(d.draft, min);
+    if (v === undefined) {
+      onFail();
+      setError(min === 0 ? t.errNumberPositive : t.errNumber);
+      d.setDraft(value === null ? '' : String(value));
+      return;
+    }
+    setError(null);
+    if (v !== value) onCommit(v);
+  };
+  return (
+    <Field
+      label={label}
+      inputMode="numeric"
+      enterKeyHint="done"
+      value={d.draft}
+      error={error}
+      placeholder={dash}
+      onFocus={() => d.setFocused(true)}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+      onValueChange={d.setDraft}
+    />
+  );
+}
+
+function AutoArea({ label, value, onCommit }: { label: string; value: string; onCommit: (v: string) => void }): ReactNode {
+  const id = useId();
+  const d = useDraft(value);
+  return (
+    <div className={styles.notes}>
+      <label className={styles.fieldLabel} htmlFor={id}>
+        {label}
+      </label>
+      <textarea
+        id={id}
+        className={styles.textarea}
+        value={d.draft}
+        maxLength={NPC_NOTES_MAX}
+        onFocus={() => d.setFocused(true)}
+        onChange={(e) => d.setDraft(e.target.value)}
+        onBlur={() => {
+          d.setFocused(false);
+          const next = d.draft.trim();
+          if (next !== value) onCommit(next);
+        }}
+      />
+    </div>
+  );
+}
