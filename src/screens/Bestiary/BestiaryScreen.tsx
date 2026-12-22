@@ -10,6 +10,7 @@ import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { Toast } from '../../components/Toast/Toast';
 import { actions } from '../../data/actions';
+import type { ShownIn } from '../../data/batches/sharedCreatures';
 import { useBestiary } from '../../data/bestiary';
 import { useCampaign, useCombat } from '../../data/hooks';
 import { useSession } from '../../data/session';
@@ -30,6 +31,7 @@ import { uk } from '../../strings/uk';
 import { CreatureCardBody } from './CreatureCard';
 import { CreatureForm } from './CreatureForm';
 import { creatureSub, CreatureSearch, NothingFound } from './CreatureSearch';
+import { ShareCreature } from './ShareCreature';
 import styles from './Bestiary.module.css';
 
 const t = uk.bestiary;
@@ -65,10 +67,12 @@ export default function BestiaryScreen() {
   const uid = session.status === 'signedIn' ? session.user.uid : null;
   const campaign = useCampaign(campaignId);
   const combat = useCombat(campaignId);
-  const { view, retry } = useBestiary();
+  const { view, shown, retry } = useBestiary();
 
   const [filter, setFilter] = useState<CreatureFilter>(NO_FILTER);
   const [sheet, setSheet] = useState<'menu' | 'delete' | null>(null);
+  // «Видалити»: where the players see the creature (0.9), asked when the confirmation opens.
+  const [asked, setAsked] = useState<{ id: string; everywhere: Promise<ShownIn[]>; found: boolean } | null>(null);
   const [removed, setRemoved] = useState<string | null>(null);
   const [writeFailed, setWriteFailed] = useState(false);
   // Just saved and not in the list yet: the card opens at once.
@@ -133,13 +137,25 @@ export default function BestiaryScreen() {
     navigate(to(paths.creature, created.id), { replace: true });
   };
 
+  const cardsHere = (creatureId: string) =>
+    Array.isArray(shown) ? shown.filter((card) => card.creatureId === creatureId).map((card) => card.id) : [];
+
+  const askRemove = (c: Creature) => {
+    setSheet('delete');
+    if (!uid) return;
+    const everywhere = actions.findShown(uid, c.id).catch((): ShownIn[] => []);
+    setAsked({ id: c.id, everywhere, found: false });
+    void everywhere.then((all) => all.length > 0 && setAsked((a) => (a?.id === c.id ? { ...a, found: true } : a)));
+  };
+
   const remove = (c: Creature) => {
     if (!uid) return;
     setSheet(null);
     setFresh(null);
     setWriteFailed(false);
     setRemoved(c.name);
-    actions.deleteCreature(uid, c.id).catch(() => {
+    const everywhere = asked?.id === c.id ? asked.everywhere : Promise.resolve([]);
+    actions.deleteCreature(uid, c.id, { here: { campaignId, cardIds: cardsHere(c.id) }, everywhere }).catch(() => {
       setRemoved(null);
       setWriteFailed(true);
     });
@@ -232,6 +248,7 @@ export default function BestiaryScreen() {
       </button>
     </>
   );
+  const share = creature && <ShareCreature key={creature.id} creature={creature} />;
   const gone = (
     <Message title={t.goneTitle} text={t.goneText} alert>
       <Button block onClick={() => navigate(toList)}>
@@ -264,7 +281,7 @@ export default function BestiaryScreen() {
           >
             {t.duplicate}
           </button>
-          <button type="button" className={`${styles.option} ${styles.danger}`} onClick={() => setSheet('delete')}>
+          <button type="button" className={`${styles.option} ${styles.danger}`} onClick={() => askRemove(creature)}>
             {t.remove}
           </button>
         </BottomSheet>
@@ -273,7 +290,10 @@ export default function BestiaryScreen() {
         <AskSheet
           title={t.deleteTitle(creature.name)}
           text={t.deleteText}
-          more={inCombat(creature.id) ? t.deleteInCombat : undefined}
+          more={[
+            (cardsHere(creature.id).length > 0 || (asked?.id === creature.id && asked.found)) && t.deleteShown,
+            inCombat(creature.id) && t.deleteInCombat,
+          ]}
           no={t.no}
           yes={t.remove}
           danger
@@ -333,7 +353,7 @@ export default function BestiaryScreen() {
                 {cardButtons}
               </header>
               <div className={styles.paneBody}>
-                <CreatureCardBody creature={creature} wide />
+                <CreatureCardBody creature={creature} wide top={share} />
               </div>
             </div>
           ) : (
@@ -369,7 +389,7 @@ export default function BestiaryScreen() {
         banners={banners}
         busy={waiting && view.kind === 'loading'}
       >
-        {creature ? <CreatureCardBody creature={creature} /> : waiting ? listBody : gone}
+        {creature ? <CreatureCardBody creature={creature} top={share} /> : waiting ? listBody : gone}
         {sheets}
       </CampaignShell>
     );
@@ -455,7 +475,8 @@ function AskSheet({
 }: {
   title: string;
   text: string;
-  more?: string;
+  /** More paragraphs; `false` is left out. */
+  more?: (string | false)[];
   no: string;
   yes: string;
   danger?: boolean;
@@ -465,7 +486,14 @@ function AskSheet({
   return (
     <BottomSheet title={title} onClose={onNo} closeButton={false}>
       <p className={styles.sheetText}>{text}</p>
-      {more && <p className={styles.sheetText}>{more}</p>}
+      {more?.map(
+        (line) =>
+          line && (
+            <p key={line} className={styles.sheetText}>
+              {line}
+            </p>
+          ),
+      )}
       <div className={styles.sheetButtons}>
         <Button variant="secondary" block onClick={onNo}>
           {no}

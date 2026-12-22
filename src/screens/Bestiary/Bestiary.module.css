@@ -415,6 +415,108 @@
   text-align: center;
 }
 
+/* ---------- «Показати гравцям» (0.9) ---------- */
+
+.shared {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.shared > button {
+  margin-top: var(--space-1);
+}
+
+.sharedWho {
+  display: flex;
+  gap: var(--space-2);
+  font: var(--text-body);
+}
+
+.sharedWho svg {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+  color: var(--accent);
+}
+
+.sharedWho p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sharedWho span {
+  color: var(--ink-muted);
+}
+
+.markAll {
+  display: block;
+  min-height: var(--tap-min);
+  margin-left: auto;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: var(--text-button);
+  cursor: pointer;
+}
+
+.markRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--settings-row-min-h);
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.markBox {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.markOn {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.markBox svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  stroke-width: 3;
+}
+
+/* Pinned while a long list of players scrolls. */
+.shareFooter {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  background: var(--surface);
+}
+
 /* ---------- form ---------- */
 
 .formScreen,

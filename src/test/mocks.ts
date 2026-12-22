@@ -43,6 +43,8 @@ export const data = {
   bestiary: { status: 'loading' } as Any,
   /** 0.6: session notes by campaign id. */
   notes: {} as Record<string, Any>,
+  /** 0.9: cards shown to the players by campaign id. */
+  sharedCreatures: {} as Record<string, Any>,
 };
 
 /** Ids every `usePrivateSheet` call asked for: the master's screens never ask. */
@@ -116,6 +118,8 @@ export const actions = {
   removeAppliedState: vi.fn(),
   saveCreature: vi.fn(),
   deleteCreature: vi.fn(),
+  shareCreature: vi.fn(),
+  findShown: vi.fn(),
   newNoteId: vi.fn(),
   createNote: vi.fn(),
   updateNote: vi.fn(),
@@ -141,12 +145,14 @@ export function resetMocks() {
   data.appliedStates = {};
   data.bestiary = { status: 'loading' };
   data.notes = {};
+  data.sharedCreatures = {};
   privateSheetReads.length = 0;
   for (const fn of Object.values(actions)) fn.mockReset();
-  for (const key of ['changeHp', 'changeSystemValue', 'changeSpeed', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'createTab', 'renameTab', 'deleteTab', 'addSpells', 'changeSpell', 'deleteSpell', 'addWeapon', 'changeWeapon', 'orderWeapons', 'deleteWeapon', 'deleteCharacter', 'updateCharacterMeta', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'unlinkFromDeletedCampaign', 'addCharacter', 'changeDisplayName', 'startCombat', 'updateCombat', 'endCombat', 'applyState', 'removeAppliedState', 'updateConditionList', 'updateCardOrder', 'deleteCreature', 'createNote', 'updateNote', 'pinNote', 'deleteNote', 'restoreNote'] as const) {
+  for (const key of ['changeHp', 'changeSystemValue', 'changeSpeed', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'createTab', 'renameTab', 'deleteTab', 'addSpells', 'changeSpell', 'deleteSpell', 'addWeapon', 'changeWeapon', 'orderWeapons', 'deleteWeapon', 'deleteCharacter', 'updateCharacterMeta', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'unlinkFromDeletedCampaign', 'addCharacter', 'changeDisplayName', 'startCombat', 'updateCombat', 'endCombat', 'applyState', 'removeAppliedState', 'updateConditionList', 'updateCardOrder', 'deleteCreature', 'shareCreature', 'createNote', 'updateNote', 'pinNote', 'deleteNote', 'restoreNote'] as const) {
     actions[key].mockResolvedValue(undefined);
   }
   actions.saveCreature.mockImplementation((_uid, _input, edited) => ({ id: edited?.id ?? 'new1', committed: Promise.resolve() }));
+  actions.findShown.mockResolvedValue([]);
   let noteIds = 0;
   actions.newNoteId.mockImplementation(() => `new${++noteIds}`);
   auth.sendSignInLink.mockReset().mockResolvedValue();
