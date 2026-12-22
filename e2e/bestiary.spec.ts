@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signUp } from './emulator';
+import { readDoc, signUp } from './emulator';
 
 async function newCampaign(page: Page, name: string) {
   await page.goto('/campaigns/new');
@@ -10,6 +10,8 @@ async function newCampaign(page: Page, name: string) {
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Меню кампанії' });
 const row = (page: Page, name: RegExp) => page.getByRole('list', { name: 'Істоти' }).getByRole('link', { name });
+/** A round button (link) over the list on a phone, a button in the header on a tablet. */
+const addButton = (page: Page) => page.getByRole('link', { name: 'Додати істоту' }).or(page.getByRole('button', { name: 'Додати істоту' }));
 
 test('BST-E1: create, change, the same bestiary in another campaign, offline create and delete, sync', async ({
   page,
@@ -22,8 +24,9 @@ test('BST-E1: create, change, the same bestiary in another campaign, offline cre
 
   // BST-01, 02.
   await nav(page).getByRole('link', { name: 'Бестіарій' }).click();
-  await expect(page.getByRole('heading', { name: 'Істот ще немає' })).toBeVisible();
-  await page.getByRole('button', { name: 'Додати істоту' }).last().click();
+  // EX-01: the first campaign brings the ten examples.
+  await expect(page.getByRole('list', { name: 'Істоти' }).getByRole('link')).toHaveCount(10);
+  await addButton(page).click();
   await page.getByRole('textbox', { name: /^Назва/ }).fill('Мій гоблін');
   await page.getByRole('button', { name: 'Зберегти' }).click();
   await expect(page.getByText('Поки лише назва. Решту можна дописати будь-коли.')).toBeVisible();
@@ -40,6 +43,8 @@ test('BST-E1: create, change, the same bestiary in another campaign, offline cre
   await page.reload();
   await nav(page).getByRole('link', { name: 'Бестіарій' }).click();
   await expect(row(page, /^Мій гоблін.*ХП 7/)).toBeVisible();
+  // EX-02.
+  await expect(page.getByRole('list', { name: 'Істоти' }).getByRole('link')).toHaveCount(11);
 
   // BST-10: offline.
   await context.setOffline(true);
@@ -70,7 +75,7 @@ test('BST-E2: «З бестіарію» ×3 offline, the card under an NPC, the 
   await signUp(page, request, baseURL!, 'Мукола');
   await newCampaign(page, 'Копальні');
   await nav(page).getByRole('link', { name: 'Бестіарій' }).click();
-  await page.getByRole('button', { name: 'Додати істоту' }).last().click();
+  await addButton(page).click();
   await page.getByRole('textbox', { name: /^Назва/ }).fill('Мій гоблін');
   await page.getByRole('textbox', { name: 'ХП макс.' }).fill('7');
   await page.getByRole('textbox', { name: 'КЗ', exact: true }).fill('15');
@@ -106,12 +111,53 @@ test('BST-E2: «З бестіарію» ×3 offline, the card under an NPC, the 
   await page.getByRole('button', { name: 'Видалити' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Видалити' }).click();
   await expect(page.getByText('Істоту «Мій гоблін» видалено')).toBeVisible();
-  // The empty list = the delete is stored on this device; only then reload.
-  await expect(page.getByRole('heading', { name: 'Істот ще немає' })).toBeVisible();
+  // Gone from the list = the delete is stored on this device; only then reload.
+  await expect(row(page, /^Гоблін/)).toBeVisible();
+  await expect(row(page, /^Мій гоблін/)).toHaveCount(0);
   await page.reload();
   await nav(page).getByRole('link', { name: /^Бій/ }).click();
   await expect(page.getByTestId('queue-card')).toHaveCount(3);
   await page.getByTestId('queue-card').nth(1).getByText('Мій гоблін 2').click();
   await expect(page.getByText('Картку видалено з бестіарію')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Швидкість' })).toHaveValue('6 м');
+});
+
+test('BST-E3: first campaign offline brings the examples; «Троль» deleted never returns; «Джерела»', async ({ page, request, baseURL, context }) => {
+  await signUp(page, request, baseURL!, 'Мукола');
+  // EX-08.
+  await page.goto('/campaigns/new');
+  await expect(page.getByRole('textbox', { name: /Назва/ })).toBeVisible();
+  await context.setOffline(true);
+  await page.getByRole('textbox', { name: /Назва/ }).fill('Копальні');
+  await page.getByRole('button', { name: 'Створити кампанію' }).click();
+  await nav(page).getByRole('link', { name: 'Бестіарій' }).click();
+  const creatures = page.getByRole('list', { name: 'Істоти' }).getByRole('link');
+  await expect(creatures).toHaveCount(10);
+  const campaign = `campaigns/${/campaigns\/([^/]+)/.exec(page.url())![1]}`;
+  await context.setOffline(false);
+  // On the server after the sync, with the mark in the profile.
+  await expect.poll(() => readDoc(request, campaign), { timeout: 15_000 }).not.toBeNull();
+  const { masterUid } = (await readDoc(request, campaign))!.fields as { masterUid: { stringValue: string } };
+  const user = `users/${masterUid.stringValue}`;
+  expect(await readDoc(request, `${user}/bestiary/srd-troll`)).not.toBeNull();
+  expect((await readDoc(request, user))!.fields.examplesAdded).toEqual({ booleanValue: true });
+
+  // EX-03.
+  await row(page, /^Троль/).click();
+  await page.getByRole('button', { name: 'Меню істоти' }).click();
+  await page.getByRole('button', { name: 'Видалити' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Видалити' }).click();
+  await expect(page.getByText('Істоту «Троль» видалено')).toBeVisible();
+  await expect(creatures).toHaveCount(9);
+  await expect.poll(() => readDoc(request, `${user}/bestiary/srd-troll`)).toBeNull();
+  await newCampaign(page, 'Острів');
+  await nav(page).getByRole('link', { name: 'Бестіарій' }).click();
+  await expect(creatures).toHaveCount(9);
+  await expect(row(page, /^Троль/)).toHaveCount(0);
+
+  // EX-15.
+  await page.goto('/profile');
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Джерела' }).click();
+  await expect(page.getByRole('dialog', { name: 'Джерела' })).toContainText('System Reference Document 5.1');
 });

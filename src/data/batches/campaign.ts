@@ -19,6 +19,7 @@ import type { ConditionList } from '../../domain/campaignConditions';
 import { COMBAT_SCHEMA_VERSION } from '../../domain/combat';
 import type { DistanceUnit, WeightUnit } from '../../domain/types';
 import { CAMPAIGN_SCHEMA_VERSION, DEFAULT_ABILITY_NAMES, DEFAULT_CONDITIONS } from '../../domain/sheet';
+import { addExamplesInBatch } from './bestiary';
 import { membershipId } from './ids';
 import { removePlayerBatch } from './players';
 import { deleteCombatInBatch, resetAppliedStatesInBatch } from './combat';
@@ -32,10 +33,11 @@ export type Created = {
 /**
  * Scenario 2: campaign + master membership in one batch. Works offline: the
  * id is made on the device and the campaign is in the local cache at once.
+ * `examples`: the profile is loaded and has no `examplesAdded` yet (0.5, 216).
  */
 export function createCampaign(
   db: Firestore,
-  input: { uid: string; displayName: string; name: string },
+  input: { uid: string; displayName: string; name: string; examples?: boolean },
 ): Created {
   const ref = doc(collection(db, 'campaigns'));
   const batch = writeBatch(db);
@@ -60,6 +62,7 @@ export function createCampaign(
     joinedAt: serverTimestamp(),
     lastSeenAt: serverTimestamp(),
   });
+  if (input.examples) addExamplesInBatch(db, batch, input.uid);
   return { id: ref.id, committed: batch.commit() };
 }
 

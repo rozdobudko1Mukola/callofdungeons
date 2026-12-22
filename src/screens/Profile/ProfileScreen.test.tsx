@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { EXAMPLES_CHANGES, EXAMPLES_SOURCE } from '../../domain/exampleCreatures';
 import { actions, auth } from '../../test/mocks';
 import { renderApp, setOnline, signedIn } from '../../test/session';
 
@@ -66,6 +67,17 @@ describe('22 «Профіль»', () => {
     expect(nameField()).toBeDisabled();
     expect(nameField()).toHaveAccessibleDescription("Ім'я можна змінити, коли з'явиться мережа");
     expect(screen.getByRole('button', { name: 'Вийти' })).toBeEnabled();
+  });
+
+  it('EX-15: offline / «Джерела» / the attribution word for word and the changes', async () => {
+    setOnline(false);
+    open();
+    await userEvent.click(screen.getByRole('button', { name: 'Джерела' }));
+    const sheet = screen.getByRole('dialog', { name: 'Джерела' });
+    expect(within(sheet).getByText(EXAMPLES_SOURCE)).toBeInTheDocument();
+    expect(within(sheet).getByText(EXAMPLES_CHANGES)).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Закрити' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('PRF-6: «Вийти» always asks; «Скасувати» changes nothing; «Вийти» in the sheet signs out', async () => {

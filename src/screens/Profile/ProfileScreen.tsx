@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, LogOut, TriangleAlert, WifiOff } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, LogOut, TriangleAlert, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { paths } from '../../app/paths';
@@ -11,6 +11,7 @@ import { actions } from '../../data/actions';
 import { hasUnsentWrites, signOutAndForget } from '../../data/authActions';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
+import { EXAMPLES_CHANGES, EXAMPLES_SOURCE } from '../../domain/exampleCreatures';
 import { LIMITS } from '../../domain/fields';
 import { normalizeDisplayName } from '../../domain/text';
 import { uk } from '../../strings/uk';
@@ -27,7 +28,7 @@ const t = uk.profile;
 export default function ProfileScreen() {
   const session = useSession();
   const online = useOnline();
-  const [sheet, setSheet] = useState<'confirm' | 'unsent' | null>(null);
+  const [sheet, setSheet] = useState<'confirm' | 'unsent' | 'sources' | null>(null);
   const [checking, setChecking] = useState(false);
   if (session.status !== 'signedIn') return null;
 
@@ -86,6 +87,12 @@ export default function ProfileScreen() {
             </div>
           </div>
         </section>
+        <section className={`${styles.section} ${styles.group}`}>
+          <button type="button" className={`${styles.row} ${styles.rowButton}`} aria-haspopup="dialog" onClick={() => setSheet('sources')}>
+            <span className={styles.rowLabel}>{t.sources}</span>
+            <ChevronRight aria-hidden="true" />
+          </button>
+        </section>
         <Divider className={styles.divider} />
         <section className={styles.signOut}>
           <Button block variant="secondary" onClick={askSignOut} disabled={checking}>
@@ -95,7 +102,16 @@ export default function ProfileScreen() {
           <p className={styles.hint}>{t.signOutHint}</p>
         </section>
       </main>
-      {sheet && <SignOutSheet unsent={sheet === 'unsent'} onClose={() => setSheet(null)} />}
+      {sheet === 'sources' && (
+        <BottomSheet title={t.sources} onClose={() => setSheet(null)}>
+          {/* The attribution is shown as written (CC BY 4.0). */}
+          <p className={styles.source} lang="en">
+            {EXAMPLES_SOURCE}
+          </p>
+          <p className={styles.source}>{EXAMPLES_CHANGES}</p>
+        </BottomSheet>
+      )}
+      {(sheet === 'confirm' || sheet === 'unsent') && <SignOutSheet unsent={sheet === 'unsent'} onClose={() => setSheet(null)} />}
     </div>
   );
 }
