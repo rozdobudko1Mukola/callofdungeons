@@ -3,7 +3,7 @@
 // placed in their tab by `tabId` and `order`. Pure functions, no Firebase.
 
 import { LIST_LIMITS } from './fields';
-import { COMBAT_TAB, COMBAT_TAB_TITLE, NOTES_TAB } from './sheet';
+import { COMBAT_TAB, COMBAT_TAB_TITLE } from './sheet';
 import type { Block, BlockType, Column, ConditionsData, PrivateSheet, PublicSheet, SystemBlocks, Tab } from './types';
 
 type Data = Record<string, unknown>;
@@ -401,19 +401,6 @@ export function publicTabKeepsBlocks(pub: PublicSheet, tabId: string, blockId: s
 /** Types of the palette «Додати блок», in its order (spec розд. 3). */
 export const PALETTE_TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid', 'text', 'list'];
 
-/**
- * «Нотатки» take text only (decision 14, spec/sheet.md): by the tab id
- * `notes`, not by its title. Old non-text blocks there stay as they are.
- */
-export function paletteTypesFor(tabId: string): BlockType[] {
-  return tabId === NOTES_TAB ? ['text'] : PALETTE_TYPES;
-}
-
-/** Whether a block of this type (null = a system block) may go to the tab. */
-export function canGoToTab(type: BlockType | null, tabId: string): boolean {
-  return tabId !== NOTES_TAB || type === 'text';
-}
-
 /** At most this many cells in a grid and slot levels (not in spec, proposed in the PR). */
 export const GRID_MAX_CELLS = 12;
 export const SLOT_MAX_LEVEL = 9;
@@ -534,9 +521,6 @@ export function unitTarget(unit: Unit): MoveTarget {
   if (row.kind === 'block') return { kind: 'block', tabId: row.ref.tabId, blockId: row.ref.blockId };
   return { kind: 'system', keys: row.kind === 'tiles' ? row.keys : [row.key] };
 }
-
-/** Block type of the unit; null for system blocks and the tiles. */
-export const unitType = (unit: Unit): BlockType | null => (unit.row.kind === 'block' ? unit.row.block.type : null);
 
 /**
  * Units of a tab by `order`, each with its column: the stored `column`, or

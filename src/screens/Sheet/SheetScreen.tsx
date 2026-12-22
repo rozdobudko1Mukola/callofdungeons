@@ -19,7 +19,6 @@ import {
   endOrder,
   findTarget,
   groupTiles,
-  canGoToTab,
   columnPlace,
   dropUnit,
   moveToColumn,
@@ -43,6 +42,7 @@ import {
 } from '../../domain/blocks';
 import { backupFileName, makeBackup } from '../../domain/backup';
 import { COMBAT_TAB, newBlockId } from '../../domain/sheet';
+import { canAddTab, newTabId, nextTabOrder, tabAfter, tabRemoval } from '../../domain/tabs';
 import type { Block, BlockType, Character, Column, PrivateSheet, PublicSheet } from '../../domain/types';
 import { useFlip } from '../../app/useFlip';
 import { uk } from '../../strings/uk';
@@ -53,6 +53,7 @@ import { Palette } from './Palette';
 import { SheetDrag, type Drop } from './SheetDrag';
 import { DeleteCharacterSheet, SheetMenu } from './SheetMenu';
 import { SheetSkeleton, TabBlocks, TabList } from './SheetLayout';
+import { DeleteTabSheet, TabForm, TabMenu } from './TabSheets';
 import { SheetContext, useSheet, type SettingsTarget, type SheetMode } from './sheetContext';
 import { SYSTEM_TITLES } from './UnitView';
 import styles from './SheetScreen.module.css';
@@ -196,7 +197,10 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   const combat = tablet ? (tabs.find((x) => x.id === COMBAT_TAB) ?? tabs[0]) : undefined;
   const switchable = combat ? tabs.filter((x) => x !== combat) : tabs;
   const [tabId, setTabId] = useState(tabs[0]?.id ?? '');
-  const tab = switchable.find((x) => x.id === tabId) ?? switchable[0];
+  // A tab just added opens when its write shows (at once); until then the one before it stays.
+  const shownTab = useRef('');
+  const tab = switchable.find((x) => x.id === tabId) ?? switchable.find((x) => x.id === shownTab.current) ?? switchable[0];
+  shownTab.current = tab?.id ?? '';
   const campaign = useCampaign(character.campaignId);
   // Descriptions of the campaign's conditions (125): a player of the campaign reads them, from the cache offline.
   const campaignSettings = character.campaignId !== null && campaign.status === 'ready' ? campaign.data.settings : null;
@@ -276,6 +280,60 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
     track(actions.addBlock(character.id, { sheet: 'public', tabId: tab.id, blockId }, { title: tab.title, order: tab.order }, block));
     setSettings({ kind: 'block', tabId: tab.id, blockId, isNew: true });
   };
+  // Own tabs (0.7, spec/tabs.md): «+» and the menu ⋯ of the open tab.
+  const [tabDialog, setTabDialog] = useState<TabDialog | null>(null);
+  const [focusTab, setFocusTab] = useState<string | null>(null);
+  // Screen readers and the keyboard go on from the open tab, or from the ⋯ that opened the menu.
+  useEffect(() => {
+    if (focusTab === null || (focusTab !== TAB_MENU && focusTab !== tab?.id)) return;
+    const target = focusTab === TAB_MENU ? document.querySelector<HTMLElement>('[data-tab-menu] button') : document.getElementById(`tab-${focusTab}`);
+    target?.focus({ preventScroll: true });
+    setFocusTab(null);
+  }, [focusTab, tab?.id]);
+  const dialogTab = tabDialog && 'tabId' in tabDialog ? tabs.find((x) => x.id === tabDialog.tabId) : undefined;
+  const removal = dialogTab ? tabRemoval(pub, priv, tabs, dialogTab.id) : null;
+  const sheetsWith = (id: string) => [...(id in pub.tabs ? ['public' as const] : []), ...(priv && id in priv.tabs ? ['private' as const] : [])];
+  const closeToMenu = () => {
+    setTabDialog(null);
+    setFocusTab(TAB_MENU);
+  };
+  const addTab = (title: string) => {
+    setTabDialog(null);
+    if (!canAddTab(tabs)) return; // the tenth came from another device meanwhile
+    const id = newTabId();
+    track(actions.createTab(character.id, id, { title, order: nextTabOrder(tabs) }));
+    setTabId(id);
+    setFocusTab(id);
+  };
+  const renameTab = (id: string, title: string) => {
+    if (title !== dialogTab?.title) track(actions.renameTab(character.id, id, title, sheetsWith(id)));
+    closeToMenu();
+  };
+  const deleteTab = () => {
+    if (!removal) return;
+    const next = tabAfter(switchable, removal.tabId) ?? '';
+    setTabDialog(null);
+    // «Повернути» has nowhere to put a block of this tab.
+    if (deleted.item?.ref.tabId === removal.tabId) deleted.clear();
+    track(actions.deleteTab(character.id, removal, sheetsWith(removal.tabId)));
+    setTabId(next);
+    setFocusTab(next);
+  };
+  const askDeleteTab = () => {
+    if (!removal) return;
+    if (removal.blocks === 0 && removal.system.length === 0) deleteTab();
+    else setTabDialog({ kind: 'delete', tabId: removal.tabId });
+  };
+  const tabBuild =
+    mode === 'build'
+      ? {
+          all: tabs,
+          menuOpen: tabDialog?.kind === 'menu',
+          onMenu: (id: string) => setTabDialog({ kind: 'menu', tabId: id }),
+          onAdd: () => setTabDialog({ kind: 'new' }),
+        }
+      : undefined;
+
   // «Перейти до гри» only switches the mode; nothing is written (decision 101).
   const toPlay = () => setMode('play');
 
@@ -392,11 +450,11 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
                   </p>
                 )}
                 <TabBlocks tab={combat} system={pub.system} side="left" onBuild={() => setMode('build')} />
-                {mode === 'build' && <Palette tabId={combat.id} tabTitle={combat.title} onAdd={(type) => addBlock(combat, type)} />}
+                {mode === 'build' && <Palette tabTitle={combat.title} onAdd={(type) => addBlock(combat, type)} />}
               </section>
             )}
             <div className={styles.right}>
-              {switchable.length > 0 && <TabList tabs={switchable} selected={tab} onSelect={setTabId} />}
+              {(switchable.length > 0 || tabBuild) && <TabList tabs={switchable} selected={tab} onSelect={setTabId} build={tabBuild} />}
               <main
                 className={styles.rightMain}
                 id="sheet-tabpanel"
@@ -404,7 +462,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
                 aria-labelledby={tab ? `tab-${tab.id}` : undefined}
               >
                 {/* «+ Додати блок» at the top of the right part, above the tab's blocks (0.1.1). */}
-                {tab && mode === 'build' && <Palette tabId={tab.id} tabTitle={tab.title} onAdd={(type) => addBlock(tab, type)} />}
+                {tab && mode === 'build' && <Palette tabTitle={tab.title} onAdd={(type) => addBlock(tab, type)} />}
                 {tab && (
                   <TabBlocks
                     tab={tab}
@@ -413,6 +471,15 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
                     side="right"
                     onBuild={() => setMode('build')}
                   />
+                )}
+                {!tab && (
+                  <EmptyState title={t.noOtherTabsTitle} text={t.noOtherTabsText} fill>
+                    {mode === 'build' ? (
+                      <Button onClick={() => setTabDialog({ kind: 'new' })}>{t.newTab}</Button>
+                    ) : (
+                      <Button onClick={() => setMode('build')}>{t.toBuild}</Button>
+                    )}
+                  </EmptyState>
                 )}
               </main>
               {mode === 'build' && (
@@ -425,10 +492,10 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
           </SheetDrag>
         ) : (
           <>
-            <TabList tabs={switchable} selected={tab} onSelect={setTabId} />
+            <TabList tabs={switchable} selected={tab} onSelect={setTabId} build={tabBuild} />
             <main className={styles.main} id="sheet-tabpanel" role="tabpanel" aria-labelledby={tab ? `tab-${tab.id}` : undefined}>
               {tab && <TabBlocks tab={tab} system={pub.system} onBuild={() => setMode('build')} />}
-              {tab && mode === 'build' && <Palette tabId={tab.id} onAdd={(type) => addBlock(tab, type)} />}
+              {tab && mode === 'build' && <Palette onAdd={(type) => addBlock(tab, type)} />}
             </main>
             {mode === 'build' && (
               <div className={styles.pinned}>
@@ -464,6 +531,22 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
           }}
           onClose={() => setMoving(null)}
         />
+      )}
+      {mode === 'build' && tabDialog?.kind === 'new' && <TabForm onSave={addTab} onClose={() => setTabDialog(null)} />}
+      {mode === 'build' && tabDialog?.kind === 'menu' && dialogTab && (
+        <TabMenu
+          title={dialogTab.title}
+          wait={!privKnown}
+          onRename={() => setTabDialog({ kind: 'rename', tabId: dialogTab.id })}
+          onDelete={askDeleteTab}
+          onClose={closeToMenu}
+        />
+      )}
+      {mode === 'build' && tabDialog?.kind === 'rename' && dialogTab && (
+        <TabForm title={dialogTab.title} onSave={(title) => renameTab(dialogTab.id, title)} onClose={closeToMenu} />
+      )}
+      {mode === 'build' && tabDialog?.kind === 'delete' && dialogTab && removal && (
+        <DeleteTabSheet title={dialogTab.title} removal={removal} onConfirm={deleteTab} onClose={closeToMenu} />
       )}
       {mode === 'build' && editingData && (
         <CharacterDataSheet
@@ -518,6 +601,10 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
     </SheetContext.Provider>
   );
 }
+
+type TabDialog = { kind: 'new' } | { kind: 'menu' | 'rename' | 'delete'; tabId: string };
+/** `focusTab`: the ⋯ button instead of a tab. */
+const TAB_MENU = '';
 
 type Deleted = { ref: BlockRef; block: Block } | { ref: BlockRef; row: RemovedRow };
 
@@ -680,7 +767,7 @@ function Move({ target, twoColumns, tabs, pub, priv, onMoved, onClose }: MovePro
       column={place ? { current: place.column, onMove: onColumn } : undefined}
       tabTitle={tab.title}
       otherTabs={tabs
-        .filter((x) => x.id !== tab.id && canGoToTab(row.kind === 'block' ? row.block.type : null, x.id))
+        .filter((x) => x.id !== tab.id)
         .map((x) => ({ id: x.id, title: x.title }))}
       onReorder={onReorder}
       onToTab={onToTab}

@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useId } from 'react';
-import { paletteTypesFor } from '../../domain/blocks';
+import { PALETTE_TYPES } from '../../domain/blocks';
 import type { BlockType } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import styles from './Blocks.module.css';
@@ -8,23 +8,13 @@ import styles from './Blocks.module.css';
 const t = uk.sheet;
 
 /**
- * «Додати блок» at the end of the tab in «Збірка» (spec розд. 3, artboard
- * «Збірка»): six types; «Список записів» shows as a later version (0.6),
- * grey and not a button. On a tablet two tabs are open at once (left column
+ * «Додати блок» in «Збірка» (spec розд. 3, artboard «Збірка»), the same types
+ * in every tab (245); «Список записів» shows as a later version (0.8), grey
+ * and not a button. On a tablet two tabs are open at once (left column
  * and right part), so the title names the tab (artboard «Збірка на планшеті»).
- * In «Нотатки» only «Текст» (decision 14).
  */
-export function Palette({
-  tabId,
-  tabTitle,
-  onAdd,
-}: {
-  tabId: string;
-  tabTitle?: string;
-  onAdd: (type: BlockType) => void;
-}) {
+export function Palette({ tabTitle, onAdd }: { tabTitle?: string; onAdd: (type: BlockType) => void }) {
   const id = useId();
-  const notesOnly = paletteTypesFor(tabId).length === 1;
   return (
     <section className={`${styles.block} ${styles.dashed} ${styles.paletteBlock}`} aria-labelledby={id}>
       <div className={styles.head}>
@@ -33,7 +23,7 @@ export function Palette({
         </h2>
       </div>
       <ul className={styles.palette}>
-        {paletteTypesFor(tabId).map((type) => (
+        {PALETTE_TYPES.map((type) => (
           <li key={type}>
             <button
               type="button"
@@ -46,11 +36,9 @@ export function Palette({
             </button>
           </li>
         ))}
-        {!notesOnly && (
-          <li>
-            <span className={`${styles.chip} ${styles.chipLater}`}>{t.recordsLater}</span>
-          </li>
-        )}
+        <li>
+          <span className={`${styles.chip} ${styles.chipLater}`}>{t.recordsLater}</span>
+        </li>
       </ul>
     </section>
   );

@@ -1,9 +1,13 @@
+import { Plus } from 'lucide-react';
+import { Fragment, useId, useLayoutEffect, useRef } from 'react';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { splitColumns, tabUnits, type TabView, type Unit } from '../../domain/blocks';
+import { canAddTab, mainTab } from '../../domain/tabs';
 import { DEATH_SAVES_KEY } from '../../domain/readSheet';
 import type { SystemBlocks } from '../../domain/types';
 import { uk } from '../../strings/uk';
+import { RowMenuButton } from '../../components/RowMenu/RowMenu';
 import { DeathSaves } from './DeathSaves';
 import { flipKey } from '../../app/useFlip';
 import { DropColumn, SortableUnit, useDragLayout, type ContainerId } from './SheetDrag';
@@ -33,26 +37,81 @@ export function SheetSkeleton({ label = t.loading }: { label?: string } = {}) {
   );
 }
 
+/** «Збірка» (0.7, spec/tabs.md): «+» and the menu ⋯ of the open tab. */
+export type TabBuild = {
+  /** Every tab of the sheet, «Основна» too: the limit counts them all. */
+  all: TabView[];
+  menuOpen: boolean;
+  onMenu: (tabId: string) => void;
+  onAdd: () => void;
+};
+
+type TabListProps = { tabs: TabView[]; selected?: TabView; onSelect: (id: string) => void; build?: TabBuild };
+
 /** Tabs of the sheet: all of them on a phone, all but «Бій» on a tablet. */
-export function TabList({ tabs, selected, onSelect }: { tabs: TabView[]; selected?: TabView; onSelect: (id: string) => void }) {
+export function TabList({ tabs, selected, onSelect, build }: TabListProps) {
+  const row = useRef<HTMLDivElement>(null);
+  const hintId = useId();
+  const full = !!build && !canAddTab(build.all);
+  const menuId = build && selected && selected.id !== mainTab(build.all)?.id ? selected.id : undefined;
+
+  // The open tab with its ⋯ is always in sight: opened after «+», a deletion or a tap at the edge.
+  useLayoutEffect(() => {
+    const list = row.current;
+    const open = list?.querySelector('[aria-selected="true"]');
+    if (!list || !open) return;
+    const box = list.getBoundingClientRect();
+    const from = open.getBoundingClientRect().left - box.left;
+    const to = (menuId ? open.nextElementSibling! : open).getBoundingClientRect().right - box.right;
+    if (from < 0) list.scrollLeft += from;
+    else if (to > 0) list.scrollLeft += Math.min(to, from);
+  }, [selected?.id, selected?.title, menuId]);
+
   return (
     <nav className={styles.tabs} aria-label={t.tabsLabel}>
-      <div role="tablist" className={styles.tabList}>
-        {tabs.map((x) => (
-          <button
-            key={x.id}
-            type="button"
-            role="tab"
-            id={`tab-${x.id}`}
-            aria-selected={x.id === selected?.id}
-            aria-controls="sheet-tabpanel"
-            className={styles.tab}
-            onClick={() => onSelect(x.id)}
-          >
-            {x.title}
-          </button>
-        ))}
+      <div className={styles.tabRow}>
+        <div ref={row} role="tablist" className={styles.tabList}>
+          {tabs.map((x) => (
+            <Fragment key={x.id}>
+              <button
+                type="button"
+                role="tab"
+                id={`tab-${x.id}`}
+                aria-selected={x.id === selected?.id}
+                aria-controls="sheet-tabpanel"
+                className={styles.tab}
+                onClick={() => onSelect(x.id)}
+              >
+                {x.title}
+              </button>
+              {build && x.id === menuId && (
+                <span className={styles.tabMenu} data-tab-menu="">
+                  <RowMenuButton name={x.title} open={build.menuOpen} onOpen={() => build.onMenu(x.id)} />
+                </span>
+              )}
+            </Fragment>
+          ))}
+        </div>
+        {build && (
+          <div className={styles.tabAdd}>
+            <button
+              type="button"
+              className={styles.tabAddButton}
+              aria-label={t.newTab}
+              aria-describedby={full ? hintId : undefined}
+              disabled={full}
+              onClick={build.onAdd}
+            >
+              <Plus aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
+      {full && (
+        <p id={hintId} className={styles.tabHint}>
+          {t.tabsLimit}
+        </p>
+      )}
     </nav>
   );
 }

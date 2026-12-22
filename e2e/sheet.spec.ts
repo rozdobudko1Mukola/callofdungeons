@@ -255,7 +255,7 @@ test('SHEET-E5 (розд. 3, план 3c; PT-04): a block from the palette, slot
   const id = await newCharacter(page, 'Нір');
   const pubPath = `characters/${id}/sheet/public`;
 
-  // «Слоти» from the palette in «Навички» («Нотатки» take text only, decision 14): ⚙ opens at once, the player names it.
+  // «Слоти» from the palette in «Навички»: ⚙ opens at once, the player names it.
   await page.getByRole('tab', { name: 'Навички' }).click();
   await page.getByRole('button', { name: 'Додати блок «Слоти»' }).click();
   const settings = page.getByRole('dialog', { name: 'Слоти' });
@@ -320,11 +320,11 @@ test('SHEET-E6 (план 3c, частина 2): grip ⠿ moves «Характе�
   await menu.getByRole('button', { name: 'Закрити' }).click();
   expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініціатива · Пас. уваж. · Швидкість', 'Стани']);
 
-  // «Стани» to «Навички»: the system block changes tab; «Нотатки» is not offered (decision 14).
+  // «Стани» to «Навички»: the system block changes tab; «Нотатки» is offered too (245).
   await page.getByRole('button', { name: 'Перемістити блок «Стани»' }).click();
   await page.getByRole('button', { name: 'В іншу вкладку…' }).click();
   const tabsStep = page.getByRole('dialog', { name: 'В іншу вкладку' });
-  await expect(tabsStep.getByRole('button', { name: 'Нотатки' })).toHaveCount(0);
+  await expect(tabsStep.getByRole('button', { name: 'Нотатки' })).toBeVisible();
   await tabsStep.getByRole('button', { name: 'Навички' }).click();
   await expect(page.getByText('«Стани» перенесено у вкладку «Навички»')).toBeVisible();
   await expect

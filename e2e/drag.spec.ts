@@ -18,7 +18,10 @@ async function newCharacter(page: Page, name: string) {
 
 type Fields = Record<string, unknown>;
 const at = (v: unknown, path: string[]): unknown => {
-  for (const key of path) v = (v as Record<string, { mapValue?: { fields: unknown } }>)?.[key]?.mapValue?.fields ?? (v as Fields)?.[key];
+  for (const key of path) {
+    const next = (v as Record<string, { mapValue?: { fields?: unknown } }>)?.[key];
+    v = next?.mapValue ? (next.mapValue.fields ?? {}) : next; // an empty map comes without `fields`
+  }
   return v;
 };
 const num = (v: unknown) => Number((v as { integerValue?: string } | undefined)?.integerValue ?? NaN);
@@ -49,6 +52,8 @@ const block = (page: Page, title: string) => page.getByRole('region', { name: ti
 
 /** A mouse drag by the grip to the top or the bottom edge of another block. */
 async function drag(page: Page, from: Locator, to: Locator, where: 'above' | 'below', release = true) {
+  // The mouse does not scroll by itself: a grip below the edge of its column would not be lifted.
+  await from.scrollIntoViewIfNeeded();
   const a = (await from.boundingBox())!;
   const b = (await to.boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
@@ -114,7 +119,7 @@ test('DL-06, DL-07, DL-08 (рішення 88): the menu on a landscape tablet mo
   await expect.poll(() => places(request, id, 'skills')).toEqual({ Навички: [0, 1], А: [1, 2], Б: [2, 2] });
 });
 
-test('DL-09, DL-10, DL-12 (рішення 90, 14): drag between «Бій» and the right part; «Нотатки» refuse a grid; an interrupted drag writes nothing', async ({
+test('DL-09, DL-12, TB-20 (рішення 90, 245): drag between «Бій» and the right part; «Нотатки» take a grid and a system block; an interrupted drag writes nothing', async ({
   page,
   request,
   baseURL,
@@ -132,20 +137,27 @@ test('DL-09, DL-10, DL-12 (рішення 90, 14): drag between «Бій» and t
   const combat = await places(request, id, 'combat');
   expect(combat['А']![0]).toBeLessThan(combat['Характеристики']![0]);
 
-  // «Характеристики» (grid) over «Нотатки»: no place there, the card returns, nothing written.
-  await page.getByRole('tab', { name: 'Нотатки' }).click();
-  const before = await readDoc(request, `characters/${id}/sheet/public`);
-  await drag(page, grip(page, 'Характеристики'), page.getByRole('tabpanel'), 'above');
-  await expect(left.getByRole('region', { name: 'Характеристики' })).toBeVisible();
-
   // App hidden mid-drag (call, switch): the card returns, nothing written.
-  await page.getByRole('tab', { name: 'Навички' }).click();
+  const before = await readDoc(request, `characters/${id}/sheet/public`);
   await drag(page, grip(page, 'Характеристики'), page.getByRole('tabpanel'), 'above', false);
+  await expect(page.locator('[id^="DndLiveRegion"]')).not.toBeEmpty(); // lifted indeed
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
   await page.mouse.up();
   await expect(left.getByRole('region', { name: 'Характеристики' })).toBeVisible();
   const after = await readDoc(request, `characters/${id}/sheet/public`);
   expect(at(after?.fields, ['tabs'])).toEqual(at(before?.fields, ['tabs']));
+
+  // «Характеристики» (grid) and «Стани» (system) go to «Нотатки», an ordinary tab.
+  await page.getByRole('tab', { name: 'Нотатки' }).click();
+  const right = page.getByRole('tabpanel');
+  await drag(page, grip(page, 'Характеристики'), right.getByRole('heading', { name: 'У вкладці «Нотатки» ще порожньо' }), 'above');
+  await expect(right.getByRole('region', { name: 'Характеристики' })).toBeVisible();
+  await expect.poll(async () => Object.keys(await places(request, id, 'notes'))).toEqual(['Характеристики']);
+  await drag(page, grip(page, 'Стани'), right.getByRole('region', { name: 'Характеристики' }), 'above');
+  await expect(right.getByRole('region', { name: 'Стани' })).toBeVisible();
+  await expect
+    .poll(async () => at((await readDoc(request, `characters/${id}/sheet/public`))?.fields, ['system', 'conditions', 'tabId']))
+    .toEqual({ stringValue: 'notes' });
 });
 
 test('DL-15 (design/layout.md «Доступність»): keyboard: Space lifts, arrows move, Space drops; announcements', async ({ page, request, baseURL }) => {
