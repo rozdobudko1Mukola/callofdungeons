@@ -418,7 +418,17 @@ export type NpcInput = {
   hpMax: number | null;
   ac: number | null;
   initiative: number | null;
+  /** 0.5: speed as text, `''` = empty. */
+  speed?: string;
+  /** 0.5: the creature the form was filled from («З бестіарію»). */
+  creatureId?: string;
 };
+
+/** 0.5: an NPC's speed, characters. */
+export const NPC_SPEED_MAX = 100;
+
+/** Do `count` more cards fit into the combat (the rules refuse more than 100)? */
+export const fitsInCombat = (c: Combat, count: number) => c.entries.length + count <= PARTICIPANTS_MAX;
 
 export type NpcCheck = { ok: true; name: string } | { ok: false; reason: 'empty' | 'tooLong' };
 
@@ -470,6 +480,8 @@ export function addNpcsUpdate(c: Combat, input: NpcInput, newId: () => string): 
       notes: '',
       group,
       groupIndex: group ? i + 1 : null,
+      creatureId: input.creatureId,
+      speed: input.speed,
     });
   });
   return { update, ids };

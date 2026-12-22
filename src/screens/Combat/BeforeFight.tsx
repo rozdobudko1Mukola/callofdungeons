@@ -226,7 +226,7 @@ export function BeforeFight({ campaignId, state, shell, removed, onOpenNpc, onOp
           />
         </BottomSheet>
       )}
-      {(sheet === 'add' || sheet === 'addNpc') && <AddToCombat state={state} step={sheet} onStep={setSheet} />}
+      {(sheet === 'add' || sheet === 'pick' || sheet === 'addNpc') && <AddToCombat state={state} step={sheet} onStep={setSheet} />}
       {sheet === 'cancel' && (
         <EndSheet
           prep

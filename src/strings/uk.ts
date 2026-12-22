@@ -290,11 +290,24 @@ export const uk = {
     prepCancelTitle: 'Скасувати підготовку?', // decision 188
     prepCancelText: 'НПС та ініціатива зітруться. Накладені стани ⚑ лишаться на гравцях.',
     prepCancelYes: 'Так, скасувати',
-    // Add sources (167): «З бестіарію» is grey until 0.5.
     fromBestiary: 'З бестіарію',
-    fromBestiaryHint: 'Ваші монстри: кількість та ініціатива одразу', // «Екрани 0.3.1» mockup
+    fromBestiaryHint: 'Ваші монстри: ХП, КЗ і швидкість уже заповнено',
+    // «З бестіарію» (0.5, decisions 200, 214).
+    pickEmpty: 'Істот ще немає.',
+    pickEmptyHint: 'Додайте їх у «Бестіарії» в нижньому меню.',
+    pickNever: "Бестіарій завантажиться, коли з'явиться мережа.",
+    pickNeverHint: 'НПС можна додати вручну.',
+    pickError: 'Не вдалося завантажити бестіарій.',
+    fromCreatureLead: 'З бестіарію:',
+    fromCreatureText: 'Зміни тут діють лише в цьому бою.',
+    speed: 'Швидкість',
+    creatureCard: 'Картка з бестіарію',
+    creatureTag: 'з бестіарію',
+    creatureGone: 'Картку видалено з бестіарію',
+    creatureWait: "Картка завантажиться, коли з'явиться мережа",
+    /** The rules refuse a bigger combat; not in spec. */
+    errTooMany: (max: number, now: number) => `У бою не більше ${max} учасників, зараз ${now}`,
     addNpcRowHint: 'Назва, кількість, ХП, КЗ, ініціатива', // «Екрани 0.3.1» mockup
-    laterTag: 'з 0.5',
     // Without a fight and in preparation (decisions 147, 194).
     whoTitle: 'Хто буде в бою',
     /** From the «Екрани 0.3.1» mockup («4 гравці · лише для перегляду»), not in spec. */

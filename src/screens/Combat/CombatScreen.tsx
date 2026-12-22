@@ -371,7 +371,7 @@ function Running({
           onClose={() => setSheet(null)}
         />
       )}
-      {(sheet?.kind === 'add' || sheet?.kind === 'addNpc') && (
+      {(sheet?.kind === 'add' || sheet?.kind === 'pick' || sheet?.kind === 'addNpc') && (
         <AddToCombat state={state} step={sheet.kind} onStep={(kind) => setSheet(kind && { kind })} />
       )}
       {sheet?.kind === 'end' && (

@@ -5,8 +5,10 @@ import { hpLevel } from '../../domain/blocks';
 import { removeCondition } from '../../domain/conditions';
 import {
   checkNpcName,
+  DELETE,
   isDown,
   NPC_NAME_MAX,
+  NPC_SPEED_MAX,
   npcHpStep,
   npcHpTyped,
   npcMaxUpdate,
@@ -16,6 +18,7 @@ import {
 import type { ConditionsData } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import { AddConditionSheet } from '../Sheet/Conditions';
+import { NpcCreature } from './NpcCreature';
 import styles from './Combat.module.css';
 
 const t = uk.combat;
@@ -159,6 +162,21 @@ export function NpcEditor({
           />
         </div>
 
+        <AutoText
+          key={`speed:${entry.id}`}
+          label={t.speed}
+          value={entry.speed ?? ''}
+          maxChars={NPC_SPEED_MAX}
+          placeholder={dash}
+          error={null}
+          onCommit={(text) => {
+            const speed = text.trim();
+            // An empty speed has no key, as in combats made before 0.5.
+            if (speed !== (entry.speed ?? '')) write({ [field('speed')]: speed === '' ? DELETE : speed });
+            return true;
+          }}
+        />
+
         <div>
           <span className={styles.fieldLabel}>{t.conditions}</span>
           <ul className={styles.editChips}>
@@ -183,6 +201,7 @@ export function NpcEditor({
         <AutoArea key={`notes:${entry.id}`} label={t.notes} value={entry.notes} onCommit={(v) => write({ [field('notes')]: v })} />
 
         <p className={`${styles.hint} ${styles.center}`}>{t.autosave}</p>
+        {entry.creatureId && <NpcCreature creatureId={entry.creatureId} />}
       </div>
       {adding && (
         <AddConditionSheet data={entry.conditions} list={conditionList} onAdd={saveConditions} onClose={() => setAdding(false)} />
@@ -312,10 +331,12 @@ function AutoText({
   required,
   maxChars,
   error,
+  placeholder,
   onCommit,
 }: {
   label: string;
   value: string;
+  placeholder?: string;
   required?: boolean;
   maxChars: number;
   error: string | null;
@@ -331,6 +352,7 @@ function AutoText({
     <Field
       label={label}
       required={required}
+      placeholder={placeholder}
       value={d.draft}
       maxChars={maxChars}
       error={error}
