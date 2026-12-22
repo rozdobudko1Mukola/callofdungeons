@@ -160,13 +160,13 @@
   padding: var(--space-2) var(--space-6) var(--space-6);
 }
 
-/* The empty state and the full-screen error stand in the middle, not at the left edge. */
-.wide .main:not(.grid) {
+/* The full-screen error stands in the middle, not at the left edge. */
+.wide .main:not(.grid, .fill) {
   justify-content: center;
   align-items: center;
 }
 
-.wide .main:not(.grid) > * {
+.wide .main:not(.grid, .fill) > * {
   width: 100%;
   max-width: var(--service-col-max);
 }

@@ -752,3 +752,49 @@ describe('combat preparation (0.4, 149, 150, 167)', () => {
     expect(screen.queryByRole('button', { name: 'Додати в бій' })).toBeNull();
   });
 });
+
+describe('Temporary HP of a player in the queue (0.5.1, decision 222)', () => {
+  const sheetWithTemp = (temp: number) => {
+    const sheet = newPublicSheet();
+    sheet.system.hp.data.temp = temp;
+    return ready(sheet);
+  };
+
+  it('FX5-10, FX5-11, FX5-12: «+5» after the maximum, live, gone at 0; the bar ignores it; kept from the cache', () => {
+    setup(started());
+    data.publicSheets.ch_arin = sheetWithTemp(5);
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    const card = () => screen.getAllByTestId('queue-card')[0]!;
+    expect(card()).toHaveTextContent('ХП 24 / 31 +5');
+    expect(within(card()).getByRole('button', { name: /^Арін, .*ХП 24 \/ 31, тимчасові ХП: 5, КЗ 16/ })).toBeInTheDocument();
+    expect(card().querySelector('i')).toHaveStyle({ width: '77%' });
+    // No sheet yet: nothing extra.
+    expect(screen.getAllByTestId('queue-card')[1]!).not.toHaveTextContent('+');
+
+    data.publicSheets.ch_arin = sheetWithTemp(3);
+    act(() => push());
+    expect(card()).toHaveTextContent('ХП 24 / 31 +3');
+    // Master offline: the last known value from the cache.
+    data.publicSheets.ch_arin = { ...sheetWithTemp(3), fromCache: true };
+    act(() => push());
+    expect(card()).toHaveTextContent('+3');
+
+    data.publicSheets.ch_arin = sheetWithTemp(0);
+    act(() => push());
+    expect(card()).not.toHaveTextContent('+');
+    expect(within(card()).getByRole('button', { name: /^Арін, / }).getAttribute('aria-label')).not.toContain('тимчасові');
+  });
+
+  it('FX5-13: the player is removed from the campaign, the sheet is denied — the card goes, no error', () => {
+    setup(started());
+    data.publicSheets.ch_arin = sheetWithTemp(5);
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    data.publicSheets.ch_arin = { status: 'error', error: new Error('permission-denied') };
+    act(() => push());
+    expect(screen.getAllByTestId('queue-card')).toHaveLength(2);
+    setup(started(), [['borin', 'Борін']]);
+    act(() => push());
+    expect(screen.getAllByTestId('queue-card')).toHaveLength(1);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});

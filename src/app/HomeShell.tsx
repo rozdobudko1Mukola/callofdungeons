@@ -22,6 +22,8 @@ type Props = {
   bottomOnPortrait?: boolean;
   /** The children are cards: a grid on tablet and desktop (3 columns, portrait 2). */
   grid?: boolean;
+  /** The empty state: the whole work area on tablet and desktop (219). */
+  fill?: boolean;
   busy?: boolean;
   /** Toast standing right above the pinned action(s) and the bottom menu. */
   toast?: ReactNode;
@@ -32,7 +34,7 @@ type Props = {
  * profile circle, the list, the pinned action and the bottom menu
  * «Кампанії» / «Персонажі».
  */
-export function HomeShell({ title, banners, children, actions, bottomOnPortrait, grid, busy, toast }: Props) {
+export function HomeShell({ title, banners, children, actions, bottomOnPortrait, grid, fill, busy, toast }: Props) {
   const session = useSession();
   const name = session.status === 'signedIn' && session.profile.status === 'ready' ? session.profile.profile.displayName : '';
   const letter = Array.from(name.trim())[0]?.toUpperCase() ?? '';
@@ -65,7 +67,7 @@ export function HomeShell({ title, banners, children, actions, bottomOnPortrait,
         </Link>
       </header>
       {banners && <div className={styles.banners}>{banners}</div>}
-      <main className={`${styles.main} ${grid ? styles.grid : ''}`} aria-busy={busy || undefined}>
+      <main className={`${styles.main} ${grid ? styles.grid : ''} ${fill ? styles.fill : ''}`} aria-busy={busy || undefined}>
         {children}
       </main>
       {toast && <div className={styles.toastSlot}>{toast}</div>}

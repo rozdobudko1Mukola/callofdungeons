@@ -8,15 +8,21 @@ type Props = {
   text?: string;
   /** Actions in the centre of the empty state (DESIGN_SYSTEM розд. 7). */
   children?: ReactNode;
+  /**
+   * On tablet and desktop the frame takes the whole work area of the screen
+   * (219): text up to the service column, buttons as wide as their text in one
+   * row. The shell gives the width (`fill` of HomeShell and CampaignShell).
+   */
+  fill?: boolean;
 };
 
 /**
  * Empty state: frame with corner masonry, the vault with steps, title, one
  * sentence and the actions (DESIGN_SYSTEM розд. 6–7, spec розд. 20 v20).
  */
-export function EmptyState({ title, text, children }: Props) {
+export function EmptyState({ title, text, children, fill }: Props) {
   return (
-    <section className={styles.frame} aria-labelledby={title ? 'empty-title' : undefined}>
+    <section className={`${styles.frame} ${fill ? styles.fill : ''}`} aria-labelledby={title ? 'empty-title' : undefined}>
       <CornerOrnament className={styles.cornerStart} />
       <CornerOrnament position="end" className={styles.cornerEnd} />
       <EmptyVault />

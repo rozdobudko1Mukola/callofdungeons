@@ -37,6 +37,10 @@
   cursor: pointer;
 }
 
+.addButton {
+  flex: none;
+}
+
 .nextButton {
   min-height: calc(var(--tap-min) + var(--space-1));
 }
@@ -436,18 +440,27 @@ button.ini {
 }
 
 .queueColumn {
-  position: relative;
   flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   width: var(--tablet-left-col);
+}
+
+.queueScroll {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
 
-.queueColumn .fabRow {
-  position: sticky;
-  right: auto;
-  bottom: var(--space-4);
-  left: auto;
-  margin-top: calc(-1 * (var(--tap-min) + var(--space-3)));
+/* No round «+» here (221): no room kept for it. */
+.queueScroll .queue {
+  padding-bottom: 0;
+}
+
+.undoRow {
+  flex: none;
+  display: flex;
 }
 
 .panel {
@@ -878,14 +891,11 @@ button.ini {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  /* Room so the «+» never covers the last card (63). */
-  padding: var(--space-6) var(--space-6) calc(var(--tap-min) + var(--space-3) + var(--space-6));
+  padding: var(--space-6);
 }
 
-.whoColumn .fabRow {
-  right: var(--space-6);
-  bottom: var(--space-4);
-  left: var(--space-6);
+.whoColumn .undoRow {
+  padding: var(--space-2) var(--space-6) var(--space-4);
 }
 
 .whoStack {
@@ -893,7 +903,14 @@ button.ini {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  /* Phone: room so the «+» never covers the last card (63). */
   padding-bottom: calc(var(--tap-min) + var(--space-3) + var(--space-6));
+}
+
+@media (min-width: 768px) {
+  .whoStack {
+    padding-bottom: 0;
+  }
 }
 
 .whoHead {

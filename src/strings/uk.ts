@@ -341,12 +341,15 @@ export const uk = {
     hp: 'ХП',
     ac: 'КЗ',
     zeroHp: '0 ХП',
+    /** Screen reader for «+5» after the maximum (222). */
+    tempHp: (n: number) => `тимчасові ХП: ${n}`,
     hpLabel: (percent: number) => `ХП ${percent}%`,
     online: 'онлайн',
     offline: 'не в мережі',
     imposed: 'накладений',
     menu: (name: string) => `Меню: ${name}`,
     add: 'Додати в бій',
+    addShort: 'Додати', // «+ Додати» in the header (221)
     offlineLead: 'Немає мережі.',
     offlineText: 'Бій зберігається на пристрої й надішлеться, коли мережа повернеться. Гравців показано за останнім відомим станом.',
     // Card menu (49, 53, 56).

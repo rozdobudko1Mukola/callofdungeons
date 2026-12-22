@@ -30,7 +30,7 @@ import { DEFAULT_CONDITIONS } from '../../domain/sheet';
 import { uk } from '../../strings/uk';
 import { ReadSheetView } from '../ReadSheet/ReadSheetScreen';
 import { BeforeFight } from './BeforeFight';
-import { AddToCombat, CombatFab, useRemoved, type AddStep, type RemovedState } from './CombatAdd';
+import { AddButton, AddToCombat, CombatFab, UndoRow, useRemoved, type AddStep, type RemovedState } from './CombatAdd';
 import { CardMenuSheet, EndSheet, StatesSheet } from './CombatSheets';
 import { NpcEditor } from './NpcEditor';
 import { NpcQueueCard, PlayerQueueCard } from './QueueCard';
@@ -265,7 +265,7 @@ function Running({
     />
   );
 
-  const fab = <CombatFab state={state} removed={removed} onAdd={() => setSheet({ kind: 'add' })} />;
+  const add = () => setSheet({ kind: 'add' });
 
   return (
     <CampaignShell
@@ -275,6 +275,7 @@ function Running({
       sub={sub}
       actions={
         <>
+          {tablet && <AddButton onAdd={add} />}
           <button type="button" className={styles.iconButton} aria-label={t.sort} onClick={sort}>
             <ArrowDownWideNarrow aria-hidden="true" />
           </button>
@@ -310,7 +311,7 @@ function Running({
           )}
         </>
       }
-      fab={tablet ? undefined : fab}
+      fab={!tablet && <CombatFab state={state} removed={removed} onAdd={add} />}
     >
       <p className="visually-hidden" aria-live="polite">
         {announce}
@@ -318,8 +319,8 @@ function Running({
       {tablet ? (
         <div className={styles.split}>
           <div className={styles.queueColumn}>
-            {queueList}
-            {fab}
+            <div className={styles.queueScroll}>{queueList}</div>
+            <UndoRow state={state} removed={removed} />
           </div>
           <section className={styles.panel} aria-label={t.panel}>
             {panelEntry?.kind === 'npc' ? (

@@ -34,6 +34,8 @@ export type CampaignShellProps = {
   grid?: boolean;
   /** Two columns that scroll on their own (settings, combat without a fight; decision 147). */
   split?: boolean;
+  /** The empty state: the whole work area on tablet and desktop (219). */
+  fill?: boolean;
 };
 
 /**
@@ -57,13 +59,14 @@ export function CampaignShell({
   fab,
   wide,
   split,
+  fill,
 }: CampaignShellProps) {
   // Decision 50: a marker on «Бій» while a combat runs; from the device cache offline.
   // No marker in preparation (decision 149).
   const combat = useCombat(active ? campaignId : null);
   const running = combat.status === 'ready' && combat.data.phase !== 'prep';
   return (
-    <div className={`${styles.shell} ${grid || wide || split ? '' : styles.column}`}>
+    <div className={`${styles.shell} ${fill ? styles.filled : ''} ${grid || wide || split || fill ? '' : styles.column}`}>
       <header className={styles.header}>
         <Link to={back?.to ?? paths.campaigns} className={styles.back} aria-label={back?.label ?? uk.dashboard.back}>
           <ArrowLeft aria-hidden="true" />
@@ -76,7 +79,7 @@ export function CampaignShell({
       </header>
       {toolbar && <div className={styles.toolbar}>{toolbar}</div>}
       {banners && <div className={styles.banners}>{banners}</div>}
-      <main className={`${styles.main} ${grid ? styles.grid : ''} ${split ? styles.split : ''}`} aria-busy={busy || undefined}>
+      <main className={`${styles.main} ${grid ? styles.grid : ''} ${split ? styles.split : ''} ${fill ? styles.fill : ''}`} aria-busy={busy || undefined}>
         {children}
       </main>
       {footer && <div className={styles.footer}>{footer}</div>}
