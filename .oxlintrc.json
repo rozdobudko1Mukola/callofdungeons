@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y"],
+  "categories": { "correctness": "error" },
+  "env": { "browser": true, "es2024": true, "node": true },
+  "ignorePatterns": ["dist", "docs", ".claude", ".agents"],
+  "rules": {
+    // Bugs we want to hear about even if a category changes.
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "jsx-a11y/no-autofocus": "error",
+    // `const { name, ...rest } = x` is how a key is left out.
+    "eslint/no-unused-vars": ["error", { "ignoreRestSiblings": true }],
+
+    // Advice on how to write React, not bugs: working screens would be rewritten (decision 230).
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "react/immutability": "off",
+    // role="status", "group", "region" on our blocks are correct and tested.
+    "jsx-a11y/prefer-tag-over-role": "off"
+  }
+}

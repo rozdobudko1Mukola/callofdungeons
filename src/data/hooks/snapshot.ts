@@ -57,7 +57,7 @@ export function useDocSnapshot<T>(
       },
       (error) => setState({ key, value: { status: 'error', error } }),
     );
-    // `ref` and `parse` are rebuilt every render; `key` names the target.
+    // oxlint-disable-next-line react/exhaustive-deps -- `ref` and `parse` are rebuilt every render; `key` names the target.
   }, [key]);
 
   return state.key === key ? state.value : { status: 'loading' };
@@ -93,6 +93,7 @@ export function useQuerySnapshot<T>(
       },
       (error) => setState({ key, value: { status: 'error', error } }),
     );
+    // oxlint-disable-next-line react/exhaustive-deps -- `q` and `parse` are rebuilt every render; `key` names the target.
   }, [key]);
 
   return state.key === key ? state.value : { status: 'loading' };

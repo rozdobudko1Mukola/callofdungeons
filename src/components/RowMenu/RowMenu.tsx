@@ -72,7 +72,7 @@ function Popover({ title, anchor, onClose, children }: Props) {
     panel.current?.focus({ preventScroll: true });
     window.addEventListener('resize', put);
     return () => window.removeEventListener('resize', put);
-    // Placed once per opening and when the window changes.
+    // oxlint-disable-next-line react/exhaustive-deps -- Placed once per opening and when the window changes.
   }, []);
 
   useEffect(() => {

@@ -118,7 +118,7 @@ export function BottomSheet({ title, sub, headerActions, onClose, children, init
       openSheets.splice(openSheets.indexOf(self), 1);
       opener?.focus?.();
     };
-    // Runs once per opening.
+    // oxlint-disable-next-line react/exhaustive-deps -- Once per opening: a second run would move the focus.
   }, []);
 
   return (

@@ -170,6 +170,7 @@ export function AddSheet({
   return (
     <BottomSheet title={t.add} onClose={onClose}>
       {ADD_SOURCES.map((source) => (
+        // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- The name is `source.label` inside.
         <button
           key={source.id}
           type="button"

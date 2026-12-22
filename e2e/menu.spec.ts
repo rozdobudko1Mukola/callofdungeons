@@ -14,7 +14,7 @@ test('MENU-E1 (схема 23, 28B): code, «Зберегти копію» downlo
   await expect(page.getByRole('heading', { level: 1, name: 'Арін' })).toBeVisible();
   const id = page.url().split('/').at(-1)!;
   const character = await readDoc(request, `characters/${id}`);
-  const code = (character?.fields.characterCode as { stringValue: string }).stringValue;
+  const code = (character!.fields.characterCode as { stringValue: string }).stringValue;
 
   await page.getByRole('button', { name: 'Меню листа' }).click();
   const menu = page.getByRole('dialog', { name: 'Арін' });

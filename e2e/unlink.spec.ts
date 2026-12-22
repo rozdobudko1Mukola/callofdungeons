@@ -33,8 +33,8 @@ async function playerWithCharacter(page: Page, request: APIRequestContext, baseU
   await expect(page.getByRole('heading', { level: 1, name: 'Арін' })).toBeVisible();
   const id = page.url().split('/').at(-1)!;
   const character = await readDoc(request, `characters/${id}`);
-  const code = (character?.fields.characterCode as { stringValue: string }).stringValue;
-  const uid = (character?.fields.ownerUid as { stringValue: string }).stringValue;
+  const code = (character!.fields.characterCode as { stringValue: string }).stringValue;
+  const uid = (character!.fields.ownerUid as { stringValue: string }).stringValue;
   await page.getByRole('button', { name: 'На головний екран' }).click();
   return { email, uid, id, code };
 }

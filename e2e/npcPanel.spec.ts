@@ -46,7 +46,7 @@ async function goblins(page: Page, request: APIRequestContext, baseURL: string, 
 async function onServer(request: APIRequestContext, campaignId: string, id: string) {
   const doc = await readDoc(request, `campaigns/${campaignId}/combat/current`);
   type Value = { stringValue?: string; integerValue?: string; mapValue?: { fields?: Record<string, Value> } };
-  const npc = (doc?.fields as Record<string, Value>).participants?.mapValue?.fields?.[id]?.mapValue?.fields;
+  const npc = (doc!.fields as Record<string, Value>).participants?.mapValue?.fields?.[id]?.mapValue?.fields;
   return { name: npc?.name?.stringValue, hp: Number(npc?.hp?.integerValue), ac: Number(npc?.ac?.integerValue) };
 }
 

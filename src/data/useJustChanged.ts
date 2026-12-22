@@ -28,7 +28,7 @@ function useLit(key: string, detect: () => string[]): Set<string> {
         }, JUST_CHANGED_MS),
       );
     }
-    // `key` stands for the input of `detect`.
+    // oxlint-disable-next-line react/exhaustive-deps -- `key` stands for the input of `detect`, rebuilt every render.
   }, [key]);
 
   useEffect(() => {
