@@ -168,15 +168,16 @@ for (const part of ['desktop and tablet', 'phone'] as const)
   };
   const check = async (tag: string) => {
     for (const name of ['Арін', 'Борін', 'Віра']) expect((await values(card(name))).inside, `${tag} ${name}`).toBe(true);
+    // Heights to 0.005 px: a box is a float (96 or 95.99998), the smallest step of the layout is 1/64 px.
     const before = (await box(card('Арін'))).height;
     await arin.setSummary({ hp: --hp, hpMax: 40, speed: 9 });
     const label = card('Арін').getByText('· щойно змінилось');
     await expect(label).toBeVisible();
-    expect((await box(card('Арін'))).height, tag).toBe(before);
+    expect((await box(card('Арін'))).height, tag).toBeCloseTo(before, 2);
     expect((await values(card('Арін'))).inside, `${tag} lit`).toBe(true);
     await shot(page, tag);
     await expect(label).toHaveCount(0, { timeout: 8_000 });
-    expect((await box(card('Арін'))).height, tag).toBe(before);
+    expect((await box(card('Арін'))).height, tag).toBeCloseTo(before, 2);
   };
   if (part !== 'phone') {
     expect(await values(card('Арін'))).toEqual({ oneLine: true, wholeBelow: false, inside: true });
