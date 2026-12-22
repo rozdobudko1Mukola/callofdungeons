@@ -1,0 +1,296 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-22T18:00:00Z"
+ },
+ "title": "Екрани 0.8",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1. Гравець, увесь шлях (натискайте)",
+   "is_interactive": true
+  },
+  "WeaponCard.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2. Картка в «Грі»",
+   "is_interactive": true
+  },
+  "WeaponCardBow.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3. Картка: арбалет",
+   "is_interactive": true
+  },
+  "WeaponCardBare.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4. Лише назва",
+   "is_interactive": true
+  },
+  "WeaponEmptyPlay.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5. Порожній блок, «Гра»",
+   "is_interactive": true
+  },
+  "WeaponNarrow.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 360,
+   "h": 740,
+   "title": "6. Найвужчий телефон, 360 px",
+   "is_interactive": true
+  },
+  "WeaponBuild.dc.html": {
+   "x": 0,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "7. «Збірка»: список",
+   "is_interactive": true
+  },
+  "WeaponCardBuild.dc.html": {
+   "x": 470,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "8. Картка в «Збірці»",
+   "is_interactive": true
+  },
+  "WeaponMenuRows.dc.html": {
+   "x": 940,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "9. ВІДХИЛЕНО: меню ⋯ у рядку",
+   "is_interactive": true
+  },
+  "WeaponMenu.dc.html": {
+   "x": 1410,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "10. ВІДХИЛЕНО: меню відкрито",
+   "is_interactive": true
+  },
+  "WeaponToast.dc.html": {
+   "x": 1880,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "11. Видалено, можна повернути",
+   "is_interactive": true
+  },
+  "WeaponEmptyBuild.dc.html": {
+   "x": 2350,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "12. Порожній блок, «Збірка»",
+   "is_interactive": true
+  },
+  "WeaponLimit.dc.html": {
+   "x": 2820,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "13. 30 одиниць зброї",
+   "is_interactive": true
+  },
+  "WeaponOffline.dc.html": {
+   "x": 3290,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "14. Без мережі",
+   "is_interactive": true
+  },
+  "WeaponForm.dc.html": {
+   "x": 0,
+   "y": 2520,
+   "w": 390,
+   "h": 844,
+   "title": "15. Нова зброя",
+   "is_interactive": true
+  },
+  "WeaponFormProps.dc.html": {
+   "x": 470,
+   "y": 2520,
+   "w": 390,
+   "h": 844,
+   "title": "16. Форма нижче: властивості",
+   "is_interactive": true
+  },
+  "WeaponFormError.dc.html": {
+   "x": 940,
+   "y": 2520,
+   "w": 390,
+   "h": 844,
+   "title": "17. Порожня назва",
+   "is_interactive": true
+  },
+  "WeaponFormLeave.dc.html": {
+   "x": 1410,
+   "y": 2520,
+   "w": 390,
+   "h": 844,
+   "title": "18. Вийти без збереження?",
+   "is_interactive": true
+  },
+  "WeaponFormGone.dc.html": {
+   "x": 1880,
+   "y": 2520,
+   "w": 390,
+   "h": 844,
+   "title": "19. Видалено на іншому пристрої",
+   "is_interactive": true
+  },
+  "ResPlay.dc.html": {
+   "x": 0,
+   "y": 3780,
+   "w": 390,
+   "h": 844,
+   "title": "20. Рівні кнопки в «Грі»",
+   "is_interactive": true
+  },
+  "ResEdit.dc.html": {
+   "x": 470,
+   "y": 3780,
+   "w": 390,
+   "h": 844,
+   "title": "21. Натиснули на число",
+   "is_interactive": true
+  },
+  "ResNarrow.dc.html": {
+   "x": 940,
+   "y": 3780,
+   "w": 360,
+   "h": 740,
+   "title": "22. 360 px",
+   "is_interactive": true
+  },
+  "DesktopPlay.dc.html": {
+   "x": 0,
+   "y": 5040,
+   "w": 1280,
+   "h": 800,
+   "title": "23. Десктоп: «Гра»",
+   "is_interactive": true
+  },
+  "DesktopCard.dc.html": {
+   "x": 1360,
+   "y": 5040,
+   "w": 1280,
+   "h": 800,
+   "title": "24. Картка в «Збірці»",
+   "is_interactive": true
+  },
+  "DesktopForm.dc.html": {
+   "x": 2720,
+   "y": 5040,
+   "w": 1280,
+   "h": 800,
+   "title": "25. Форма",
+   "is_interactive": true
+  },
+  "TabletBuild.dc.html": {
+   "x": 4080,
+   "y": 5040,
+   "w": 768,
+   "h": 1024,
+   "title": "26. Планшет вертикально",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "WeaponCard.dc.html",
+  "WeaponCardBow.dc.html",
+  "WeaponCardBare.dc.html",
+  "WeaponEmptyPlay.dc.html",
+  "WeaponNarrow.dc.html",
+  "WeaponBuild.dc.html",
+  "WeaponCardBuild.dc.html",
+  "WeaponMenuRows.dc.html",
+  "WeaponMenu.dc.html",
+  "WeaponToast.dc.html",
+  "WeaponEmptyBuild.dc.html",
+  "WeaponLimit.dc.html",
+  "WeaponOffline.dc.html",
+  "WeaponForm.dc.html",
+  "WeaponFormProps.dc.html",
+  "WeaponFormError.dc.html",
+  "WeaponFormLeave.dc.html",
+  "WeaponFormGone.dc.html",
+  "ResPlay.dc.html",
+  "ResEdit.dc.html",
+  "ResNarrow.dc.html",
+  "DesktopPlay.dc.html",
+  "DesktopCard.dc.html",
+  "DesktopForm.dc.html",
+  "TabletBuild.dc.html"
+ ],
+ "notes": {
+  "n1": {
+   "x": 0,
+   "y": -240,
+   "text": "0.8 · Блок «Зброя», телефон",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "n2": {
+   "x": 0,
+   "y": 1020,
+   "text": "0.8 · «Зброя» у «Збірці»",
+   "kind": "title1",
+   "maxW": 3680
+  },
+  "n3": {
+   "x": 0,
+   "y": 2280,
+   "text": "0.8 · Форма зброї й стани",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "n4": {
+   "x": 0,
+   "y": 3540,
+   "text": "0.8 · «Ресурс ±» у «Грі»",
+   "kind": "title1",
+   "maxW": 1300
+  },
+  "n5": {
+   "x": 0,
+   "y": 4800,
+   "text": "0.8 · Десктоп і планшет",
+   "kind": "title1",
+   "maxW": 4848
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Поклик Підземелля",
+   "namespace": "tavern",
+   "artifact": "https://claude.ai/artifact/FPTj9eXNVWNuWSyF5atv3M",
+   "version": null,
+   "copiedAt": "2026-12-22T18:00:00Z"
+  }
+ ]
+}
