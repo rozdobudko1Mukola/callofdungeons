@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Кроки для гравця й майстра</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&amp;family=Manrope:wght@500;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14110e}
+.S *{box-sizing:border-box;margin:0}.S button{font:700 15px/20px Manrope,system-ui,sans-serif;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid #7a6a56;background:#28221c;color:#f2eadf;cursor:pointer}.S button[aria-pressed=true]{background:#3a2d12;border-color:#e6a94e;color:#e6a94e}.S button:focus-visible{outline:2px solid #f5cf7a;outline-offset:2px}
+</style>
+</helmet>
+<div class="S" style="color:#f2eadf;font:500 15px/23px Manrope,system-ui,sans-serif;display:flex;flex-direction:column;gap:16px">
+<div role="group" aria-label="Хто ви за столом" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button type="button" aria-pressed="{{ p }}" onClick="{{ toP }}">Гравець</button><button type="button" aria-pressed="{{ m }}" onClick="{{ toM }}">Майстер</button></div>
+<ol style="list-style:none;padding:0;display:flex;flex-direction:column"><sc-for list="{{ steps }}" as="s" hint-placeholder-count="6"><li style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:12px 0;border-top:{{ s.line }}"><span aria-hidden="true" style="width:36px;height:36px;border-radius:10px;border:1px solid #7a6a56;display:grid;place-items:center;font-weight:800;color:#e6a94e">{{ s.n }}</span><div><p style="font-size:16px;font-weight:700">{{ s.t }}</p><p style="color:#b9ad9c">{{ s.d }}</p></div></li></sc-for></ol>
+<div style="border:1px solid #3e362d;border-radius:16px;padding:14px;background:#1d1915;display:flex;flex-direction:column;gap:10px"><p style="font-size:16px;font-weight:700">Щоб відкривати, як застосунок</p><div role="group" aria-label="Ваш пристрій" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><sc-for list="{{ devs }}" as="d" hint-placeholder-count="3"><button type="button" aria-pressed="{{ d.on }}" onClick="{{ d.go }}" style="font-size:13px;line-height:17px;padding:6px 4px">{{ d.t }}</button></sc-for></div><p role="status" style="color:#b9ad9c">{{ dev }}</p></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":860}}'>
+const P=[['Увійдіть','Через Google або поштою й паролем.'],['Візьміть персонажа','На вкладці «Персонажі» натисніть «Взяти готового» або «Створити персонажа».'],['Скажіть код майстрові','Відкрийте лист, меню ≡ угорі. Там код персонажа, 8 символів.'],['Грайте','У «Грі» змінюєте ХП, слоти й запаси. Майстер бачить ваші ХП і стани сам.'],['Підлаштуйте лист','У «Збірці» додаєте, пересуваєте й прибираєте блоки. Це можна робити будь-коли.']];
+const M=[['Створіть кампанію','Увійдіть, вкладка «Кампанії», кнопка «Створити кампанію».'],['Додайте гравців','Унизу «Кампанія» → «Гравці кампанії» → «Додати персонажа за кодом». Код каже гравець. Тут потрібен інтернет.'],['Підготуйте бій','Унизу «Бій» → «Підготувати бій». Далі «+ Додати» (на телефоні «+») → «З бестіарію». Десять істот для прикладу там уже є.'],['Впишіть ініціативу','Гравці кидають кубик і кажуть число, ви пишете його в картку. Потім «Почати бій».'],['Ведіть чергу','«Наступний хід» передає хід. ХП істот знімаєте ви, свої ХП — гравці.'],['Покажіть істоту','Відкрийте її картку й натисніть «Показати гравцям». Ваших нотаток вони не побачать.']];
+const D=[['iPhone, iPad','Відкрийте сайт у Safari, натисніть «Поділитися» і додайте сайт на головний екран.'],['Android','Відкрийте сайт у Chrome, меню ⋮, установіть або додайте на головний екран.'],['Ноутбук','У Chrome чи Edge натисніть значок установлення праворуч в адресному рядку.']];
+class Component extends DCLogic {
+state={m:this.props.who==='master',d:0};
+renderVals(){const {m,d}=this.state;return {p:m?'false':'true',m:m?'true':'false',toP:()=>this.setState({m:false}),toM:()=>this.setState({m:true}),steps:(m?M:P).map((x,i)=>({n:i+1,t:x[0],d:x[1],line:i?'1px solid #3e362d':'0'})),devs:D.map((x,i)=>({t:x[0],on:i===d?'true':'false',go:()=>this.setState({d:i})})),dev:D[d][1]}}
+}
+</script>
+</body>
+</html>

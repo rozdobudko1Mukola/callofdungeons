@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Як користуватися</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&amp;family=Manrope:wght@500;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14110e}
+.U *{box-sizing:border-box;min-width:0;scrollbar-width:thin;scrollbar-color:#7a6a56 transparent}.U h1,.U p{margin:0}.U .ib{width:44px;height:44px;padding:0;border:0;background:transparent;color:#f2eadf;display:grid;place-items:center;cursor:pointer}.U .ln{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:0 14px;border:0;border-top:1px solid #3e362d;background:transparent;color:#f2eadf;font:700 15px/20px Manrope,system-ui,sans-serif;text-align:left;cursor:pointer}.U button:focus-visible{outline:2px solid #f5cf7a;outline-offset:-2px}
+</style>
+</helmet>
+<div class="U" style="width:{{ w }}px;height:{{ h }}px;overflow:hidden;background:#14110e;color:#f2eadf;font:500 15px/22px Manrope,system-ui,sans-serif;display:flex;flex-direction:column">
+<sc-if value="{{ prof }}" hint-placeholder-val="{{ false }}"><header style="flex:none;min-height:64px;display:flex;align-items:center;gap:4px;padding:8px;border-bottom:1px solid #3e362d"><button type="button" class="ib" aria-label="Назад" onClick="{{ none }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"></path></svg></button><h1 style="font:700 24px/28px Alegreya,Georgia,serif">Профіль</h1></header><main style="flex:1;overflow-y:auto;padding:16px;width:100%;max-width:592px;margin:0 auto;display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:12px"><span style="width:56px;height:56px;border-radius:99px;background:#28221c;border:1px solid #7a6a56;display:grid;place-items:center;font-weight:800;font-size:22px">Г</span><div><p style="font-size:16px;font-weight:700">Гравець</p><p style="color:#b9ad9c;font-size:13px">name@example.com · вхід поштою</p></div></div><div style="border:1px solid #3e362d;border-radius:16px;background:#1d1915;padding:14px"><p style="font-size:13px;font-weight:700;color:#b9ad9c;padding-bottom:6px">Ім'я</p><div style="height:48px;border:1px solid #7a6a56;border-radius:10px;background:#28221c;display:flex;align-items:center;padding:0 12px;font-size:16px">Гравець</div><p style="font-size:13px;line-height:18px;color:#b9ad9c;padding-top:6px">Зберігається автоматично. Ім'я бачать майстри й гравці ваших кампаній</p></div><div style="border:1px solid #3e362d;border-radius:16px;background:#1d1915;overflow:hidden"><button type="button" class="ln" style="border-top:0" onClick="{{ toHow }}"><span style="flex:1">Як користуватися</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b9ad9c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button><button type="button" class="ln"><span style="flex:1">Джерела</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b9ad9c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button></div><button type="button" class="ln" style="border:1px solid #7a6a56;border-radius:10px;min-height:48px;justify-content:center;background:#28221c">Вийти</button><p style="font-size:13px;color:#b9ad9c;text-align:center">Персонажі й кампанії лишаються в акаунті</p></main></sc-if>
+<sc-if value="{{ how }}" hint-placeholder-val="{{ true }}"><header style="flex:none;min-height:64px;display:flex;align-items:center;gap:4px;padding:8px;border-bottom:1px solid #3e362d"><button type="button" class="ib" aria-label="Назад" onClick="{{ toProf }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"></path></svg></button><h1 style="font:700 24px/28px Alegreya,Georgia,serif">Як користуватися</h1></header><main style="flex:1;overflow-y:auto;padding:16px;width:100%;max-width:688px;margin:0 auto;display:flex;flex-direction:column;gap:20px"><dc-import name="Steps" who="{{ who }}" hint-size="100%,760px"></dc-import><p lang="en" style="font-size:13px;line-height:18px;color:#b9ad9c;border-top:1px solid #3e362d;padding-top:16px;overflow-wrap:anywhere">This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.</p></main></sc-if></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"who":{"editor":"enum","options":["player","master"],"default":"player"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state={v:this.props.start||'how'};
+renderVals(){const p=this.props;return {w:+(p.w||390),h:+(p.h||844),prof:this.state.v==='prof',how:this.state.v==='how',who:p.who||'player',none:()=>{},toHow:()=>this.setState({v:'how'}),toProf:()=>this.setState({v:'prof'})}}
+}
+</script>
+</body>
+</html>

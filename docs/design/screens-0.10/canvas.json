@@ -1,0 +1,618 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-22T22:20:00Z"
+ },
+ "title": "Екрани 0.10",
+ "launch": {
+  "view": "canvas",
+  "page": "sheets"
+ },
+ "pages": [
+  {
+   "id": "sheets",
+   "name": "1. Листи персонажів"
+  },
+  {
+   "id": "pick",
+   "name": "2. Взяти готового"
+  },
+  {
+   "id": "login",
+   "name": "3. Вхід"
+  },
+  {
+   "id": "landing",
+   "name": "4. Лендінг"
+  },
+  {
+   "id": "howto",
+   "name": "5. Як користуватися"
+  },
+  {
+   "id": "parts",
+   "name": "Частини"
+  }
+ ],
+ "boards": {
+  "HeroRatybor.dc.html": {
+   "page": "sheets",
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1. Ратибор: лист (гортайте вкладки)",
+   "is_interactive": true
+  },
+  "HeroDornar.dc.html": {
+   "page": "sheets",
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2. Дорнар: лист (гортайте вкладки)",
+   "is_interactive": true
+  },
+  "HeroAeliria.dc.html": {
+   "page": "sheets",
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3. Аелірія: лист (гортайте вкладки)",
+   "is_interactive": true
+  },
+  "HeroMirko.dc.html": {
+   "page": "sheets",
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4. Мірко: лист (гортайте вкладки)",
+   "is_interactive": true
+  },
+  "CalcRatybor.dc.html": {
+   "page": "sheets",
+   "x": 0,
+   "y": 964,
+   "w": 390,
+   "h": 1260,
+   "title": "Ратибор: звідки кожне число"
+  },
+  "CalcDornar.dc.html": {
+   "page": "sheets",
+   "x": 470,
+   "y": 964,
+   "w": 390,
+   "h": 1440,
+   "title": "Дорнар: звідки кожне число"
+  },
+  "CalcAeliria.dc.html": {
+   "page": "sheets",
+   "x": 940,
+   "y": 964,
+   "w": 390,
+   "h": 1440,
+   "title": "Аелірія: звідки кожне число"
+  },
+  "CalcMirko.dc.html": {
+   "page": "sheets",
+   "x": 1410,
+   "y": 964,
+   "w": 390,
+   "h": 1400,
+   "title": "Мірко: звідки кожне число"
+  },
+  "HeroTablet.dc.html": {
+   "page": "sheets",
+   "x": 1960,
+   "y": 0,
+   "w": 820,
+   "h": 1180,
+   "title": "5. Дорнар: вертикальний планшет",
+   "is_interactive": true
+  },
+  "HeroDesktop.dc.html": {
+   "page": "sheets",
+   "x": 2860,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "6. Аелірія: ноутбук",
+   "is_interactive": true
+  },
+  "HeroSkills.dc.html": {
+   "page": "sheets",
+   "x": 1960,
+   "y": 1300,
+   "w": 390,
+   "h": 1900,
+   "title": "7. Аелірія: навички й рятунки разом",
+   "is_interactive": true
+  },
+  "HeroSkillsDesk.dc.html": {
+   "page": "sheets",
+   "x": 2430,
+   "y": 1300,
+   "w": 1280,
+   "h": 800,
+   "title": "8. Мірко: навички на ноутбуці",
+   "is_interactive": true
+  },
+  "Heroes.dc.html": {
+   "page": "pick",
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1. Персонажі, увесь шлях (натискайте)",
+   "is_interactive": true
+  },
+  "HeroesEmpty.dc.html": {
+   "page": "pick",
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2. Порожній список",
+   "is_interactive": true
+  },
+  "Pick.dc.html": {
+   "page": "pick",
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3. Вибір із чотирьох",
+   "is_interactive": true
+  },
+  "PickMarked.dc.html": {
+   "page": "pick",
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4. Прийшли з лендінгу: Аелірію позначено",
+   "is_interactive": true
+  },
+  "PickNone.dc.html": {
+   "page": "pick",
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5. Нікого не вибрано",
+   "is_interactive": true
+  },
+  "PickBusy.dc.html": {
+   "page": "pick",
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6. Створюємо",
+   "is_interactive": true
+  },
+  "PickError.dc.html": {
+   "page": "pick",
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "7. Помилка",
+   "is_interactive": true
+  },
+  "PickOffline.dc.html": {
+   "page": "pick",
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "8. Без мережі",
+   "is_interactive": true
+  },
+  "Taken.dc.html": {
+   "page": "pick",
+   "x": 3760,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "9. Узято: лист у «Грі»",
+   "is_interactive": true
+  },
+  "HeroesDesktop.dc.html": {
+   "page": "pick",
+   "x": 0,
+   "y": 964,
+   "w": 1280,
+   "h": 800,
+   "title": "10. Персонажі: ноутбук",
+   "is_interactive": true
+  },
+  "PickDesktop.dc.html": {
+   "page": "pick",
+   "x": 1360,
+   "y": 964,
+   "w": 1280,
+   "h": 800,
+   "title": "11. Вибір: ноутбук",
+   "is_interactive": true
+  },
+  "PickTablet.dc.html": {
+   "page": "pick",
+   "x": 2720,
+   "y": 964,
+   "w": 820,
+   "h": 1180,
+   "title": "12. Вибір: вертикальний планшет",
+   "is_interactive": true
+  },
+  "Login.dc.html": {
+   "page": "login",
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1. Вхід (натискайте)",
+   "is_interactive": true
+  },
+  "LoginWrong.dc.html": {
+   "page": "login",
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2. Не підійшло",
+   "is_interactive": true
+  },
+  "LoginFields.dc.html": {
+   "page": "login",
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3. Перевірка полів",
+   "is_interactive": true
+  },
+  "LoginBusy.dc.html": {
+   "page": "login",
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4. Входимо",
+   "is_interactive": true
+  },
+  "LoginOffline.dc.html": {
+   "page": "login",
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5. Без мережі",
+   "is_interactive": true
+  },
+  "LoginGoogle.dc.html": {
+   "page": "login",
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6. Помилка Google",
+   "is_interactive": true
+  },
+  "LoginBlocked.dc.html": {
+   "page": "login",
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "7. Google недоступний",
+   "is_interactive": true
+  },
+  "LoginInapp.dc.html": {
+   "page": "login",
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "8. Вбудований браузер",
+   "is_interactive": true
+  },
+  "LoginMany.dc.html": {
+   "page": "login",
+   "x": 3760,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "9. Забагато спроб",
+   "is_interactive": true
+  },
+  "Signup.dc.html": {
+   "page": "login",
+   "x": 0,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "10. Створити акаунт",
+   "is_interactive": true
+  },
+  "SignupShort.dc.html": {
+   "page": "login",
+   "x": 470,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "11. Короткий пароль",
+   "is_interactive": true
+  },
+  "SignupTaken.dc.html": {
+   "page": "login",
+   "x": 940,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "12. Пошта вже має акаунт",
+   "is_interactive": true
+  },
+  "Forgot.dc.html": {
+   "page": "login",
+   "x": 1410,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "13. Забули пароль",
+   "is_interactive": true
+  },
+  "ForgotSent.dc.html": {
+   "page": "login",
+   "x": 1880,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "14. Лист надіслано",
+   "is_interactive": true
+  },
+  "ForgotLimit.dc.html": {
+   "page": "login",
+   "x": 2350,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "15. Листи закінчилися",
+   "is_interactive": true
+  },
+  "LoginDesktop.dc.html": {
+   "page": "login",
+   "x": 2820,
+   "y": 964,
+   "w": 1280,
+   "h": 800,
+   "title": "16. Вхід: ноутбук",
+   "is_interactive": true
+  },
+  "Main.dc.html": {
+   "page": "landing",
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 5280,
+   "title": "1. Лендінг: ноутбук (натискайте)",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "LandTablet.dc.html": {
+   "page": "landing",
+   "x": 1360,
+   "y": 0,
+   "w": 820,
+   "h": 5430,
+   "title": "2. Лендінг: вертикальний планшет",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "LandPhone.dc.html": {
+   "page": "landing",
+   "x": 2260,
+   "y": 0,
+   "w": 390,
+   "h": 6500,
+   "title": "3. Лендінг: телефон",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Preview.dc.html": {
+   "page": "landing",
+   "x": 2730,
+   "y": 0,
+   "w": 1200,
+   "h": 630,
+   "title": "4. Картинка для посилань у месенджерах"
+  },
+  "Steps.dc.html": {
+   "page": "landing",
+   "x": 2730,
+   "y": 750,
+   "w": 390,
+   "h": 860,
+   "title": "Частина: кроки",
+   "is_interactive": true
+  },
+  "Profile.dc.html": {
+   "page": "howto",
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1. Профіль: новий рядок",
+   "is_interactive": true
+  },
+  "Help.dc.html": {
+   "page": "howto",
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2. Гравець",
+   "is_interactive": true
+  },
+  "HelpMaster.dc.html": {
+   "page": "howto",
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 1180,
+   "title": "3. Майстер",
+   "is_interactive": true
+  },
+  "HelpDesktop.dc.html": {
+   "page": "howto",
+   "x": 1410,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "4. Ноутбук",
+   "is_interactive": true
+  },
+  "Sheet.dc.html": {
+   "page": "parts",
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Лист",
+   "is_interactive": true
+  },
+  "Tab.dc.html": {
+   "page": "parts",
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Вкладка листа",
+   "is_interactive": true
+  },
+  "Calc.dc.html": {
+   "page": "parts",
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 1440,
+   "title": "Розрахунок"
+  }
+ },
+ "order": [
+  "HeroRatybor.dc.html",
+  "HeroDornar.dc.html",
+  "HeroAeliria.dc.html",
+  "HeroMirko.dc.html",
+  "CalcRatybor.dc.html",
+  "CalcDornar.dc.html",
+  "CalcAeliria.dc.html",
+  "CalcMirko.dc.html",
+  "HeroTablet.dc.html",
+  "HeroDesktop.dc.html",
+  "HeroSkills.dc.html",
+  "HeroSkillsDesk.dc.html",
+  "Heroes.dc.html",
+  "HeroesEmpty.dc.html",
+  "Pick.dc.html",
+  "PickMarked.dc.html",
+  "PickNone.dc.html",
+  "PickBusy.dc.html",
+  "PickError.dc.html",
+  "PickOffline.dc.html",
+  "Taken.dc.html",
+  "HeroesDesktop.dc.html",
+  "PickDesktop.dc.html",
+  "PickTablet.dc.html",
+  "Login.dc.html",
+  "LoginWrong.dc.html",
+  "LoginFields.dc.html",
+  "LoginBusy.dc.html",
+  "LoginOffline.dc.html",
+  "LoginGoogle.dc.html",
+  "LoginBlocked.dc.html",
+  "LoginInapp.dc.html",
+  "LoginMany.dc.html",
+  "Signup.dc.html",
+  "SignupShort.dc.html",
+  "SignupTaken.dc.html",
+  "Forgot.dc.html",
+  "ForgotSent.dc.html",
+  "ForgotLimit.dc.html",
+  "LoginDesktop.dc.html",
+  "Main.dc.html",
+  "LandTablet.dc.html",
+  "LandPhone.dc.html",
+  "Preview.dc.html",
+  "Steps.dc.html",
+  "Profile.dc.html",
+  "Help.dc.html",
+  "HelpMaster.dc.html",
+  "HelpDesktop.dc.html",
+  "Sheet.dc.html",
+  "Tab.dc.html",
+  "Calc.dc.html"
+ ],
+ "notes": {
+  "n1": {
+   "page": "sheets",
+   "x": 0,
+   "y": -240,
+   "text": "0.10 · Готові персонажі: листи на затвердження",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "n2": {
+   "page": "pick",
+   "x": 0,
+   "y": -240,
+   "text": "0.10 · «Взяти готового персонажа»",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "n3": {
+   "page": "login",
+   "x": 0,
+   "y": -240,
+   "text": "0.10 · Вхід поштою й паролем",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "n4": {
+   "page": "landing",
+   "x": 0,
+   "y": -240,
+   "text": "0.10 · Лендінг: ноутбук, планшет, телефон",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "n5": {
+   "page": "howto",
+   "x": 0,
+   "y": -240,
+   "text": "0.10 · «Як користуватися»",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "n6": {
+   "page": "parts",
+   "x": 0,
+   "y": -240,
+   "text": "Частини, з яких складено екрани (не для перегляду)",
+   "kind": "title1",
+   "maxW": 4000
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Поклик Підземелля",
+   "namespace": "tavern",
+   "artifact": "https://claude.ai/artifact/FPTj9eXNVWNuWSyF5atv3M",
+   "version": null,
+   "copiedAt": "2026-12-22T22:20:00Z"
+  }
+ ]
+}

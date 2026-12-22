@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Вхід</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&amp;family=Manrope:wght@500;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14110e}
+.G *{box-sizing:border-box;min-width:0}.G h1,.G p{margin:0}
+.G button{font:700 15px/20px Manrope,system-ui,sans-serif;min-height:48px;border-radius:10px;border:1px solid #7a6a56;background:#28221c;color:#f2eadf;cursor:pointer;padding:0 16px}.G .main{background:#e6a94e;border-color:#e6a94e;color:#1a1208}.G .link{border-color:transparent;background:transparent;color:#e6a94e;min-height:44px;padding:0 8px}.G button:disabled{border-color:#3e362d;background:#1d1915;color:#8c8172;cursor:default}
+.G button:focus-visible,.G input:focus-visible{outline:2px solid #f5cf7a;outline-offset:2px}
+.G label{font-size:13px;line-height:18px;font-weight:700;color:#b9ad9c}.G input{width:100%;height:48px;border:1px solid #7a6a56;border-radius:10px;background:#28221c;color:#f2eadf;font:500 16px/22px Manrope,system-ui,sans-serif;padding:0 12px}.G input[aria-invalid=true]{border:2px solid #ef6b55}
+.G .f{display:flex;flex-direction:column;gap:6px}.G .cap{font-size:13px;line-height:18px;color:#b9ad9c}.G .er{font-size:13px;line-height:18px;font-weight:700;color:#ef6b55}
+.G .band{display:flex;gap:10px;padding:12px;border-radius:10px;background:#28221c;border:1px solid #7a6a56}.G .bad{border-color:#ef6b55}.G .band svg{flex:none;margin-top:1px}
+</style>
+</helmet>
+<div class="G" style="width:{{ w }}px;height:{{ h }}px;position:relative;overflow:hidden;background:#14110e;color:#f2eadf;font:500 15px/22px Manrope,system-ui,sans-serif">
+<svg width="100%" height="140" aria-hidden="true" style="position:absolute;left:0;bottom:0"><defs><pattern id="lb" width="40" height="24" patternUnits="userSpaceOnUse"><path d="M0 .75H40M0 12.750H40M20 0V12M0 12V24M40 12V24" stroke="#3e362d" stroke-width="1.5" fill="none"></path></pattern><linearGradient id="lf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop><stop offset=".6" stop-color="#fff"></stop></linearGradient><mask id="lm"><rect width="100%" height="140" fill="url(#lf)"></rect></mask></defs><rect width="100%" height="140" fill="url(#lb)" mask="url(#lm)"></rect></svg>
+<main style="position:relative;height:100%;overflow-y:auto;max-width:392px;margin:0 auto;padding:24px 16px 88px;display:flex;flex-direction:column;gap:14px;justify-content:{{ jc }}">
+<sc-if value="{{ brand }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div style="position:relative;width:140px;height:108px"><svg width="140" height="120" viewBox="40 70 140 120" fill="none" stroke="#3e362d" stroke-width="1.5" aria-hidden="true" style="position:absolute;inset:0"><path d="M40 190V140a70 70 0 0 1 140 0v50M58 190V140a52 52 0 0 1 104 0v50M40 140h18M162 140h18M50 105l14 10M170 105l-14 10M77 80l9 14M143 80l-9 14M110 70v18"></path></svg><svg width="72" height="72" viewBox="0 0 100 100" fill="none" stroke="#e6a94e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:34px;top:36px"><path d="M14 88H86M22 88V44a28 28 0 0 1 56 0v44M34 88V48a16 16 0 0 1 32 0v40M37 81h26M41 74h18M45 67h10"></path><path d="M45 11h10l-2 10h-6z" fill="#e6a94e" stroke="none"></path></svg></div><h1 style="font:700 24px/28px Alegreya,Georgia,serif">Поклик Підземелля</h1></div></sc-if>
+<sc-if value="{{ title }}" hint-placeholder-val="{{ false }}"><h1 style="font:700 26px/32px Alegreya,Georgia,serif;text-align:center">{{ title }}</h1></sc-if>
+
+<sc-if value="{{ band }}" hint-placeholder-val="{{ false }}"><div class="{{ bandCls }}" role="alert"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ bandInk }}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16.500h.01M12 3 2 20h20z"></path></svg><span>{{ band }}</span></div></sc-if>
+
+<sc-if value="{{ google }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ inapp }}" hint-placeholder-val="{{ false }}"><div class="band" style="flex-direction:column;gap:8px"><span>Вхід через Google тут може не спрацювати. Відкрийте сторінку в Safari або Chrome чи увійдіть поштою.</span><button type="button" onClick="{{ copy }}" style="min-height:44px">{{ copyT }}</button></div></sc-if>
+<sc-if value="{{ gbtn }}" hint-placeholder-val="{{ true }}"><button type="button" disabled="{{ off }}" onClick="{{ gGo }}" style="background:#131314;border-color:#8e918f;color:#e3e3e3;opacity:{{ gop }};border-radius:16px;display:flex;align-items:center;justify-content:center;gap:12px"><span aria-hidden="true" style="width:18px;height:18px;border-radius:99px;border:2px solid #8e918f"></span>Увійти через Google</button></sc-if>
+<sc-if value="{{ gnote }}" hint-placeholder-val="{{ false }}"><p class="cap" style="border:1px dashed #7a6a56;border-radius:10px;padding:13px;text-align:center">{{ gnote }}</p></sc-if>
+<sc-if value="{{ gwait }}" hint-placeholder-val="{{ false }}"><p class="cap" role="status" style="text-align:center">Завершіть вхід у вікні Google</p></sc-if>
+<div style="display:flex;align-items:center;gap:12px" class="cap"><span style="flex:1;height:1px;background:#3e362d"></span>або<span style="flex:1;height:1px;background:#3e362d"></span></div></sc-if>
+
+<sc-if value="{{ form }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ band2 }}" hint-placeholder-val="{{ false }}"><div class="{{ bandCls }}" role="alert"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ bandInk }}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16.500h.01M12 3 2 20h20z"></path></svg><span>{{ band2 }}</span></div></sc-if>
+<div class="f"><label for="em">Пошта</label><input id="em" type="email" autocomplete="username" value="{{ em }}" disabled="{{ busy }}" aria-invalid="{{ emBad }}" onInput="{{ onEm }}"><sc-if value="{{ emErr }}" hint-placeholder-val="{{ false }}"><p class="er" role="alert">{{ emErr }}</p></sc-if><sc-if value="{{ emHint }}" hint-placeholder-val="{{ false }}"><p class="cap">Перевірте адресу: на неї прийде лист, якщо забудете пароль</p></sc-if></div>
+<sc-if value="{{ pass }}" hint-placeholder-val="{{ true }}"><div class="f"><label for="pw">Пароль</label><div style="position:relative"><input id="pw" type="{{ pwType }}" autocomplete="{{ pwAuto }}" value="{{ pw }}" disabled="{{ busy }}" aria-invalid="{{ pwBad }}" onInput="{{ onPw }}" style="padding-right:52px"><button type="button" aria-label="{{ eyeT }}" onClick="{{ eye }}" style="position:absolute;right:2px;top:2px;width:44px;min-height:44px;padding:0;border:0;background:transparent;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ eyeIc }}"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div><sc-if value="{{ pwErr }}" hint-placeholder-val="{{ false }}"><p class="er" role="alert">{{ pwErr }}</p></sc-if><sc-if value="{{ pwHint }}" hint-placeholder-val="{{ false }}"><p class="cap">Щонайменше 8 символів</p></sc-if></div></sc-if>
+<button type="button" class="main" disabled="{{ lock }}" onClick="{{ go }}">{{ goT }}</button></sc-if>
+
+<sc-if value="{{ sent }}" hint-placeholder-val="{{ false }}"><div class="band"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b9ad9c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"></path></svg><span role="status">Якщо акаунт із цією поштою є, ми надіслали лист. Перевірте також «Спам»</span></div><p class="cap">Лист на {{ em }}. Задайте новий пароль за посиланням у ньому й поверніться сюди.</p><button type="button" disabled="{{ true }}">Надіслати ще раз · 0:48</button></sc-if>
+
+<sc-if value="{{ inLinks }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-wrap:wrap;justify-content:space-between"><button type="button" class="link" onClick="{{ toUp }}">Створити акаунт</button><button type="button" class="link" onClick="{{ toFg }}">Забули пароль?</button></div></sc-if>
+<sc-if value="{{ upLinks }}" hint-placeholder-val="{{ false }}"><p style="text-align:center;color:#b9ad9c">Уже маєте акаунт? <button type="button" class="link" onClick="{{ toIn }}">Увійти</button></p></sc-if>
+<sc-if value="{{ fgLinks }}" hint-placeholder-val="{{ false }}"><button type="button" class="link" onClick="{{ toIn }}">Повернутися до входу</button></sc-if>
+</main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["in","wrong","fields","many","google","busy","gwait","offline","blocked","inapp","up","upErr","taken","forgot","sent","limit"],"default":"in"},"$preview":{"width":390,"height":844}}'>
+const E='name@example.com',S={in:{},wrong:{em:E,pw:'пароль12',band:'Пошта або пароль не підходять. Якщо ви входили через Google, скористайтеся кнопкою вище',bad:1,low:1},fields:{em:'name.example.com',emErr:'Перевірте адресу: бракує знака @',pwErr:'Введіть пароль'},many:{em:E,pw:'пароль12',band:'Забагато спроб. Зачекайте кілька хвилин або задайте новий пароль',bad:1,low:1},google:{band:'Не вдалося увійти через Google. Спробуйте ще раз або увійдіть поштою',bad:1},busy:{em:E,pw:'пароль12',busy:1},gwait:{busy:1,gwait:1},offline:{em:E,off:1,band:'Вхід потребує інтернету. Підключіться й спробуйте ще раз'},blocked:{gnote:'Вхід через Google зараз недоступний. Увійдіть поштою'},inapp:{inapp:1},up:{v:'up'},upErr:{v:'up',em:E,pw:'гоблін',pwErr:'Щонайменше 8 символів'},taken:{v:'up',em:E,pw:'пароль12',band:'Акаунт із цією поштою вже є. Увійдіть паролем або через Google',bad:1},forgot:{v:'fg',em:E},sent:{v:'fg',em:E,sent:1},limit:{v:'fg',em:E,band:'Листи на сьогодні закінчилися. Спробуйте завтра або увійдіть через Google',bad:1}};
+class Component extends DCLogic {
+constructor(p){super(p);this.state={v:'in',em:'',pw:'',show:false,...S[p.start||'in']}}
+to(v){this.setState({v,low:0,band:'',emErr:'',pwErr:'',sent:0,busy:0})}
+go(){const s=this.state,em=s.em.trim(),emErr=!em?'Введіть пошту':!em.includes('@')?'Перевірте адресу: бракує знака @':'',pwErr=s.v==='fg'?'':s.v==='up'?(s.pw.length<8?'Щонайменше 8 символів':''):(!s.pw?'Введіть пароль':'');if(emErr||pwErr)return this.setState({emErr,pwErr,band:''});if(s.v==='fg')return this.setState({sent:1,band:'',emErr:''});this.setState({busy:1,emErr:'',pwErr:'',band:''})}
+componentWillUnmount(){clearTimeout(this.t)}
+renderVals(){const s=this.state,p=this.props,v=s.v,off=!!s.off,busy=!!s.busy;
+return {w:+(p.w||390),h:+(p.h||844),jc:'center',brand:v==='in',title:v==='up'?'Створити акаунт':v==='fg'?'Забули пароль?':'',band:s.low?'':s.band||'',band2:s.low?s.band||'':'',gop:busy?'.45':'1',bandCls:s.bad?'band bad':'band',bandInk:s.bad?'#ef6b55':'#b9ad9c',google:v==='in',inapp:!!s.inapp,copyT:s.cp?'Скопійовано':'Скопіювати посилання',copy:()=>{this.setState({cp:1});this.t=setTimeout(()=>this.setState({cp:0}),2000)},gbtn:!s.gnote&&!off,gnote:off?'Вхід через Google потребує мережі':s.gnote||'',gwait:!!s.gwait,gGo:()=>this.setState({busy:1,gwait:1,band:''}),off:busy,
+form:!(v==='fg'&&s.sent),em:s.em,pw:s.pw,busy,onEm:e=>this.setState({em:e.target.value,emErr:''}),onPw:e=>this.setState({pw:e.target.value,pwErr:''}),emErr:s.emErr||'',emBad:s.emErr?'true':'false',emHint:v==='up'&&!s.emErr,pass:v!=='fg',pwErr:s.pwErr||'',pwBad:s.pwErr?'true':'false',pwHint:v==='up'&&!s.pwErr,pwType:s.show?'text':'password',pwAuto:v==='up'?'new-password':'current-password',eye:()=>this.setState({show:!s.show}),eyeT:s.show?'Сховати пароль':'Показати пароль',eyeIc:'M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z'+(s.show?'M3 3l18 18':''),
+lock:off||busy,go:()=>this.go(),goT:busy&&!s.gwait?(v==='up'?'Створюємо…':'Входимо…'):v==='up'?'Створити акаунт':v==='fg'?'Надіслати лист':'Увійти',sent:v==='fg'&&!!s.sent,inLinks:v==='in',upLinks:v==='up',fgLinks:v==='fg',toUp:()=>this.to('up'),toFg:()=>this.to('fg'),toIn:()=>this.to('in')}}
+}
+</script>
+</body>
+</html>
