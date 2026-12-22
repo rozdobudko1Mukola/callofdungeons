@@ -10,7 +10,6 @@ export const uk = {
   },
   screens: {
     login: 'Вхід',
-    loginName: 'Як вас звати?',
     campaigns: 'Кампанії',
     characters: 'Персонажі',
     newCampaign: 'Нова кампанія',
@@ -41,55 +40,57 @@ export const uk = {
   // Spec розд. 17, wireframes 14–15, «Екрани 0.1» група 1.
   // Texts marked «not in spec» are proposals listed in the PR.
   login: {
-    tagline: 'Лист персонажа й дашборд майстра',
     or: 'або',
     emailLabel: 'Пошта',
     emailPlaceholder: 'name@example.com',
-    sendLink: 'Надіслати посилання для входу',
-    sending: 'Надсилаємо…', // not in spec
-    noPasswords: 'Паролів немає: вхід за посиланням з листа',
+    passwordLabel: 'Пароль',
+    showPassword: 'Показати пароль',
+    hidePassword: 'Сховати пароль',
+    signIn: 'Увійти',
+    signingIn: 'Входимо…',
+    toSignUp: 'Створити акаунт',
+    toForgot: 'Забули пароль?',
     errEmailNoAt: 'Перевірте адресу: бракує знака @',
-    errEmailEmpty: 'Введіть пошту', // not in spec
-    errEmailInvalid: 'Перевірте адресу пошти', // not in spec
-    errSend: 'Не вдалося надіслати посилання. Спробуйте ще раз', // not in spec
+    errEmailEmpty: 'Введіть пошту',
+    errEmailInvalid: 'Перевірте адресу пошти', // not in spec: an address Firebase refuses
+    errPasswordEmpty: 'Введіть пароль',
+    errWrong: 'Пошта або пароль не підходять. Якщо ви входили через Google, скористайтеся кнопкою вище',
+    errTooMany: 'Забагато спроб. Зачекайте кілька хвилин або задайте новий пароль',
+    errSignIn: 'Не вдалося увійти. Спробуйте ще раз', // not in spec: any other failure
     offline: 'Вхід потребує інтернету. Підключіться й спробуйте ще раз',
     googleOffline: 'Вхід через Google потребує мережі',
     googleUnavailable: 'Вхід через Google зараз недоступний. Увійдіть поштою',
-    googleSigningIn: 'Входимо…',
     googleHint: 'Завершіть вхід у вікні Google',
     googleError: 'Не вдалося увійти через Google. Спробуйте ще раз або увійдіть поштою',
     googleLoading: 'Завантажуємо кнопку Google', // screen reader only, not in spec
-    // 15A
-    sentTitle: 'Перевірте пошту',
-    sentText: (email: string) => `Ми надіслали посилання на ${email}. Відкрийте його на цьому пристрої`,
-    sentSpam: 'Не бачите листа? Перевірте теку «Спам»', // wording not in spec
+    // Built-in browser of a messenger (266)
+    inApp: 'Вхід через Google тут може не спрацювати. Відкрийте сторінку в Safari або Chrome чи увійдіть поштою',
+    copyLink: 'Скопіювати посилання',
+    linkCopied: 'Скопійовано',
+  },
+  signUp: {
+    title: 'Створити акаунт',
+    emailHint: 'Перевірте адресу: на неї прийде лист, якщо забудете пароль',
+    passwordRule: 'Щонайменше 8 символів',
+    submit: 'Створити акаунт',
+    creating: 'Створюємо…',
+    haveAccount: 'Уже маєте акаунт?',
+    signIn: 'Увійти',
+    errTaken: 'Акаунт із цією поштою вже є. Увійдіть паролем або через Google',
+    errTooMany: 'Забагато спроб. Зачекайте кілька хвилин', // not in spec
+    errOther: 'Не вдалося створити акаунт. Спробуйте ще раз', // not in spec
+  },
+  forgot: {
+    title: 'Забули пароль?',
+    submit: 'Надіслати лист',
+    sending: 'Надсилаємо…', // not in spec
+    sent: 'Якщо акаунт із цією поштою є, ми надіслали лист. Перевірте також «Спам»',
+    sentTo: (email: string) => `Лист на ${email}. Задайте новий пароль за посиланням у ньому й поверніться сюди.`,
     resend: 'Надіслати ще раз',
     resendIn: (time: string) => `Надіслати ще раз · ${time}`,
-    changeEmail: 'Змінити пошту',
-    // Completing a link
-    completing: 'Входимо…',
-    errLinkNetwork: "Не вдалося увійти: немає зв'язку. Відкрийте посилання ще раз, коли з'явиться інтернет", // not in spec
-    // Sign-in link, sign in only after a tap (0.2.1, decision 77)
-    linkTitle: (email: string) => `Увійти як ${email}`,
-    errSwitch: 'Не вдалося змінити акаунт. Спробуйте ще раз', // not in spec
-    // 15D
-    linkFailedTitle: 'Посилання не спрацювало',
-    linkFailedText: 'Посилання вже використано або застаріло. Можливо, його відкрила ваша поштова служба. Надішліть нове',
-    backToLogin: 'Повернутися до входу',
-    // 15E
-    confirmTitle: 'Підтвердьте пошту',
-    confirmText: 'Посилання відкрито на іншому пристрої. Введіть пошту, на яку його надіслали', // not in spec
-    signIn: 'Увійти',
-    errEmailMismatch: 'Ця пошта не збігається з тією, на яку надіслано посилання', // not in spec
-  },
-  // 15C
-  loginName: {
-    title: 'Як вас звати?',
-    seenByOthers: '(бачитимуть інші)',
-    next: 'Далі',
-    saving: 'Зберігаємо…', // not in spec
-    errEmpty: "Введіть ім'я",
-    errSave: "Не вдалося зберегти ім'я. Спробуйте ще раз", // not in spec
+    back: 'Повернутися до входу',
+    errLimit: 'Листи на сьогодні закінчилися. Спробуйте завтра або увійдіть через Google',
+    errOther: 'Не вдалося надіслати лист. Спробуйте ще раз', // not in spec
   },
   // Home screen (spec розд. 16, «Екрани 0.1» група 2: 16, 17).
   home: {
@@ -524,7 +525,9 @@ export const uk = {
     nameOffline: "Ім'я можна змінити, коли з'явиться мережа",
     email: 'Пошта',
     method: 'Спосіб входу',
-    methods: { google: 'Google', email: 'Посилання на пошту' }, // «Посилання на пошту»: not in spec
+    methods: { google: 'Google', email: 'Пошта й пароль' }, // «Пошта й пароль»: not in spec
+    /** The name of a new account without a Google name (265). */
+    defaultName: 'Гравець',
     sources: 'Джерела',
     sourcesWhat: 'Приклади істот і заклять.', // before the line about the changes (0.7)
     offlineLead: 'Немає мережі.',

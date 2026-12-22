@@ -8,8 +8,8 @@ import { UnlinkNotices } from './UnlinkNotices';
 import styles from './RequireSession.module.css';
 
 /**
- * Guard for every screen except sign-in and «not found»: no session → login;
- * signed in without a profile → «Як вас звати?» (15C).
+ * Guard for every screen except sign-in and «not found»: no session → login.
+ * Signed in without a profile: loading, SessionProvider is creating it.
  */
 export default function RequireSession() {
   const session = useSession();
@@ -20,8 +20,7 @@ export default function RequireSession() {
   }
   if (session.status === 'signedIn') {
     const { profile } = session;
-    // `unknown`: offline and not cached; let the user in, the server answer
-    // will redirect if the profile really is missing.
+    // `unknown`: offline and not cached; let the user in.
     if (profile.status === 'ready' || profile.status === 'unknown') {
       return (
         <>
@@ -30,7 +29,6 @@ export default function RequireSession() {
         </>
       );
     }
-    if (profile.status === 'missing') return <Navigate to={paths.loginName} replace />;
     if (profile.status === 'error') {
       return (
         <main className={styles.screen}>

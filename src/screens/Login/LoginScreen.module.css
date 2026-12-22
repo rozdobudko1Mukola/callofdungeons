@@ -1,4 +1,4 @@
-/* Shared by the sign-in screens (14, 15A–15E) and «Як вас звати?» (15C). */
+/* «Вхід», «Створити акаунт», «Забули пароль?» (spec/login.md). */
 .screen {
   display: flex;
   flex-direction: column;
@@ -25,32 +25,14 @@
   color: var(--ink);
 }
 
-/* «Увійти як <пошта>»: a long email ends in an ellipsis; screen readers get the full text. */
-.truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.title {
+  text-align: center;
 }
 
-/* Bottom-sheet warning «Вийти без мережі?» on «Увійти як …». */
-.confirm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+.title:focus {
+  outline: none;
 }
 
-.confirm p {
-  margin: 0;
-}
-
-.buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
-  margin-top: var(--space-1);
-}
-
-.tagline,
 .hint {
   font: var(--text-caption);
   color: var(--ink-muted);
@@ -58,11 +40,6 @@
 
 .hint {
   text-align: center;
-}
-
-.text {
-  font: var(--text-body);
-  color: var(--ink);
 }
 
 .form {
@@ -108,16 +85,73 @@
   text-align: center;
 }
 
-.googleProgress {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
+/* A sign-in by password is going on (268). */
+.off {
+  opacity: 0.45;
 }
 
-.progressTitle {
-  font: var(--text-button);
+/* Built-in browser of a messenger (266). */
+.inApp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.inApp p {
+  margin: 0;
+}
+
+.address {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.eye {
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
   color: var(--ink);
+}
+
+.eye:disabled {
+  color: var(--ink-faint);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.haveAccount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+}
+
+.letterIcon {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+  color: var(--ink-muted);
+}
+
+.sentTo {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
 }
 
 .divider {
@@ -158,7 +192,9 @@
 
 /* Text never sits on bare ornament lines: it keeps the page background. */
 .onOrnament .appName,
-.onOrnament .tagline,
+.onOrnament .title,
+.onOrnament .haveAccount,
+.onOrnament .sentTo,
 .onOrnament .hint,
 .onOrnament .divider span {
   background: var(--bg);

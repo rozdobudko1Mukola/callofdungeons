@@ -25,6 +25,22 @@
   font-size: 16px;
 }
 
+/* The button lies over the right end of the input, the text stops before it. */
+.withTrailing {
+  position: relative;
+  display: grid;
+}
+
+.withTrailing .input {
+  padding-right: calc(var(--tap-min) + var(--space-2));
+}
+
+.withTrailing > button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+
 .input::placeholder {
   color: var(--ink-muted);
 }

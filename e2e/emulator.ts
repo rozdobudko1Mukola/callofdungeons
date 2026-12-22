@@ -7,57 +7,64 @@ export function uniqueEmail(tag: string) {
   return `${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
 }
 
-/**
- * Sign-in link for `email` as the app would receive it (latest code): the
- * app's continue URL (with `email`, 0.1.1) plus the link's parameters.
- * `withEmail: false` drops the email, as in links sent before 0.1.1.
- */
-export async function signInLink(
-  request: APIRequestContext,
-  baseURL: string,
-  email: string,
-  { withEmail = true }: { withEmail?: boolean } = {},
-) {
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const res = await request.get(`${AUTH}/oobCodes`);
-    const { oobCodes } = (await res.json()) as {
-      oobCodes: { email: string; oobCode: string; requestType: string; oobLink: string }[];
-    };
-    const code = oobCodes.filter((c) => c.email === email && c.requestType === 'EMAIL_SIGNIN').at(-1);
-    if (code) {
-      const params = `apiKey=demo-api-key&oobCode=${code.oobCode}&mode=signIn&lang=uk`;
-      const continueUrl = new URL(code.oobLink).searchParams.get('continueUrl');
-      if (withEmail && continueUrl?.includes('?')) return `${continueUrl}&${params}`;
-      return `${baseURL}/login?${params}`;
-    }
-    await new Promise((r) => setTimeout(r, 250));
-  }
-  throw new Error(`No sign-in link for ${email}`);
+/** Password of every test account. */
+export const PASSWORD = 'Підземелля-10';
+
+const ACCOUNTS = 'http://localhost:9099/identitytoolkit.googleapis.com/v1/accounts';
+
+/** New account on the Auth emulator, as another device would make it; the profile is not created. */
+export async function createAccount(request: APIRequestContext, email: string, password = PASSWORD) {
+  const res = await request.post(`${ACCOUNTS}:signUp?key=demo-api-key`, { data: { email, password, returnSecureToken: true } });
+  if (!res.ok()) throw new Error(`createAccount: ${res.status()} ${await res.text()}`);
+  return ((await res.json()) as { localId: string }).localId;
 }
 
-/**
- * Opens a sign-in link and confirms «Увійти як …» (0.2.1, decision 77): the
- * code is spent only on «Увійти».
- */
-export async function openSignInLink(page: import('@playwright/test').Page, link: string) {
-  await page.goto(link);
-  await page.getByRole('heading', { level: 1, name: /^Увійти як / }).waitFor();
+/** Accounts with this email on the emulator, with the ways each one signs in. */
+export async function accountsOf(request: APIRequestContext, email: string) {
+  const res = await request.post(`${ACCOUNTS.replace('/accounts', '/projects/demo-callofdungeons/accounts')}:lookup`, {
+    headers: { Authorization: 'Bearer owner' },
+    data: { email: [email] },
+  });
+  if (!res.ok()) throw new Error(`accountsOf: ${res.status()} ${await res.text()}`);
+  const { users = [] } = (await res.json()) as { users?: { localId: string; providerUserInfo?: { providerId: string }[] }[] };
+  return users.map((u) => ({ uid: u.localId, providers: (u.providerUserInfo ?? []).map((p) => p.providerId).sort() }));
+}
+
+/** Letters «new password» the emulator has made for this email. */
+export async function resetLetters(request: APIRequestContext, email: string) {
+  const res = await request.get(`${AUTH}/oobCodes`);
+  const { oobCodes } = (await res.json()) as { oobCodes: { email: string; oobCode: string; requestType: string }[] };
+  return oobCodes.filter((c) => c.email === email && c.requestType === 'PASSWORD_RESET');
+}
+
+/** Sets the password from the letter, as Firebase's own page does. */
+export async function resetPassword(request: APIRequestContext, oobCode: string, newPassword: string) {
+  const res = await request.post(`${ACCOUNTS}:resetPassword?key=demo-api-key`, { data: { oobCode, newPassword } });
+  if (!res.ok()) throw new Error(`resetPassword: ${res.status()} ${await res.text()}`);
+}
+
+/** Fills the sign-in form and presses «Увійти»; does not wait for the answer. */
+export async function fillSignIn(page: import('@playwright/test').Page, email: string, password = PASSWORD) {
+  await page.goto('/login');
+  await page.getByLabel('Пошта').fill(email);
+  await page.getByLabel('Пароль', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Увійти', exact: true }).click();
+}
+
+/** Signs in with the password; ends on «Персонажі». Also a second device of the same account. */
+export async function signIn(page: import('@playwright/test').Page, email: string, password = PASSWORD) {
+  await fillSignIn(page, email, password);
+  await page.waitForURL(/\/characters$/);
 }
 
 const FIRESTORE = 'http://localhost:8080/v1/projects/demo-callofdungeons/databases/(default)/documents';
 
-/** New account through the email link and «Як вас звати?»; ends on «Персонажі». */
-export async function signUp(page: import('@playwright/test').Page, request: APIRequestContext, baseURL: string, name: string) {
+/** New account with a profile named `name`, signed in on this page; ends on «Персонажі». */
+export async function signUp(page: import('@playwright/test').Page, request: APIRequestContext, _baseURL: string, name: string) {
   const email = uniqueEmail('user');
-  await page.goto('/login');
-  await page.getByLabel('Пошта').fill(email);
-  await page.getByRole('button', { name: 'Надіслати посилання для входу' }).click();
-  await page.getByRole('heading', { level: 1, name: 'Перевірте пошту' }).waitFor();
-  await openSignInLink(page, await signInLink(request, baseURL, email));
-  await page.getByRole('textbox', { name: 'Як вас звати?' }).fill(name);
-  await page.getByRole('button', { name: 'Далі' }).click();
-  await page.waitForURL(/\/characters$/);
+  const uid = await createAccount(request, email);
+  await writeDoc(request, `users/${uid}`, { displayName: name, email, createdAt: new Date(), schemaVersion: 1 });
+  await signIn(page, email);
   return email;
 }
 

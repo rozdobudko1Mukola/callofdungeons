@@ -6,7 +6,7 @@ import { createContext, useContext } from 'react';
 export type SessionUser = {
   uid: string;
   email: string | null;
-  /** Name from the sign-in provider (Google); null for email link. */
+  /** Name from the sign-in provider (Google); null for email and password. */
   providerName: string | null;
   /** How the account signs in (profile «Спосіб входу»). */
   method: 'google' | 'email';
@@ -21,7 +21,7 @@ export type UserProfile = {
 
 export type ProfileState =
   | { status: 'loading' }
-  /** The server says there is no `users/{uid}` yet: ask the name (15C). */
+  /** The server says there is no `users/{uid}` yet: it is being created. */
   | { status: 'missing' }
   /** Not in the device cache and no answer from the server yet (offline). */
   | { status: 'unknown' }

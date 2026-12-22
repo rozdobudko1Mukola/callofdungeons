@@ -6,6 +6,8 @@ import styles from './LoginScreen.module.css';
 
 type Props = {
   online: boolean;
+  /** A sign-in by password is going on: Google's button takes no taps. */
+  disabled: boolean;
   onCredential: (idToken: string) => void;
   onClick: () => void;
 };
@@ -16,7 +18,7 @@ type LoadState = 'idle' | 'loading' | 'ready' | 'failed';
  * Slot of the Google button (spec розд. 17, v22). Google's library draws the
  * button; offline or when the library is unavailable a note takes its place.
  */
-export function GoogleSignIn({ online, onCredential, onClick }: Props) {
+export function GoogleSignIn({ online, disabled, onCredential, onClick }: Props) {
   const slotRef = useRef<HTMLDivElement>(null);
   const [load, setLoad] = useState<LoadState>(googleClientId ? 'idle' : 'failed');
   // Latest handlers without re-rendering Google's button on every render.
@@ -55,7 +57,7 @@ export function GoogleSignIn({ online, onCredential, onClick }: Props) {
   else if (load === 'failed') note = uk.login.googleUnavailable;
 
   return (
-    <div className={styles.googleArea}>
+    <div className={disabled ? `${styles.googleArea} ${styles.off}` : styles.googleArea} inert={disabled}>
       {/* Google renders into this node; hidden (not removed) while a note shows. */}
       <div ref={slotRef} className={styles.googleSlot} hidden={note !== null || load !== 'ready'} />
       {note === null && load === 'loading' && (
