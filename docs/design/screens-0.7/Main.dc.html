@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Закляття й свої вкладки</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14110e}
+a{color:#e6a94e}a:hover{color:#c98f37}
+.s *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#7a6a56 transparent}
+.s button,.s input,.s textarea,.s select{font-family:inherit}
+.s button{cursor:pointer}
+.s button:focus-visible,.s input:focus-visible,.s textarea:focus-visible,.s select:focus-visible{outline:2px solid #f5cf7a;outline-offset:-2px}
+.s [role=dialog]:focus{outline:none}
+.s ::placeholder{color:#b9ad9c;opacity:1}
+.s h1,.s h2,.s h3,.s p,.s ul{margin:0;padding:0}
+.s-i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.s-i.l{width:24px;height:24px}.s-i.x{width:16px;height:16px}
+.s-ib{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;background:transparent;color:#b9ad9c;padding:0;flex:none}
+.s-ib.o{border:1px solid #7a6a56;background:#28221c;color:#f2eadf}
+.s-ib[aria-disabled=true]{color:#8c8172;cursor:not-allowed}
+.s-b{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;border:1px solid #e6a94e;background:#e6a94e;color:#1a1208;font-size:15px;line-height:22px;font-weight:700;padding:0 16px}
+.s-b.s{border-color:#7a6a56;background:#28221c;color:#f2eadf}
+.s-b.d{border-color:#ef6b55;background:transparent;color:#ef6b55}
+.s-b.df{border-color:#ef6b55;background:#ef6b55;color:#1a0d0a}
+.s-b[aria-disabled=true]{border-color:#3e362d;background:#1d1915;color:#8c8172;cursor:not-allowed}
+.s-c{font-size:13px;line-height:18px;font-weight:500;color:#b9ad9c}
+.s-c b{color:#f2eadf;font-weight:700}
+.s-l{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#b9ad9c}
+.s-h{font:700 20px/26px Alegreya,Georgia,serif;overflow-wrap:anywhere}
+.s-e{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.s-bl{border:1px dashed #7a6a56;border-radius:16px;background:#1d1915;padding:12px;min-width:0}
+.s-bl.y{border-style:solid}
+.s-tab{min-height:44px;padding:0 12px;border:0;border-bottom:2px solid transparent;background:transparent;color:#b9ad9c;font-size:15px;line-height:22px;font-weight:700;white-space:nowrap;flex:none}
+.s-tab.on{color:#f2eadf;border-bottom-color:#e6a94e}
+.s-row{width:100%;min-height:44px;display:flex;align-items:center;gap:8px;padding:4px 0 4px 4px;border:0;border-top:1px solid #3e362d;background:transparent;color:#f2eadf;font-size:15px;line-height:22px;font-weight:500;text-align:left}
+.s-row:hover{background:#28221c}
+.s-tg{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;border:1px solid #7a6a56;border-radius:6px;color:#f2eadf;font-size:12px;line-height:16px;font-weight:700;flex:none}
+.s-f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.s-in{width:100%;min-height:48px;padding:0 12px;border:1px solid #7a6a56;border-radius:10px;background:#28221c;color:#f2eadf;font-size:16px;line-height:22px;font-weight:500;letter-spacing:0}
+.s-in.er{border:2px solid #ef6b55}
+textarea.s-in{padding:12px;resize:vertical}
+select.s-in{appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23b9ad9c' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.s-ch{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;border:1px solid #7a6a56;border-radius:10px;background:#28221c;color:#f2eadf;font-size:14px;line-height:20px;font-weight:700}
+.s-ch[aria-pressed=true]{border-color:#e6a94e;background:#3a2d12}
+.s-act{width:100%;min-height:48px;display:flex;align-items:center;gap:12px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#f2eadf;font-size:15px;line-height:22px;font-weight:700;text-align:left}
+.s-act:hover{background:#28221c}.s-act.d{color:#ef6b55}
+.s-num{font-size:22px;line-height:26px;font-weight:800;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div class="s" ref="{{ root }}" style="width:{{ w }}px;height:{{ h }}px;box-sizing:border-box;background:#14110e;color:#f2eadf;font-family:Manrope,system-ui,sans-serif;font-size:15px;line-height:22px;font-weight:500;position:relative;overflow:hidden;display:flex;flex-direction:column">
+
+<sc-if value="{{ onSheet }}" hint-placeholder-val="{{ true }}">
+<header style="min-height:64px;flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px 8px 4px">
+<button type="button" class="s-ib" aria-label="Меню листа"><svg class="s-i l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"></path></svg></button>
+<div style="flex:1;min-width:0"><h1 class="s-e" style="font:700 24px/28px Alegreya,Georgia,serif">Мірена</h1><p class="s-c s-e">{{ sub }}</p></div>
+<div role="group" aria-label="Режим листа" style="display:flex;border:1px solid #7a6a56;border-radius:10px;overflow:hidden;flex:none"><button type="button" aria-pressed="{{ isPlay }}" onClick="{{ toPlay }}" style="height:42px;border:0;background:{{ playBg }};color:{{ playInk }};padding:0 14px;font-size:14px;font-weight:700">Гра</button><button type="button" aria-pressed="{{ isBuild }}" onClick="{{ toBuild }}" style="height:42px;border:0;background:{{ buildBg }};color:{{ buildInk }};padding:0 14px;font-size:14px;font-weight:700">Збірка</button></div>
+</header>
+<sc-if value="{{ offline }}" hint-placeholder-val="{{ false }}"><div role="status" style="display:flex;gap:10px;margin:0 16px 8px;padding:8px 12px;border:1px solid #7a6a56;border-radius:10px;background:#28221c;flex:none"><svg class="s-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.off }}"></path></svg><span class="s-c"><b>Без мережі.</b> Зміни зберігаються на пристрої, майстер побачить їх пізніше</span></div></sc-if>
+
+<div style="flex:1;min-height:0;display:grid;grid-template:{{ grid }};border-top:{{ topLine }}">
+<nav aria-label="Вкладки листа" style="grid-area:tabs;min-width:0;border-bottom:1px solid #3e362d">
+<div style="display:flex;align-items:center"><div data-tabs="1" style="flex:1;min-width:0;display:flex;gap:4px;padding:0 {{ tabPad }};overflow-x:auto;scrollbar-width:none">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button type="button" class="{{ t.cls }}" aria-current="{{ t.on }}" onClick="{{ t.pick }}">{{ t.title }}</button><sc-if value="{{ t.menu }}" hint-placeholder-val="{{ false }}"><button type="button" class="s-ib" style="margin-left:-12px" data-tm="1" aria-haspopup="menu" aria-label="{{ t.menuLabel }}" onClick="{{ openTabMenu }}"><svg class="s-i" viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="{{ ic.dots }}"></path></svg></button></sc-if></sc-for></div>
+<sc-if value="{{ isBuild }}" hint-placeholder-val="{{ false }}"><div style="flex:none;padding:0 {{ plusPad }} 0 4px;border-left:1px solid #3e362d"><button type="button" class="s-ib" style="color:{{ plusInk }}" aria-label="Нова вкладка" aria-disabled="{{ tabsFull }}" onClick="{{ newTab }}"><svg class="s-i l" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.plus }}"></path></svg></button></div></sc-if></div>
+<sc-if value="{{ showTabsFull }}" hint-placeholder-val="{{ false }}"><p class="s-c" style="padding:4px 16px 8px;text-align:right">Не більше 10 вкладок</p></sc-if>
+</nav>
+
+<sc-if value="{{ showMain }}" hint-placeholder-val="{{ false }}"><section aria-label="Основна" style="grid-area:{{ mainArea }};min-height:0;overflow-y:auto;padding:16px;border-right:{{ sideLine }};display:flex;flex-direction:column;gap:8px">
+<sc-if value="{{ wide }}" hint-placeholder-val="{{ false }}"><h2 class="s-l" style="padding:4px 0">Основна</h2></sc-if>
+<section class="s-bl y" aria-label="ХП"><h2 class="s-l">ХП</h2><div style="display:flex;align-items:center;gap:8px;margin-top:4px"><button type="button" class="s-ib o" aria-label="Мінус 1 ХП"><svg class="s-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div style="flex:1;text-align:center"><span style="font-size:36px;line-height:40px;font-weight:800">22</span><span class="s-num" style="color:#b9ad9c"> / 27</span></div><button type="button" class="s-ib o" aria-label="Плюс 1 ХП"><svg class="s-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.plus }}"></path></svg></button></div><div style="height:8px;border-radius:99px;background:#3e362d;margin-top:8px"><div style="width:81%;height:8px;border-radius:99px;background:#7fbf6a"></div></div></section>
+<div style="display:grid;grid-template-columns:repeat({{ tileCols }},minmax(0,1fr));gap:8px"><sc-for list="{{ tiles }}" as="x" hint-placeholder-count="4"><div class="s-bl" style="border-radius:10px;padding:8px 4px;text-align:center"><div class="s-l" style="text-transform:none;letter-spacing:0">{{ x.n }}</div><div class="s-num">{{ x.v }}</div></div></sc-for></div>
+<section class="s-bl y" aria-label="Стани" style="display:flex;align-items:center;padding:0 0 0 12px;min-height:46px"><h2 class="s-l" style="flex:1">Стани</h2><button type="button" class="s-b s" style="border:0;background:transparent;color:#b9ad9c">+ стан</button></section>
+<section class="s-bl y" aria-label="Слоти заклять"><h2 class="s-l">Слоти заклять</h2><sc-for list="{{ slots }}" as="x" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:8px;min-height:44px"><span style="flex:1">{{ x.n }}</span><b style="font-weight:800">{{ x.v }}</b></div></sc-for></section>
+<sc-if value="{{ acBack }}" hint-placeholder-val="{{ false }}"><section class="s-bl" aria-label="КЗ" style="display:flex;align-items:center"><h2 class="s-l" style="flex:1">КЗ</h2><span class="s-num">13</span></section></sc-if>
+</section></sc-if>
+
+<sc-if value="{{ showBody }}" hint-placeholder-val="{{ true }}"><main style="grid-area:body;min-width:0;min-height:0;overflow-y:auto;padding:16px {{ bodyPad }};display:flex;flex-direction:column;gap:8px">
+<sc-if value="{{ onlyMain }}" hint-placeholder-val="{{ false }}"><section style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;border:1px solid #3e362d;border-radius:16px;background:#1d1915;text-align:center"><svg width="140" height="96" viewBox="0 0 140 96" fill="none" aria-hidden="true"><path d="{{ ic.vault }}" stroke="#3e362d" stroke-width="1.5"></path><path d="M44 90h52M52 80h36M60 71h20" stroke="#7a6a56" stroke-width="2" stroke-linecap="round"></path><path d="M66 3h8l-1.5 9h-5z" fill="#e6a94e"></path></svg><h2 class="s-h">Інших вкладок немає</h2><p style="max-width:320px;color:#b9ad9c">Додайте вкладку для навичок, заклять чи нотаток.</p><sc-if value="{{ isBuild }}" hint-placeholder-val="{{ true }}"><button type="button" class="s-b" onClick="{{ newTabAny }}">Нова вкладка</button></sc-if><sc-if value="{{ isPlay }}" hint-placeholder-val="{{ false }}"><button type="button" class="s-b" onClick="{{ toBuild }}">Перейти в «Збірку»</button></sc-if></section></sc-if>
+<sc-if value="{{ emptyTab }}" hint-placeholder-val="{{ false }}"><section style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px;border:1px solid #3e362d;border-radius:16px;background:#1d1915;text-align:center"><svg width="140" height="96" viewBox="0 0 140 96" fill="none" aria-hidden="true"><path d="{{ ic.vault }}" stroke="#3e362d" stroke-width="1.5"></path><path d="M44 90h52M52 80h36M60 71h20" stroke="#7a6a56" stroke-width="2" stroke-linecap="round"></path><path d="M66 3h8l-1.5 9h-5z" fill="#e6a94e"></path></svg><h2 class="s-h">{{ emptyTitle }}</h2><p style="color:#b9ad9c">{{ emptyText }}</p><sc-if value="{{ isPlay }}" hint-placeholder-val="{{ false }}"><button type="button" class="s-b" onClick="{{ toBuild }}">Перейти в «Збірку»</button></sc-if></section></sc-if>
+
+<div style="display:grid;grid-template-columns:repeat({{ cols }},minmax(0,1fr));align-items:start;gap:8px;order:2">
+<sc-for list="{{ columns }}" as="col" hint-placeholder-count="1"><div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+<sc-for list="{{ col.blocks }}" as="b" hint-placeholder-count="1"><section class="s-bl" aria-label="{{ b.title }}">
+<sc-if value="{{ isPlay }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:8px;min-height:20px;margin-bottom:8px"><h2 class="s-l s-e" style="flex:1">{{ b.headTitle }}</h2><sc-if value="{{ b.priv }}" hint-placeholder-val="{{ false }}"><svg class="s-i" viewBox="0 0 24 24" role="img" aria-label="Приховано від майстра" style="color:#b9ad9c"><path d="{{ ic.eyeoff }}"></path></svg></sc-if><svg class="s-i" viewBox="0 0 24 24" role="img" aria-label="Статичний: у грі не змінюється" style="color:#b9ad9c"><path d="{{ ic.lock }}"></path></svg><sc-if value="{{ b.long }}" hint-placeholder-val="{{ false }}"><button type="button" class="s-ib" style="margin:-12px -12px -12px -4px" aria-expanded="{{ b.open }}" aria-label="{{ b.foldLabel }}" onClick="{{ b.fold }}"><svg class="s-i" viewBox="0 0 24 24" aria-hidden="true" style="transform:{{ b.turn }}"><path d="m6 9 6 6 6-6"></path></svg></button></sc-if></div></sc-if>
+<sc-if value="{{ isBuild }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;min-height:44px;margin:-4px 0 8px"><button type="button" class="s-ib" style="margin-left:-8px" aria-label="{{ b.moveLabel }}"><svg class="s-i" viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="{{ ic.grip }}"></path></svg></button><h2 class="s-e" style="flex:1;font-size:16px;line-height:22px;font-weight:700">{{ b.headTitle }}</h2><sc-if value="{{ b.priv }}" hint-placeholder-val="{{ false }}"><svg class="s-i" viewBox="0 0 24 24" role="img" aria-label="Приховано від майстра" style="color:#b9ad9c"><path d="{{ ic.eyeoff }}"></path></svg></sc-if><sc-if value="{{ b.long }}" hint-placeholder-val="{{ false }}"><button type="button" class="s-ib" style="margin-left:8px" aria-expanded="{{ b.open }}" aria-label="{{ b.foldLabel }}" onClick="{{ b.fold }}"><svg class="s-i" viewBox="0 0 24 24" aria-hidden="true" style="transform:{{ b.turn }}"><path d="m6 9 6 6 6-6"></path></svg></button></sc-if><button type="button" class="s-ib o" style="margin-left:8px" aria-label="{{ b.setLabel }}"><svg class="s-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.gear }}"></path><circle cx="12" cy="12" r="3"></circle></svg></button><sc-if value="{{ b.canDel }}" hint-placeholder-val="{{ true }}"><button type="button" class="s-ib o" style="margin-left:8px" aria-label="{{ b.delLabel }}" onClick="{{ b.del }}"><svg class="s-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.x }}"></path></svg></button></sc-if></div></sc-if>
+<sc-if value="{{ b.isSpells }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ b.addTop }}" hint-placeholder-val="{{ false }}"><button type="button" class="s-b s" style="width:100%" aria-disabled="{{ spellsFull }}" onClick="{{ b.add }}"><svg class="s-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.plus }}"></path></svg>Додати закляття</button><sc-if value="{{ spellsFull }}" hint-placeholder-val="{{ false }}"><p class="s-c" style="padding-top:4px;text-align:center">Не більше 100 заклять</p></sc-if></sc-if>
+<sc-for list="{{ b.groups }}" as="g" hint-placeholder-count="3"><h3 class="s-l" style="padding:12px 0 4px 4px">{{ g.name }}</h3><ul style="list-style:none"><sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="2"><li><button type="button" class="s-row" aria-label="{{ r.aria }}" onClick="{{ r.open }}"><span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ r.name }}</span><sc-if value="{{ r.conc }}" hint-placeholder-val="{{ false }}"><span class="s-tg">К</span></sc-if><sc-if value="{{ r.rit }}" hint-placeholder-val="{{ false }}"><span class="s-tg">Р</span></sc-if><svg class="s-i" viewBox="0 0 24 24" aria-hidden="true" style="color:#8c8172"><path d="m9 18 6-6-6-6"></path></svg></button></li></sc-for></ul></sc-for>
+<sc-if value="{{ b.legend }}" hint-placeholder-val="{{ true }}"><p class="s-c" style="padding:8px 0 0 4px">К — концентрація · Р — ритуал</p></sc-if>
+<sc-if value="{{ b.empty }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px;padding:4px 0"><p style="text-align:center;color:#b9ad9c;padding-bottom:4px">{{ b.emptyText }}</p><sc-if value="{{ isBuild }}" hint-placeholder-val="{{ true }}"><button type="button" class="s-b" aria-disabled="{{ spellsFull }}" onClick="{{ b.add }}"><svg class="s-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.plus }}"></path></svg>Додати закляття</button><button type="button" class="s-b s" onClick="{{ b.examples }}">Додати приклади</button><p class="s-c" style="text-align:center">П'ять заклять з D&amp;D 5e для знайомства</p></sc-if><sc-if value="{{ isPlay }}" hint-placeholder-val="{{ false }}"><button type="button" class="s-b s" onClick="{{ toBuild }}">Перейти в «Збірку»</button></sc-if></div></sc-if>
+</sc-if>
+<sc-if value="{{ b.isList }}" hint-placeholder-val="{{ false }}"><sc-for list="{{ skills }}" as="x" hint-placeholder-count="5"><div class="s-row" style="padding-right:4px"><span style="flex:1">{{ x.n }}</span><b style="font-weight:800">{{ x.v }}</b></div></sc-for></sc-if>
+<sc-if value="{{ b.isText }}" hint-placeholder-val="{{ false }}"><p style="white-space:pre-line">{{ b.text }}</p></sc-if>
+<sc-if value="{{ b.isAc }}" hint-placeholder-val="{{ false }}"><p class="s-num">13</p></sc-if>
+</section></sc-for></div></sc-for></div>
+<sc-if value="{{ showPalette }}" hint-placeholder-val="{{ false }}"><section class="s-bl" aria-label="Додати блок" style="order:{{ palOrder }};padding:16px"><h2 class="s-l" style="padding-bottom:8px">Додати блок</h2><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{ palette }}" as="x" hint-placeholder-count="6"><button type="button" class="s-ch" onClick="{{ x.add }}"><svg class="s-i x" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.plus }}"></path></svg>{{ x.n }}</button></sc-for></div></section></sc-if>
+</main></sc-if>
+</div>
+<sc-if value="{{ isBuild }}" hint-placeholder-val="{{ false }}"><div style="flex:none;padding:12px 16px;border-top:1px solid #3e362d;display:flex;justify-content:flex-end"><button type="button" class="s-b" onClick="{{ toPlay }}" style="min-height:48px;width:{{ goW }}">Перейти до гри</button></div></sc-if>
+</sc-if>
+
+<sc-if value="{{ onForm }}" hint-placeholder-val="{{ false }}">
+<header style="min-height:64px;flex:none;display:flex;align-items:center;gap:4px;padding:0 16px 0 4px;border-bottom:1px solid #3e362d"><button type="button" class="s-ib" aria-label="Закрити" onClick="{{ closeForm }}"><svg class="s-i l" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.x }}"></path></svg></button><h1 class="s-h s-e" style="flex:1">{{ formTitle }}</h1></header>
+<main style="flex:1;min-height:0;overflow-y:auto;padding:16px"><div style="max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+<label class="s-f"><span class="s-l">Назва <span style="color:#e6a94e" aria-hidden="true">*</span></span><input class="{{ nameCls }}" data-name="1" type="text" required maxlength="60" autocomplete="off" value="{{ f.name }}" onChange="{{ set.name }}"><sc-if value="{{ nameErr }}" hint-placeholder-val="{{ false }}"><span role="alert" style="display:flex;gap:6px;color:#ef6b55;font-size:13px;line-height:18px"><svg class="s-i x" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.warn }}"></path></svg>Введіть назву закляття</span></sc-if><span class="s-c" style="text-align:right">{{ nameCount }}</span></label>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:{{ afterName }}"><label class="s-f"><span class="s-l">Рівень</span><select class="s-in" value="{{ f.level }}" onChange="{{ set.level }}"><option value="">Не вказано</option><option value="0">Заговір</option><option value="1">1 рівень</option><option value="2">2 рівень</option><option value="3">3 рівень</option><option value="4">4 рівень</option><option value="5">5 рівень</option><option value="6">6 рівень</option><option value="7">7 рівень</option><option value="8">8 рівень</option><option value="9">9 рівень</option></select></label><label class="s-f"><span class="s-l">Школа</span><select class="s-in" value="{{ f.school }}" onChange="{{ set.school }}"><option value="">Не вказано</option><option>Видозміна</option><option>Виклик</option><option>Віщування</option><option>Втілення</option><option>Ілюзія</option><option>Некромантія</option><option>Огородження</option><option>Причарування</option></select></label></div>
+<label class="s-f"><span class="s-l">Час виконання</span><input class="s-in" type="text" maxlength="100" autocomplete="off" placeholder="1 вчинок" value="{{ f.time }}" onChange="{{ set.time }}"></label>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><label class="s-f"><span class="s-l">Дистанція</span><input class="s-in" type="text" maxlength="60" autocomplete="off" placeholder="24 м" value="{{ f.range }}" onChange="{{ set.range }}"></label><label class="s-f"><span class="s-l">Тривалість</span><input class="s-in" type="text" maxlength="60" autocomplete="off" placeholder="Миттєва" value="{{ f.dur }}" onChange="{{ set.dur }}"></label></div>
+<div role="group" aria-label="Компоненти" class="s-f"><span class="s-l">Компоненти</span><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="s-ch" aria-pressed="{{ f.v }}" onClick="{{ tog.v }}"><sc-if value="{{ f.v }}" hint-placeholder-val="{{ false }}"><svg class="s-i x" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.check }}"></path></svg></sc-if>С словесний</button><button type="button" class="s-ch" aria-pressed="{{ f.s }}" onClick="{{ tog.s }}"><sc-if value="{{ f.s }}" hint-placeholder-val="{{ false }}"><svg class="s-i x" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.check }}"></path></svg></sc-if>Т тілесний</button><button type="button" class="s-ch" aria-pressed="{{ f.m }}" onClick="{{ tog.m }}"><sc-if value="{{ f.m }}" hint-placeholder-val="{{ false }}"><svg class="s-i x" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.check }}"></path></svg></sc-if>М матеріальний</button></div></div>
+<sc-if value="{{ f.m }}" hint-placeholder-val="{{ false }}"><label class="s-f"><span class="s-l">Матеріал</span><input class="s-in" type="text" maxlength="200" autocomplete="off" value="{{ f.mat }}" onChange="{{ set.mat }}"></label></sc-if>
+<div role="group" aria-label="Особливості" class="s-f"><span class="s-l">Особливості</span><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="s-ch" aria-pressed="{{ f.conc }}" onClick="{{ tog.conc }}"><sc-if value="{{ f.conc }}" hint-placeholder-val="{{ false }}"><svg class="s-i x" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.check }}"></path></svg></sc-if>Концентрація</button><button type="button" class="s-ch" aria-pressed="{{ f.rit }}" onClick="{{ tog.rit }}"><sc-if value="{{ f.rit }}" hint-placeholder-val="{{ false }}"><svg class="s-i x" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.check }}"></path></svg></sc-if>Ритуал</button></div></div>
+<label class="s-f"><span class="s-l">Опис</span><textarea class="s-in" rows="7" maxlength="1500" value="{{ f.desc }}" onChange="{{ set.desc }}"></textarea><span class="s-c" style="text-align:right">{{ descCount }}</span></label>
+<label class="s-f"><span class="s-l">На вищих рівнях</span><textarea class="s-in" rows="3" maxlength="500" value="{{ f.high }}" onChange="{{ set.high }}"></textarea></label>
+</div></main>
+<div style="flex:none;padding:12px 16px;border-top:1px solid #3e362d"><button type="button" class="s-b" onClick="{{ saveForm }}" style="display:flex;width:100%;max-width:560px;min-height:48px;margin:0 auto">Зберегти</button></div>
+</sc-if>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div role="status" style="position:absolute;z-index:2;left:{{ toastL }};width:{{ toastW }};bottom:{{ toastB }};min-height:52px;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 16px;border:1px solid #7a6a56;border-radius:10px;background:#28221c;box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:14px;line-height:20px"><span class="s-e" style="flex:1">{{ toastText }}</span><button type="button" onClick="{{ undo }}" style="min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#e6a94e;font-size:15px;font-weight:700;flex:none">Повернути</button></div></sc-if>
+
+<sc-if value="{{ pop }}" hint-placeholder-val="{{ false }}"><button type="button" tabindex="-1" aria-label="Закрити меню" onClick="{{ close }}" style="position:absolute;z-index:3;inset:0;border:0;background:transparent;cursor:default"></button><div role="menu" aria-label="{{ menuTitle }}" onKeyDown="{{ esc }}" style="position:absolute;z-index:4;left:{{ popX }}px;top:{{ popY }}px;width:300px;padding:8px;border:1px solid #7a6a56;border-radius:16px;background:#28221c;box-shadow:0 6px 24px rgba(0,0,0,.45)"><button type="button" role="menuitem" class="s-act" onClick="{{ rename }}"><svg class="s-i l" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.pen }}"></path></svg>Перейменувати</button><button type="button" role="menuitem" class="s-act d" onClick="{{ askDelTab }}"><svg class="s-i l" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.bin }}"></path></svg>Видалити</button></div></sc-if>
+
+<sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;z-index:5;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end"><button type="button" tabindex="-1" aria-label="Закрити" onClick="{{ scrim }}" style="position:absolute;inset:0;border:0;background:rgba(8,6,4,.72);cursor:default"></button>
+<div role="dialog" aria-modal="true" aria-label="{{ sheetTitle }}" tabindex="-1" onKeyDown="{{ esc }}" style="position:relative;width:100%;max-width:560px;max-height:88%;display:flex;flex-direction:column;border:1px solid #7a6a56;border-bottom:0;border-radius:16px 16px 0 0;background:#1d1915">
+<div style="display:flex;align-items:flex-start;gap:8px;padding:12px 8px 8px 16px;flex:none"><div style="flex:1;min-width:0;padding:9px 0"><h2 class="s-h">{{ sheetTitle }}</h2><sc-if value="{{ isCard }}" hint-placeholder-val="{{ true }}"><p class="s-c" style="padding-top:2px">{{ c.sub }}</p></sc-if></div><sc-if value="{{ hasX }}" hint-placeholder-val="{{ true }}"><button type="button" class="s-ib" aria-label="Закрити" onClick="{{ close }}"><svg class="s-i l" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.x }}"></path></svg></button></sc-if></div>
+<sc-if value="{{ isCard }}" hint-placeholder-val="{{ true }}"><div style="flex:1;min-height:0;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px">
+<sc-if value="{{ c.marks }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-if value="{{ c.conc }}" hint-placeholder-val="{{ true }}"><span class="s-tg" style="height:28px;padding:0 10px;font-size:13px">Концентрація</span></sc-if><sc-if value="{{ c.rit }}" hint-placeholder-val="{{ true }}"><span class="s-tg" style="height:28px;padding:0 10px;font-size:13px">Ритуал</span></sc-if></div></sc-if>
+<sc-if value="{{ c.hasFacts }}" hint-placeholder-val="{{ true }}"><dl style="margin:0;border:1px solid #3e362d;border-radius:10px;background:#28221c"><sc-for list="{{ c.facts }}" as="x" hint-placeholder-count="4"><div style="display:flex;gap:12px;padding:8px 12px;border-top:{{ x.line }}"><dt class="s-c" style="width:112px;flex:none;line-height:22px">{{ x.n }}</dt><dd style="margin:0;flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere">{{ x.v }}</dd></div></sc-for></dl></sc-if>
+<sc-if value="{{ c.desc }}" hint-placeholder-val="{{ true }}"><p style="white-space:pre-line;overflow-wrap:anywhere">{{ c.desc }}</p></sc-if>
+<sc-if value="{{ c.high }}" hint-placeholder-val="{{ false }}"><div><h3 class="s-l" style="padding-bottom:4px">На вищих рівнях</h3><p style="white-space:pre-line;overflow-wrap:anywhere">{{ c.high }}</p></div></sc-if>
+<sc-if value="{{ c.bare }}" hint-placeholder-val="{{ false }}"><p style="color:#b9ad9c">Заповнено лише назву.</p></sc-if></div>
+<sc-if value="{{ isBuild }}" hint-placeholder-val="{{ false }}"><div style="flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 16px 24px;border-top:1px solid #3e362d"><button type="button" class="s-b d" onClick="{{ delSpell }}">Видалити</button><button type="button" class="s-b" onClick="{{ editSpell }}">Змінити</button></div></sc-if></sc-if>
+<sc-if value="{{ isTabMenu }}" hint-placeholder-val="{{ false }}"><div style="padding:0 8px 24px"><button type="button" class="s-act" onClick="{{ rename }}"><svg class="s-i l" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.pen }}"></path></svg>Перейменувати</button><button type="button" class="s-act d" onClick="{{ askDelTab }}"><svg class="s-i l" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.bin }}"></path></svg>Видалити</button></div></sc-if>
+<sc-if value="{{ isTabForm }}" hint-placeholder-val="{{ false }}"><div style="padding:0 16px 24px;display:flex;flex-direction:column;gap:16px"><label class="s-f"><span class="s-l">Назва <span style="color:#e6a94e" aria-hidden="true">*</span></span><input class="{{ tabCls }}" data-tname="1" type="text" required maxlength="30" autocomplete="off" value="{{ tabName }}" onChange="{{ setTabName }}" onKeyDown="{{ tabKey }}"><sc-if value="{{ tabErr }}" hint-placeholder-val="{{ false }}"><span role="alert" style="display:flex;gap:6px;color:#ef6b55;font-size:13px;line-height:18px"><svg class="s-i x" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ic.warn }}"></path></svg>Введіть назву вкладки</span></sc-if><span class="s-c" style="text-align:right">{{ tabCount }}</span></label><button type="button" class="s-b" onClick="{{ saveTab }}" style="min-height:48px">{{ tabBtn }}</button></div></sc-if>
+<sc-if value="{{ isAsk }}" hint-placeholder-val="{{ false }}"><div style="padding:0 16px 24px;display:flex;flex-direction:column;gap:12px"><sc-if value="{{ ask1 }}" hint-placeholder-val="{{ true }}"><p>{{ ask1 }}</p></sc-if><sc-if value="{{ ask2 }}" hint-placeholder-val="{{ false }}"><p>{{ ask2 }}</p></sc-if><div style="display:grid;grid-template-columns:repeat({{ askCols }},minmax(0,1fr));gap:8px;padding-top:4px"><sc-if value="{{ askNo }}" hint-placeholder-val="{{ true }}"><button type="button" class="s-b s" onClick="{{ close }}">{{ askNo }}</button></sc-if><button type="button" class="{{ askCls }}" onClick="{{ askDo }}">{{ askYes }}</button></div></div></sc-if>
+</div></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const IC = {
+plus: 'M5 12h14M12 5v14', x: 'M18 6 6 18M6 6l12 12', check: 'M20 6 9 17l-5-5',
+dots: 'M3.2 12a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 1 0-3.6 0M10.2 12a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 1 0-3.6 0M17.2 12a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 1 0-3.6 0',
+grip: 'M7.4 5a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0M7.4 12a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0M7.4 19a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0M13.4 5a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0M13.4 12a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0M13.4 19a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0',
+gear: 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915',
+lock: 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4',
+eyeoff: 'M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49M14.084 14.158a3 3 0 0 1-4.242-4.242M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143M2 2l20 20',
+warn: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01',
+pen: 'M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4',
+bin: 'M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
+off: 'M12 20h.01M8.5 16.429a5 5 0 0 1 7 0M5 12.859a10 10 0 0 1 5.17-2.69M19 12.859a10 10 0 0 0-2.007-1.523M2 8.82a15 15 0 0 1 4.177-2.643M22 8.82a15 15 0 0 0-11.288-3.764M2 2l20 20',
+vault: 'M10 96V70a60 60 0 0 1 120 0v26M26 96V70a44 44 0 0 1 88 0v26M10 70h16M114 70h16M20 40l13 9M120 40l-13 9M44 18l8 13M96 18l-8 13M70 10v16'
+};
+const BLANK = { name: '', level: '', school: '', time: '', range: '', dur: '', v: false, s: false, m: false, mat: '', conc: false, rit: false, desc: '', high: '' };
+const EX = [
+{ id: 'e1', name: 'Вогняний заряд', level: '0', school: 'Втілення', time: '1 вчинок', range: '24 м', dur: 'Миттєва', v: true, s: true, desc: 'Атака заклинанням на відстані по істоті або предмету: 1к10 ушкоджень вогнем. Легкозаймистий предмет спалахує, якщо його ніхто не тримає й не носить.\n\nУшкодження за рівнем персонажа: 5 рів. — 2к10, 11 рів. — 3к10, 17 рів. — 4к10.' },
+{ id: 'e2', name: 'Магічний постріл', level: '1', school: 'Втілення', time: '1 вчинок', range: '24 м', dur: 'Миттєва', v: true, s: true, desc: 'Три постріли, кожен завдає 1к4 + 1 ушкоджень силовим полем істоті, яку ти бачиш. Можна всі в одну ціль або в різні, влучають одночасно.', high: '+1 постріл за кожен рівень слота понад 1.' },
+{ id: 'e3', name: 'Лікування ран', level: '1', school: 'Втілення', time: '1 вчинок', range: 'Дотик', dur: 'Миттєва', v: true, s: true, desc: 'Істота відновлює 1к8 + модифікатор твоєї базової характеристики ХП. Не діє на нежить і конструктів.', high: '+1к8 за кожен рівень слота понад 1.' },
+{ id: 'e4', name: 'Щит', level: '1', school: 'Огородження', time: '1 реакція, коли в тебе влучає атака або ти стаєш ціллю магічного пострілу', range: 'На себе', dur: '1 раунд', v: true, s: true, desc: 'До початку твого наступного ходу +5 до КЗ, також проти атаки, що викликала реакцію. Магічний постріл тобі не шкодить.' },
+{ id: 'e5', name: 'Виявлення магії', level: '1', school: 'Віщування', time: '1 вчинок', range: 'На себе', dur: 'До 10 хвилин', v: true, s: true, conc: true, rit: true, desc: 'Відчуваєш магію в межах 6 м. Вчинком бачиш слабку ауру на видимій істоті чи предметі з магією й дізнаєшся школу, якщо вона є.\n\nБлокують: 30 см каменю, 2,5 см звичайного металу, тонкий лист свинцю, 1 м дерева чи землі.' }
+].map((x) => ({ ...BLANK, ...x }));
+const OWN = [
+{ id: 'o1', name: 'Світло', level: '0', school: 'Втілення', time: '1 вчинок', range: 'Дотик', dur: '1 година', v: true, m: true, mat: 'світляк або шматок світного моху', desc: 'Предмет, якого торкаєшся, світиться.' },
+{ id: 'o2', name: 'Невидимість', level: '2', school: 'Ілюзія', time: '1 вчинок', range: 'Дотик', dur: 'До 1 години', v: true, s: true, conc: true, desc: 'Істоту не видно, поки вона не атакує й не чарує.' },
+{ id: 'o3', name: 'Вогняна куля', level: '3', school: 'Втілення', time: '1 вчинок', range: '30 м', dur: 'Миттєва', v: true, s: true, m: true, mat: 'кулька сірки', desc: 'Вибух радіусом 4 м. Рятунок Спритності, 8к6 вогнем або половина.' },
+{ id: 'o4', name: 'Шепіт старої вежі' }
+].map((x) => ({ ...BLANK, ...x }));
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.root = { current: null };
+this.seq = 0;
+const st = p.start || '';
+const wide = (p.layout || 'phone') !== 'phone';
+let tabs = [['main', 'Основна'], ['skills', 'Навички'], ['spells', 'Закляття'], ['notes', 'Нотатки']].map((a) => ({ id: a[0], title: a[1] }));
+let blocks = [
+{ id: 'b1', tab: 'skills', type: 'list', title: 'Навички', col: 0 },
+{ id: 'b2', tab: 'spells', type: 'spells', title: 'Закляття', col: 0 },
+{ id: 'b3', tab: 'notes', type: 'text', title: 'Нотатки', col: 0, text: 'Борг майстрині Велті: 12 срібних.\nСпитати про ключ від вежі.' }
+];
+if (wide) blocks.push({ id: 'b4', tab: 'spells', type: 'text', title: 'Книга заклять', col: 1, text: 'Лежить у скрині в таверні. Запасна копія в сестри.' });
+let spells = EX.filter((x) => x.id !== 'e3').concat(OWN).map((x) => ({ ...x, b: 'b2' }));
+const s = { mode: 'play', tab: 'spells', over: null, form: null, base: '', orig: null, err: false, undo: null, shut: false, tname: '', tid: null, terr: false, acMoved: false, acBack: false, px: 200, py: 120 };
+const B = 'build';
+if (['build', 'cardB', 'toast', 'form', 'formErr', 'formEdit', 'formLeave', 'formGone', 'emptyB', 'limit', 'tabNew', 'tabErr', 'tabMenu', 'tabRename', 'tabDel', 'tabSys', 'tabSysOnly', 'tabEmpty', 'tabs10', 'onlyMain', 'offline'].includes(st)) s.mode = B;
+if (st === 'card') s.over = { k: 'card', id: 'e5' };
+if (st === 'cardB') s.over = { k: 'card', id: 'e2' };
+if (st === 'toast') { s.undo = { text: '«Магічний постріл» видалено', spell: spells.find((x) => x.id === 'e2') }; spells = spells.filter((x) => x.id !== 'e2'); }
+if (st === 'form') s.form = { ...BLANK, b: 'b2' };
+if (st === 'formErr') { s.form = { ...BLANK, b: 'b2', level: '2', school: 'Ілюзія', time: '1 вчинок', range: 'Дотик' }; s.err = true; }
+if (st === 'formEdit' || st === 'formLeave' || st === 'formGone') { const o = spells.find((x) => x.id === 'o3'); s.form = { ...o }; s.base = JSON.stringify(o); s.orig = 'o3'; }
+if (st === 'formLeave') { s.form = { ...s.form, range: '45 м' }; s.over = { k: 'leave' }; }
+if (st === 'formGone') s.over = { k: 'gone' };
+if (st === 'emptyB' || st === 'emptyP') spells = [];
+if (st === 'limit') { for (let i = 1; spells.length < 100; i++) spells.push({ ...BLANK, id: 'z' + i, b: 'b2', name: 'Власне закляття ' + i, level: String(1 + i % 9), conc: i % 5 === 0 }); }
+if (st === 'tabNew') { s.over = { k: 'tform' }; s.tname = 'Інвентар'; }
+if (st === 'tabErr') { s.over = { k: 'tform' }; s.terr = true; }
+if (st === 'tabRename') { s.over = { k: 'tform' }; s.tid = 'spells'; s.tname = 'Закляття й ритуали вежі'; }
+if (st === 'tabMenu') { s.over = { k: 'tmenu' }; s.px = p.px ? +p.px : 700; s.py = 112; }
+if (st === 'tabDel') { if (!wide) blocks.push({ id: 'b4', tab: 'spells', type: 'text', title: 'Книга заклять', col: 1, text: 'Лежить у скрині в таверні.' }); blocks.push({ id: 'b5', tab: 'spells', type: 'text', title: 'Таємниця', col: 1, priv: true, text: 'Майстер цього не бачить.' }); s.over = { k: 'tdel' }; }
+if (st === 'tabSys' || st === 'tabSysOnly') { s.acMoved = true; tabs.push({ id: 'war', title: 'Захист' }); s.tab = 'war'; blocks.push({ id: 'ac', tab: 'war', type: 'ac', title: 'КЗ', col: 0 }); if (st === 'tabSys') blocks.push({ id: 'b6', tab: 'war', type: 'text', title: 'Обладунки', col: 1, text: 'Мантія захисту, лежить у рюкзаку.' }); s.over = { k: 'tdel' }; }
+if (st === 'tabEmpty') { tabs.push({ id: 'inv', title: 'Інвентар' }); s.tab = 'inv'; }
+if (st === 'tabs10') { ['Інвентар', 'Союзники', 'Щоденник', 'Рецепти', 'Мапи', 'Борги'].forEach((t, i) => tabs.push({ id: 'q' + i, title: t })); s.tab = 'spells'; }
+if (st === 'onlyMain') { tabs = tabs.slice(0, 1); blocks = []; s.tab = 'main'; }
+this.state = { ...s, tabs, blocks, spells };
+}
+componentDidMount() { const e = this.root.current && this.root.current.querySelector('[data-tabs] [aria-current=true]'); if (e) this.show(e); }
+componentWillUnmount() { clearTimeout(this.tU); }
+show(e) { const b = e.closest('[data-tabs]'); if (b) b.scrollLeft = Math.max(0, e.offsetLeft - b.offsetLeft - 90); }
+focus(sel) { setTimeout(() => { const e = this.root.current && this.root.current.querySelector(sel); if (e) { e.focus({ preventScroll: true }); this.show(e); } }, 40); }
+note(undo) { clearTimeout(this.tU); this.setState({ undo }); this.tU = setTimeout(() => this.setState({ undo: null }), 5000); }
+renderVals() {
+const s = this.state, p = this.props;
+const w = +(p.w || 390), h = +(p.h || 844), layout = p.layout || 'phone', wide = layout !== 'phone', desk = layout === 'desktop';
+const play = s.mode === 'play', build = !play, off = p.offline === 'yes';
+const set = (o) => this.setState(o);
+const open = (over) => { set({ over }); this.focus('[role=dialog]'); };
+const vt = wide ? s.tabs.filter((t) => t.id !== 'main') : s.tabs;
+let cur = s.tabs.find((t) => t.id === s.tab) || s.tabs[0];
+if (wide && cur.id === 'main') cur = vt[0] || cur;
+const isMainTab = cur.id === 'main';
+const total = s.spells.length, spellsFull = total >= 100, tabsFull = s.tabs.length >= 10;
+const LV = (l) => l === '' ? 'Рівень не вказано' : l === '0' ? 'Заговори' : l + ' рівень';
+const newSpell = (b) => () => { if (!spellsFull) { set({ form: { ...BLANK, b }, base: JSON.stringify({ ...BLANK, b }), orig: null, err: false, undo: null, over: null }); this.focus('header h1'); } };
+const mk = (b) => {
+const list = s.spells.filter((x) => x.b === b.id), isS = b.type === 'spells';
+const long = isS && list.length > 10, shut = long && s.shut;
+const groups = isS && !shut ? ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ''].map((l) => ({ name: LV(l), rows: list.filter((x) => x.level === l).sort((a, c) => a.name.localeCompare(c.name, 'uk')).map((x) => ({ name: x.name, conc: x.conc, rit: x.rit, aria: x.name + (x.conc ? ', концентрація' : '') + (x.rit ? ', ритуал' : ''), open: () => open({ k: 'card', id: x.id }) })) })).filter((g) => g.rows.length) : [];
+return { ...b, priv: !!b.priv, headTitle: isS && list.length ? b.title + ' · ' + list.length : b.title, isSpells: isS, isList: b.type === 'list', isText: b.type === 'text', isAc: b.type === 'ac', canDel: b.type !== 'ac', long, open: !shut, turn: shut ? 'rotate(-90deg)' : 'none', foldLabel: (shut ? 'Розгорнути ' : 'Згорнути ') + b.title, fold: () => set({ shut: !s.shut }),
+groups, empty: isS && !list.length, addTop: isS && build && !!list.length && !shut, legend: isS && !shut && list.some((x) => x.conc || x.rit), emptyText: play ? 'Заклять ще немає' : 'Додайте закляття, які знає персонаж',
+moveLabel: 'Перемістити ' + b.title, setLabel: 'Налаштування ' + b.title, delLabel: 'Видалити ' + b.title,
+add: newSpell(b.id), examples: () => { if (!list.length) set((st) => st.spells.some((x) => x.b === b.id) ? {} : { spells: st.spells.concat(EX.map((x) => ({ ...x, id: b.id + x.id, b: b.id }))) }); },
+del: () => { set({ blocks: s.blocks.filter((x) => x.id !== b.id), spells: s.spells.filter((x) => x.b !== b.id) }); this.note({ text: 'Блок «' + b.title + '» видалено', blocks: s.blocks, spells: s.spells }); } };
+};
+const here = s.blocks.filter((b) => b.tab === cur.id).map(mk);
+const columns = desk ? [0, 1].map((k) => ({ blocks: here.filter((b) => (b.col || 0) === k) })) : [{ blocks: here }];
+const addBlock = (type, title) => () => { const id = 'n' + (++this.seq); const l = s.blocks.filter((b) => b.tab === cur.id && !b.col).length, r = s.blocks.filter((b) => b.tab === cur.id && b.col).length; set({ blocks: s.blocks.concat({ id, tab: cur.id, type, title, col: l > r ? 1 : 0, text: 'Порожньо' }) }); };
+const P = [['Число', 'text'], ['Ресурс ±', 'text'], ['Слоти', 'text'], ['Сітка', 'text'], ['Текст', 'text'], ['Список', 'list'], ['Закляття', 'spells']];
+const pick = (id) => () => set({ tab: id, over: null });
+const close = () => set({ over: null, terr: false });
+const f = s.form || BLANK;
+const setF = {}, tog = {};
+['name', 'level', 'school', 'time', 'range', 'dur', 'mat', 'desc', 'high'].forEach((k) => { setF[k] = (e) => { const v = e.target.value; this.setState((st) => ({ form: { ...st.form, [k]: v }, err: k === 'name' ? false : st.err })); }; });
+['v', 's', 'm', 'conc', 'rit'].forEach((k) => { tog[k] = () => this.setState((st) => ({ form: { ...st.form, [k]: !st.form[k] } })); });
+const o = s.over || {}, k = o.k;
+const c = k === 'card' ? s.spells.find((x) => x.id === o.id) || BLANK : BLANK;
+const comp = [c.v && 'С', c.s && 'Т', c.m && 'М'].filter(Boolean).join(', ') + (c.m && c.mat ? ' (' + c.mat + ')' : '');
+const facts = [['Час виконання', c.time], ['Дистанція', c.range], ['Компоненти', comp], ['Тривалість', c.dur]].filter((a) => a[1]).map((a, i) => ({ n: a[0], v: a[1], line: i ? '1px solid #3e362d' : '0' }));
+const lvl = c.level === '' ? '' : c.level === '0' ? 'Заговір' : c.level + ' рівень';
+const mine = s.blocks.filter((b) => b.tab === cur.id), sys = mine.filter((b) => b.type === 'ac').length, reg = mine.length - sys;
+const killTab = () => { const i = vt.findIndex((t) => t.id === cur.id); const next = vt[i - 1] || vt[i + 1] || s.tabs[0]; set({ tabs: s.tabs.filter((t) => t.id !== cur.id), blocks: s.blocks.filter((b) => b.tab !== cur.id), spells: s.spells.filter((x) => !mine.some((b) => b.id === x.b)), acBack: s.acBack || sys > 0, tab: next.id, over: null }); };
+const saveTab = () => { const t = s.tname.trim(); if (!t) { set({ terr: true }); this.focus('[data-tname]'); return; } if (s.tid) set({ tabs: s.tabs.map((x) => x.id === s.tid ? { ...x, title: t } : x), over: null }); else { const id = 't' + (++this.seq); set({ tabs: s.tabs.concat({ id, title: t }), tab: id, over: null, mode: 'build' }); } this.focus('[data-tabs] [aria-current=true]'); };
+const newTabAny = () => { set({ tid: null, tname: '', terr: false }); open({ k: 'tform' }); };
+const askT = { tdel: 'Видалити вкладку «' + cur.title + '»?', leave: 'Вийти без збереження?', gone: 'Цього закляття вже немає' };
+const isAsk = k in askT;
+const A = k === 'tdel' ? { a1: reg ? 'Разом із нею видалиться вся інформація з вкладки: блоків — ' + reg + '. Повернути її не можна.' : '', a2: sys ? 'ХП, КЗ та інші системні блоки перейдуть в «Основну».' : '', no: 'Скасувати', yes: 'Видалити', cls: 's-b df', act: killTab } : k === 'leave' ? { a1: 'Введене зникне.', a2: '', no: 'Лишитися', yes: 'Вийти', cls: 's-b', act: () => set({ over: null, form: null }) } : { a1: 'Його видалено на іншому пристрої, тож зміни не збережено.', a2: '', no: '', yes: 'Гаразд', cls: 's-b', act: () => set({ over: null, form: null, spells: s.spells.filter((x) => x.id !== s.orig) }) };
+const gone = (p.start === 'formGone');
+const saveForm = () => { const name = f.name.trim(); if (!name) { set({ err: true }); this.focus('[data-name]'); return; } if (gone && s.orig === 'o3') return open({ k: 'gone' }); const v = { ...f, name }; if (s.orig) set({ spells: s.spells.map((x) => x.id === s.orig ? v : x), form: null }); else set({ spells: s.spells.concat({ ...v, id: 'u' + (++this.seq) }), form: null }); };
+const T = { card: c.name, tmenu: cur.title, tform: s.tid ? 'Перейменувати вкладку' : 'Нова вкладка' };
+const pop = k === 'tmenu' && wide, n = f.name.length, d = f.desc.length;
+const toastWide = wide && w > 500;
+return {
+root: this.root, w, h, ic: IC, onSheet: !s.form, onForm: !!s.form, isPlay: play, isBuild: build, offline: off, wide,
+sub: build ? 'Редагувати лист' : 'Чарівниця 5 · людина', toPlay: () => set({ mode: 'play', over: null }), toBuild: () => set({ mode: 'build', over: null }),
+playBg: play ? '#e6a94e' : 'transparent', playInk: play ? '#1a1208' : '#f2eadf', buildBg: build ? '#e6a94e' : 'transparent', buildInk: build ? '#1a1208' : '#f2eadf',
+grid: wide ? '"main tabs" auto "main body" minmax(0,1fr) / ' + (desk ? 380 : 320) + 'px minmax(0,1fr)' : '"tabs" auto "body" minmax(0,1fr) / minmax(0,1fr)',
+topLine: wide ? '1px solid #3e362d' : '0', tabPad: wide ? '24px' : '16px', plusPad: wide ? '16px' : '4px', bodyPad: wide ? '24px' : '16px',
+tabs: vt.map((t) => ({ title: t.title, on: t.id === cur.id, cls: t.id === cur.id ? 's-tab on' : 's-tab', pick: pick(t.id), menu: build && t.id === cur.id && t.id !== 'main', menuLabel: 'Дії: ' + t.title })),
+openTabMenu: (e) => { const r = e.currentTarget.getBoundingClientRect(), q = this.root.current.getBoundingClientRect(), z = q.width / w || 1; set({ px: Math.min(w - 316, (r.left - q.left) / z), py: (r.bottom - q.top) / z + 4 }); open({ k: 'tmenu' }); },
+newTab: () => { if (!tabsFull) newTabAny(); }, newTabAny, tabsFull, showTabsFull: tabsFull && build, plusInk: tabsFull ? '#8c8172' : '#e6a94e',
+showMain: wide || isMainTab, mainArea: wide ? 'main' : 'body', sideLine: wide ? '1px solid #3e362d' : '0', showBody: wide || !isMainTab,
+onlyMain: wide && !vt.length, emptyTab: !isMainTab && !here.length, emptyTitle: 'У вкладці «' + cur.title + '» ще порожньо', emptyText: play ? 'Додайте блоки в режимі «Збірка»' : 'Додайте блок',
+cols: desk ? 2 : 1, columns, showPalette: build && !isMainTab, palOrder: wide ? 1 : 3, palette: P.map((a) => ({ n: a[0], add: addBlock(a[1], a[0]) })), goW: wide ? 'auto' : '100%', spellsFull,
+tileCols: s.acMoved ? 3 : 4, tiles: [['КЗ', '13'], ['Ініц.', '+2'], ['Пас. ув.', '12'], ['Швидк.', '6 м']].slice(s.acMoved ? 1 : 0).map((a) => ({ n: a[0], v: a[1] })), acBack: s.acBack,
+slots: [['1 рівень', '3 з 4'], ['2 рівень', '3 з 3'], ['3 рівень', '1 з 2']].map((a) => ({ n: a[0], v: a[1] })), skills: [['Аналіз', '+7'], ['Історія', '+7'], ['Магія', '+7'], ['Проникливість', '+4'], ['Уважність', '+1']].map((a) => ({ n: a[0], v: a[1] })),
+f, set: setF, tog, formTitle: s.orig ? 'Змінити закляття' : 'Нове закляття', nameErr: s.err, nameCls: s.err ? 's-in er' : 's-in', nameCount: n >= 50 ? n + ' / 60' : '', afterName: n >= 50 ? '0' : '-4px', descCount: d >= 1350 ? d + ' / 1500' : '', saveForm,
+closeForm: () => { if (JSON.stringify(f) !== s.base && (s.base || f.name || f.desc)) open({ k: 'leave' }); else set({ form: null }); },
+toast: !!s.undo && !s.form, toastText: s.undo ? s.undo.text : '', toastL: toastWide ? (w - 420) / 2 + 'px' : '16px', toastW: toastWide ? '420px' : w - 32 + 'px', toastB: build ? '88px' : '24px',
+undo: () => { const u = s.undo; clearTimeout(this.tU); set(u.spell ? { spells: s.spells.concat(u.spell), undo: null } : { blocks: u.blocks, spells: u.spells, undo: null }); },
+pop, popX: s.px, popY: s.py, menuTitle: 'Дії: ' + cur.title, sheet: !!k && !pop, sheetTitle: isAsk ? askT[k] : T[k] || '', hasX: !isAsk, close, scrim: k === 'gone' ? () => {} : close, esc: (e) => { if (e.key === 'Escape' && k !== 'gone') close(); },
+isCard: k === 'card', isTabMenu: k === 'tmenu', isTabForm: k === 'tform', isAsk,
+c: { sub: [lvl, c.school].filter(Boolean).join(' · ') || 'Рівень не вказано', conc: c.conc, rit: c.rit, marks: c.conc || c.rit, facts, hasFacts: !!facts.length, desc: c.desc, high: c.high, bare: !facts.length && !c.desc && !c.high && !c.conc && !c.rit },
+delSpell: () => { set({ spells: s.spells.filter((x) => x.id !== c.id), over: null }); this.note({ text: '«' + c.name + '» видалено', spell: c }); },
+editSpell: () => { set({ form: { ...c }, base: JSON.stringify(c), orig: c.id, err: false, over: null, undo: null }); this.focus('header h1'); },
+rename: () => { set({ tid: cur.id, tname: cur.title, terr: false }); open({ k: 'tform' }); }, askDelTab: () => { if (mine.length) open({ k: 'tdel' }); else killTab(); },
+tabName: s.tname, setTabName: (e) => set({ tname: e.target.value, terr: false }), tabKey: (e) => { if (e.key === 'Enter') saveTab(); }, saveTab, tabErr: s.terr, tabCls: s.terr ? 's-in er' : 's-in', tabCount: s.tname.length >= 24 ? s.tname.length + ' / 30' : '', tabBtn: s.tid ? 'Зберегти' : 'Додати',
+ask1: A.a1, ask2: A.a2, askNo: A.no, askYes: A.yes, askCls: A.cls, askDo: A.act, askCols: A.no ? 2 : 1
+};
+}
+}
+</script>
+</body>
+</html>
