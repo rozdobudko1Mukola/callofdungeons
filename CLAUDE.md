@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.5.1 is released. Next: **0.6**; its tasks are **ready**, in this order: `0.6-auto-cursor.md`, `0.6-row-menu.md`, `0.6-rules-hardening.md`, `0.6-linter.md`, `0.6-firebase-sdk.md`, `0.6-notes.md`. Start only tasks marked ready, after the tasks they wait for. Nothing from other versions without the owner's decision.
+- **Version:** 0.6 is released. Next: **0.7** (`0.7-tabs.md`, then `0.7-spells.md`); its tasks are **not ready**, they wait for the mockups. Start only tasks marked ready, after the tasks they wait for. Nothing from other versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner has **only a phone**: run every check yourself or in GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
@@ -31,7 +31,7 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 | backup files, restore | `docs/spec/backup.md` |
 | combat, applied states | `docs/spec/combat.md`; preparation `docs/spec/combat-prep.md` |
 | bestiary, «З бестіарію», example creatures | `docs/spec/bestiary.md`, `data/example-creatures.json` |
-| session notes of the master (0.6) | `docs/spec/notes.md` |
+| session notes of the master | `docs/spec/notes.md` |
 | records, pinned, companion (0.8) | `docs/spec/records.md` |
 | landing, sample characters, how-to (0.9) | `docs/spec/landing.md` |
 | own tabs; spells (0.7) | `docs/spec/tabs.md`; `docs/spec/spells.md`, `data/example-spells.json` |
@@ -51,6 +51,7 @@ React + Vite + TypeScript (strict), React Router, `vite-plugin-pwa`. Styles: `sr
 npm ci
 npm run build       # tsc -b + vite build → dist/ (not committed)
 npm run typecheck
+npm run lint        # oxlint, also a step of the PR checks
 npm test            # rules tests on the Firestore emulator
 npm run test:unit   # Vitest + Testing Library
 npm run test:e2e    # Playwright + Auth/Firestore emulators, production build

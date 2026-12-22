@@ -202,7 +202,7 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - R-SET-05 / bob (player) / change `settings.cardOrder` / denied
 - R-SET-06 / alice / campaign created with only known `settings` keys (also restore from file) / allowed; with an extra key / denied
 
-### Session notes (0.6, decisions 226–228; not in the code yet)
+### Session notes (0.6, decisions 226–228)
 
 - R-NOT-01 / alice (master) / create, read, query, change and delete a note of c1 / allowed
 - R-NOT-02 / bob (player of c1) / read by id, query, write / denied
@@ -213,7 +213,7 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - R-NOT-07 / alice / delete c1 with 200 notes, combat and membership in one batch / allowed
 - R-NOT-08 / c1 deleted, a note is left / alice, bob read it / denied
 
-### Stricter rules (0.6, decision 229; not in the code yet)
+### Stricter rules (0.6, decision 229)
 
 - R-HRD-01 / alice / 30 conditions of 30 characters, one with a comma; empty list / allowed
 - R-HRD-02 / alice / a number among the conditions; one condition of 5 000 characters / denied
