@@ -1571,6 +1571,175 @@ describe('Нотатки сесії (0.6)', () => {
   });
 });
 
+describe('Бестіарій гравця (0.9)', () => {
+  const fields = (over = {}) => ({
+    name: 'Гоблін', hpMax: 7, ac: 15, acNote: 'щит', speed: '6 м', type: 'гуманоїд',
+    abilities: ['8', '14', '10', '10', '8', '8'], actions: 'Шабля.\n\nЛук.', ...over,
+  });
+  const LONGEST = {
+    hpFormula: 40, acNote: 100, speed: 100, size: 60, type: 60, alignment: 60, challenge: 60,
+    saves: 300, skills: 300, vulnerabilities: 300, resistances: 300, damageImmunities: 300,
+    conditionImmunities: 300, senses: 300, languages: 300,
+    traits: 5000, actions: 5000, reactions: 5000, legendaryActions: 5000, lair: 5000,
+  };
+  const longest = () => ({
+    name: str(40, 'ж'), hpMax: 999, ac: 999, abilities: Array(6).fill(str(12, 'ж')),
+    ...Object.fromEntries(Object.entries(LONGEST).map(([key, max]) => [key, str(max, 'ж')])),
+  });
+
+  // Показана картка.
+  const card = (over = {}) => ({
+    creatureId: 'gob', characterId: 'ch_bob', ownerUid: 'bob', sharedAt: ts, schemaVersion: 1, ...fields(), ...over,
+  });
+  const CARDS = 'campaigns/c1/sharedCreatures';
+  const BOB = `${CARDS}/gob_ch_bob`;
+  const seedCard = (path = BOB, data = card()) => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), path), data));
+
+  // Своя істота.
+  const mine = (over = {}) => ({ ...fields(), createdAt: ts, updatedAt: ts, schemaVersion: 1, ...over });
+  const OWN = 'characters/ch_bob/bestiary';
+  const seedOwn = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `${OWN}/o1`), mine()));
+
+  it('R-SHC-01: майстер показує, оновлює, читає й ховає картку', async () => {
+    const db = as('alice');
+    await assertSucceeds(setDoc(doc(db, BOB), card()));
+    await assertSucceeds(setDoc(doc(db, BOB), card({ ac: 16 })));
+    await assertSucceeds(getDocs(collection(db, CARDS)));
+    await assertSucceeds(getDocs(query(collection(db, CARDS), where('creatureId', '==', 'gob'))));
+    await assertSucceeds(deleteDoc(doc(db, BOB)));
+  });
+  it('R-SHC-02 (PB-02): гравець читає лише показані йому, і прямим запитом', async () => {
+    await seedCard();
+    await seedCard(`${CARDS}/gob_ch_eve`, card({ characterId: 'ch_eve', ownerUid: 'eve' }));
+    const db = as('bob');
+    const own = await assertSucceeds(getDocs(query(collection(db, CARDS),
+      where('ownerUid', '==', 'bob'), where('characterId', '==', 'ch_bob'))));
+    expect(own.docs.map((d) => d.id)).toEqual(['gob_ch_bob']);
+    await assertSucceeds(getDoc(doc(db, BOB)));
+    await assertFails(getDoc(doc(db, `${CARDS}/gob_ch_eve`)));
+    await assertFails(getDocs(collection(db, CARDS)));
+    await assertFails(getDocs(query(collection(db, CARDS), where('ownerUid', '==', 'eve'))));
+  });
+  it('R-SHC-03: гравець не пише й не видаляє показаних карток', async () => {
+    await seedCard();
+    const db = as('bob');
+    await assertFails(setDoc(doc(db, BOB), card({ ac: 1 })));
+    await assertFails(updateDoc(doc(db, BOB), { ac: 1 }));
+    await assertFails(deleteDoc(doc(db, BOB)));
+    await assertFails(setDoc(doc(db, `${CARDS}/wolf_ch_bob`), card({ creatureId: 'wolf' })));
+  });
+  it('R-SHC-04: чужий, майстер іншої кампанії й без входу — відмова', async () => {
+    await seedCard();
+    for (const db of [as('carol'), as('dave'), anon()]) {
+      await assertFails(getDoc(doc(db, BOB)));
+      await assertFails(getDocs(collection(db, CARDS)));
+      await assertFails(setDoc(doc(db, BOB), card()));
+      await assertFails(deleteDoc(doc(db, BOB)));
+    }
+  });
+  it('R-SHC-05 (PB-03): копія з нотатками майстра відхиляється, і при зміні теж', async () => {
+    const db = as('alice');
+    await assertFails(setDoc(doc(db, BOB), card({ notes: 'Ватажок знає, де ключ' })));
+    await assertFails(setDoc(doc(db, BOB), card({ notes: '' })));
+    await assertSucceeds(setDoc(doc(db, BOB), card()));
+    await assertFails(updateDoc(doc(db, BOB), { notes: 'Таємниця' }));
+  });
+  it('R-SHC-06: лише персонажу цієї кампанії, з правильним власником і ідентифікатором', async () => {
+    const db = as('alice');
+    await assertFails(setDoc(doc(db, `${CARDS}/gob_ch_carol`), card({ characterId: 'ch_carol', ownerUid: 'carol' })));
+    await assertFails(setDoc(doc(db, `${CARDS}/gob_ch_none`), card({ characterId: 'ch_none' })));
+    await assertFails(setDoc(doc(db, BOB), card({ ownerUid: 'carol' })));
+    await assertFails(setDoc(doc(db, `${CARDS}/x`), card()));
+    await assertFails(setDoc(doc(db, BOB), card({ creatureId: 'wolf' })));
+  });
+  it('R-SHC-07: поля й межі картки, і при зміні теж', async () => {
+    const db = as('alice');
+    const ref = doc(db, BOB);
+    for (const key of ['name', 'creatureId', 'characterId', 'ownerUid', 'sharedAt', 'schemaVersion']) {
+      const { [key]: _, ...rest } = card();
+      await assertFails(setDoc(ref, rest));
+      await assertFails(setDoc(ref, card({ [key]: null })));
+    }
+    await assertFails(setDoc(ref, card({ foo: 1 })));
+    await assertFails(setDoc(ref, card({ name: str(41, 'ж') })));
+    await assertFails(setDoc(ref, card({ hpMax: 1000 })));
+    await assertFails(setDoc(ref, card({ abilities: ['8'] })));
+    await assertSucceeds(setDoc(ref, card(longest())));
+    for (const [key, max] of Object.entries(LONGEST)) {
+      await assertFails(updateDoc(ref, { [key]: str(max + 1, 'ж') }));
+    }
+  });
+  it('R-SHC-08: прибирання гравця скидає його картки тим самим пакетом', async () => {
+    await seedCard();
+    const db = as('alice');
+    const b = removeBobBatch(db);
+    b.delete(doc(db, BOB));
+    await assertSucceeds(b.commit());
+  });
+  it('R-SHC-09: пакет, у якому одного гравця вже прибрано, відхиляється весь', async () => {
+    const db = as('alice');
+    const b = writeBatch(db);
+    b.set(doc(db, BOB), card());
+    b.set(doc(db, `${CARDS}/gob_ch_carol`), card({ characterId: 'ch_carol', ownerUid: 'carol' }));
+    await assertFails(b.commit());
+    await env.withSecurityRulesDisabled(async (ctx) => expect((await getDoc(doc(ctx.firestore(), BOB))).exists()).toBe(false));
+  });
+
+  it('R-PBS-01: власник створює, читає, змінює й видаляє свою істоту; персонаж у кампанії й без неї', async () => {
+    const db = as('bob');
+    for (const id of ['ch_bob', 'ch_bob2']) {
+      const ref = doc(db, `characters/${id}/bestiary/o1`);
+      await assertSucceeds(setDoc(ref, mine()));
+      await assertSucceeds(getDocs(collection(db, `characters/${id}/bestiary`)));
+      await assertSucceeds(setDoc(ref, mine({ ac: 11 })));
+      await assertSucceeds(deleteDoc(ref));
+    }
+  });
+  it('R-PBS-02 (PB-11): майстер, чужий і без входу не читають і не пишуть', async () => {
+    await seedOwn();
+    for (const db of [as('alice'), as('carol'), anon()]) {
+      await assertFails(getDoc(doc(db, `${OWN}/o1`)));
+      await assertFails(getDocs(collection(db, OWN)));
+      await assertFails(setDoc(doc(db, `${OWN}/o2`), mine()));
+      await assertFails(updateDoc(doc(db, `${OWN}/o1`), { ac: 1 }));
+      await assertFails(deleteDoc(doc(db, `${OWN}/o1`)));
+    }
+  });
+  it('R-PBS-03: поля й межі, без нотаток майстра', async () => {
+    const db = as('bob');
+    const ref = doc(db, `${OWN}/o1`);
+    for (const bad of [{ notes: 'x' }, { foo: 1 }, { name: '' }, { name: str(41, 'ж') }, { ac: -1 }, { createdAt: 'x' }]) {
+      await assertFails(setDoc(ref, mine(bad)));
+    }
+    await assertSucceeds(setDoc(ref, mine({ ...longest() })));
+    for (const [key, max] of Object.entries(LONGEST)) {
+      await assertFails(updateDoc(ref, { [key]: str(max + 1, 'ж') }));
+    }
+    await assertFails(updateDoc(ref, { notes: 'x' }));
+    for (const key of ['name', 'createdAt', 'updatedAt', 'schemaVersion']) await assertFails(updateDoc(ref, { [key]: deleteField() }));
+  });
+  it('R-PBS-04 (PB-10, 12): новий персонаж і 50 найдовших істот — одним пакетом', async () => {
+    const db = as('carol');
+    const b = newCharBatch(db);
+    for (let i = 0; i < 50; i++) b.set(doc(db, `characters/ch_new/bestiary/o${i}`), mine(longest()));
+    await assertSucceeds(b.commit());
+  });
+  it('R-PBS-05: істоту неіснуючого персонажа створити не можна', async () => {
+    await assertFails(setDoc(doc(as('bob'), 'characters/ch_none/bestiary/o1'), mine()));
+  });
+  it('R-PBS-06 (PB-13): персонаж без кампанії видаляється разом з істотами', async () => {
+    const db = as('bob');
+    const b = writeBatch(db);
+    for (let i = 0; i < 50; i++) await setDoc(doc(db, `characters/ch_bob2/bestiary/o${i}`), mine());
+    for (let i = 0; i < 50; i++) b.delete(doc(db, `characters/ch_bob2/bestiary/o${i}`));
+    b.delete(doc(db, 'characters/ch_bob2/sheet/public'));
+    b.delete(doc(db, 'characters/ch_bob2/sheet/private'));
+    b.delete(doc(db, 'characters/ch_bob2'));
+    b.delete(doc(db, `characterCodes/${CODES.ch_bob2}`));
+    await assertSucceeds(b.commit());
+  });
+});
+
 describe('Пізніші версії', () => {
   it('R-FUT-01: журнал закритий', async () => {
     const db = as('alice');

@@ -14,6 +14,9 @@ rules_version = '2';
 //    ключі `summary`; типи `schemaVersion` і дат; членство гравця видаляється лише разом з відв'язкою
 //    персонажа, персонаж і його код — лише разом.
 // v8 (22.12.2026, 0.6): відкрито нотатки сесії `campaigns/{cid}/notes` — лише майстрові (рішення 226–228).
+// v9 (22.12.2026, 0.9, рішення 250–252): відкрито бестіарій гравця: показані картки
+//    `campaigns/{cid}/sharedCreatures` (без `notes`) і свої істоти `characters/{id}/bestiary`.
+//    Перевірка полів істоти стала спільною; правила бестіарію майстра не змінилися.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -71,6 +74,52 @@ service cloud.firestore {
       return exists(memberDoc(cid, me()));
     }
 
+    // ---------- істота (0.5, 0.9) ----------
+    // Одна форма для бестіарію майстра, показаних карток і своїх істот гравця.
+    // Межі полів — docs/spec/bestiary.md.
+
+    // Необов'язкові поля: немає ключа — поле порожнє.
+    function optText(d, key, max) {
+      return !(key in d) || (d[key] is string && d[key].size() <= max);
+    }
+    function optStat(d, key) {
+      return !(key in d) || (d[key] is int && d[key] >= 0 && d[key] <= 999);
+    }
+    // Рівно шість рядків: СИЛ, СПР, СТА, ІНТ, МУД, ХАР.
+    function abilityOk(v) { return v is string && v.size() <= 12; }
+    function optAbilities(d) {
+      return !('abilities' in d) || (d.abilities is list && d.abilities.size() == 6
+        && abilityOk(d.abilities[0]) && abilityOk(d.abilities[1]) && abilityOk(d.abilities[2])
+        && abilityOk(d.abilities[3]) && abilityOk(d.abilities[4]) && abilityOk(d.abilities[5]));
+    }
+    // Поля самої істоти, без нотаток майстра: гравець їх не бачить ніколи.
+    function creatureKeys() {
+      return ['name', 'hpMax', 'hpFormula', 'ac', 'acNote', 'speed',
+              'size', 'type', 'alignment', 'challenge', 'abilities',
+              'saves', 'skills', 'vulnerabilities', 'resistances',
+              'damageImmunities', 'conditionImmunities', 'senses', 'languages',
+              'traits', 'actions', 'reactions', 'legendaryActions', 'lair'];
+    }
+    function validCreatureTimes(d) {
+      return d.keys().hasAll(['createdAt', 'updatedAt', 'schemaVersion'])
+        && d.createdAt is timestamp && d.updatedAt is timestamp && d.schemaVersion is int;
+    }
+    function validCreatureFields(d) {
+      return 'name' in d && validText(d.name, 1, 40)
+        && optStat(d, 'hpMax') && optStat(d, 'ac')
+        && optText(d, 'hpFormula', 40) && optText(d, 'acNote', 100) && optText(d, 'speed', 100)
+        && optText(d, 'size', 60) && optText(d, 'type', 60)
+        && optText(d, 'alignment', 60) && optText(d, 'challenge', 60)
+        && optAbilities(d)
+        && optText(d, 'saves', 300) && optText(d, 'skills', 300)
+        && optText(d, 'vulnerabilities', 300) && optText(d, 'resistances', 300)
+        && optText(d, 'damageImmunities', 300) && optText(d, 'conditionImmunities', 300)
+        && optText(d, 'senses', 300) && optText(d, 'languages', 300)
+        && optText(d, 'traits', 5000) && optText(d, 'actions', 5000)
+        && optText(d, 'reactions', 5000) && optText(d, 'legendaryActions', 5000)
+        && optText(d, 'lair', 5000);
+    }
+
     // ---------- users ----------
 
     match /users/{uid} {
@@ -94,42 +143,11 @@ service cloud.firestore {
         allow read, delete: if signedIn() && me() == uid;
         allow create, update: if signedIn() && me() == uid && validCreature(newData());
 
-        // Необов'язкові поля: немає ключа — поле порожнє.
-        function optText(d, key, max) {
-          return !(key in d) || (d[key] is string && d[key].size() <= max);
-        }
-        function optStat(d, key) {
-          return !(key in d) || (d[key] is int && d[key] >= 0 && d[key] <= 999);
-        }
-        // Рівно шість рядків: СИЛ, СПР, СТА, ІНТ, МУД, ХАР.
-        function abilityOk(v) { return v is string && v.size() <= 12; }
-        function optAbilities(d) {
-          return !('abilities' in d) || (d.abilities is list && d.abilities.size() == 6
-            && abilityOk(d.abilities[0]) && abilityOk(d.abilities[1]) && abilityOk(d.abilities[2])
-            && abilityOk(d.abilities[3]) && abilityOk(d.abilities[4]) && abilityOk(d.abilities[5]));
-        }
         function validCreature(d) {
-          return d.keys().hasOnly(['name', 'hpMax', 'hpFormula', 'ac', 'acNote', 'speed',
-                                   'size', 'type', 'alignment', 'challenge', 'abilities',
-                                   'saves', 'skills', 'vulnerabilities', 'resistances',
-                                   'damageImmunities', 'conditionImmunities', 'senses', 'languages',
-                                   'traits', 'actions', 'reactions', 'legendaryActions', 'lair', 'notes',
-                                   'createdAt', 'updatedAt', 'schemaVersion'])
-            && d.keys().hasAll(['name', 'createdAt', 'updatedAt', 'schemaVersion'])
-            && validText(d.name, 1, 40)
-            && d.createdAt is timestamp && d.updatedAt is timestamp && d.schemaVersion is int
-            && optStat(d, 'hpMax') && optStat(d, 'ac')
-            && optText(d, 'hpFormula', 40) && optText(d, 'acNote', 100) && optText(d, 'speed', 100)
-            && optText(d, 'size', 60) && optText(d, 'type', 60)
-            && optText(d, 'alignment', 60) && optText(d, 'challenge', 60)
-            && optAbilities(d)
-            && optText(d, 'saves', 300) && optText(d, 'skills', 300)
-            && optText(d, 'vulnerabilities', 300) && optText(d, 'resistances', 300)
-            && optText(d, 'damageImmunities', 300) && optText(d, 'conditionImmunities', 300)
-            && optText(d, 'senses', 300) && optText(d, 'languages', 300)
-            && optText(d, 'traits', 5000) && optText(d, 'actions', 5000)
-            && optText(d, 'reactions', 5000) && optText(d, 'legendaryActions', 5000)
-            && optText(d, 'lair', 5000) && optText(d, 'notes', 5000);
+          return d.keys().hasOnly(creatureKeys().concat(['notes', 'createdAt', 'updatedAt', 'schemaVersion']))
+            && validCreatureTimes(d)
+            && validCreatureFields(d)
+            && optText(d, 'notes', 5000);
         }
       }
     }
@@ -292,6 +310,31 @@ service cloud.firestore {
             && d.pinned is bool
             && d.createdAt is timestamp && d.updatedAt is timestamp
             && d.schemaVersion is int;
+        }
+      }
+
+      // ---------- показані гравцям істоти (0.9, рішення 250, 259) ----------
+      // Копія картки без нотаток майстра, окремий документ на персонажа. Показує й ховає
+      // лише майстер; власник персонажа лише читає свої (запит — з фільтром ownerUid).
+      match /sharedCreatures/{sid} {
+        allow read: if signedIn() && (isMasterOf(cid) || oldData().ownerUid == me());
+
+        allow create, update: if signedIn() && isMasterOf(cid) && validSharedCreature(newData());
+
+        allow delete: if signedIn() && isMasterOf(cid);
+
+        function validSharedCreature(d) {
+          let ch = get(charDoc(d.characterId)).data;
+          return d.keys().hasOnly(creatureKeys().concat(['creatureId', 'characterId', 'ownerUid', 'sharedAt', 'schemaVersion']))
+            && d.keys().hasAll(['creatureId', 'characterId', 'ownerUid', 'sharedAt', 'schemaVersion'])
+            && d.creatureId is string && d.characterId is string
+            // Одна картка істоти на персонажа: повторний показ не дає дублів.
+            && sid == d.creatureId + '_' + d.characterId
+            && d.sharedAt is timestamp && d.schemaVersion is int
+            && validCreatureFields(d)
+            // Лише персонажу цієї кампанії; власник дублюється правильно.
+            && ch.campaignId == cid
+            && ch.ownerUid == d.ownerUid;
         }
       }
 
@@ -623,6 +666,22 @@ service cloud.firestore {
           && charBefore().ownerUid == me()
           && orNull(charBefore(), 'campaignId') == null
           && !existsAfter(charDoc(chid));
+      }
+
+      // ---------- свої істоти гравця (0.9, рішення 252) ----------
+      // Читає й пише лише власник персонажа: майстер їх не бачить. Належать персонажу, тож
+      // від кампанії не залежать. До 50: межу тримає застосунок, правила документів не рахують.
+      match /bestiary/{creatureId} {
+        allow read, delete: if signedIn() && charBefore().ownerUid == me();
+
+        // За станом «після запису»: відновлення з файлу створює персонажа тим самим пакетом.
+        allow create, update: if signedIn() && charAfter().ownerUid == me() && validOwnCreature(newData());
+
+        function validOwnCreature(d) {
+          return d.keys().hasOnly(creatureKeys().concat(['createdAt', 'updatedAt', 'schemaVersion']))
+            && validCreatureTimes(d)
+            && validCreatureFields(d);
+        }
       }
     }
 
