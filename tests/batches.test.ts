@@ -33,8 +33,11 @@ import {
   changeSystemValue,
   changeSpeed,
   addBlock,
+  addSpells,
+  changeSpell,
   createTab,
   deleteBlock,
+  deleteSpell,
   deleteTab,
   renameTab,
   moveBlock,
@@ -47,6 +50,9 @@ import { parseCharacterCode, parsePrivateSheet, parsePublicSheet } from '../src/
 import { makeBackup } from '../src/domain/backup';
 import { readBackup } from '../src/domain/restore';
 import { newTabId, tabRemoval } from '../src/domain/tabs';
+import { EXAMPLE_SPELLS } from '../src/domain/exampleSpells';
+import { spellsOf } from '../src/domain/spells';
+import { longestSpell, spell } from '../src/test/spells';
 import { isValidCode } from '../src/domain/code';
 import { applyState, endCombat, removeAppliedState, startCombat, updateCombat } from '../src/data/batches/combat';
 import { addNpcsUpdate, appliedStateId, parseCombat, nextTurnUpdate, visibleEntries } from '../src/domain/combat';
@@ -1076,7 +1082,7 @@ describe('own tabs (0.7, decision 236)', () => {
     await renameTab(db, c.id, 'notes', 'Пізно', ['public']);
     expect((await read(`characters/${c.id}/sheet/public`))!.tabs.notes).toBeDefined();
     const { pub, priv } = await sheets(c.id);
-    expect(sheetTabs(pub, priv).map((t) => t.id)).toEqual(['combat', 'skills']);
+    expect(sheetTabs(pub, priv).map((t) => t.id)).toEqual(['combat', 'skills', 'spells']);
     const copy = makeBackup(meta('Арін'), pub, priv);
     expect(readBackup(JSON.stringify(copy)).ok).toBe(true);
   });
@@ -1093,5 +1099,86 @@ describe('own tabs (0.7, decision 236)', () => {
       await assertFails(getDoc(doc(as(uid), `characters/${c.id}/sheet/private`)));
     }
     expect((await sheets(c.id)).pub.tabs.notes!.title).toBe('Нотатки');
+  });
+});
+
+describe('«Закляття» (0.7, decision 234)', () => {
+  /** bob's character in alice's campaign and the block of its tab «Закляття». */
+  async function withBlock() {
+    const c = await newCharacter('bob');
+    const k = await newCampaign();
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    const pub = parsePublicSheet((await read(`characters/${c.id}/sheet/public`))!);
+    const blockId = Object.keys(pub.tabs.spells!.blocks)[0]!;
+    return { c, ref: { sheet: 'public', tabId: 'spells', blockId } as const, block: pub.tabs.spells!.blocks[blockId]! };
+  }
+  const stored = async (id: string, blockId: string, sheet: 'public' | 'private' = 'public') => {
+    const d = (await read(`characters/${id}/sheet/${sheet}`))!;
+    const tabs = (sheet === 'public' ? parsePublicSheet(d) : parsePrivateSheet(d)).tabs;
+    return spellsOf(tabs.spells?.blocks[blockId]?.data ?? {}).sort((a, b) => (a.id < b.id ? -1 : 1));
+  };
+
+  it('B-SPL-01 (SP-03, SP-20) / empty block / the five examples twice / one write, five spells', async () => {
+    const { c, ref } = await withBlock();
+    await addSpells(as('bob'), c.id, ref, EXAMPLE_SPELLS);
+    await addSpells(as('bob'), c.id, ref, EXAMPLE_SPELLS);
+    expect(await stored(c.id, ref.blockId)).toEqual([...EXAMPLE_SPELLS].sort((a, b) => (a.id < b.id ? -1 : 1)));
+  });
+
+  it('B-SPL-02 (SP-11, SP-13, SP-14) / A and B / delete A, change one field of B, bring A back; change a deleted spell / B keeps both changes; the deleted one stays deleted', async () => {
+    const { c, ref } = await withBlock();
+    const db = as('bob');
+    const a = { id: 'a', ...spell('Аура') };
+    await addSpells(db, c.id, ref, [a, { id: 'b', ...spell('Буря') }]);
+    await deleteSpell(db, c.id, ref, 'a');
+    await changeSpell(db, c.id, ref, 'b', { range: '24 м' });
+    await changeSpell(db, c.id, ref, 'b', { level: 3, components: { v: true, s: false, m: false } });
+    await addSpells(db, c.id, ref, [a]);
+    const b = { id: 'b', ...spell('Буря', { range: '24 м', level: 3, components: { v: true, s: false, m: false } }) };
+    expect(await stored(c.id, ref.blockId)).toEqual([a, b]);
+    await deleteSpell(db, c.id, ref, 'b');
+    await changeSpell(db, c.id, ref, 'b', { name: 'Пізно' });
+    expect(await stored(c.id, ref.blockId)).toEqual([a]);
+  });
+
+  it('B-SPL-03 (SP-09) / 100 of the longest spells one by one / save, read as the owner and the master / accepted, under 1 MiB', async () => {
+    const { c, ref } = await withBlock();
+    const db = as('bob');
+    for (let i = 0; i < 100; i += 10) {
+      await addSpells(db, c.id, ref, Array.from({ length: 10 }, (_, n) => ({ id: `s${i + n}`, ...longestSpell(i + n) })));
+    }
+    await changeSpell(db, c.id, ref, 's7', { range: '9 м' });
+    expect(await stored(c.id, ref.blockId)).toHaveLength(100);
+    const seen = await assertSucceeds(getDoc(doc(as('alice'), `characters/${c.id}/sheet/public`)));
+    const bytes = new TextEncoder().encode(JSON.stringify((seen as { data: () => unknown }).data())).length;
+    expect(bytes).toBeLessThan(1024 * 1024);
+  }, 30_000);
+
+  it('B-SPL-04 (SP-15) / a spell in the block / «Видно майстру» off / the private sheet has it, the master cannot read it, also by a query', async () => {
+    const { c, ref, block } = await withBlock();
+    const db = as('bob');
+    await addSpells(db, c.id, ref, [{ id: 'a', ...spell('Таємна аура') }]);
+    const data = (await read(`characters/${c.id}/sheet/public`))!.tabs.spells.blocks[ref.blockId].data;
+    await moveBlock(db, c.id, { ref, block: { ...block, data }, tab: { title: 'Закляття', order: 2 }, dropPublicTab: true });
+    expect(await stored(c.id, ref.blockId, 'private')).toHaveLength(1);
+    const seen = await getDoc(doc(as('alice'), `characters/${c.id}/sheet/public`));
+    expect(JSON.stringify(seen.data())).not.toContain('Таємна аура');
+    expect(seen.data()!.tabs.spells).toBeUndefined();
+    await assertFails(getDoc(doc(as('alice'), `characters/${c.id}/sheet/private`)));
+    await assertFails(getDocs(collection(as('alice'), `characters/${c.id}/sheet`)));
+    // The owner goes on in the hidden block.
+    await addSpells(db, c.id, { ...ref, sheet: 'private' }, [{ id: 'b', ...spell('Буря') }]);
+    expect(await stored(c.id, ref.blockId, 'private')).toHaveLength(2);
+  });
+
+  it('B-SPL-05 (SP-16) / the master of the campaign, a stranger / add, change, delete a spell / denied', async () => {
+    const { c, ref } = await withBlock();
+    await addSpells(as('bob'), c.id, ref, [{ id: 'a', ...spell('Аура') }]);
+    for (const uid of ['alice', 'carol']) {
+      await assertFails(addSpells(as(uid), c.id, ref, [{ id: 'x', ...spell('Чуже') }]));
+      await assertFails(changeSpell(as(uid), c.id, ref, 'a', { name: 'Чуже' }));
+      await assertFails(deleteSpell(as(uid), c.id, ref, 'a'));
+    }
+    expect(await stored(c.id, ref.blockId)).toEqual([{ id: 'a', ...spell('Аура') }]);
   });
 });

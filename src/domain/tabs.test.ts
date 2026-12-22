@@ -22,10 +22,10 @@ describe('own tabs', () => {
     expect(normalizeTabTitle('я'.repeat(31))).toHaveLength(30);
   });
 
-  it('TB-01, TB-03 / 3 tabs, 9 tabs, 10 tabs / a new one / last by order; the tenth fits, the eleventh does not', () => {
+  it('TB-01, TB-03 / 4 tabs, 9 tabs, 10 tabs / a new one / last by order; the tenth fits, the eleventh does not', () => {
     const pub = newPublicSheet();
-    expect(nextTabOrder(sheetTabs(pub, null))).toBe(3);
-    for (let i = 3; i < 9; i++) pub.tabs[`t${i}`] = { title: 'Інвентар', order: i, blocks: {} };
+    expect(nextTabOrder(sheetTabs(pub, null))).toBe(4);
+    for (let i = 4; i < 9; i++) pub.tabs[`t${i}`] = { title: 'Інвентар', order: i, blocks: {} };
     expect(canAddTab(sheetTabs(pub, null))).toBe(true);
     pub.tabs.t9 = { title: 'Інвентар', order: 9, blocks: {} };
     expect(canAddTab(sheetTabs(pub, null))).toBe(false);
@@ -68,8 +68,8 @@ describe('own tabs', () => {
   it('TB-06 / phone and tablet / tab to open after a deletion / on the left; the first on the tablet: the next one', () => {
     const tabs = sheetTabs(newPublicSheet(), null);
     expect(tabAfter(tabs, 'skills')).toBe('combat');
-    expect(tabAfter(tabs.slice(1), 'notes')).toBe('skills');
-    expect(tabAfter(tabs.slice(1), 'skills')).toBe('notes');
+    expect(tabAfter(tabs.slice(1), 'notes')).toBe('spells');
+    expect(tabAfter(tabs.slice(1), 'skills')).toBe('spells');
     expect(tabAfter(tabs.slice(1, 2), 'skills')).toBeUndefined();
   });
 });
@@ -89,7 +89,7 @@ describe('leftovers of a deleted tab (risk 30)', () => {
 
   it('TB-12 / leftovers in the document / sheet, read-only sheet / not shown, the live blocks stay', () => {
     const pub = parsePublicSheet(withLeftovers());
-    expect(sheetTabs(pub, null).map((t) => t.id)).toEqual(['combat', 'skills', 'notes']);
+    expect(sheetTabs(pub, null).map((t) => t.id)).toEqual(['combat', 'skills', 'spells', 'notes']);
     expect(Object.keys(pub.tabs.skills!.blocks)).toEqual(['ok']);
     expect(readTabs(pub).map((t) => t.id)).toEqual(['combat', 'skills']);
     expect(parsePrivateSheet({ tabs: { gone: { blocks: { x: { title: 'А' } } } } }).tabs).toEqual({});
@@ -102,7 +102,7 @@ describe('leftovers of a deleted tab (risk 30)', () => {
     const check = readBackup(JSON.stringify(makeBackup(who, pub, null)));
     expect(check.ok).toBe(true);
     if (!check.ok) return;
-    expect(Object.keys(check.plan.publicSheet.tabs)).toEqual(['combat', 'skills', 'notes']);
+    expect(Object.keys(check.plan.publicSheet.tabs)).toEqual(['combat', 'skills', 'spells', 'notes']);
     expect(check.plan.publicSheet.system.ac.tabId).toBe('combat');
     expect(sheetTabs(pub, null)[0]!.items.some((i) => i.kind === 'system' && i.key === 'ac')).toBe(true);
   });

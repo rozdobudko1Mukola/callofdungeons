@@ -28,9 +28,9 @@ import type { Block, Column, PrivateSheet, PublicSheet } from './types';
 const block = (over: object) => ({ type: 'text', title: 'Т', order: 0, mode: 'dynamic', locked: false, data: {}, ...over });
 
 describe('sheet view', () => {
-  it('BLK-1: new sheet: «Бій» with HP, tiles, «Стани», «Характеристики»; «Навички»; «Нотатки» empty', () => {
+  it('BLK-1: new sheet: «Бій» with HP, tiles, «Стани», «Характеристики»; «Навички»; «Закляття» (0.7); «Нотатки» empty', () => {
     const tabs = sheetTabs(newPublicSheet(), null);
-    expect(tabs.map((t) => t.title)).toEqual(['Основна', 'Навички', 'Нотатки']);
+    expect(tabs.map((t) => t.title)).toEqual(['Основна', 'Навички', 'Закляття', 'Нотатки']);
     expect(tabs[0]!.items.map((i) => (i.kind === 'system' ? i.key : i.block.title))).toEqual([
       'hp',
       'ac',
@@ -41,7 +41,8 @@ describe('sheet view', () => {
       'Характеристики',
     ]);
     expect(tabs[1]!.items.map((i) => i.kind === 'block' && i.block.title)).toEqual(['Навички']);
-    expect(tabs[2]!.items).toEqual([]);
+    expect(tabs[2]!.items.map((i) => i.kind === 'block' && i.block.type)).toEqual(['spells']);
+    expect(tabs[3]!.items).toEqual([]);
     expect(groupTiles(tabs[0]!.items).map((r) => r.kind)).toEqual(['system', 'tiles', 'system', 'block']);
   });
 
@@ -49,6 +50,8 @@ describe('sheet view', () => {
     const pub: PublicSheet = newPublicSheet();
     pub.tabs.combat!.blocks = { b1: block({ title: 'Слоти', type: 'slots', order: 1.5 }) as never };
     pub.tabs.skills = { title: 'Навички', order: 2, blocks: {} };
+    delete pub.tabs.spells;
+    pub.tabs.notes!.order = 1;
     const priv: PrivateSheet = {
       schemaVersion: 1,
       tabs: {

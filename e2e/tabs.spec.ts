@@ -84,7 +84,7 @@ test('TB-01, TB-04, TB-12: two devices: a new tab and a rename arrive; a late ed
   await expect(page.getByRole('dialog')).toContainText('блоків — 1');
   await page.getByRole('dialog').getByRole('button', { name: 'Видалити' }).click();
   await expect(tab(page, 'Уміння')).toHaveCount(0);
-  await expect.poll(() => storedTabs(request, id)).toHaveLength(3);
+  await expect.poll(() => storedTabs(request, id)).toHaveLength(4);
 
   await b.context.setOffline(false);
   // The late write leaves a nameless leftover on the server; no device shows it.
@@ -121,14 +121,14 @@ test('TB-10, TB-11: offline create, rename, delete; restart; network on: everyth
 
   // Killed before sending: the server still has the whole tab.
   await page.close();
-  expect((await storedTabs(request, id)).sort()).toEqual(['Навички', 'Нотатки', 'Основна']);
+  expect((await storedTabs(request, id)).sort()).toEqual(['Закляття', 'Навички', 'Нотатки', 'Основна']);
 
   const again = await context.newPage();
   await again.goto(`/characters/${id}`);
   await expect(tab(again, 'Речі')).toBeVisible();
   await expect(tab(again, 'Навички')).toHaveCount(0);
   await context.setOffline(false);
-  await expect.poll(async () => (await storedTabs(request, id)).sort(), { timeout: 20_000 }).toEqual(['Нотатки', 'Основна', 'Речі']);
+  await expect.poll(async () => (await storedTabs(request, id)).sort(), { timeout: 20_000 }).toEqual(['Закляття', 'Нотатки', 'Основна', 'Речі']);
 });
 
 const box = async (l: Locator) => (await l.boundingBox())!;
@@ -137,7 +137,7 @@ test('TB-03, TB-18, TB-21: 10 tabs at 360 and 390 px: the row scrolls, «+» sta
   await signUp(page, request, baseURL!, 'Олег');
   const id = await newCharacter(page, 'Нір');
   const pub = newPublicSheet();
-  for (let i = 3; i < 10; i++) pub.tabs[`t${i}`] = { title: i === 9 ? 'Щоденник подорожі на північ 77' : `Вкладка ${i}`, order: i, blocks: {} };
+  for (let i = 4; i < 10; i++) pub.tabs[`t${i}`] = { title: i === 9 ? 'Щоденник подорожі на північ 77' : `Вкладка ${i}`, order: i, blocks: {} };
   await writeDoc(request, `characters/${id}/sheet/public`, JSON.parse(JSON.stringify(pub)), ['tabs']);
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 800 });
@@ -146,7 +146,7 @@ test('TB-03, TB-18, TB-21: 10 tabs at 360 and 390 px: the row scrolls, «+» sta
     await expect(plus(page)).toBeDisabled();
     await expect(page.getByText('Не більше 10 вкладок')).toBeVisible();
     await tab(page, 'Основна').click();
-    await expect(page.getByRole('button', { name: /^Дії: (Основна|Навички|Нотатки|Вкладка)/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Дії: (Основна|Навички|Закляття|Нотатки|Вкладка)/ })).toHaveCount(0);
     const start = await box(plus(page));
 
     // The keyboard goes through all ten tabs (each is a button), Enter opens; the row scrolls after it.

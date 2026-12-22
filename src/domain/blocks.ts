@@ -2,6 +2,7 @@
 // the public and the private sheet are merged by `tabId`; system blocks are
 // placed in their tab by `tabId` and `order`. Pure functions, no Firebase.
 
+import { spellsOf } from './spells';
 import { LIST_LIMITS } from './fields';
 import { COMBAT_TAB, COMBAT_TAB_TITLE } from './sheet';
 import type { Block, BlockType, Column, ConditionsData, PrivateSheet, PublicSheet, SystemBlocks, Tab } from './types';
@@ -92,6 +93,8 @@ export function blockRowCount(block: Pick<Block, 'type' | 'data'>): number {
       return gridData(block.data).cells.length;
     case 'slots':
       return slotLevels(block.data).length;
+    case 'spells':
+      return spellsOf(block.data).length;
     default:
       return 0;
   }
@@ -181,7 +184,7 @@ export const readColumn = (v: unknown): Column | undefined => (v === 1 || v === 
 
 export type TabView = { id: string; title: string; order: number; items: SheetItem[] };
 
-const TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid', 'text', 'list'];
+const TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid', 'text', 'list', 'spells'];
 
 function readBlock(raw: unknown): Block | null {
   const o = obj(raw);
@@ -399,7 +402,7 @@ export function publicTabKeepsBlocks(pub: PublicSheet, tabId: string, blockId: s
 // ---------- palette and locks (plan 0.1, п. 3c) ----------
 
 /** Types of the palette «Додати блок», in its order (spec розд. 3). */
-export const PALETTE_TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid', 'text', 'list'];
+export const PALETTE_TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid', 'text', 'list', 'spells'];
 
 /** At most this many cells in a grid and slot levels (not in spec, proposed in the PR). */
 export const GRID_MAX_CELLS = 12;
@@ -419,6 +422,7 @@ export function newBlock(type: BlockType, title: string, order: number, column?:
     grid: { cells: [] },
     text: { text: '' },
     list: { items: [] },
+    spells: { items: {} },
   };
   return { type, title, order, mode, locked: false, ...(column ? { column } : {}), data: data[type] };
 }

@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, Menu, Pencil, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { useBlocker, useLocation, useNavigate, useParams } from 'react-router';
 import { paths } from '../../app/paths';
 import { saveTextFile } from '../../app/saveFile';
 import { useLayout } from '../../app/useLayout';
@@ -42,6 +42,7 @@ import {
 } from '../../domain/blocks';
 import { backupFileName, makeBackup } from '../../domain/backup';
 import { COMBAT_TAB, newBlockId } from '../../domain/sheet';
+import { countSpells, newSpellId, spellChanges, spellsOf, SPELLS_MAX, type Spell, type SpellData } from '../../domain/spells';
 import { canAddTab, newTabId, nextTabOrder, tabAfter, tabRemoval } from '../../domain/tabs';
 import type { Block, BlockType, Character, Column, PrivateSheet, PublicSheet } from '../../domain/types';
 import { useFlip } from '../../app/useFlip';
@@ -52,6 +53,7 @@ import { MoveSheet } from './MoveSheet';
 import { Palette } from './Palette';
 import { SheetDrag, type Drop } from './SheetDrag';
 import { DeleteCharacterSheet, SheetMenu } from './SheetMenu';
+import { SpellForm, type SpellSaved } from './SpellForm';
 import { SheetSkeleton, TabBlocks, TabList } from './SheetLayout';
 import { DeleteTabSheet, TabForm, TabMenu } from './TabSheets';
 import { SheetContext, useSheet, type SettingsTarget, type SheetMode } from './sheetContext';
@@ -263,14 +265,73 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
       track(actions.restoreBlock(character.id, d.ref, d.block));
       return;
     }
-    const now = tabs
-      .flatMap((x) => x.items)
-      .find((i): i is Extract<SheetItem, { kind: 'block' }> => i.kind === 'block' && i.ref.blockId === d.ref.blockId);
+    const now = blockNow(tabs, d.ref.blockId);
     if (!now) return; // the block is deleted meanwhile
+    if ('spell' in d) {
+      if (spellsOf(now.block.data).some((x) => x.id === d.spell.id)) return;
+      if (countSpells(tabs) >= SPELLS_MAX) notice.show(uk.spells.limit);
+      else track(actions.addSpells(character.id, now.ref, [d.spell]));
+      return;
+    }
     const data = restoreRow(now.block, d.row);
     if (data) track(actions.changeBlockData(character.id, now.ref, data));
     else notice.show(d.row.type === 'list' ? t.listLimit : t.resourceLimit);
   };
+  // «Закляття» (0.7): the form covers the sheet; the block is found again when saving.
+  const [spellForm, setSpellForm] = useState<{ blockId: string; spell: Spell | null } | null>(null);
+  const [focusOn, setFocusOn] = useState<string | null>(null);
+  // «Назад» of the phone closes the form, not the sheet under it. The guard
+  // belongs to the sheet: one made with the form would start a moment after it.
+  const formBack = useRef<(() => void) | null>(null);
+  const blocker = useBlocker(
+    useCallback(({ currentLocation: a, nextLocation: b }) => formBack.current !== null && a.pathname !== b.pathname, []),
+  );
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    blocker.reset();
+    formBack.current?.();
+  }, [blocker]);
+  const saveSpell = (value: SpellData): SpellSaved => {
+    if (!spellForm) return 'saved';
+    const { blockId, spell } = spellForm;
+    const now = blockNow(tabs, blockId);
+    if (spell) {
+      if (!now || !spellsOf(now.block.data).some((x) => x.id === spell.id)) return 'gone';
+      const changes = spellChanges(spell, value);
+      if (Object.keys(changes).length > 0) track(actions.changeSpell(character.id, now.ref, spell.id, changes));
+      return 'saved';
+    }
+    if (!now) return 'blockGone';
+    if (countSpells(tabs) >= SPELLS_MAX) return 'full';
+    const id = newSpellId();
+    track(actions.addSpells(character.id, now.ref, [{ id, ...value }]));
+    return 'saved';
+  };
+  const closeSpellForm = () => {
+    if (spellForm) setFocusOn(spellForm.spell ? `[data-spell="${spellForm.spell.id}"]` : `[data-spell-add="${spellForm.blockId}"]`);
+    setSpellForm(null);
+  };
+  // Back in the sheet: the keyboard and screen readers go on from the same place.
+  useEffect(() => {
+    if (focusOn === null) return;
+    document.querySelector<HTMLElement>(focusOn)?.focus({ preventScroll: true });
+    setFocusOn(null);
+  }, [focusOn]);
+  const spells = useMemo(
+    () => ({
+      total: countSpells(tabs),
+      openForm: (ref: BlockRef, spell: Spell | null) => {
+        deleted.clear();
+        setSpellForm({ blockId: ref.blockId, spell });
+      },
+      remove: (ref: BlockRef, spell: Spell) => {
+        track(actions.deleteSpell(character.id, ref, spell.id));
+        deleted.show({ ref, spell });
+      },
+      toBuild: () => setMode('build'),
+    }),
+    [tabs, deleted, track, character.id, setMode],
+  );
   // Palette: the new block goes to the end of the open tab, visible to the
   // master, and ⚙ opens at once to give it a name (owner's decision 17.12.2026).
   const addBlock = (tab: TabView, type: BlockType) => {
@@ -355,8 +416,8 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
   const screenRef = useRef<HTMLDivElement>(null);
   const { arm: armMove } = useFlip(screenRef, { group: 'block', armed: true });
   const context = useMemo(
-    () => ({ characterId: character.id, distanceUnit: campaignSettings?.distanceUnit ?? 'm', mode, track, openSettings: setSettings, openMove: setMoving, armMove, removeBlock, rowRemoved, applied, conditionInfo }),
-    [character.id, campaignSettings, mode, track, armMove, removeBlock, rowRemoved, applied, conditionInfo],
+    () => ({ characterId: character.id, distanceUnit: campaignSettings?.distanceUnit ?? 'm', mode, track, openSettings: setSettings, openMove: setMoving, armMove, removeBlock, rowRemoved, applied, conditionInfo, spells }),
+    [character.id, campaignSettings, mode, track, armMove, removeBlock, rowRemoved, applied, conditionInfo, spells],
   );
 
   const classLevel = uk.home.classLevel(character.className, character.level);
@@ -367,7 +428,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
 
   return (
     <SheetContext.Provider value={context}>
-      <div ref={screenRef} className={tablet ? `${styles.screen} ${styles.tabletScreen}` : styles.screen}>
+      <div ref={screenRef} className={tablet ? `${styles.screen} ${styles.tabletScreen}` : styles.screen} style={spellForm ? { visibility: 'hidden' } : undefined}>
         <header className={styles.header}>
           <BackButton onBack={onBack} />
           <button type="button" className={styles.headerButton} aria-label={t.menu} onClick={() => setMenu('menu')}>
@@ -507,6 +568,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
           </>
         )}
       </div>
+      {spellForm && <SpellForm spell={spellForm.spell ?? undefined} onSave={saveSpell} onClose={closeSpellForm} onBack={formBack} />}
       {mode === 'build' && settings && (
         <Settings
           target={settings}
@@ -595,7 +657,7 @@ function LoadedSheet({ character, pub, priv, privKnown, strip, synced, mode, set
         >
           {'block' in deleted.item
             ? t.deleted(deleted.item.block.title)
-            : t.rowDeleted(deleted.item.row.row.name || t.rowLabel(deleted.item.row.index + 1))}
+            : t.rowDeleted('spell' in deleted.item ? deleted.item.spell.name : deleted.item.row.row.name || t.rowLabel(deleted.item.row.index + 1))}
         </Toast>
       )}
     </SheetContext.Provider>
@@ -606,7 +668,11 @@ type TabDialog = { kind: 'new' } | { kind: 'menu' | 'rename' | 'delete'; tabId: 
 /** `focusTab`: the ⋯ button instead of a tab. */
 const TAB_MENU = '';
 
-type Deleted = { ref: BlockRef; block: Block } | { ref: BlockRef; row: RemovedRow };
+type Deleted = { ref: BlockRef; block: Block } | { ref: BlockRef; row: RemovedRow } | { ref: BlockRef; spell: Spell };
+
+/** The block where it stands now: moved, hidden or shown again meanwhile. */
+const blockNow = (tabs: readonly TabView[], blockId: string) =>
+  tabs.flatMap((x) => x.items).find((i): i is Extract<SheetItem, { kind: 'block' }> => i.kind === 'block' && i.ref.blockId === blockId);
 
 /** The last deleted block or row, kept in memory for «Повернути» during 5 s (DATA_MODEL ризик 17). */
 function useUndo() {
@@ -690,7 +756,7 @@ function Settings({
     <BlockSettingsSheet
       title={block.title}
       typeName={t.blockTypes[block.type]}
-      mode={block.mode}
+      mode={block.type === 'spells' ? undefined : block.mode}
       visible={ref.sheet === 'public'}
       onRename={(title) => track(actions.changeBlockProps(characterId, ref, { title }))}
       onMode={(mode) => mode !== block.mode && track(actions.changeBlockProps(characterId, ref, modeChange(mode)))}

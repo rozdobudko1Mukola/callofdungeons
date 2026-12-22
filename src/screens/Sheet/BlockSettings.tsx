@@ -14,7 +14,8 @@ const t = uk.sheet;
 type RegularProps = {
   title: string;
   typeName: string;
-  mode: BlockMode;
+  /** Absent: the type has one mode only («Закляття», 0.7), so there is no «Режим». */
+  mode?: BlockMode;
   visible: boolean;
   onRename: (title: string) => void;
   onMode: (mode: BlockMode) => void;
@@ -99,6 +100,7 @@ export function BlockSettingsSheet({ title, typeName, mode, visible, onRename, o
             }}
           />
         </div>
+        {mode && (
         <div className={styles.row}>
           <div className={styles.rowText}>
             <span className={styles.rowLabel}>{t.blockMode}</span>
@@ -114,6 +116,7 @@ export function BlockSettingsSheet({ title, typeName, mode, visible, onRename, o
             ]}
           />
         </div>
+        )}
         <div className={styles.row}>
           <div className={styles.rowText}>
             <span className={styles.rowLabel}>{t.visibleToMaster}</span>

@@ -108,7 +108,9 @@ export default function ProfileScreen() {
           <p className={styles.source} lang="en">
             {EXAMPLES_SOURCE}
           </p>
-          <p className={styles.source}>{EXAMPLES_CHANGES}</p>
+          <p className={styles.source}>
+            {t.sourcesWhat} {EXAMPLES_CHANGES}
+          </p>
         </BottomSheet>
       )}
       {(sheet === 'confirm' || sheet === 'unsent') && <SignOutSheet unsent={sheet === 'unsent'} onClose={() => setSheet(null)} />}

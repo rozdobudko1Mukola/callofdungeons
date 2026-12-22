@@ -351,9 +351,9 @@ describe('regular blocks in «Гра»', () => {
 describe('31, 32: minimal block set and list rows (spec розд. 3, v30)', () => {
   const skillsRef = (s: PublicSheet) => ({ sheet: 'public', tabId: 'skills', blockId: Object.keys(s.tabs.skills!.blocks)[0] });
 
-  it('LST-1 (31): «Бій» has empty «Характеристики» after «Стани»; tabs «Бій», «Навички», «Нотатки»', () => {
+  it('LST-1 (31): «Бій» has empty «Характеристики» after «Стани»; tabs «Бій», «Навички», «Закляття», «Нотатки»', () => {
     open(sheet());
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Основна', 'Навички', 'Нотатки']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Основна', 'Навички', 'Закляття', 'Нотатки']);
     const abil = region('Характеристики');
     expect(within(abil).getByRole('img', { name: 'Статичний: у грі не змінюється' })).toBeInTheDocument();
     expect(abil).toHaveTextContent('СИЛ——СПР——СТА——ІНТ——МУД——ХАР——');
