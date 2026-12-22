@@ -148,7 +148,12 @@ test('DL-09, DL-12, TB-20 (рішення 90, 245): drag between «Бій» and 
   expect(at(after?.fields, ['tabs'])).toEqual(at(before?.fields, ['tabs']));
 
   // «Характеристики» (grid) and «Стани» (system) go to «Нотатки», an ordinary tab.
-  await page.getByRole('tab', { name: 'Нотатки' }).click();
+  // For 50 ms after a drag dnd-kit swallows clicks: a tap that quick opens no tab, so tap until it does.
+  const notes = page.getByRole('tab', { name: 'Нотатки' });
+  await expect(async () => {
+    await notes.click();
+    await expect(notes).toHaveAttribute('aria-selected', 'true', { timeout: 500 });
+  }).toPass();
   const right = page.getByRole('tabpanel');
   await drag(page, grip(page, 'Характеристики'), right.getByRole('heading', { name: 'У вкладці «Нотатки» ще порожньо' }), 'above');
   await expect(right.getByRole('region', { name: 'Характеристики' })).toBeVisible();
