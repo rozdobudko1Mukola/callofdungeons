@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
-import { batchNames, checkNpcName, NPC_BATCH_MAX, NPC_NAME_MAX, parseSmallInt, type NpcInput } from '../../domain/combat';
+import { batchNames, checkNpcName, NPC_BATCH_MAX, NPC_NAME_MAX, NPC_SPEED_MAX, parseSmallInt, type NpcInput } from '../../domain/combat';
+import type { Creature } from '../../domain/bestiary';
 import type { Character } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import styles from './Combat.module.css';
@@ -146,66 +147,45 @@ export function StatesSheet({
   );
 }
 
-/**
- * Where a new NPC card comes from (167): one entry per source. In 0.5 «З
- * бестіарію» stops being `later` and fills the same NPC form (name, HP, AC,
- * initiative, quantity «− N +»). No bestiary data in 0.4.
- */
-export const ADD_SOURCES: { id: 'bestiary' | 'npc'; label: string; hint: string; icon: typeof Skull; later: boolean }[] = [
-  { id: 'bestiary', label: t.fromBestiary, hint: t.fromBestiaryHint, icon: BookOpen, later: true },
-  { id: 'npc', label: t.addNpcRow, hint: t.addNpcRowHint, icon: Skull, later: false },
+/** Where a new NPC card comes from (167): one entry per source, both open the same form. */
+const ADD_SOURCES: { id: 'bestiary' | 'npc'; label: string; hint: string; icon: typeof Skull }[] = [
+  { id: 'bestiary', label: t.fromBestiary, hint: t.fromBestiaryHint, icon: BookOpen },
+  { id: 'npc', label: t.addNpcRow, hint: t.addNpcRowHint, icon: Skull },
 ];
 
 /** «+» → «Додати в бій» (63): the add sources; players out of combat, when any. */
 export function AddSheet({
   out,
+  onBestiary,
   onNpc,
   onPlayer,
   onClose,
 }: {
   out: Character[];
+  onBestiary: () => void;
   onNpc: () => void;
   onPlayer: (character: Character) => void;
   onClose: () => void;
 }) {
   return (
     <BottomSheet title={t.add} onClose={onClose}>
-      {ADD_SOURCES.map((source) =>
-        source.later ? (
-          <span
-            key={source.id}
-            className={`${styles.srow} ${styles.srowLater}`}
-            role="button"
-            aria-disabled="true"
-            aria-label={uk.campaignNav.later(source.label, '0.5')}
-          >
-            <source.icon aria-hidden="true" />
-            <span className={styles.srowStack} aria-hidden="true">
-              <span className={styles.srowText}>{source.label}</span>
-              <span className={styles.srowSub}>{source.hint}</span>
-            </span>
-            <span className={styles.laterTag} aria-hidden="true">
-              {t.laterTag}
+      {ADD_SOURCES.map((source) => (
+        <button
+          key={source.id}
+          type="button"
+          className={styles.srow}
+          aria-describedby={`add-source-${source.id}`}
+          onClick={source.id === 'bestiary' ? onBestiary : onNpc}
+        >
+          <source.icon aria-hidden="true" />
+          <span className={styles.srowStack}>
+            <span className={styles.srowText}>{source.label}</span>
+            <span className={styles.srowSub} id={`add-source-${source.id}`} aria-hidden="true">
+              {source.hint}
             </span>
           </span>
-        ) : (
-          <button
-            key={source.id}
-            type="button"
-            className={styles.srow}
-            aria-describedby={`add-source-${source.id}`}
-            onClick={onNpc}
-          >
-            <source.icon aria-hidden="true" />
-            <span className={styles.srowStack}>
-              <span className={styles.srowText}>{source.label}</span>
-              <span className={styles.srowSub} id={`add-source-${source.id}`} aria-hidden="true">
-                {source.hint}
-              </span>
-            </span>
-          </button>
-        ),
-      )}
+        </button>
+      ))}
       {out.length > 0 && (
         <>
           <h3 className={styles.sheetLabel}>{t.playersOut}</h3>
@@ -226,11 +206,20 @@ export function AddSheet({
 type NumberError = 'number' | 'positive' | null;
 
 /** «Додати НПС» (64) in a sheet (phone, and «+» everywhere). */
-export function AddNpcSheet({ onAdd, onClose }: { onAdd: (input: NpcInput) => void; onClose: () => void }) {
+export function AddNpcSheet({
+  onAdd,
+  onClose,
+  creature,
+}: {
+  onAdd: (input: NpcInput) => string | null;
+  onClose: () => void;
+  /** «З бестіарію»: the form comes filled in. */
+  creature?: Creature;
+}) {
   const nameRef = useRef<HTMLInputElement>(null);
   return (
     <BottomSheet title={t.addNpcTitle} onClose={onClose} initialFocus={nameRef}>
-      <NpcForm onAdd={onAdd} nameRef={nameRef} />
+      <NpcForm onAdd={onAdd} nameRef={nameRef} creature={creature} />
     </BottomSheet>
   );
 }
@@ -239,15 +228,20 @@ export function AddNpcSheet({ onAdd, onClose }: { onAdd: (input: NpcInput) => vo
 export function NpcForm({
   onAdd,
   nameRef: givenRef,
+  creature,
 }: {
-  onAdd: (input: NpcInput) => void;
+  /** Returns why nothing was added, or `null`. */
+  onAdd: (input: NpcInput) => string | null;
+  creature?: Creature;
   nameRef?: React.RefObject<HTMLInputElement | null>;
 }) {
-  const [name, setName] = useState('');
+  const [name, setName] = useState(creature?.name ?? '');
   const [count, setCount] = useState(1);
-  const [hpMax, setHpMax] = useState('');
-  const [ac, setAc] = useState('');
+  const [hpMax, setHpMax] = useState(String(creature?.hpMax ?? ''));
+  const [ac, setAc] = useState(String(creature?.ac ?? ''));
   const [initiative, setInitiative] = useState('');
+  const [speed, setSpeed] = useState(creature?.speed ?? '');
+  const [refused, setRefused] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [errors, setErrors] = useState<{
     hpMax: NumberError;
@@ -282,7 +276,9 @@ export function NpcForm({
       return;
     }
     if (hp === undefined || armour === undefined || ini === undefined) return;
-    onAdd({ name: check.name, count, hpMax: hp, ac: armour, initiative: ini });
+    setRefused(
+      onAdd({ name: check.name, count, hpMax: hp, ac: armour, initiative: ini, speed: speed.trim(), creatureId: creature?.id }),
+    );
   };
 
   const numberError = (e: NumberError) => (e === 'positive' ? t.errNumberPositive : e === 'number' ? t.errNumber : null);
@@ -291,6 +287,11 @@ export function NpcForm({
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
+      {creature && (
+        <p className={styles.fromCreature}>
+          {t.fromCreatureLead} <b>{creature.name}</b>. {t.fromCreatureText}
+        </p>
+      )}
       <Field
         ref={nameRef}
         label={t.name}
@@ -343,7 +344,13 @@ export function NpcForm({
           error={numberError(errors.initiative)}
         />
       </div>
+      <Field label={t.speed} value={speed} maxChars={NPC_SPEED_MAX} autoComplete="off" onValueChange={setSpeed} />
       <p className={styles.hint}>{hint}</p>
+      {refused && (
+        <p className={styles.refused} role="alert">
+          {refused}
+        </p>
+      )}
       <Button type="submit" block>
         {t.addN(count)}
       </Button>

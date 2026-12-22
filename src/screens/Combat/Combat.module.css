@@ -1055,11 +1055,6 @@ button.whoBody {
 /* ---------- preparation (0.4, decisions 149, 150, 167) ---------- */
 
 /* A future add source (decision 98): grey, with its tag; a press does nothing. */
-.srowLater {
-  color: var(--ink-faint);
-  cursor: default;
-}
-
 .srowStack {
   display: flex;
   flex: 1;
@@ -1076,23 +1071,76 @@ button.whoBody {
   white-space: nowrap;
 }
 
-.srowLater .srowSub {
-  color: var(--ink-faint);
-}
-
-.laterTag {
-  flex: none;
-  padding: 2px var(--space-1);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  font: var(--text-label);
-  letter-spacing: var(--label-letter-spacing);
-  color: var(--ink-faint);
-}
-
 .prepHint {
   margin: 0;
   text-align: center;
   font: var(--text-caption);
   color: var(--ink-muted);
+}
+
+/* ---------- «З бестіарію» and the creature card (0.5) ---------- */
+
+/* The sheet keeps its height while the search narrows the list. */
+.pickList {
+  min-height: calc(var(--settings-row-min-h) * 5);
+  margin-top: var(--space-2);
+}
+
+.pickMessage {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  font: var(--text-body);
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.srowHint b,
+.fromCreature b {
+  color: var(--ink);
+}
+
+.fromCreature {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.refused {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--danger);
+}
+
+.creature {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.creatureHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.creatureName {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: var(--text-title-md);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.creatureMessage {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  font: var(--text-body);
+  color: var(--ink-muted);
+  text-align: center;
 }

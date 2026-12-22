@@ -1,9 +1,11 @@
 import { Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Toast } from '../../components/Toast/Toast';
-import { addNpcsUpdate, addPlayerUpdate, playersOut, undoRemoveUpdate, type Removed } from '../../domain/combat';
+import type { Creature } from '../../domain/bestiary';
+import { addNpcsUpdate, addPlayerUpdate, fitsInCombat, PARTICIPANTS_MAX, playersOut, undoRemoveUpdate, type Removed } from '../../domain/combat';
 import { uk } from '../../strings/uk';
 import { AddNpcSheet, AddSheet } from './CombatSheets';
+import { PickCreatureSheet } from './PickCreature';
 import type { CombatState } from './useCombatState';
 import styles from './Combat.module.css';
 
@@ -55,19 +57,34 @@ export function CombatFab({ state, removed, onAdd }: { state: CombatState; remov
   );
 }
 
-export type AddStep = 'add' | 'addNpc';
+export type AddStep = 'add' | 'pick' | 'addNpc';
 
-/** «+» on every device (63, 181): «Додати в бій», then «Додати НПС». */
+/** «+» on every device (63, 181): «Додати в бій», then the NPC form, empty or filled «З бестіарію». */
 export function AddToCombat({ state, step, onStep }: { state: CombatState; step: AddStep; onStep: (step: AddStep | null) => void }) {
   const { c, players, rows, write } = state;
+  const [creature, setCreature] = useState<Creature | undefined>();
   if (!c) return null;
   const close = () => onStep(null);
+  if (step === 'pick') {
+    return (
+      <PickCreatureSheet
+        onPick={(picked) => {
+          setCreature(picked);
+          onStep('addNpc');
+        }}
+        onClose={close}
+      />
+    );
+  }
   if (step === 'addNpc') {
     return (
       <AddNpcSheet
+        creature={creature}
         onAdd={(input) => {
+          if (!fitsInCombat(c, input.count)) return t.errTooMany(PARTICIPANTS_MAX, c.entries.length);
           write(addNpcsUpdate(c, input, newId).update);
           close();
+          return null;
         }}
         onClose={close}
       />
@@ -79,6 +96,7 @@ export function AddToCombat({ state, step, onStep }: { state: CombatState; step:
   return (
     <AddSheet
       out={out}
+      onBestiary={() => onStep('pick')}
       onNpc={() => onStep('addNpc')}
       onPlayer={(ch) => {
         const row = rows.find((r) => r.character.id === ch.id);
