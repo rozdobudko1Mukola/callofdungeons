@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Нотатки сесії</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14110e}
+a{color:#e6a94e}a:hover{color:#c98f37}
+.n *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#7a6a56 transparent}
+.n button,.n input,.n textarea{font-family:inherit}
+.n button{cursor:pointer}
+.n button:focus-visible,.n input:focus-visible,.n textarea:focus-visible{outline:2px solid #f5cf7a;outline-offset:2px}
+.n ::placeholder{color:#b9ad9c;opacity:1}
+.n-ic{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.n-ib{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;background:transparent;color:#f2eadf;padding:0;flex:none}
+.n-ib.q{color:#b9ad9c}
+.n-b{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;border:1px solid #e6a94e;background:#e6a94e;color:#1a1208;font-size:15px;line-height:22px;font-weight:700;padding:0 16px;white-space:nowrap;flex:none}
+.n-b.s{border-color:#7a6a56;background:#28221c;color:#f2eadf}
+.n-b[aria-disabled=true]{border-color:#3e362d;background:#1d1915;color:#8c8172;cursor:not-allowed}
+.n-m{margin:0;font-size:13px;line-height:18px;font-weight:500;color:#b9ad9c}
+.n-m b{color:#f2eadf;font-weight:700}
+.n-e{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.n-h{margin:0;font:700 20px/26px Alegreya,Georgia,serif;overflow-wrap:anywhere}
+.n-row{position:relative;list-style:none;display:flex;align-items:center;min-height:72px;padding-right:4px;border:1px solid #3e362d;border-radius:16px;background:#1d1915}
+.n-row.on{border-color:#e6a94e;background:#3a2d12}
+.n-open{flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:8px;padding:8px 4px 8px 16px;border:0;border-radius:16px;background:transparent;color:#f2eadf;text-align:left}
+.n-act{width:100%;min-height:48px;display:flex;align-items:center;gap:12px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#f2eadf;font-size:15px;line-height:22px;font-weight:700;text-align:left}
+.n-act:hover{background:#1d1915}
+.n-act.d{color:#ef6b55}
+.n-lab{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.6px;color:#b9ad9c}
+.n-in{width:100%;border:1px solid #7a6a56;border-radius:10px;background:#28221c;color:#f2eadf;font-size:16px;line-height:22px;font-weight:500;letter-spacing:0}
+.n-nav{display:flex;height:72px;padding-bottom:8px;border-top:1px solid #3e362d;background:#1d1915;flex:none}
+.n-nav button{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;font-size:12px;line-height:16px;font-weight:700;color:#b9ad9c}
+.n-nav button.on{color:#e6a94e}
+.n-nav button.on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:#e6a94e}
+.n-sk{background:#28221c;animation:n-pulse 1.4s ease-in-out infinite}
+@keyframes n-pulse{50%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){.n-sk{animation:none}}
+</style>
+</helmet>
+<div class="n" ref="{{ root }}" style="width:{{ w }}px;height:{{ h }}px;box-sizing:border-box;background:#14110e;color:#f2eadf;font-family:Manrope,system-ui,sans-serif;font-size:15px;line-height:22px;font-weight:500;display:flex;flex-direction:column;position:relative;overflow:hidden">
+
+<sc-if value="{{ listHead }}" hint-placeholder-val="{{ true }}"><header style="display:flex;align-items:center;gap:4px;min-height:64px;padding:0 {{ headPad }};border-bottom:1px solid #3e362d;flex:none"><button class="n-ib" type="button" aria-label="До гравців"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="m12 19-7-7 7-7M19 12H5"></path></svg></button><div style="flex:1;min-width:0"><h1 style="margin:0;font:700 24px/28px Alegreya,Georgia,serif">Нотатки</h1><p class="n-m n-e">{{ sub }}</p></div><sc-if value="{{ headAdd }}" hint-placeholder-val="{{ false }}"><sc-if value="{{ full }}" hint-placeholder-val="{{ false }}"><span class="n-m" id="lim-h" style="margin-right:8px">Не більше 200 нотаток</span></sc-if><button type="button" class="n-b" aria-disabled="{{ full }}" onClick="{{ add }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M5 12h14M12 5v14"></path></svg>Нотатка</button></sc-if></header></sc-if>
+<sc-if value="{{ noteHead }}" hint-placeholder-val="{{ false }}"><header style="display:flex;align-items:center;gap:4px;min-height:64px;padding:0 {{ headPad }};border-bottom:1px solid #3e362d;flex:none"><button class="n-ib" type="button" aria-label="До нотаток" onClick="{{ toList }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="m12 19-7-7 7-7M19 12H5"></path></svg></button><div style="flex:1;min-width:0"><h1 class="n-h">Нотатка</h1><sc-if value="{{ editing }}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;gap:6px;min-width:0" class="n-m"><sc-if value="{{ saved }}" hint-placeholder-val="{{ true }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;color:#5fc46e"><path d="M20 6 9 17l-5-5"></path></svg></sc-if><sc-if value="{{ saving }}" hint-placeholder-val="{{ false }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"></path></svg></sc-if><span>{{ statusText }}</span></span></sc-if></div></header></sc-if>
+<sc-if value="{{ offline }}" hint-placeholder-val="{{ false }}"><div role="status" style="display:flex;gap:10px;padding:10px {{ bodyPad }};background:#28221c;border-bottom:1px solid #3e362d;flex:none"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M12 20h.01M8.5 16.429a5 5 0 0 1 7 0M5 12.859a10 10 0 0 1 5.17-2.69M19 12.859a10 10 0 0 0-2.007-1.523M2 8.82a15 15 0 0 1 4.177-2.643M22 8.82a15 15 0 0 0-11.288-3.764M2 2l20 20"></path></svg><span class="n-m"><b>Немає мережі.</b> Нотатки зберігаються на пристрої й надішлються, коли мережа повернеться.</span></div></sc-if>
+
+<div style="flex:1;min-height:0;display:flex">
+<sc-if value="{{ showList }}" hint-placeholder-val="{{ true }}"><main aria-label="Список нотаток" style="width:{{ listW }};flex:none;min-height:0;display:flex;flex-direction:column;border-right:{{ listLine }}">
+<div style="padding:12px {{ bodyPad }};flex:none;position:relative"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px;position:absolute;left:calc({{ bodyPad }} + 12px);top:24px;color:#b9ad9c;pointer-events:none"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg><input class="n-in" type="text" aria-label="Пошук за назвою" placeholder="Пошук за назвою" autocomplete="off" value="{{ q }}" onChange="{{ setQ }}" style="height:48px;padding:0 48px 0 44px"><sc-if value="{{ hasQ }}" hint-placeholder-val="{{ false }}"><button class="n-ib q" type="button" aria-label="Очистити пошук" onClick="{{ clearQ }}" style="position:absolute;right:calc({{ bodyPad }} + 2px);top:14px"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></sc-if></div>
+<div data-scroll="1" style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:{{ barW }};scrollbar-gutter:{{ gutter }};padding:4px {{ listPadR }} 16px {{ bodyPad }}">
+<ul aria-label="Нотатки" style="margin:0;padding:0;display:flex;flex-direction:column;gap:8px"><sc-for list="{{ rows }}" as="r" hint-placeholder-count="7"><li class="{{ r.cls }}"><button type="button" class="n-open" aria-current="{{ r.current }}" aria-label="{{ r.aria }}" onClick="{{ r.open }}"><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span class="n-e" style="font-size:16px;line-height:22px;font-weight:700">{{ r.title }}</span><span class="n-m n-e">{{ r.when }}</span></span><sc-if value="{{ r.pinned }}" hint-placeholder-val="{{ false }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;color:#e6a94e"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg></sc-if></button><button type="button" class="n-ib q" data-m="{{ r.id }}" aria-haspopup="menu" aria-expanded="{{ r.menu }}" aria-label="{{ r.menuLabel }}" onClick="{{ r.ask }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><sc-if value="{{ r.pop }}" hint-placeholder-val="{{ false }}"><div role="menu" aria-label="{{ r.menuLabel }}" onKeyDown="{{ menuKey }}" style="position:absolute;z-index:3;right:4px;top:{{ r.popTop }};bottom:{{ r.popBottom }};width:min(300px,calc(100% - 8px));padding:8px;border:1px solid #7a6a56;border-radius:16px;background:#28221c;box-shadow:0 6px 24px rgba(0,0,0,.45)"><button type="button" class="n-act" role="menuitem" data-first="1" onClick="{{ pinIt }}"><sc-if value="{{ canPin }}" hint-placeholder-val="{{ true }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg></sc-if><sc-if value="{{ canUnpin }}" hint-placeholder-val="{{ false }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="M12 17v5M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89m-5.89 0 20 20M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11"></path></svg></sc-if>{{ pinText }}</button><button type="button" class="n-act d" role="menuitem" onClick="{{ del }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>Видалити</button></div></sc-if></li></sc-for></ul>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div role="status" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:56px 16px 0"><h2 class="n-h">Нічого не знайдено</h2><p style="margin:0 0 8px;color:#b9ad9c">Шукаємо лише в назвах, не в тексті нотаток.</p><button type="button" class="n-b s" onClick="{{ clearQ }}">Очистити пошук</button></div></sc-if>
+</div></main></sc-if>
+
+<sc-if value="{{ showPane }}" hint-placeholder-val="{{ false }}"><section aria-label="Нотатка" style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:column">
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-height:0;width:100%;max-width:{{ noteMax }};margin:0 auto;padding:16px {{ notePad }};display:flex;flex-direction:column;gap:12px">
+<sc-if value="{{ paneStatus }}" hint-placeholder-val="{{ false }}"><div style="display:flex;justify-content:flex-end;flex:none"><span style="display:flex;align-items:center;gap:6px;min-width:0" class="n-m"><sc-if value="{{ saved }}" hint-placeholder-val="{{ true }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;color:#5fc46e"><path d="M20 6 9 17l-5-5"></path></svg></sc-if><sc-if value="{{ saving }}" hint-placeholder-val="{{ false }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"></path></svg></sc-if><span>{{ statusText }}</span></span></div></sc-if>
+<div style="flex:none"><label class="n-lab">НАЗВА<input class="n-in" data-name="1" type="text" maxlength="60" autocomplete="off" placeholder="{{ dateName }}" value="{{ name }}" onChange="{{ setName }}" onKeyDown="{{ nameKey }}" style="height:48px;padding:0 12px"></label>
+<div class="n-m" style="display:flex;gap:12px;padding-top:4px;min-height:22px"><span style="flex:1;min-width:0">{{ nameHint }}</span><span style="font-variant-numeric:tabular-nums">{{ nameCount }}</span></div></div>
+<label class="n-lab" style="flex:1;min-height:0">ТЕКСТ<textarea class="n-in" data-text="1" maxlength="10000" value="{{ text }}" onChange="{{ setText }}" placeholder="Що сталося, хто що сказав, що далі" style="flex:1;min-height:0;padding:12px;resize:none"></textarea></label>
+<sc-if value="{{ hasTextCount }}" hint-placeholder-val="{{ false }}"><div class="n-m" style="text-align:right;flex:none;font-variant-numeric:tabular-nums">{{ textCount }}</div></sc-if>
+</div></sc-if><sc-if value="{{ gone }}" hint-placeholder-val="{{ false }}"><div role="alert" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:0 24px 40px"><h2 class="n-h">Цієї нотатки вже немає</h2><p style="margin:0 0 8px;max-width:320px;color:#b9ad9c">Її видалено на іншому пристрої. Решта нотаток на місці.</p><button type="button" class="n-b" onClick="{{ toList }}">{{ goneBtn }}</button></div></sc-if><sc-if value="{{ blank }}" hint-placeholder-val="{{ false }}"><p style="margin:auto;padding:0 24px;text-align:center;color:#b9ad9c">Виберіть нотатку зі списку</p></sc-if>
+</section></sc-if>
+
+<sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}"><main aria-busy="true" aria-label="Завантажуємо нотатки" style="width:{{ listW }};flex:none;padding:12px {{ bodyPad }};display:flex;flex-direction:column;gap:8px;overflow:hidden"><div class="n-sk" style="height:48px;border-radius:10px;margin-bottom:8px;flex:none"></div><sc-for list="{{ skel }}" as="x" hint-placeholder-count="6"><div class="n-sk" style="height:72px;border-radius:16px;flex:none"></div></sc-for></main></sc-if>
+
+<sc-if value="{{ isMsg }}" hint-placeholder-val="{{ false }}"><main style="flex:1;min-width:0;padding:16px {{ msgPad }};display:flex"><section aria-labelledby="msg-t" style="position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;border:1px solid #3e362d;border-radius:16px;background:#1d1915;text-align:center"><svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#7a6a56" stroke-width="1.5" aria-hidden="true" style="position:absolute;left:10px;top:10px"><rect x="4" y="4" width="28" height="10" rx="1.5"></rect><rect x="4" y="18" width="14" height="10" rx="1.5"></rect><rect x="4" y="32" width="28" height="10" rx="1.5"></rect></svg><svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#7a6a56" stroke-width="1.5" aria-hidden="true" style="position:absolute;right:10px;bottom:10px;transform:rotate(180deg)"><rect x="4" y="4" width="28" height="10" rx="1.5"></rect><rect x="4" y="18" width="14" height="10" rx="1.5"></rect><rect x="4" y="32" width="28" height="10" rx="1.5"></rect></svg><svg width="140" height="96" viewBox="0 0 140 96" fill="none" aria-hidden="true" style="flex:none"><g stroke="#3e362d" stroke-width="1.5"><path d="M10 96V70a60 60 0 0 1 120 0v26M26 96V70a44 44 0 0 1 88 0v26M10 70h16M114 70h16M20 40l13 9M120 40l-13 9M44 18l8 13M96 18l-8 13M70 10v16"></path></g><path d="M44 90h52M52 80h36M60 71h20" stroke="#7a6a56" stroke-width="2" stroke-linecap="round"></path><path d="M66 3h8l-1.5 9h-5z" fill="#e6a94e"></path></svg><h2 class="n-h" id="msg-t">{{ msgTitle }}</h2><p style="margin:0;max-width:300px;color:#b9ad9c">{{ msgText }}</p><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px"><sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ true }}"><button type="button" class="n-b" onClick="{{ add }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M5 12h14M12 5v14"></path></svg>Нотатка</button></sc-if><sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><button type="button" class="n-b" onClick="{{ retry }}">Спробувати ще раз</button><button type="button" class="n-b s">До гравців</button></sc-if></div></section></main></sc-if>
+</div>
+
+<sc-if value="{{ pinAdd }}" hint-placeholder-val="{{ true }}"><div style="flex:none;padding:8px 16px 12px;border-top:1px solid #3e362d"><button type="button" class="n-b" aria-disabled="{{ full }}" aria-describedby="lim" onClick="{{ add }}" style="width:100%;min-height:48px"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M5 12h14M12 5v14"></path></svg>Нотатка</button><sc-if value="{{ full }}" hint-placeholder-val="{{ false }}"><p class="n-m" id="lim" style="padding-top:4px;text-align:center">Не більше 200 нотаток</p></sc-if></div></sc-if>
+<sc-if value="{{ navOn }}" hint-placeholder-val="{{ true }}"><nav class="n-nav" aria-label="Меню кампанії"><button type="button" class=""><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.128a4 4 0 0 1 0 7.744M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></svg>Гравці</button><button type="button" class="on" aria-current="page" onClick="{{ toList }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4M2 6h4M2 10h4M2 14h4M2 18h4M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"></path></svg>Нотатки</button><button type="button" class=""><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>Кампанія</button><button type="button" class=""><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="m13 19 6-6M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5M14.828 6.172l2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586M16 16l4 4M19 21l2-2M5 14l4 4M5 21l-2-2M7.5 16.5 4 20"></path></svg>Бій</button><button type="button" class=""><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="m12.5 17-.5-1-.5 1zM15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"></path><circle cx="15" cy="12" r="1"></circle><circle cx="9" cy="12" r="1"></circle></svg>Бестіарій</button></nav></sc-if>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div role="status" style="position:absolute;z-index:1;left:{{ toastLeft }};width:{{ toastW }};bottom:{{ toastBottom }};min-height:52px;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 16px;border:1px solid #7a6a56;border-radius:10px;background:#28221c;box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:14px;line-height:20px"><span style="flex:1;min-width:0;display:flex"><span class="n-e">«{{ toastName }}</span><span style="flex:none">»&nbsp;видалено</span></span><button type="button" data-undo="1" onClick="{{ undo }}" style="min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#e6a94e;font-size:15px;font-weight:700;flex:none">Повернути</button></div></sc-if>
+
+<sc-if value="{{ popOpen }}" hint-placeholder-val="{{ false }}"><button type="button" tabindex="-1" aria-label="Закрити меню" onClick="{{ closeMenu }}" style="position:absolute;z-index:2;inset:0;border:0;background:transparent;cursor:default"></button></sc-if>
+<sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;z-index:4;inset:0;display:flex;flex-direction:column;justify-content:flex-end"><button type="button" tabindex="-1" aria-label="Закрити" onClick="{{ closeMenu }}" style="position:absolute;inset:0;border:0;background:rgba(8,6,4,.72)"></button><div role="dialog" aria-modal="true" aria-label="{{ sheetTitle }}" onKeyDown="{{ menuKey }}" style="position:relative;padding:12px 16px 24px;border-top:1px solid #7a6a56;border-radius:16px 16px 0 0;background:#1d1915"><div style="display:flex;align-items:flex-start;gap:8px;padding-bottom:8px"><h2 class="n-h" style="flex:1;min-width:0;padding:9px 0 9px 12px">{{ sheetTitle }}</h2><button class="n-ib q" type="button" aria-label="Закрити меню" onClick="{{ closeMenu }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div><button type="button" class="n-act" data-first="1" onClick="{{ pinIt }}"><sc-if value="{{ canPin }}" hint-placeholder-val="{{ true }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg></sc-if><sc-if value="{{ canUnpin }}" hint-placeholder-val="{{ false }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="M12 17v5M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89m-5.89 0 20 20M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11"></path></svg></sc-if>{{ pinText }}</button><button type="button" class="n-act d" onClick="{{ del }}"><svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path d="M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>Видалити</button></div></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.root = { current: null };
+this.seq = 1000;
+const st = p.start || '';
+const T = {
+barons: 'Барон знав про затоплення шахти ще до того, як найняв групу.\n\nЛист із його печаткою лежить у сейфі управителя. Ключ носить сестра барона.\n\nЯкщо група покаже лист гільдії, барон запропонує гроші за мовчання, а потім пришле найманців.',
+plan: 'Почати з табору біля входу: ніч, хтось гасить багаття.\n\n1. Розмова з Ормом, він хоче повернутися по брата.\n2. Нижній рівень: вода по коліно, рухатися важко.\n3. Двері з трьома замками. Другий ключ у старого коваля.\n\nНе забути: Лія обіцяла ковалеві принести руду.',
+s12: 'Група спустилася до третього рівня і знайшла затоплений штрек.\n\nТарн витягнув із води ліхтар з гербом гільдії. Арін упізнав герб, але промовчав.\n\nЗупинилися перед дверима з трьома замками.'
+};
+const N = (id, name, when, pinned, created, text) => ({ id: 'n' + id, u: 900 - id, name, when, pinned, created, text: text || 'Коротко про головне.' });
+let notes = [
+N(1, 'План наступної сесії', 'сьогодні, 11:42', true, '18 грудня', T.plan),
+N(2, 'Таємниці барона', '19 грудня', true, '2 листопада', T.barons),
+N(3, 'Сесія 12: затоплена шахта', 'вчора, 22:48', false, '21 грудня', T.s12),
+N(4, 'Борги й домовленості групи', '18 грудня', false, '9 листопада', 'Ковалеві: мішок руди.\nТрактирниці: 12 срібних.\nГільдія винна групі супровід до міста.'),
+N(5, '', '15 грудня', false, '15 грудня', 'Спитати гравців, чи зручно грати в неділю о 17:00.'),
+N(6, 'Сесія 11: міст через прірву', '14 грудня', false, '14 грудня', 'Міст упав, повернутися старою дорогою не можна.'),
+N(7, 'Що барон приховав від гільдії рудокопів про затоплену шахту', '12 грудня', false, '12 грудня', T.barons),
+N(8, 'Імена для випадкових НПС', '7 грудня', false, '28 жовтня', 'Орм, Велта, Савіл, Дорка, Бран, Ільза, Гост.'),
+N(9, 'Сесія 10: ніч у таверні', '7 грудня', false, '7 грудня', 'Бійка, двоє свідків, один утік.'),
+N(10, 'Ціни на ринку', '30 листопада', false, '16 листопада', 'Мотузка, олія, факели. Після повені все вдвічі дорожче.')
+];
+if (st === 'empty' || st === 'new0') notes = [];
+if (st === 'limit') {
+const M = ['грудня', 'листопада', 'жовтня', 'вересня', 'серпня', 'липня', 'червня', 'травня', 'квітня', 'березня', 'лютого', 'січня'];
+const extra = ['Імена для НПС', 'Борги групи', 'Чутки в таверні', 'Здобич і ціни', 'Погода й дорога'];
+for (let i = 11; i <= 200; i++) { const k = i - 11, m = Math.floor(k / 5), y = 2026 - Math.floor((m + 2) / 12), d = 28 - (k % 5) * 5; const day = d + ' ' + M[(m + 2) % 12] + (y < 2026 ? ' ' + y : ''); notes.push(N(i, i % 4 ? 'Сесія ' + Math.max(1, 159 - k) : extra[(i / 4) % 5] + ', ' + M[(m + 2) % 12], day, false, day)); }
+}
+const long = 'n7';
+const s = { notes, q: '', open: null, draft: null, menu: null, up: false, gone: false, undo: null, saving: false, touched: false, phase: st === 'loading' ? 'loading' : st === 'error' ? 'error' : 'ready' };
+if (st === 'note') s.open = 'n1';
+if (st === 'menu') s.menu = 'n2';
+if (st === 'long') { s.menu = long; }
+if (st === 'none') s.q = 'дракон';
+if (st === 'gone') { s.gone = true; }
+if (st === 'untitled') s.open = 'n5';
+if (st === 'new') s.draft = { name: '', text: '' };
+if (st === 'toast') { s.undo = { note: notes[2], wasOpen: false }; s.notes = notes.filter((x) => x.id !== 'n3'); }
+if (st === 'menu' && p.layout === 'split') s.open = 'n1';
+if (st === 'limit' && p.layout === 'split') s.open = 'n1';
+this.state = s;
+}
+componentWillUnmount() { clearTimeout(this.tSave); clearTimeout(this.tUndo); clearTimeout(this.tLoad); }
+focus(sel) { setTimeout(() => { const e = this.root.current && this.root.current.querySelector(sel); if (e) e.focus({ preventScroll: true }); }, 40); }
+edit(p) {
+this.setState((s) => {
+let notes = s.notes, open = s.open, draft = s.draft;
+if (draft) {
+draft = { ...draft, ...p };
+if ((draft.name + draft.text).trim()) { const id = 'x' + (++this.seq); notes = notes.concat({ id, u: this.seq, when: 'сьогодні, 12:04', created: '22 грудня', pinned: false, ...draft }); open = id; draft = null; }
+} else notes = notes.map((n) => n.id === open ? { ...n, ...p } : n);
+return { notes, open, draft, saving: true, touched: true };
+});
+clearTimeout(this.tSave);
+this.tSave = setTimeout(() => this.flush(), 800);
+}
+flush() {
+clearTimeout(this.tSave);
+this.setState((s) => s.saving ? { saving: false, notes: s.notes.map((n) => n.id === s.open ? { ...n, u: ++this.seq, when: 'сьогодні, 12:04' } : n) } : {});
+}
+renderVals() {
+const s = this.state, p = this.props;
+const w = +(p.w || 390), h = +(p.h || 844), layout = p.layout || 'phone';
+const phone = layout === 'phone', split = layout === 'split', off = p.offline === 'yes';
+const title = (n) => n.name.trim() || n.created;
+const total = s.notes.length, full = total >= 200;
+const sel = s.open ? s.notes.find((n) => n.id === s.open) : null;
+const editing = !!(sel || s.draft), inNote = editing || s.gone;
+const isEmpty = s.phase === 'ready' && !total && !inNote;
+const isError = s.phase === 'error', isLoading = s.phase === 'loading', isMsg = isEmpty || isError;
+const ready = s.phase === 'ready' && !isMsg;
+const showList = ready && (split || !inNote), showPane = ready && (split || inNote);
+const q = s.q.trim().toLowerCase();
+const found = s.notes.filter((n) => !q || title(n).toLowerCase().includes(q)).sort((a, b) => (b.pinned - a.pinned) || (b.u - a.u));
+const ask = (id) => (e) => {
+const li = e.currentTarget.closest('li').getBoundingClientRect(), box = e.currentTarget.closest('[data-scroll]').getBoundingClientRect();
+const up = box.bottom - li.bottom < li.height * 1.7;
+this.setState({ menu: s.menu === id ? null : id, up }); this.focus('[data-first]');
+};
+const rows = found.map((n) => { const on = split && s.open === n.id, m = s.menu === n.id; return {
+id: n.id, title: title(n), when: 'Змінено ' + n.when, pinned: n.pinned, cls: on ? 'n-row on' : 'n-row', current: on ? 'true' : null, menu: m ? 'true' : 'false', pop: m && !phone,
+popTop: s.up ? 'auto' : 'calc(100% - 8px)', popBottom: s.up ? 'calc(100% - 8px)' : 'auto',
+aria: title(n) + (n.pinned ? ', закріплено' : '') + ', змінено ' + n.when, menuLabel: 'Дії: ' + title(n), ask: ask(n.id),
+open: () => { this.flush(); this.setState({ open: n.id, draft: null, gone: false, menu: null, touched: false }); } }; });
+const cur = s.menu ? s.notes.find((n) => n.id === s.menu) : null;
+const closeMenu = () => { const id = s.menu; this.setState({ menu: null }); this.focus('[data-m="' + id + '"]'); };
+const plural = (n) => { const a = n % 10, b = n % 100; return n + ' ' + (a === 1 && b !== 11 ? 'нотатка' : a > 1 && a < 5 && (b < 12 || b > 14) ? 'нотатки' : 'нотаток'); };
+const name = sel ? sel.name : s.draft ? s.draft.name : '', text = sel ? sel.text : s.draft ? s.draft.text : '';
+const dateName = sel ? sel.created : '22 грудня';
+const col = Math.max(0, (w - 560) / 2);
+const bodyPad = phone || split ? '16px' : (col + 16) + 'px';
+const listW = split ? (w < 1024 ? 320 : 400) + 'px' : '100%';
+const pinAdd = phone && (showList || isLoading) && !isLoading;
+const navOn = !(phone && inNote);
+return {
+root: this.root, w, h, offline: off, full: full ? 'true' : false,
+headPad: phone ? '8px' : split ? '16px 0 8px' : (col + 8) + 'px',
+bodyPad, barW: phone ? 'none' : 'thin', gutter: phone ? 'auto' : 'stable', listPadR: phone ? '16px' : 'calc(' + bodyPad + ' - 10px)', listW, listLine: split ? '1px solid #3e362d' : '0', msgPad: phone ? '16px' : '24px',
+noteMax: phone ? 'none' : split ? '768px' : '560px', notePad: phone ? '16px' : split ? '24px' : '16px',
+listHead: split || !inNote, noteHead: !split && inNote, headAdd: !phone && ready && !(!split && inNote),
+sub: 'Загублені копальні' + (s.phase === 'ready' && total ? ' · ' + plural(total) : ''),
+showList, showPane, isLoading, isMsg, isEmpty, isError, editing, gone: s.gone, blank: split && !inNote, paneStatus: split, skel: [1, 2, 3, 4, 5, 6],
+msgTitle: isError ? 'Не вдалося завантажити нотатки' : 'Нотаток ще немає',
+msgText: isError ? 'Перевірте мережу й спробуйте ще раз.' : 'Записуйте хід сесії, імена й таємниці. Гравці цього не бачать.',
+retry: () => { this.setState({ phase: 'loading' }); this.tLoad = setTimeout(() => this.setState({ phase: 'ready' }), 1200); },
+q: s.q, hasQ: !!s.q, setQ: (e) => this.setState({ q: e.target.value }), clearQ: () => this.setState({ q: '' }), none: !!q && !found.length, rows,
+pinAdd, navOn,
+add: () => { if (full) return; this.flush(); this.setState({ draft: { name: '', text: '' }, open: null, gone: false, q: '', menu: null, touched: false }); this.focus('[data-name]'); },
+toList: () => { this.flush(); this.setState({ open: null, draft: null, gone: false }); },
+goneBtn: split ? 'Гаразд' : 'До нотаток',
+name, text, dateName, setName: (e) => this.edit({ name: e.target.value.slice(0, 60) }), setText: (e) => this.edit({ text: e.target.value.slice(0, 10000) }),
+nameKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.focus('[data-text]'); } },
+nameHint: name.trim() ? '' : 'Без назви у списку буде дата: ' + dateName,
+nameCount: name.length >= 50 ? name.length + ' / 60' : '',
+hasTextCount: text.length >= 9500, textCount: text.length.toLocaleString('uk-UA') + ' / 10 000',
+saving: s.saving, saved: !s.saving,
+statusText: s.saving ? 'Зберігаємо…' : s.touched ? (off ? 'Збережено на пристрої' : 'Збережено') : (off ? 'Зберігається на пристрої' : 'Зберігається автоматично'),
+sheet: phone && !!cur, popOpen: !phone && !!cur, sheetTitle: cur ? title(cur) : '', closeMenu,
+menuKey: (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); } },
+canPin: !!cur && !cur.pinned, canUnpin: !!cur && cur.pinned, pinText: cur && cur.pinned ? 'Відкріпити' : 'Закріпити',
+pinIt: () => { this.setState({ notes: s.notes.map((n) => n.id === s.menu ? { ...n, pinned: !n.pinned } : n) }); closeMenu(); },
+del: () => { const wasOpen = s.open === s.menu; this.setState({ notes: s.notes.filter((n) => n.id !== s.menu), menu: null, open: wasOpen ? null : s.open, undo: { note: cur, wasOpen } }); clearTimeout(this.tUndo); this.tUndo = setTimeout(() => this.setState({ undo: null }), 5000); this.focus('[data-undo]'); },
+toast: !!s.undo && navOn, toastName: s.undo ? title(s.undo.note) : '',
+undo: () => { clearTimeout(this.tUndo); const u = s.undo; this.setState({ notes: s.notes.concat(u.note), undo: null, open: u.wasOpen && !s.open && !s.draft ? u.note.id : s.open }); this.focus('[data-m="' + u.note.id + '"]'); },
+toastLeft: phone || split ? '16px' : (col + 16) + 'px', toastW: phone ? '358px' : split ? (w < 1024 ? '288px' : '368px') : '528px',
+toastBottom: (72 + 8 + (pinAdd ? (full ? 91 : 69) : 0)) + 'px'
+};
+}
+}
+
+</script>
+</body>
+</html>

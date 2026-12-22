@@ -1,1 +1,341 @@
-{"v": 3, "createdOnFiles": {"v": 1, "at": "2026-12-22T09:20:00Z"}, "title": "Екрани 0.6", "launch": {"view": "canvas"}, "pages": [], "boards": {"Now.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "title": "Було (0.5)"}, "Main.dc.html": {"x": 470, "y": 0, "w": 390, "h": 844, "title": "«Список»: меню ⋯ (рішення 225)", "is_interactive": true}, "Expand.dc.html": {"x": 940, "y": 0, "w": 390, "h": 844, "title": "Б. Рядок розкривається — відхилено", "is_interactive": true}, "Modes.dc.html": {"x": 1410, "y": 0, "w": 390, "h": 844, "title": "В. Значення / Рядки — відхилено", "is_interactive": true}, "Desktop.dc.html": {"x": 470, "y": 964, "w": 860, "h": 640, "title": "«Список» на десктопі: меню біля рядка"}, "Resource.dc.html": {"x": 1410, "y": 964, "w": 390, "h": 844, "title": "«Ресурс ±»: меню ⋯ (рішення 225)", "is_interactive": true}}, "order": ["Now.dc.html", "Main.dc.html", "Expand.dc.html", "Modes.dc.html", "Desktop.dc.html", "Resource.dc.html"], "notes": {}, "designSystems": []}
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-22T09:20:00Z"
+ },
+ "title": "Екрани 0.6",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Now.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Було (0.5)"
+  },
+  "Main.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "«Список»: меню ⋯ (рішення 225)",
+   "is_interactive": true
+  },
+  "Expand.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Б. Рядок розкривається — відхилено",
+   "is_interactive": true
+  },
+  "Modes.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "В. Значення / Рядки — відхилено",
+   "is_interactive": true
+  },
+  "Desktop.dc.html": {
+   "x": 470,
+   "y": 964,
+   "w": 860,
+   "h": 640,
+   "title": "«Список» на десктопі: меню біля рядка"
+  },
+  "Resource.dc.html": {
+   "x": 1410,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "«Ресурс ±»: меню ⋯ (рішення 225)",
+   "is_interactive": true
+  },
+  "Notes.dc.html": {
+   "x": 0,
+   "y": 2300,
+   "w": 390,
+   "h": 844,
+   "title": "1. Майстер, весь шлях (натискайте)",
+   "is_interactive": true
+  },
+  "NotesMenu.dc.html": {
+   "x": 470,
+   "y": 2300,
+   "w": 390,
+   "h": 844,
+   "title": "2. Меню ⋯, закріплена нотатка",
+   "is_interactive": true
+  },
+  "NotesToast.dc.html": {
+   "x": 940,
+   "y": 2300,
+   "w": 390,
+   "h": 844,
+   "title": "3. Видалено, можна повернути",
+   "is_interactive": true
+  },
+  "NotesNote.dc.html": {
+   "x": 1410,
+   "y": 2300,
+   "w": 390,
+   "h": 844,
+   "title": "4. Нотатка зберігається сама",
+   "is_interactive": true
+  },
+  "NotesNew.dc.html": {
+   "x": 1880,
+   "y": 2300,
+   "w": 390,
+   "h": 844,
+   "title": "5. Нова нотатка",
+   "is_interactive": true
+  },
+  "NotesEmpty.dc.html": {
+   "x": 0,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "6. Порожньо",
+   "is_interactive": true
+  },
+  "NotesNone.dc.html": {
+   "x": 470,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "7. Нічого не знайдено",
+   "is_interactive": true
+  },
+  "NotesLoading.dc.html": {
+   "x": 940,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "8. Завантаження",
+   "is_interactive": true
+  },
+  "NotesError.dc.html": {
+   "x": 1410,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "9. Помилка",
+   "is_interactive": true
+  },
+  "NotesOffline.dc.html": {
+   "x": 1880,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "10. Без мережі: список",
+   "is_interactive": true
+  },
+  "NotesOfflineNote.dc.html": {
+   "x": 2350,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "11. Без мережі: нотатка",
+   "is_interactive": true
+  },
+  "NotesLimit.dc.html": {
+   "x": 2820,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "12. 200 нотаток",
+   "is_interactive": true
+  },
+  "NotesGone.dc.html": {
+   "x": 3290,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "13. Видалено на іншому пристрої",
+   "is_interactive": true
+  },
+  "NotesLong.dc.html": {
+   "x": 3760,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "14. Довга назва в меню",
+   "is_interactive": true
+  },
+  "NotesUntitled.dc.html": {
+   "x": 4230,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "15. Без назви: дата створення",
+   "is_interactive": true
+  },
+  "NotesTabletA.dc.html": {
+   "x": 0,
+   "y": 4900,
+   "w": 768,
+   "h": 1024,
+   "title": "16. А. Список поруч — відхилено для 768",
+   "is_interactive": true
+  },
+  "NotesTabletB.dc.html": {
+   "x": 848,
+   "y": 4900,
+   "w": 768,
+   "h": 1024,
+   "title": "17. Вертикальний планшет: список",
+   "is_interactive": true
+  },
+  "NotesTabletBNote.dc.html": {
+   "x": 1696,
+   "y": 4900,
+   "w": 768,
+   "h": 1024,
+   "title": "18. Вертикальний планшет: нотатка",
+   "is_interactive": true
+  },
+  "NotesTabletMenu.dc.html": {
+   "x": 2544,
+   "y": 4900,
+   "w": 768,
+   "h": 1024,
+   "title": "19. Вертикальний планшет: меню ⋯",
+   "is_interactive": true
+  },
+  "NotesDesktopA.dc.html": {
+   "x": 0,
+   "y": 6480,
+   "w": 1280,
+   "h": 800,
+   "title": "20. Десктоп: список поруч із нотаткою",
+   "is_interactive": true
+  },
+  "NotesDesktopB.dc.html": {
+   "x": 1360,
+   "y": 6480,
+   "w": 1280,
+   "h": 800,
+   "title": "21. Б. Окремі екрани: список — відхилено",
+   "is_interactive": true
+  },
+  "NotesDesktopBNote.dc.html": {
+   "x": 2720,
+   "y": 6480,
+   "w": 1280,
+   "h": 800,
+   "title": "22. Б. Окремі екрани: нотатка — відхилено",
+   "is_interactive": true
+  },
+  "NotesDesktopMenu.dc.html": {
+   "x": 4080,
+   "y": 6480,
+   "w": 1280,
+   "h": 800,
+   "title": "23. Десктоп: меню ⋯",
+   "is_interactive": true
+  },
+  "NotesDesktopLimit.dc.html": {
+   "x": 5440,
+   "y": 6480,
+   "w": 1280,
+   "h": 800,
+   "title": "24. Десктоп: 200 нотаток",
+   "is_interactive": true
+  },
+  "NotesDesktopGone.dc.html": {
+   "x": 6800,
+   "y": 6480,
+   "w": 1280,
+   "h": 800,
+   "title": "25. Десктоп: видалено на іншому пристрої",
+   "is_interactive": true
+  },
+  "NotesDesktopEmpty.dc.html": {
+   "x": 8160,
+   "y": 6480,
+   "w": 1280,
+   "h": 800,
+   "title": "26. Десктоп: порожньо",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Now.dc.html",
+  "Main.dc.html",
+  "Expand.dc.html",
+  "Modes.dc.html",
+  "Desktop.dc.html",
+  "Resource.dc.html",
+  "Notes.dc.html",
+  "NotesMenu.dc.html",
+  "NotesToast.dc.html",
+  "NotesNote.dc.html",
+  "NotesNew.dc.html",
+  "NotesEmpty.dc.html",
+  "NotesNone.dc.html",
+  "NotesLoading.dc.html",
+  "NotesError.dc.html",
+  "NotesOffline.dc.html",
+  "NotesOfflineNote.dc.html",
+  "NotesLimit.dc.html",
+  "NotesGone.dc.html",
+  "NotesLong.dc.html",
+  "NotesUntitled.dc.html",
+  "NotesTabletA.dc.html",
+  "NotesTabletB.dc.html",
+  "NotesTabletBNote.dc.html",
+  "NotesTabletMenu.dc.html",
+  "NotesDesktopA.dc.html",
+  "NotesDesktopB.dc.html",
+  "NotesDesktopBNote.dc.html",
+  "NotesDesktopMenu.dc.html",
+  "NotesDesktopLimit.dc.html",
+  "NotesDesktopGone.dc.html",
+  "NotesDesktopEmpty.dc.html"
+ ],
+ "notes": {
+  "n1": {
+   "x": 0,
+   "y": 2040,
+   "text": "0.6 · Нотатки сесії, телефон 390",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "n2": {
+   "x": 0,
+   "y": 3300,
+   "text": "0.6 · Нотатки сесії: стани екрана",
+   "kind": "title1",
+   "maxW": 4620
+  },
+  "n3": {
+   "x": 0,
+   "y": 4640,
+   "text": "0.6 · Нотатки сесії, вертикальний планшет 768",
+   "kind": "title1",
+   "maxW": 3312
+  },
+  "n4": {
+   "x": 0,
+   "y": 6220,
+   "text": "0.6 · Нотатки сесії, десктоп і горизонтальний планшет",
+   "kind": "title1",
+   "maxW": 9440
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Поклик Підземелля",
+   "namespace": "tavern",
+   "artifact": "https://claude.ai/artifact/FPTj9eXNVWNuWSyF5atv3M",
+   "version": null,
+   "copiedAt": "2026-12-22T10:20:00Z"
+  }
+ ]
+}
