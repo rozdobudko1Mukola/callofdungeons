@@ -202,6 +202,32 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - R-SET-05 / bob (player) / change `settings.cardOrder` / denied
 - R-SET-06 / alice / campaign created with only known `settings` keys (also restore from file) / allowed; with an extra key / denied
 
+### Session notes (0.6, decisions 226–228; not in the code yet)
+
+- R-NOT-01 / alice (master) / create, read, query, change and delete a note of c1 / allowed
+- R-NOT-02 / bob (player of c1) / read by id, query, write / denied
+- R-NOT-03 / dave (master of c2), eve, signed out / the same / denied
+- R-NOT-04 / alice / name 0, 60, 61, with an edge space; text 0, 10 000, 10 001, with line breaks / allowed for 0 and 60; allowed for 0, 10 000 and line breaks; the rest denied
+- R-NOT-05 / alice / extra key; no `text`; `pinned: "так"`; `updatedAt` not a timestamp; changed `createdAt` / denied
+- R-NOT-06 / carol / one batch: new campaign, membership, combat and 200 notes / allowed; the same notes in a campaign of another master / denied
+- R-NOT-07 / alice / delete c1 with 200 notes, combat and membership in one batch / allowed
+- R-NOT-08 / c1 deleted, a note is left / alice, bob read it / denied
+
+### Stricter rules (0.6, decision 229; not in the code yet)
+
+- R-HRD-01 / alice / 30 conditions of 30 characters, one with a comma; empty list / allowed
+- R-HRD-02 / alice / a number among the conditions; one condition of 5 000 characters / denied
+- R-HRD-03 / carol / create a campaign with an ability name of 5 000 characters; with a number / denied
+- R-HRD-04 / alice / `combat.out` with 100 keys; 101 / allowed; denied
+- R-HRD-05 / bob / `summary` with and without `speed`; with an extra key / allowed; denied
+- R-HRD-06 / each document type / `schemaVersion: "1"`; each date field from the task as a string / denied; the field absent / allowed
+- R-HRD-07 / alice / delete bob's membership only / denied; with ch_bob and its code unlinked / allowed
+- R-HRD-08 / membership whose character is already free, in another campaign or does not exist / alice deletes it / allowed
+- R-HRD-09 / bob / delete ch_bob2 without its code; the code without the character / denied; together with the sheets / allowed
+- R-HRD-10 / a character without a code; a code without a character / the owner deletes it / allowed
+- R-HRD-11 / the campaign is deleted / R-SUL-01–08 / as before
+- R-HRD-12 / eve / every delete above / denied
+
 ## Edge cases outside the rules (app tests)
 
 - Offline: a character or campaign created offline and rejected by the server on sync (risks 13, 15).

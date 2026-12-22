@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.5 is released. Next: **0.5.1** (fixes after 0.5); its tasks are **ready**: `0.5.1-fixes.md`, then `0.5.1-npc-panel.md`; `0.5.1-create-false-error.md` any time. Start only tasks marked ready, after the tasks they wait for. Nothing from other versions without the owner's decision.
+- **Version:** 0.5 is released. Next: **0.5.1** (fixes after 0.5); its tasks are **ready**: `0.5.1-fixes.md`, then `0.5.1-npc-panel.md`; `0.5.1-create-false-error.md` any time. After its release **0.6**, in this order: `0.6-row-menu.md`, `0.6-rules-hardening.md`, `0.6-linter.md`, `0.6-firebase-sdk.md`; `0.6-notes.md` waits for the mockup. Start only tasks marked ready, after the tasks they wait for. Nothing from other versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner has **only a phone**: run every check yourself or in GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
@@ -31,6 +31,7 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 | backup files, restore | `docs/spec/backup.md` |
 | combat, applied states | `docs/spec/combat.md`; preparation `docs/spec/combat-prep.md` |
 | bestiary, «З бестіарію», example creatures | `docs/spec/bestiary.md`, `data/example-creatures.json` |
+| session notes of the master (0.6) | `docs/spec/notes.md` |
 | records, pinned, companion (0.8) | `docs/spec/records.md` |
 | landing, sample characters, how-to (0.7) | `docs/spec/landing.md` |
 | stack, offline, hosting, process | `docs/spec/tech.md` |
