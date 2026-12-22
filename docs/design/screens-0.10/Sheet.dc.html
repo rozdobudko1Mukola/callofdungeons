@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Лист готового персонажа</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&amp;family=Manrope:wght@500;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14110e}
+.H *{box-sizing:border-box;min-width:0;scrollbar-width:thin;scrollbar-color:#7a6a56 transparent}.H h1,.H h2,.H p,.H ul,.H dl,.H dd{margin:0;padding:0}.H ul{list-style:none}
+.H button{font:700 15px/20px Manrope,system-ui,sans-serif;color:#f2eadf;background:#28221c;border:1px solid #7a6a56;border-radius:10px;min-height:44px;cursor:pointer}.H button:focus-visible{outline:2px solid #f5cf7a;outline-offset:2px}.H button:disabled{border-color:#3e362d;background:#1d1915;color:#8c8172;cursor:default}
+.H .sq{width:44px;padding:0;font-size:22px;flex:none}.H .ib{width:44px;padding:0;border:0;background:transparent;display:grid;place-items:center;flex:none}
+.H .cap{font-size:13px;line-height:18px;color:#b9ad9c}.H .lab{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#b9ad9c}.H .num{font-weight:800;font-variant-numeric:tabular-nums}
+.H .bl{background:#1d1915;border:1px solid #7a6a56;border-radius:16px;padding:12px}.H .st{border-style:dashed}
+.H .rw{width:100%;display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 0;border:0;border-top:1px solid #3e362d;border-radius:0;background:transparent;font:500 15px/20px Manrope,system-ui,sans-serif;text-align:left}.H .rw>.nm{flex:1;overflow-wrap:anywhere}
+</style>
+</helmet>
+<div class="H" style="width:{{ w }}px;height:{{ h }}px;position:relative;overflow:hidden;background:#14110e;color:#f2eadf;font:500 15px/22px Manrope,system-ui,sans-serif;display:flex;flex-direction:column">
+<header style="flex:none;min-height:64px;display:flex;align-items:center;gap:8px;padding:8px 12px 8px 4px"><button type="button" class="ib" aria-label="Меню листа"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"></path></svg></button><div style="flex:1"><h1 style="font:700 22px/27px Alegreya,Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ name }}</h1><p class="cap">{{ meta }}</p></div><div role="group" aria-label="Режим листа" style="display:flex;border:1px solid #7a6a56;border-radius:10px;overflow:hidden;flex:none"><span style="padding:11px 12px;background:#e6a94e;color:#1a1208;font-size:14px;font-weight:700">Гра</span><span style="padding:11px 12px;font-size:14px;font-weight:700">Збірка</span></div></header>
+<div style="flex:1;min-height:0;display:flex">
+<sc-if value="{{ wide }}" hint-placeholder-val="{{ false }}"><aside aria-label="Основна" style="width:{{ leftW }}px;flex:none;overflow-y:auto;border-right:1px solid #3e362d;border-top:1px solid #3e362d;padding:12px"><dc-import name="Tab" who="{{ who }}" tab="combat" cols="1" on-card="{{ card }}" hint-size="100%,700px"></dc-import></aside></sc-if>
+<div style="flex:1;display:flex;flex-direction:column"><nav aria-label="Вкладки листа" style="flex:none;display:flex;overflow-x:auto;scrollbar-width:none;padding:0 8px;border-bottom:1px solid #3e362d"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.go }}" style="border:0;border-bottom:2px solid {{ t.line }};border-radius:0;background:transparent;color:{{ t.ink }};padding:0 10px;min-height:46px;flex:none">{{ t.t }}</button></sc-for></nav>
+<main style="flex:1;min-height:0;overflow-y:auto;padding:12px"><dc-import name="Tab" who="{{ who }}" tab="{{ tab }}" cols="{{ cols }}" on-card="{{ card }}" hint-size="100%,700px"></dc-import></main></div></div>
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><p role="status" style="position:absolute;left:12px;right:12px;bottom:16px;max-width:460px;margin:0 auto;background:#28221c;border:1px solid #7a6a56;border-radius:12px;padding:12px 16px;display:flex;gap:10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5fc46e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M20 6 9 17l-5-5"></path></svg><span>Персонажа взято. Код для майстра в меню листа ≡</span></p></sc-if>
+<sc-if value="{{ open }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;background:rgba(8,6,4,.72);display:flex;align-items:{{ al }};justify-content:center"><section role="dialog" aria-label="{{ c.name }}" style="width:100%;max-width:560px;max-height:86%;overflow-y:auto;background:#1d1915;border:1px solid #7a6a56;border-radius:{{ rad }};padding:16px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:8px;align-items:start"><div style="flex:1"><h2 style="font:700 22px/28px Alegreya,Georgia,serif">{{ c.name }}</h2><p class="cap">{{ c.sub }}</p></div><button type="button" class="ib" aria-label="Закрити" onClick="{{ close }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div><dl style="display:flex;flex-direction:column;gap:6px"><sc-for list="{{ c.f }}" as="x" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px"><dt class="cap" style="padding-top:2px">{{ x.k }}</dt><dd>{{ x.v }}</dd></div></sc-for></dl><p style="white-space:pre-line">{{ c.d }}</p><sc-if value="{{ c.hi }}" hint-placeholder-val="{{ false }}"><div><p class="lab">На вищих рівнях</p><p style="white-space:pre-line">{{ c.hi }}</p></div></sc-if></section></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"who":{"editor":"enum","options":["ratybor","dornar","aeliria","mirko"],"default":"ratybor"},"$preview":{"width":390,"height":844}}'>
+const T={"ratybor":{"n":"Ратибор Незламний","m":"Боєць рів. 5 · людина","tabs":[["combat","Основна"],["skills","Навички"],["features","Здібності"],["gear","Речі"],["notes","Нотатки"]]},"dornar":{"n":"Дорнар Кам'яна Клятва","m":"Жрець рів. 5 · пагорбний дверг","tabs":[["combat","Основна"],["skills","Навички"],["spells","Закляття"],["features","Здібності"],["gear","Речі"],["notes","Нотатки"]]},"aeliria":{"n":"Аелірія Зоряне Полум'я","m":"Чарівниця рів. 5 · вища ельфійка","tabs":[["combat","Основна"],["skills","Навички"],["spells","Закляття"],["features","Здібності"],["gear","Речі"],["notes","Нотатки"]]},"mirko":{"n":"Мірко Тиха Тінь","m":"Спритник рів. 5 · легконогий напіврослик","tabs":[["combat","Основна"],["skills","Навички"],["features","Здібності"],["gear","Речі"],["notes","Нотатки"]]}};
+class Component extends DCLogic {
+constructor(p){super(p);this.state={tab:p.tab||'',c:null,toast:!!p.taken}}
+componentDidMount(){if(this.props.taken&&!this.props.hold)this.tm=setTimeout(()=>this.setState({toast:false}),4000)}
+componentWillUnmount(){clearTimeout(this.tm)}
+renderVals(){const p=this.props,who=p.who||'ratybor',x=T[who],w=+(p.w||390),h=+(p.h||844),wide=w>=700,list=x.tabs.filter(t=>!wide||t[0]!=='combat'),tab=this.state.tab||list[0][0],c=this.state.c;
+return {who,w,h,wide,leftW:w>=1000?380:320,cols:w>=1000?'2':'1',name:x.n,meta:x.m,tab,tabs:list.map(t=>({t:t[1],on:t[0]===tab?'true':'false',line:t[0]===tab?'#e6a94e':'transparent',ink:t[0]===tab?'#e6a94e':'#b9ad9c',go:()=>this.setState({tab:t[0]})})),card:c=>this.setState({c}),open:!!c,c:c||{f:[]},close:()=>this.setState({c:null}),al:wide?'center':'flex-end',rad:wide?'16px':'16px 16px 0 0',toast:this.state.toast}}
+}
+</script>
+</body>
+</html>

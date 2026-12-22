@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.9 is released. Next: **0.10**; ready now: `0.10-no-test-site.md` only. Start only tasks marked ready, after the tasks they wait for. Nothing from other versions without the owner's decision.
+- **Version:** 0.9 is released. Next: **0.10**; tasks in this order: `0.10-no-test-site`, `0.10-sign-in`, `0.10-sheet`, `0.10-ready-characters`, `0.10-landing`, `0.10-clean-start`. Start a task only after the ones it waits for. Nothing from other versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner has **only a phone**: run every check yourself or in GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
@@ -34,7 +34,7 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 | session notes of the master | `docs/spec/notes.md` |
 | weapons (0.8) | `docs/spec/weapons.md` |
 | player's bestiary, showing creatures | `docs/spec/player-bestiary.md`, `docs/spec/bestiary.md` |
-| landing, ready-made characters, how-to (0.10) | `docs/spec/landing.md` |
+| landing, ready-made characters, how-to (0.10) | `docs/spec/landing.md`, `data/ready-characters.json` |
 | own tabs; spells (0.7) | `docs/spec/tabs.md`; `docs/spec/spells.md`, `data/example-spells.json` |
 | stack, offline, hosting, process | `docs/spec/tech.md` |
 | screens and transitions | `docs/spec/navigation.md` |
