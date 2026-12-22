@@ -458,7 +458,10 @@ describe('31, 32: minimal block set and list rows (spec розд. 3, v30)', () =
     const langs = region('Мови');
     expect(within(langs).queryByRole('img')).not.toBeInTheDocument();
     expect(within(langs).queryByText(/без володіння/)).not.toBeInTheDocument();
-    expect(within(langs).getByRole('switch', { name: 'Загальна: позначка' })).not.toBeChecked();
+    await userEvent.click(within(langs).getByRole('button', { name: 'Дії: Загальна' }));
+    const menu = screen.getByRole('dialog', { name: 'Загальна' });
+    expect(within(menu).getByRole('switch', { name: 'Позначка володіння' })).not.toBeChecked();
+    await userEvent.click(within(menu).getByRole('button', { name: 'Закрити' }));
     await userEvent.type(within(langs).getByRole('textbox', { name: 'Загальна, число' }), '123456789012{Enter}');
     expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), {
       items: [{ kind: 'row', mark: null, name: 'Загальна', value: '1234567890' }],
@@ -466,7 +469,7 @@ describe('31, 32: minimal block set and list rows (spec розд. 3, v30)', () =
   });
 });
 
-describe('«▲ / ▼» in «Список» (decision 103)', () => {
+describe('«Вище» / «Нижче» in «Список» (decisions 103, 225)', () => {
   const three = () =>
     sheet((s) => {
       s.tabs.skills!.blocks = {
@@ -487,18 +490,21 @@ describe('«▲ / ▼» in «Список» (decision 103)', () => {
       };
     });
 
-  it('PT-06 / list with a header and 2 rows / last row «▲» / one write, rows swapped; first has no «▲», last no «▼», slots kept', async () => {
+  const menu = async (name: string) => {
+    await userEvent.click(within(region('Мови')).getByRole('button', { name: `Дії: ${name}` }));
+    return screen.getByRole('dialog', { name });
+  };
+
+  it('PT-06 / list with a header and 2 rows / last row «Вище» / one write, rows swapped; «Вище» off on the first, «Нижче» on the last', async () => {
     open(three(), {}, { mode: 'build' });
     await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
-    const rows = within(region('Мови')).getAllByRole('listitem');
-    expect(within(rows[0]!).queryByRole('button', { name: 'Вище' })).not.toBeInTheDocument();
-    expect(within(rows[0]!).getByRole('button', { name: 'Нижче' })).toBeInTheDocument();
-    expect(within(rows[2]!).getByRole('button', { name: 'Вище' })).toBeInTheDocument();
-    expect(within(rows[2]!).queryByRole('button', { name: 'Нижче' })).not.toBeInTheDocument();
-    // The empty slot stays, so the other button does not shift.
-    expect(rows[2]!.querySelectorAll('[data-move-index] > *')).toHaveLength(2);
-
-    await userEvent.click(within(rows[2]!).getByRole('button', { name: 'Вище' }));
+    let m = await menu('Рідні');
+    expect(within(m).getByRole('button', { name: 'Вище' })).toBeDisabled();
+    expect(within(m).getByRole('button', { name: 'Нижче' })).toBeEnabled();
+    await userEvent.click(within(m).getByRole('button', { name: 'Закрити' }));
+    m = await menu('Ельфійська');
+    expect(within(m).getByRole('button', { name: 'Нижче' })).toBeDisabled();
+    await userEvent.click(within(m).getByRole('button', { name: 'Вище' }));
     expect(actions.changeBlockData).toHaveBeenCalledTimes(1);
     expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.objectContaining({ blockId: 'l' }), {
       items: [
@@ -509,35 +515,10 @@ describe('«▲ / ▼» in «Список» (decision 103)', () => {
     });
   });
 
-  it('FX-06, FX-07 (164) / «Список» with a header and 2 rows in «Збірка» / ▲▼ at the left with empty slots at the edges, ✕ last on every row', async () => {
+  it('PT-06b / header first / «Нижче» on the header / the header moves down like a row', async () => {
     open(three(), {}, { mode: 'build' });
     await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
-    const rows = within(region('Мови')).getAllByRole('listitem');
-    const slot = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-move-index]')!;
-    // Two slots always: an empty one where the missing arrow would be.
-    for (const r of rows) expect(slot(r).children).toHaveLength(2);
-    const arrows = (el: HTMLElement) => within(slot(el)).queryAllByRole('button').map((b) => b.getAttribute('aria-label'));
-    expect(arrows(rows[0]!)).toEqual(['Нижче']);
-    expect(arrows(rows[1]!)).toEqual(['Вище', 'Нижче']);
-    expect(arrows(rows[2]!)).toEqual(['Вище']);
-    // Reading order of the first line: «Вище», «Нижче», name, value, «Видалити».
-    const order = (el: HTMLElement) =>
-      Array.from(el.querySelectorAll<HTMLElement>('button, input')).map((b) => b.getAttribute('aria-label') ?? '');
-    const second = order(rows[1]!);
-    expect(second[0]).toBe('Вище');
-    expect(second[1]).toBe('Нижче');
-    expect(second.indexOf('Видалити рядок «Загальна»')).toBeGreaterThan(second.findIndex((l) => /^Назва рядка/.test(l)));
-    expect(slot(rows[0]!).compareDocumentPosition(within(rows[0]!).getByRole('button', { name: 'Видалити заголовок «Рідні»' }))).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    for (const r of rows) expect(within(r).getAllByRole('button', { name: /^Видалити/ })).toHaveLength(1);
-  });
-
-  it('PT-06b / header first / «▼» on the header / the header moves down like a row', async () => {
-    open(three(), {}, { mode: 'build' });
-    await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
-    const rows = within(region('Мови')).getAllByRole('listitem');
-    await userEvent.click(within(rows[0]!).getByRole('button', { name: 'Нижче' }));
+    await userEvent.click(within(await menu('Рідні')).getByRole('button', { name: 'Нижче' }));
     const items = (vi.mocked(actions.changeBlockData).mock.lastCall![2] as { items: { name: string }[] }).items;
     expect(items.map((i) => i.name)).toEqual(['Загальна', 'Рідні', 'Ельфійська']);
   });
@@ -643,7 +624,7 @@ describe('0.1.1 numeric fields: keyboards and max (рішення 9, 11)', () =>
       {},
       { mode: 'build' },
     );
-    const max = within(region('Кі')).getByRole('textbox', { name: 'макс.' });
+    const max = within(region('Кі')).getByRole('textbox', { name: /, максимум/ });
     await userEvent.clear(max);
     await userEvent.type(max, '1{Enter}');
     expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { rows: [{ name: '', current: 1, max: 1 }] });

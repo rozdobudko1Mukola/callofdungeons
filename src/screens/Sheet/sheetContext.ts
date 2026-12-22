@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { BlockRef, MoveTarget } from '../../domain/blocks';
+import type { BlockRef, MoveTarget, RemovedRow } from '../../domain/blocks';
 import type { ConditionList } from '../../domain/campaignConditions';
 import type { Block, DistanceUnit } from '../../domain/types';
 
@@ -27,6 +27,8 @@ export type SheetContextValue = {
   armMove?: () => void;
   /** Deletes a regular block at once; «Повернути» for 5 s. */
   removeBlock: (ref: BlockRef, block: Block) => void;
+  /** A row of a block has just been deleted (225): «Повернути» for 5 s. */
+  rowRemoved: (ref: BlockRef, row: RemovedRow) => void;
   /** Read-only sheet: blocks the player has just changed (system key, `deathSaves` or block id). */
   lit?: Set<string>;
   /** States the master applied (⚑, 0.2): filled chips in «Стани», read-only. */
@@ -43,6 +45,7 @@ export const SheetContext = createContext<SheetContextValue>({
   openSettings: () => undefined,
   openMove: () => undefined,
   removeBlock: () => undefined,
+  rowRemoved: () => undefined,
 });
 
 export const useSheet = () => useContext(SheetContext);

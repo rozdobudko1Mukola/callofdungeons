@@ -58,7 +58,7 @@ const rerender = async () => {
 };
 
 describe('«Ресурс ±» with rows', () => {
-  it('RR-01 / RR-04 / «Збірка», one row / add «Ки» max 5 and «Золото» without max; type 0 in max / «без межі» in an empty max', async () => {
+  it('RR-01 / RR-04 / «Збірка», one row / add «Ки» max 5 and «Золото» without max; type 0 in max / «∞» in an empty max', async () => {
     live();
     open(sheet({ rows: [{ name: 'Ки', current: 0, max: 5 }] }), 'build');
     await userEvent.click(within(block()).getByRole('button', { name: 'Додати рядок' }));
@@ -66,18 +66,17 @@ describe('«Ресурс ±» with rows', () => {
       { name: 'Ки', current: 0, max: 5 },
       { name: '', current: 0, max: 0 },
     ]);
-    await rerender();
-    const items = within(block()).getAllByRole('listitem');
-    const name2 = within(items[1]!).getByRole('textbox', { name: 'Рядок 2, назва' });
-    await userEvent.type(name2, 'Золото{Enter}');
+    expect(within(block()).getAllByRole('listitem')[1]).toHaveTextContent('Рядок 2');
+    const menu = screen.getByRole('dialog', { name: 'Рядок 2' });
+    await userEvent.type(within(menu).getByRole('textbox', { name: 'Назва' }), 'Золото{Enter}');
     expect(lastRows()[1]).toEqual({ name: 'Золото', current: 0, max: 0 });
     await rerender();
-    const max2 = within(within(block()).getAllByRole('listitem')[1]!).getByRole('textbox', { name: 'макс.' });
+    const max2 = within(within(block()).getAllByRole('listitem')[1]!).getByRole('textbox', { name: /, максимум/ });
     expect(max2).toHaveValue('');
-    expect(max2).toHaveAttribute('placeholder', 'без межі');
+    expect(max2).toHaveAttribute('placeholder', '∞');
 
     // RR-04: a typed 0 becomes an empty field; the row shows only the number in «Гра».
-    const max1 = within(within(block()).getAllByRole('listitem')[0]!).getByRole('textbox', { name: 'макс.' });
+    const max1 = within(within(block()).getAllByRole('listitem')[0]!).getByRole('textbox', { name: /, максимум/ });
     await userEvent.clear(max1);
     await userEvent.type(max1, '0{Enter}');
     expect(lastRows()[0]).toEqual({ name: 'Ки', current: 0, max: 0 });
@@ -113,15 +112,15 @@ describe('«Ресурс ±» with rows', () => {
     });
   });
 
-  it('lowering the max below the current clamps the current in the same write; «▲ / ▼» swaps rows', async () => {
+  it('lowering the max below the current clamps the current in the same write; «Вище» swaps rows', async () => {
     open(sheet({ rows: [{ name: 'Ки', current: 4, max: 5 }, { name: 'Золото', current: 2, max: 0 }] }), 'build');
     const [ki, gold] = within(block()).getAllByRole('listitem');
-    const max = within(ki!).getByRole('textbox', { name: 'макс.' });
+    const max = within(ki!).getByRole('textbox', { name: /, максимум/ });
     await userEvent.clear(max);
     await userEvent.type(max, '3{Enter}');
     expect(lastRows()[0]).toEqual({ name: 'Ки', current: 3, max: 3 });
-    expect(within(ki!).queryByRole('button', { name: 'Вище' })).not.toBeInTheDocument();
-    await userEvent.click(within(gold!).getByRole('button', { name: 'Вище' }));
+    await userEvent.click(within(gold!).getByRole('button', { name: 'Дії: Золото' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Вище' }));
     expect(lastRows().map((r) => r.name)).toEqual(['Золото', 'Ки']);
   });
 
@@ -130,7 +129,8 @@ describe('«Ресурс ±» with rows', () => {
     open(sheet({ rows }), 'build');
     expect(within(block()).getByRole('button', { name: 'Додати рядок' })).toBeDisabled();
     expect(block()).toHaveTextContent('Не більше 20 рядків');
-    const name = within(block()).getByRole('textbox', { name: 'Рядок 1, назва' });
+    await userEvent.click(within(block()).getByRole('button', { name: 'Дії: Р1' }));
+    const name = within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Назва' });
     await userEvent.clear(name);
     await userEvent.type(name, 'а'.repeat(31));
     expect(name).toHaveValue('а'.repeat(30));
@@ -142,36 +142,6 @@ describe('«Ресурс ±» with rows', () => {
     open(sheet({ rows: [{ name: 'Ки', current: 2, max: 5 }] }), 'play');
     await userEvent.click(screen.getByRole('button', { name: 'Ки: мінус 1' }));
     expect(lastRows()).toEqual([{ name: 'Ки', current: 1, max: 5 }]);
-  });
-
-  it('the last row has no ×; with two rows × removes one', async () => {
-    const view = open(sheet({ rows: [{ name: 'Ки', current: 0, max: 5 }] }), 'build');
-    expect(within(block()).queryByRole('button', { name: /^Видалити рядок/ })).not.toBeInTheDocument();
-    view.unmount();
-    open(sheet({ rows: [{ name: 'Ки', current: 0, max: 5 }, { name: 'Золото', current: 0, max: 0 }] }), 'build');
-    await userEvent.click(within(block()).getByRole('button', { name: 'Видалити рядок «Ки»' }));
-    expect(lastRows()).toEqual([{ name: 'Золото', current: 0, max: 0 }]);
-  });
-
-  it('FX-08 (164) / one row; three rows / ▲▼ at the left with empty slots; ✕ last; the only row has an empty ✕ slot', () => {
-    const view = open(sheet({ rows: [{ name: 'Ки', current: 0, max: 5 }] }), 'build');
-    const slot = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-move-index]')!;
-    expect(within(slot(block())).queryAllByRole('button')).toHaveLength(0);
-    expect(within(block()).queryByRole('button', { name: /^Видалити рядок/ })).toBeNull();
-    view.unmount();
-    open(
-      sheet({ rows: [{ name: 'Ки', current: 0, max: 5 }, { name: 'Ману', current: 0, max: 0 }, { name: 'Золото', current: 0, max: 0 }] }),
-      'build',
-    );
-    const rows = within(block()).getAllByRole('listitem');
-    const arrows = (el: HTMLElement) => within(slot(el)).queryAllByRole('button').map((b) => b.getAttribute('aria-label'));
-    expect(arrows(rows[0]!)).toEqual(['Нижче']);
-    expect(arrows(rows[1]!)).toEqual(['Вище', 'Нижче']);
-    expect(arrows(rows[2]!)).toEqual(['Вище']);
-    for (const r of rows) {
-      const all = within(r).getAllByRole('button');
-      expect(all.at(-1)).toHaveAccessibleName(/^Видалити рядок/);
-    }
   });
 
 });
