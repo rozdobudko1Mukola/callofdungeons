@@ -10,17 +10,19 @@ import {
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
+import type { CreatureInput } from '../../domain/bestiary';
 import { generateCode } from '../../domain/code';
 import type { CharacterMetaInput } from '../../domain/fields';
 import { CHARACTER_SCHEMA_VERSION, newPublicSheet, nextHp, summaryFromSystem } from '../../domain/sheet';
 import type { ConditionsData, HpData, PrivateSheet, PublicSheet } from '../../domain/types';
 import type { Created } from './campaign';
+import { ownCreatureData } from './ownCreatures';
 
 export type CreatedCharacter = Created & { code: string };
 
 /**
  * Scenario 4 (and 13 with sheets from a file): character + code + public
- * sheet (+ private sheet when given). Always without a campaign, with a new
+ * sheet (+ private sheet and own creatures when given). Always without a campaign, with a new
  * id and a new code; the summary is copied from the system blocks.
  */
 export function createCharacter(
@@ -31,6 +33,8 @@ export function createCharacter(
     meta: CharacterMetaInput;
     publicSheet?: PublicSheet;
     privateSheet?: PrivateSheet | null;
+    /** Own creatures of the copy (0.9), with new ids. */
+    creatures?: CreatureInput[];
     code?: string;
   },
 ): CreatedCharacter {
@@ -62,6 +66,7 @@ export function createCharacter(
   });
   batch.set(doc(ref, 'sheet', 'public'), publicSheet);
   if (input.privateSheet) batch.set(doc(ref, 'sheet', 'private'), input.privateSheet);
+  for (const c of input.creatures ?? []) batch.set(doc(collection(ref, 'bestiary')), ownCreatureData(c));
   return { id: ref.id, code, committed: batch.commit() };
 }
 
@@ -107,17 +112,19 @@ export function changeHp(
 }
 
 /**
- * Scenario 11: both sheets, the character and its code. Only for a character
- * without a campaign (the rules refuse otherwise).
+ * Scenario 11: both sheets, own creatures (0.9), the character and its code.
+ * Only for a character without a campaign (the rules refuse otherwise).
  */
 export function deleteCharacter(
   db: Firestore,
   character: { id: string; characterCode: string },
+  creatureIds: readonly string[],
 ): Promise<void> {
   const charRef = doc(db, 'characters', character.id);
   const batch = writeBatch(db);
   batch.delete(doc(charRef, 'sheet', 'public'));
   batch.delete(doc(charRef, 'sheet', 'private'));
+  for (const id of creatureIds) batch.delete(doc(charRef, 'bestiary', id));
   batch.delete(charRef);
   batch.delete(doc(db, 'characterCodes', character.characterCode));
   return batch.commit();

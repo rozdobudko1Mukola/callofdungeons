@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeBackup } from './backup';
+import { parseCreature } from './bestiary';
 import { readBackup, type RestorePlan } from './restore';
 import { newPublicSheet } from './sheet';
 import type { PrivateSheet } from './types';
@@ -51,8 +52,23 @@ describe('restore from file (схема 24)', () => {
   });
 
   it('RST-3: a newer format or sheet version → newer', () => {
-    expect(readBackup(file((f) => (f.formatVersion = 5)))).toEqual({ ok: false, reason: 'newer' });
+    expect(readBackup(file((f) => (f.formatVersion = 6)))).toEqual({ ok: false, reason: 'newer' });
     expect(readBackup(file((f) => (f.public.schemaVersion = 2)))).toEqual({ ok: false, reason: 'newer' });
+  });
+
+  it('PB-12: own creatures come back without the master\'s notes; an older file has none; a broken one breaks the file', () => {
+    const owl = parseCreature('o1', { name: 'Сова', hpMax: 1, actions: 'Пазурі', notes: 'таємне' });
+    const raw = JSON.stringify(makeBackup(meta, newPublicSheet(ids), null, day, [owl]));
+    expect(raw).not.toContain('таємне');
+    expect(plan(raw).creatures).toEqual([expect.objectContaining({ name: 'Сова', hpMax: 1, actions: 'Пазурі', notes: '' })]);
+    const old = JSON.parse(raw);
+    old.formatVersion = 4;
+    delete old.bestiary;
+    expect(plan(JSON.stringify(old)).creatures).toEqual([]);
+    const broken = [{}, { name: ' Сова ' }, { name: 'Я'.repeat(41) }, { name: 'Сова', hpMax: 1000 }, { name: 'Сова', abilities: ['1'] }, { name: 'Сова', notes: 'x' }];
+    for (const c of broken) expect(readBackup(JSON.stringify({ ...JSON.parse(raw), bestiary: [c] }))).toEqual({ ok: false, reason: 'bad' });
+    expect(readBackup(JSON.stringify({ ...JSON.parse(raw), bestiary: undefined }))).toEqual({ ok: false, reason: 'bad' });
+    expect(readBackup(JSON.stringify({ ...JSON.parse(raw), bestiary: Array(101).fill({ name: 'Сова' }) }))).toEqual({ ok: false, reason: 'bad' });
   });
 
   it('RST-4: without ХП, КЗ, Пас. уваж. or бонус ініціативи → bad', () => {

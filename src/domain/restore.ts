@@ -4,6 +4,7 @@
 // from a newer app version is refused with its own message.
 
 import { BACKUP_FORMAT, BACKUP_VERSION } from './backup';
+import { isCreatureData, parseCreature, type CreatureInput } from './bestiary';
 import { GRID_MAX_CELLS, RESOURCE_LIMITS, SLOT_MAX_LEVEL, type ListItem, type ListMark } from './blocks';
 import { isValidConditions } from './conditions';
 import { BLOCK_TITLE_MAX, GRID_LIMITS, LIST_LIMITS, metaWithinLimits, type CharacterMetaInput } from './fields';
@@ -35,8 +36,13 @@ import {
   type WeaponProperty,
 } from './weapons';
 
-/** Bigger files are refused unread (a sheet document is at most 1 MiB). */
-export const BACKUP_MAX_BYTES = 2 * 1024 * 1024;
+/** Bigger files are refused unread: two sheet documents of at most 1 MiB and 100 of the longest creatures (0.9). */
+export const BACKUP_MAX_BYTES = 8 * 1024 * 1024;
+/**
+ * Creatures a file may hold. More than the 50 of the screen: two devices
+ * offline can pass that limit together, and such a copy must still be restored.
+ */
+export const BACKUP_CREATURES_MAX = 100;
 
 export type RestorePlan = {
   meta: CharacterMetaInput;
@@ -45,6 +51,8 @@ export type RestorePlan = {
   publicSheet: PublicSheet;
   /** `null` when the file has no private blocks. */
   privateSheet: PrivateSheet | null;
+  /** Own creatures (0.9); none in an older file. */
+  creatures: CreatureInput[];
 };
 
 export type RestoreCheck = { ok: true; plan: RestorePlan } | { ok: false; reason: 'bad' | 'newer' };
@@ -153,7 +161,17 @@ function readPlan(file: Data): RestorePlan {
     publicSheet: { schemaVersion: SHEET_SCHEMA_VERSION, system, tabs: pubTabs },
     // An empty private part is not written: nothing to hide.
     privateSheet: privTabs && Object.keys(privTabs).length > 0 ? { schemaVersion: SHEET_SCHEMA_VERSION, tabs: privTabs } : null,
+    creatures: (file.formatVersion as number) < 5 ? [] : readCreatures(file.bestiary),
   };
+}
+
+/** One broken creature breaks the file, as in the campaign copy. The master's notes are never here. */
+function readCreatures(v: unknown): CreatureInput[] {
+  if (!Array.isArray(v) || v.length > BACKUP_CREATURES_MAX) bad();
+  return (v as unknown[]).map(obj).map((d) => {
+    if (!isCreatureData(d) || d.notes !== undefined) bad();
+    return parseCreature('', d);
+  });
 }
 
 // ---------- system blocks ----------

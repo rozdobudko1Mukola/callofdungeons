@@ -24,6 +24,7 @@ import { createNote, deleteNote, newNoteId, pinNote, restoreNote, updateNote } f
 import { parseNote } from '../src/domain/notes';
 import { deleteCreature, saveCreature } from '../src/data/batches/bestiary';
 import { checkCreature, CREATURE_LIMITS, draftOf, parseCreature, type CreatureDraft } from '../src/domain/bestiary';
+import { deleteOwnCreature, saveOwnCreature } from '../src/data/batches/ownCreatures';
 import { findShown, shareCreature } from '../src/data/batches/sharedCreatures';
 import { parseSharedCard, sharePlan, shownData, type SharedCard } from '../src/domain/sharedCreatures';
 import { isOnServer } from '../src/data/batches/created';
@@ -54,7 +55,7 @@ import { changeResourceRow, findTarget, moveToTab, newBlock, reorder, sheetTabs,
 import { newPublicSheet, newSpeedBlock } from '../src/domain/sheet';
 import { parseCharacterCode, parsePrivateSheet, parsePublicSheet } from '../src/domain/parse';
 import { makeBackup } from '../src/domain/backup';
-import { readBackup } from '../src/domain/restore';
+import { BACKUP_MAX_BYTES, readBackup } from '../src/domain/restore';
 import { newTabId, tabRemoval } from '../src/domain/tabs';
 import { EXAMPLE_SPELLS } from '../src/domain/exampleSpells';
 import { spellsOf } from '../src/domain/spells';
@@ -557,7 +558,7 @@ describe('edit character', () => {
       privateSheet: { schemaVersion: 1, tabs: {} },
     });
     await c.committed;
-    await deleteCharacter(as('bob'), { id: c.id, characterCode: c.code });
+    await deleteCharacter(as('bob'), { id: c.id, characterCode: c.code }, []);
     for (const p of [`characters/${c.id}`, `characters/${c.id}/sheet/public`, `characters/${c.id}/sheet/private`, `characterCodes/${c.code}`]) {
       expect(await exists(p)).toBe(false);
     }
@@ -567,7 +568,7 @@ describe('edit character', () => {
     const k = await newCampaign();
     const c = await newCharacter('bob');
     await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
-    await assertFails(deleteCharacter(as('bob'), { id: c.id, characterCode: c.code }));
+    await assertFails(deleteCharacter(as('bob'), { id: c.id, characterCode: c.code }, []));
   });
 });
 
@@ -1371,5 +1372,66 @@ describe('«Зброя» (0.8, decision 247)', () => {
       await assertFails(deleteWeapon(as(uid), c.id, ref, 'a'));
     }
     expect(await stored(c.id, ref.blockId)).toEqual([a]);
+  });
+});
+
+describe('own creatures of a player (0.9, decision 252)', () => {
+  const owl = (n: number) => parseCreature('', { name: `Сова ${n}`, hpMax: n, notes: 'не зберігається' });
+  /** Every text as long as the limits allow. */
+  const longest = (n: number) =>
+    parseCreature('', {
+      ...Object.fromEntries(Object.entries(CREATURE_LIMITS).map(([k, max]) => [k, 'ї'.repeat(max)])),
+      name: `Сова ${n}`,
+      hpMax: 999,
+      ac: 999,
+    });
+  const create = (creatures: ReturnType<typeof owl>[]) =>
+    createCharacter(as('bob'), {
+      uid: 'bob',
+      ownerDisplayName: 'Боб',
+      meta: meta('Арін'),
+      publicSheet: newPublicSheet(),
+      privateSheet: { schemaVersion: 1, tabs: {} },
+      creatures,
+    });
+  const idsOf = async (id: string) => (await getDocs(collection(as('bob'), `characters/${id}/bestiary`))).docs.map((d) => d.id);
+
+  it('B-PBS-01 (PB-09) / add, change, delete / one document without notes, `createdAt` kept', async () => {
+    const c = await newCharacter('bob');
+    const made = saveOwnCreature(as('bob'), c.id, owl(1));
+    await made.committed;
+    const path = `characters/${c.id}/bestiary/${made.id}`;
+    const first = await read(path);
+    expect(first).toEqual({ name: 'Сова 1', hpMax: 1, createdAt: expect.anything(), updatedAt: expect.anything(), schemaVersion: 1 });
+    await saveOwnCreature(as('bob'), c.id, owl(2), { id: made.id, createdAt: first!.createdAt.toDate() }).committed;
+    expect(await read(path)).toMatchObject({ name: 'Сова 2', createdAt: first!.createdAt });
+    await deleteOwnCreature(as('bob'), c.id, made.id);
+    expect(await exists(path)).toBe(false);
+  });
+
+  it('B-PBS-02 (PB-10, 12, 13) / a copy with 50 longest creatures / restore, then delete the character / each is one batch; nothing is left', async () => {
+    const all = Array.from({ length: 50 }, (_, n) => longest(n + 1));
+    const copy = makeBackup(meta('Арін'), newPublicSheet(), null, new Date(), all);
+    const raw = JSON.stringify(copy, null, 2);
+    expect(new TextEncoder().encode(raw).length).toBeLessThan(BACKUP_MAX_BYTES);
+    const back = readBackup(raw);
+    if (!back.ok) throw new Error(back.reason);
+    const c = create(back.plan.creatures);
+    await c.committed;
+    const ids = await idsOf(c.id);
+    expect(ids).toHaveLength(50);
+    await deleteCharacter(as('bob'), { id: c.id, characterCode: c.code }, ids);
+    expect(await exists(`characters/${c.id}`)).toBe(false);
+    for (const id of ids) expect(await exists(`characters/${c.id}/bestiary/${id}`)).toBe(false);
+  });
+
+  it('B-PBS-03 (PB-13) / the master added the character meanwhile / delete with creatures / refused whole: they stay', async () => {
+    const c = create([owl(1), owl(2)]);
+    await c.committed;
+    const ids = await idsOf(c.id);
+    const k = await newCampaign();
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    await assertFails(deleteCharacter(as('bob'), { id: c.id, characterCode: c.code }, ids));
+    expect(await idsOf(c.id)).toHaveLength(2);
   });
 });

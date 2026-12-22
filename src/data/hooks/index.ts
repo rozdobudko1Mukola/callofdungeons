@@ -168,6 +168,40 @@ export function useCampaignSharedCreatures(campaignId: string | null, attempt = 
   );
 }
 
+/** Owner: cards the master shows to this character (the query filters by `ownerUid`, as the rules ask). */
+export function useMySharedCreatures(
+  campaignId: string | null,
+  uid: string | null,
+  characterId: string | null,
+  attempt = 0,
+): ListState<SharedCard> {
+  return useQuerySnapshot(
+    campaignId && uid && characterId
+      ? `campaigns/${campaignId}/sharedCreatures?ownerUid=${uid}&characterId=${characterId}#${attempt}`
+      : null,
+    () =>
+      query(
+        collection(db, 'campaigns', campaignId as string, 'sharedCreatures'),
+        where('ownerUid', '==', uid),
+        where('characterId', '==', characterId),
+      ),
+    parseSharedCard,
+  );
+}
+
+/**
+ * Owner: the character's own creatures (0.9); the master is refused. `local`:
+ * the character is not on the server yet, only the cache answers.
+ */
+export function useOwnCreatures(characterId: string | null, attempt = 0, local = false): ListState<Creature> {
+  return useQuerySnapshot(
+    characterId && `characters/${characterId}/bestiary#${attempt}${local ? '#local' : ''}`,
+    () => collection(db, 'characters', characterId as string, 'bestiary'),
+    parseCreature,
+    { cacheOnly: local },
+  );
+}
+
 /**
  * Master: session notes of the campaign (0.6). Players are refused by the
  * rules. `local`: the campaign is not on the server yet, only the cache answers.

@@ -179,6 +179,45 @@
   color: var(--ink-muted);
 }
 
+.rowHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.badge {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: var(--text-label);
+}
+
+/* «Від майстра», «Мої» (0.9). */
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.creatures {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.creaturesTitle {
+  margin: 0;
+  padding: var(--space-1) 0;
+  font: var(--text-label);
+  letter-spacing: var(--label-letter-spacing);
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
 .rowStats {
   flex: none;
   display: flex;
@@ -274,6 +313,18 @@
   width: var(--icon-md);
   height: var(--icon-md);
   stroke-width: var(--icon-stroke);
+}
+
+/* A screen without the bottom menu (the player's bestiary). */
+.fabLow {
+  bottom: var(--space-4);
+}
+
+/* 50 creatures: grey, the reason is under «Мої». */
+.fabOff {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-faint);
 }
 
 /* Room so «+» never covers the last row. */
@@ -554,6 +605,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.paneHeading {
+  flex: 1;
+  min-width: 0;
+}
+
+.paneSub {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
 }
 
 .formBody,

@@ -176,7 +176,7 @@ describe('28B delete a character', () => {
     const button = screen.getByRole('button', { name: 'Видалити' });
     await userEvent.dblClick(button);
     expect(actions.deleteCharacter).toHaveBeenCalledTimes(1);
-    expect(actions.deleteCharacter).toHaveBeenCalledWith({ id: 'c1', characterCode: 'N4RXK7QM' });
+    expect(actions.deleteCharacter).toHaveBeenCalledWith({ id: 'c1', characterCode: 'N4RXK7QM' }, []);
     expect(router.state.location.pathname).toBe('/characters');
   });
 

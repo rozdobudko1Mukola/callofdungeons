@@ -69,6 +69,22 @@ export function parseCreature(id: string, d: Data): Creature {
   };
 }
 
+/** A creature from a backup file: every known field is inside its limit (spec/bestiary.md). */
+export function isCreatureData(d: Data): boolean {
+  const fits = (v: unknown, max: number) => typeof v === 'string' && charLength(v) <= max;
+  const small = (v: unknown) => v === undefined || v === null || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 999);
+  return (
+    typeof d.name === 'string' &&
+    d.name !== '' &&
+    d.name === d.name.trim() &&
+    TEXT_KEYS.every((k) => d[k] === undefined || fits(d[k], CREATURE_LIMITS[k])) &&
+    small(d.hpMax) &&
+    small(d.ac) &&
+    (d.abilities === undefined ||
+      (Array.isArray(d.abilities) && d.abilities.length === ABILITY_COUNT && d.abilities.every((a) => fits(a, ABILITY_MAX))))
+  );
+}
+
 /** Firestore values: an empty field is absent (the rules refuse `null`). */
 export function creatureData(c: CreatureInput): Data {
   const data: Data = {};

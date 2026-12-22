@@ -1,6 +1,6 @@
 import { EllipsisVertical, Pencil, Plus, RotateCw } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, Navigate, useBlocker, useMatch, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, Navigate, useMatch, useNavigate, useParams, useSearchParams } from 'react-router';
 import { CampaignShell } from '../../app/CampaignShell';
 import { paths } from '../../app/paths';
 import { useLayout } from '../../app/useLayout';
@@ -16,13 +16,9 @@ import { useCampaign, useCombat } from '../../data/hooks';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
 import {
-  challengeOf,
-  draftOf,
   findCreatures,
   NO_FILTER,
-  sameDraft,
   type Creature,
-  type CreatureDraft,
   type CreatureFilter,
   type CreatureInput,
 } from '../../domain/bestiary';
@@ -30,20 +26,14 @@ import { plural } from '../../domain/presence';
 import { uk } from '../../strings/uk';
 import { CreatureCardBody } from './CreatureCard';
 import { CreatureForm } from './CreatureForm';
-import { creatureSub, CreatureSearch, NothingFound } from './CreatureSearch';
+import { CreatureSearch, NothingFound } from './CreatureSearch';
+import { AskSheet, CreatureRow, ListLoading, Message } from './parts';
 import { ShareCreature } from './ShareCreature';
+import { useCreatureDraft } from './useCreatureDraft';
 import styles from './Bestiary.module.css';
 
 const t = uk.bestiary;
 const TOAST_MS = 4_000;
-
-type Form = {
-  key: string;
-  /** The creature being changed; none for a new one and a duplicate. */
-  edited: Creature | null;
-  initial: CreatureDraft;
-  draft: CreatureDraft;
-};
 
 /**
  * «Бестіарій» (0.5; spec/bestiary.md): the list with search and filters, the
@@ -77,7 +67,6 @@ export default function BestiaryScreen() {
   const [writeFailed, setWriteFailed] = useState(false);
   // Just saved and not in the list yet: the card opens at once.
   const [fresh, setFresh] = useState<Creature | null>(null);
-  const [form, setForm] = useState<Form | null>(null);
 
   const list = view.kind === 'list' ? view.data : null;
   const find = (creatureId: string | null | undefined) =>
@@ -93,27 +82,14 @@ export default function BestiaryScreen() {
     return () => clearTimeout(timer);
   }, [removed]);
 
-  // The form takes its values once, when it opens: a change or a removal on
-  // another device never touches what is typed.
   const formKey = isNew ? `new:${copyOf ?? ''}` : editId ? `edit:${editId}` : null;
   const source = isNew ? find(copyOf) : creature;
-  const known = isNew && !copyOf ? true : source !== null || list !== null;
-  if (formKey === null && form) setForm(null);
-  if (formKey !== null && form?.key !== formKey && known && (isNew || source)) {
-    const initial = draftOf(source);
-    setForm({ key: formKey, edited: isNew ? null : source, initial, draft: initial });
-  }
-  const openForm = form?.key === formKey ? form : null;
-
-  // Leaving with unsaved changes asks first: ✕, «назад», the menu, another row.
-  const saving = useRef(false);
-  const dirty = openForm !== null && !sameDraft(openForm.initial, openForm.draft);
-  const blocker = useBlocker(
-    ({ currentLocation: a, nextLocation: b }) => dirty && !saving.current && (a.pathname !== b.pathname || a.search !== b.search),
-  );
-  useEffect(() => {
-    saving.current = false;
-  }, [formKey]);
+  const { form: openForm, setDraft, leaving, saved } = useCreatureDraft({
+    formKey,
+    isNew,
+    source,
+    known: (isNew && !copyOf) || source !== null || list !== null,
+  });
 
   if (campaign.status === 'missing' && !campaign.fromCache) return <Navigate to={paths.campaigns} replace />;
 
@@ -133,7 +109,7 @@ export default function BestiaryScreen() {
       setWriteFailed(true);
     });
     setFresh({ ...value, id: created.id, createdAt: edited?.createdAt ?? null });
-    saving.current = true;
+    saved();
     navigate(to(paths.creature, created.id), { replace: true });
   };
 
@@ -261,7 +237,7 @@ export default function BestiaryScreen() {
       key={openForm.key}
       title={openForm.edited ? t.editTitle : t.newTitle}
       draft={openForm.draft}
-      onDraft={(draft) => setForm((f) => (f ? { ...f, draft } : f))}
+      onDraft={setDraft}
       onSave={save}
       closeTo={openForm.edited ? to(paths.creature, openForm.edited.id) : copyOf ? to(paths.creature, copyOf) : toList}
       pane={split}
@@ -301,14 +277,14 @@ export default function BestiaryScreen() {
           onYes={() => remove(creature)}
         />
       )}
-      {blocker.state === 'blocked' && (
+      {leaving.state === 'blocked' && (
         <AskSheet
           title={t.leaveTitle}
           text={t.leaveText}
           no={t.leaveStay}
           yes={t.leaveGo}
-          onNo={() => blocker.reset()}
-          onYes={() => blocker.proceed()}
+          onNo={() => leaving.reset()}
+          onYes={() => leaving.proceed()}
         />
       )}
     </>
@@ -420,88 +396,5 @@ export default function BestiaryScreen() {
       {listBody}
       {hasRows && <div className={styles.fabSpace} aria-hidden="true" />}
     </CampaignShell>
-  );
-}
-
-function CreatureRow({ creature: c, to, current }: { creature: Creature; to: string; current: boolean }) {
-  return (
-    <Link to={to} className={`${styles.row} ${current ? styles.rowCurrent : ''}`} aria-current={current ? 'true' : undefined}>
-      <span className={styles.rowMain}>
-        <span className={styles.rowName}>{c.name}</span> <span className={styles.rowSub}>{creatureSub(c, challengeOf(c))}</span>
-      </span>{' '}
-      <span className={styles.rowStats}>
-        <span>
-          {t.hp} <b>{c.hpMax ?? '—'}</b>
-        </span>{' '}
-        <span>
-          {t.ac} <b>{c.ac ?? '—'}</b>
-        </span>
-      </span>
-    </Link>
-  );
-}
-
-function ListLoading() {
-  return (
-    <div className={styles.list} role="status" aria-busy="true">
-      <span className="visually-hidden">{t.loadingLabel}</span>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <div key={n} className={styles.skeleton} aria-hidden="true" />
-      ))}
-    </div>
-  );
-}
-
-function Message({ title, text, alert, children }: { title: string; text: string; alert?: boolean; children?: ReactNode }) {
-  return (
-    <div className={`${styles.message} ${styles.middle}`} role={alert ? 'alert' : undefined}>
-      <h2 className={styles.messageTitle}>{title}</h2>
-      <p className={styles.messageText}>{text}</p>
-      {children}
-    </div>
-  );
-}
-
-/** Two buttons: the safe one first and focused. */
-function AskSheet({
-  title,
-  text,
-  more,
-  no,
-  yes,
-  danger = false,
-  onNo,
-  onYes,
-}: {
-  title: string;
-  text: string;
-  /** More paragraphs; `false` is left out. */
-  more?: (string | false)[];
-  no: string;
-  yes: string;
-  danger?: boolean;
-  onNo: () => void;
-  onYes: () => void;
-}) {
-  return (
-    <BottomSheet title={title} onClose={onNo} closeButton={false}>
-      <p className={styles.sheetText}>{text}</p>
-      {more?.map(
-        (line) =>
-          line && (
-            <p key={line} className={styles.sheetText}>
-              {line}
-            </p>
-          ),
-      )}
-      <div className={styles.sheetButtons}>
-        <Button variant="secondary" block onClick={onNo}>
-          {no}
-        </Button>
-        <Button variant={danger ? 'dangerSolid' : 'primary'} block onClick={onYes}>
-          {yes}
-        </Button>
-      </div>
-    </BottomSheet>
   );
 }

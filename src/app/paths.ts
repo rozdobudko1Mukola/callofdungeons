@@ -11,6 +11,11 @@ export const paths = {
   restoreCampaign: '/campaigns/restore', // 0.3, decision 131
   // 1, 2. Modes «Гра» / «Збірка» are screen state, not routes (owner's decision).
   sheet: '/characters/:characterId',
+  // 0.9 the player's bestiary («Екрани 0.9», Player): shown cards and own creatures.
+  playerBestiary: '/characters/:characterId/bestiary',
+  newOwnCreature: '/characters/:characterId/bestiary/new',
+  ownCreature: '/characters/:characterId/bestiary/:creatureId',
+  editOwnCreature: '/characters/:characterId/bestiary/:creatureId/edit',
   dashboard: '/campaigns/:campaignId', // 3, 20B
   readSheet: '/campaigns/:campaignId/characters/:characterId', // 26
   campaignSettings: '/campaigns/:campaignId/settings', // 4
