@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.5.1 is released. Next: **0.6**; its tasks are **ready**, in this order: `0.6-row-menu.md`, `0.6-rules-hardening.md`, `0.6-linter.md`, `0.6-firebase-sdk.md`, `0.6-notes.md`. Start only tasks marked ready, after the tasks they wait for. Nothing from other versions without the owner's decision.
+- **Version:** 0.5.1 is released. Next: **0.6**; its tasks are **ready**, in this order: `0.6-auto-cursor.md`, `0.6-row-menu.md`, `0.6-rules-hardening.md`, `0.6-linter.md`, `0.6-firebase-sdk.md`, `0.6-notes.md`. Start only tasks marked ready, after the tasks they wait for. Nothing from other versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner has **only a phone**: run every check yourself or in GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
@@ -63,7 +63,7 @@ Layout: `src/app` (router), `src/screens/<Screen>/`, `src/components/<Comp>/`, `
 
 ## UI musts
 
-Mobile first (390 px); every screen has empty, loading (skeleton), error and offline states; tap targets ≥ 44 px; contrast ≥ 4.5:1; color never the only signal; form buttons always enabled, validate on press; long names truncate with ellipsis, full text for screen readers; terms only from the glossary; no emoji in UI text.
+Mobile first (390 px); every screen has empty, loading (skeleton), error and offline states; tap targets ≥ 44 px; contrast ≥ 4.5:1; color never the only signal; form buttons always enabled, validate on press; no automatic cursor in a field when something opens (`design/components.md`); long names truncate with ellipsis, full text for screen readers; terms only from the glossary; no emoji in UI text.
 
 ## Workflow
 
