@@ -47,10 +47,18 @@ describe('session guard', () => {
     expect(router.state.location.pathname).toBe('/campaigns/k1');
   });
 
-  it('AU-4a: signed in without a profile goes to «Як вас звати?»', () => {
-    const { router } = renderApp(signedIn({ status: 'missing' }), ['/characters']);
-    expect(router.state.location.pathname).toBe('/login/name');
-    expect(screen.getByRole('heading', { level: 1, name: 'Як вас звати?' })).toBeInTheDocument();
+  it('PW-05: signed in, the profile not created yet: a skeleton, no question about the name', () => {
+    const { router, setSession } = renderApp(signedIn({ status: 'missing' }), ['/characters']);
+    expect(router.state.location.pathname).toBe('/characters');
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+    setSession(signedIn());
+    expect(screen.getByRole('heading', { level: 1, name: 'Персонажі' })).toBeInTheDocument();
+  });
+
+  it('PW-12: the old address /login/name opens the sign-in screen', () => {
+    const { router } = renderApp(signedOut, ['/login/name']);
+    expect(router.state.location.pathname).toBe('/login');
+    expect(screen.getByRole('button', { name: 'Увійти' })).toBeInTheDocument();
   });
 
   it('AU-10a: profile not cached and no server answer (offline) lets the user in', () => {

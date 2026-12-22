@@ -192,7 +192,10 @@ test('LAYOUT-E2 (розд. 20): on a 360 × 640 screen the ornament covers no bu
     // the ornament, each control is still the top element at its centre and corners.
     const controls = [
       page.getByLabel('Пошта'),
-      page.getByRole('button', { name: 'Надіслати посилання для входу' }),
+      page.getByLabel('Пароль', { exact: true }),
+      page.getByRole('button', { name: 'Увійти', exact: true }),
+      page.getByRole('button', { name: 'Створити акаунт' }),
+      page.getByRole('button', { name: 'Забули пароль?' }),
       page.getByRole('heading', { level: 1, name: 'Поклик Підземелля' }),
       ...(await page.locator('main p').all()),
     ];

@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Browser, type Page } from '@
 import { readFile } from 'node:fs/promises';
 import { newPublicSheet } from '../src/domain/sheet';
 import { longestWeapon, weapon, weaponsBlock } from '../src/test/weapons';
-import { openSignInLink, readDoc, signInLink, signUp, uniqueCode, uniqueId, waitForServiceWorker, writeDoc, type Plain } from './emulator';
+import { readDoc, signIn, signUp, uniqueCode, uniqueId, waitForServiceWorker, writeDoc, type Plain } from './emulator';
 import { settledBoxes } from './settle';
 
 // 0.8 «Зброя» (tasks/0.8-weapons.md, spec/weapons.md, decisions 247, 248, 254). SHOTS=<dir> saves screenshots.
@@ -71,15 +71,10 @@ async function stored(request: APIRequestContext, id: string) {
     .map((f) => [f.name, f.attack, f.range].map((v) => v?.stringValue).filter(Boolean).join(' '));
 }
 
-async function secondDevice(browser: Browser, request: APIRequestContext, baseURL: string, email: string, path: string) {
+async function secondDevice(browser: Browser, baseURL: string, email: string, path: string) {
   const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
-  await page.goto('/login');
-  await page.getByLabel('Пошта').fill(email);
-  await button(page, 'Надіслати посилання для входу').click();
-  await page.getByRole('heading', { level: 1, name: 'Перевірте пошту' }).waitFor();
-  await openSignInLink(page, await signInLink(request, baseURL, email));
-  await page.waitForURL(/\/characters$/);
+  await signIn(page, email);
   await page.goto(path);
   return { context, page };
 }
@@ -122,7 +117,7 @@ test('WP-10, WP-11, WP-18: two devices offline change different weapons; a delet
   const email = await signUp(page, request, baseURL!, 'Олег');
   const id = await characterWith(page, request, { a: weapon('Меч'), b: weapon('Лук', { order: 1 }), c: weapon('Спис', { order: 2 }) });
   await build(page);
-  const b = await secondDevice(browser, request, baseURL!, email, `/characters/${id}`);
+  const b = await secondDevice(browser, baseURL!, email, `/characters/${id}`);
   await build(b.page);
   await expect(b.page.locator('[data-weapon]')).toHaveCount(3);
 

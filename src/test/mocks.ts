@@ -2,16 +2,12 @@
 import { vi } from 'vitest';
 
 export const auth = {
-  sendSignInLink: vi.fn<(email: string) => Promise<void>>(),
-  isSignInLink: vi.fn<(url: string) => boolean>(),
-  completeLinkSignIn: vi.fn<(url: string, email: string, typed: boolean) => Promise<void>>(),
-  storedSignInEmail: vi.fn<() => string | null>(),
-  storedSentAt: vi.fn<() => number | null>(),
+  signInWithPassword: vi.fn<(email: string, password: string) => Promise<void>>(),
+  signUpWithPassword: vi.fn<(email: string, password: string) => Promise<void>>(),
+  sendPasswordReset: vi.fn<(email: string) => Promise<void>>(),
   signInWithGoogleIdToken: vi.fn<(token: string) => Promise<void>>(),
-  createProfile: vi.fn<(uid: string, email: string, name: string) => Promise<void>>(),
   hasUnsentWrites: vi.fn<() => Promise<boolean>>(),
   signOutAndForget: vi.fn<() => Promise<void>>(),
-  switchAccountWithLink: vi.fn<(url: string, email: string) => Promise<void>>(),
 };
 
 export const gis = {
@@ -163,16 +159,12 @@ export function resetMocks() {
   actions.findShown.mockResolvedValue([]);
   let noteIds = 0;
   actions.newNoteId.mockImplementation(() => `new${++noteIds}`);
-  auth.sendSignInLink.mockReset().mockResolvedValue();
-  auth.isSignInLink.mockReset().mockReturnValue(false);
-  auth.completeLinkSignIn.mockReset().mockResolvedValue();
-  auth.storedSignInEmail.mockReset().mockReturnValue(null);
-  auth.storedSentAt.mockReset().mockReturnValue(null);
+  auth.signInWithPassword.mockReset().mockResolvedValue();
+  auth.signUpWithPassword.mockReset().mockResolvedValue();
+  auth.sendPasswordReset.mockReset().mockResolvedValue();
   auth.signInWithGoogleIdToken.mockReset().mockResolvedValue();
-  auth.createProfile.mockReset().mockResolvedValue();
   auth.hasUnsentWrites.mockReset().mockResolvedValue(false);
   auth.signOutAndForget.mockReset().mockResolvedValue();
-  auth.switchAccountWithLink.mockReset().mockResolvedValue();
   reload.reloadPage.mockReset();
   reload.openPage.mockReset();
   gis.credential = null;

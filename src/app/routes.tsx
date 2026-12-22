@@ -4,7 +4,6 @@ import AppLayout from './AppLayout';
 import RequireSession from './RequireSession';
 import { BestiaryProvider } from '../data/bestiary';
 import LoginScreen from '../screens/Login/LoginScreen';
-import LoginNameScreen from '../screens/LoginName/LoginNameScreen';
 import CampaignsScreen from '../screens/Campaigns/CampaignsScreen';
 import CharactersScreen from '../screens/Characters/CharactersScreen';
 import NewCampaignScreen from '../screens/NewCampaign/NewCampaignScreen';
@@ -35,7 +34,8 @@ export const routes: RouteObject[] = [
     errorElement: <CrashScreen />,
     children: [
       { path: paths.login, element: <LoginScreen /> },
-      { path: paths.loginName, element: <LoginNameScreen /> },
+      // «Як вас звати?» before 0.10.
+      { path: '/login/name', element: <Navigate to={paths.login} replace /> },
       {
         element: <RequireSession />,
         children: [

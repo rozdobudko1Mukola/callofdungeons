@@ -1,8 +1,7 @@
 // Route paths of the 0.1 screens. Scheme numbers: wireframes / «Екрани 0.1».
 export const paths = {
   home: '/',
-  login: '/login', // 14, 15A–15E
-  loginName: '/login/name', // 15C
+  login: '/login', // 14, also «Створити акаунт» and «Забули пароль?»
   campaigns: '/campaigns', // 16
   characters: '/characters', // 17
   newCampaign: '/campaigns/new', // 20
