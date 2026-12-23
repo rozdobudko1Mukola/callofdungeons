@@ -16,7 +16,7 @@ export default function RequireSession() {
   const location = useLocation();
 
   if (session.status === 'signedOut') {
-    return <Navigate to={paths.login} replace state={{ from: location.pathname }} />;
+    return <Navigate to={paths.login} replace state={{ from: location.pathname + location.search }} />;
   }
   if (session.status === 'signedIn') {
     const { profile } = session;

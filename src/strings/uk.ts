@@ -92,6 +92,23 @@ export const uk = {
     errLimit: 'Листи на сьогодні закінчилися. Спробуйте завтра або увійдіть через Google',
     errOther: 'Не вдалося надіслати лист. Спробуйте ще раз', // not in spec
   },
+  // «Готові персонажі» (0.10, spec/landing.md, 268)
+  ready: {
+    title: 'Готові персонажі',
+    back: 'До персонажів',
+    lead: '5 рівень, лист уже заповнений. Далі це ваш персонаж: змінюйте в ньому що завгодно.',
+    numbers: (hp: number, ac: number) => `ХП ${hp} · КЗ ${ac}`,
+    spells: (n: number, word: string) => ` · ${n} ${word}`,
+    spellWords: ['закляття', 'закляття', 'заклять'] as const,
+    takeNone: 'Взяти персонажа',
+    take: (id: 'ratybor' | 'dornar' | 'aeliria' | 'mirko') =>
+      `Взяти ${{ ratybor: 'Ратибора', dornar: 'Дорнара', aeliria: 'Аелірію', mirko: 'Мірка' }[id]}`,
+    errNone: 'Оберіть одного з чотирьох',
+    error: 'Не вдалося створити персонажа. Спробуйте ще раз',
+    offlineLead: 'Немає мережі.',
+    offlineText: "Персонажа можна взяти зараз, код запрацює, коли з'явиться мережа",
+    taken: 'Персонажа взято. Код для майстра в меню листа ≡',
+  },
   // Home screen (spec розд. 16, «Екрани 0.1» група 2: 16, 17).
   home: {
     profile: 'Профіль',
@@ -110,11 +127,12 @@ export const uk = {
     errorText: 'На цьому пристрої ще нічого не збережено. Перевірте інтернет і спробуйте ще раз',
     createCampaign: 'Створити кампанію',
     createCharacter: 'Створити персонажа',
+    takeReady: 'Взяти готового',
     restore: 'Відновити з файлу',
     emptyCampaignsTitle: 'Кампаній ще немає',
     emptyCampaignsText: 'Створіть свою або дайте майстру код персонажа (меню листа ≡)',
     emptyCharactersTitle: 'Персонажів ще немає',
-    emptyCharactersText: 'Створіть першого або відновіть персонажа з копії файлом',
+    emptyCharactersText: 'Створіть свого, візьміть готового й одразу грайте або відновіть персонажа з копії файлом',
     master: 'Майстер',
     player: 'Гравець',
     players: (n: number, word: string) => `${n} ${word}`,
@@ -529,7 +547,7 @@ export const uk = {
     /** The name of a new account without a Google name (265). */
     defaultName: 'Гравець',
     sources: 'Джерела',
-    sourcesWhat: 'Приклади істот і заклять.', // before the line about the changes (0.7)
+    sourcesWhat: 'Приклади істот і заклять, готові персонажі.', // before the line about the changes (0.7, 0.10)
     offlineLead: 'Немає мережі.',
     offlineText: "Зміни в листах надішлються, коли вона з'явиться",
     signOut: 'Вийти',

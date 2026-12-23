@@ -1,0 +1,3055 @@
+{
+ "source": "This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.",
+ "changes": "Перекладено українською, скорочено, відстані в метрах: 5 футів = 1 м.",
+ "characters": [
+  {
+   "id": "ratybor",
+   "role": "Стоїть попереду",
+   "tagline": "Найпростіший для першої гри: бий мечем і бережи друзів.",
+   "character": {
+    "name": "Ратибор Незламний",
+    "className": "Боєць",
+    "level": 5,
+    "race": "Людина"
+   },
+   "public": {
+    "schemaVersion": 1,
+    "system": {
+     "hp": {
+      "type": "resource",
+      "title": "ХП",
+      "mode": "dynamic",
+      "locked": false,
+      "systemRole": "hp",
+      "tabId": "combat",
+      "order": 0,
+      "data": {
+       "current": 44,
+       "max": 44,
+       "temp": 0,
+       "deathSaves": {
+        "successes": 0,
+        "failures": 0
+       }
+      }
+     },
+     "ac": {
+      "type": "number",
+      "title": "КЗ",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "ac",
+      "tabId": "combat",
+      "order": 1,
+      "data": {
+       "value": 19
+      }
+     },
+     "initiativeBonus": {
+      "type": "number",
+      "title": "Бонус ініціативи",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "initiativeBonus",
+      "tabId": "combat",
+      "order": 2,
+      "data": {
+       "value": 1
+      }
+     },
+     "passivePerception": {
+      "type": "number",
+      "title": "Пас. уваж.",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "passivePerception",
+      "tabId": "combat",
+      "order": 3,
+      "data": {
+       "value": 15
+      }
+     },
+     "speed": {
+      "type": "number",
+      "title": "Швидкість",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "speed",
+      "tabId": "combat",
+      "order": 4,
+      "data": {
+       "value": 6
+      }
+     },
+     "conditions": {
+      "type": "list",
+      "title": "Стани",
+      "mode": "dynamic",
+      "locked": false,
+      "systemRole": "conditions",
+      "tabId": "combat",
+      "order": 5,
+      "data": {
+       "items": [],
+       "exhaustion": 0
+      }
+     }
+    },
+    "tabs": {
+     "combat": {
+      "title": "Основна",
+      "order": 0,
+      "blocks": {
+       "abilities": {
+        "type": "grid",
+        "title": "Характеристики",
+        "order": 6,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "cells": [
+          {
+           "name": "СИЛ",
+           "value": "+4",
+           "note": "18"
+          },
+          {
+           "name": "СПР",
+           "value": "+1",
+           "note": "13"
+          },
+          {
+           "name": "СТА",
+           "value": "+2",
+           "note": "15"
+          },
+          {
+           "name": "ІНТ",
+           "value": "−1",
+           "note": "9"
+          },
+          {
+           "name": "МУД",
+           "value": "+2",
+           "note": "14"
+          },
+          {
+           "name": "ХАР",
+           "value": "0",
+           "note": "11"
+          }
+         ]
+        }
+       },
+       "weapons": {
+        "type": "weapons",
+        "title": "Зброя",
+        "order": 7,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "items": {
+          "w1": {
+           "name": "Довгий меч",
+           "attack": "+7",
+           "damage": "1к8+4",
+           "damageType": "slashing",
+           "twoHanded": "1к10+4",
+           "range": "",
+           "properties": [
+            "versatile"
+           ],
+           "description": "Двома руками — лише без щита, тоді КЗ на 2 менше.",
+           "order": 0
+          },
+          "w2": {
+           "name": "Ручна сокира",
+           "attack": "+7",
+           "damage": "1к6+4",
+           "damageType": "slashing",
+           "twoHanded": "",
+           "range": "4/12 м",
+           "properties": [
+            "light",
+            "thrown"
+           ],
+           "description": "Їх дві. Метай, якщо до ворога не дістати мечем.",
+           "order": 1
+          },
+          "w3": {
+           "name": "Арбалет, легкий",
+           "attack": "+4",
+           "damage": "1к8+1",
+           "damageType": "piercing",
+           "twoHanded": "",
+           "range": "16/64 м",
+           "properties": [
+            "ammunition",
+            "twoHanded",
+            "loading"
+           ],
+           "description": "Лише один постріл за вчинок, хоч у тебе й дві атаки.",
+           "order": 2
+          }
+         }
+        }
+       },
+       "uses": {
+        "type": "resource",
+        "title": "Відновлює відпочинок",
+        "order": 8,
+        "mode": "dynamic",
+        "locked": false,
+        "data": {
+         "rows": [
+          {
+           "name": "Друге дихання (1к10+5 ХП)",
+           "current": 1,
+           "max": 1
+          },
+          {
+           "name": "Сплеск дій",
+           "current": 1,
+           "max": 1
+          },
+          {
+           "name": "Кубики здоров'я (к10)",
+           "current": 5,
+           "max": 5
+          }
+         ]
+        }
+       }
+      }
+     },
+     "skills": {
+      "title": "Навички",
+      "order": 1,
+      "blocks": {
+       "skills": {
+        "type": "list",
+        "title": "Навички й рятунки",
+        "order": 0,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "items": [
+          {
+           "kind": "header",
+           "name": "СИЛ"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "РЯТУНОК СИЛ",
+           "value": "+7"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Атлетика",
+           "value": "+7"
+          },
+          {
+           "kind": "header",
+           "name": "СПР"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК СПР",
+           "value": "+1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Акробатика",
+           "value": "+1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Скритність",
+           "value": "+1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Спритність рук",
+           "value": "+1"
+          },
+          {
+           "kind": "header",
+           "name": "СТА"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "РЯТУНОК СТА",
+           "value": "+5"
+          },
+          {
+           "kind": "header",
+           "name": "ІНТ"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК ІНТ",
+           "value": "−1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Аналіз",
+           "value": "−1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Історія",
+           "value": "−1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Магія",
+           "value": "−1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Природа",
+           "value": "−1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Релігія",
+           "value": "−1"
+          },
+          {
+           "kind": "header",
+           "name": "МУД"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК МУД",
+           "value": "+2"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Виживання",
+           "value": "+5"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Догляд за тваринами",
+           "value": "+2"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Медицина",
+           "value": "+2"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Проникливість",
+           "value": "+2"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Уважність",
+           "value": "+5"
+          },
+          {
+           "kind": "header",
+           "name": "ХАР"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК ХАР",
+           "value": "0"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Виступ",
+           "value": "0"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Залякування",
+           "value": "+3"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Обман",
+           "value": "0"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Переконання",
+           "value": "0"
+          }
+         ]
+        },
+        "column": 1
+       },
+       "prof": {
+        "type": "text",
+        "title": "Володіння й мови",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Обладунки: усі, щити.\n\nЗброя: проста й бойова.\n\nІнструменти: гральні кості, наземний транспорт (передісторія).\n\nМови: загальна, двергська."
+        },
+        "column": 2
+       }
+      }
+     },
+     "features": {
+      "title": "Здібності",
+      "order": 2,
+      "blocks": {
+       "cls": {
+        "type": "text",
+        "title": "Клас: боєць, чемпіон",
+        "order": 0,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Додаткова атака. Вчинком «Атака» б'єш двічі.\n\nДруге дихання. Бонусним вчинком повертаєш собі 1к10 + 5 ХП. Один раз до короткого чи тривалого відпочинку.\n\nСплеск дій. У свій хід робиш ще один вчинок, тобто ще дві атаки. Один раз до короткого чи тривалого відпочинку.\n\nПокращені критичні попадання. Критичне попадання зброєю вже при 19 або 20 на к20: кубики шкоди кидаєш двічі.\n\nБойовий стиль: Оборона. +1 до КЗ в обладунку, уже враховано."
+        },
+        "column": 1
+       },
+       "race": {
+        "type": "text",
+        "title": "Раса: людина",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Усі характеристики на 1 більші, уже враховано. Середній розмір."
+        },
+        "column": 2
+       }
+      }
+     },
+     "gear": {
+      "title": "Речі",
+      "order": 3,
+      "blocks": {
+       "supplies": {
+        "type": "resource",
+        "title": "Запаси",
+        "order": 0,
+        "mode": "dynamic",
+        "locked": false,
+        "data": {
+         "rows": [
+          {
+           "name": "Зілля лікування (2к4+2)",
+           "current": 2,
+           "max": 0
+          },
+          {
+           "name": "Арбалетні болти",
+           "current": 20,
+           "max": 20
+          },
+          {
+           "name": "Золото",
+           "current": 45,
+           "max": 0
+          },
+          {
+           "name": "Раціони, днів",
+           "current": 5,
+           "max": 0
+          },
+          {
+           "name": "Смолоскипи",
+           "current": 5,
+           "max": 0
+          }
+         ]
+        },
+        "column": 1
+       },
+       "gear": {
+        "type": "list",
+        "title": "Спорядження",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "items": [
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Кольчуга",
+           "value": "КЗ 16"
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Щит",
+           "value": "+2 КЗ"
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Рюкзак",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Спальник",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Запальниця",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Мотузка прядив'яна",
+           "value": "10 м"
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Бурдюк",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Гральні кості",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Ріг вартового",
+           "value": ""
+          }
+         ]
+        },
+        "column": 2
+       }
+      }
+     },
+     "notes": {
+      "title": "Нотатки",
+      "order": 4,
+      "blocks": {
+       "howto": {
+        "type": "text",
+        "title": "Як грати цим персонажем",
+        "order": 0,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Твоє місце — між ворогами й рештою загону. На початку бою підійди до найнебезпечнішого ворога й двічі бий мечем. Коли ХП менше половини, скажи «Друге дихання». «Сплеск дій» бережи для мага або ватажка: чотири удари за хід мало хто переживе. Не можеш дістати ворога — метай сокири. У кольчузі погано ховатися: на Скритність перешкода."
+        },
+        "column": 1
+       },
+       "story": {
+        "type": "text",
+        "title": "Хто це",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Десять років стояв на міській брамі й знав в обличчя кожного купця. Однієї ночі брама не втримала, а Ратибор утримав. Відтоді ходить туди, звідки приходить лихо, щоб воно не дійшло до стін.\n\nПередісторія: вартовий брами."
+        },
+        "column": 2
+       }
+      }
+     }
+    }
+   },
+   "private": null
+  },
+  {
+   "id": "dornar",
+   "role": "Лікує й тримає стрій",
+   "tagline": "Повертає друзів до тями, сам у кольчузі й зі щитом.",
+   "character": {
+    "name": "Дорнар Кам'яна Клятва",
+    "className": "Жрець",
+    "level": 5,
+    "race": "Пагорбний дверг"
+   },
+   "public": {
+    "schemaVersion": 1,
+    "system": {
+     "hp": {
+      "type": "resource",
+      "title": "ХП",
+      "mode": "dynamic",
+      "locked": false,
+      "systemRole": "hp",
+      "tabId": "combat",
+      "order": 0,
+      "data": {
+       "current": 43,
+       "max": 43,
+       "temp": 0,
+       "deathSaves": {
+        "successes": 0,
+        "failures": 0
+       }
+      }
+     },
+     "ac": {
+      "type": "number",
+      "title": "КЗ",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "ac",
+      "tabId": "combat",
+      "order": 1,
+      "data": {
+       "value": 18
+      }
+     },
+     "initiativeBonus": {
+      "type": "number",
+      "title": "Бонус ініціативи",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "initiativeBonus",
+      "tabId": "combat",
+      "order": 2,
+      "data": {
+       "value": 0
+      }
+     },
+     "passivePerception": {
+      "type": "number",
+      "title": "Пас. уваж.",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "passivePerception",
+      "tabId": "combat",
+      "order": 3,
+      "data": {
+       "value": 14
+      }
+     },
+     "speed": {
+      "type": "number",
+      "title": "Швидкість",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "speed",
+      "tabId": "combat",
+      "order": 4,
+      "data": {
+       "value": 5
+      }
+     },
+     "conditions": {
+      "type": "list",
+      "title": "Стани",
+      "mode": "dynamic",
+      "locked": false,
+      "systemRole": "conditions",
+      "tabId": "combat",
+      "order": 5,
+      "data": {
+       "items": [],
+       "exhaustion": 0
+      }
+     }
+    },
+    "tabs": {
+     "combat": {
+      "title": "Основна",
+      "order": 0,
+      "blocks": {
+       "abilities": {
+        "type": "grid",
+        "title": "Характеристики",
+        "order": 6,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "cells": [
+          {
+           "name": "СИЛ",
+           "value": "+2",
+           "note": "14"
+          },
+          {
+           "name": "СПР",
+           "value": "0",
+           "note": "10"
+          },
+          {
+           "name": "СТА",
+           "value": "+2",
+           "note": "15"
+          },
+          {
+           "name": "ІНТ",
+           "value": "−1",
+           "note": "8"
+          },
+          {
+           "name": "МУД",
+           "value": "+4",
+           "note": "18"
+          },
+          {
+           "name": "ХАР",
+           "value": "+1",
+           "note": "12"
+          }
+         ]
+        }
+       },
+       "weapons": {
+        "type": "weapons",
+        "title": "Зброя",
+        "order": 7,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "items": {
+          "w1": {
+           "name": "Бойовий молот",
+           "attack": "+5",
+           "damage": "1к8+2",
+           "damageType": "bludgeoning",
+           "twoHanded": "1к10+2",
+           "range": "",
+           "properties": [
+            "versatile"
+           ],
+           "description": "Двома руками — лише без щита, тоді КЗ на 2 менше.",
+           "order": 0
+          },
+          "w2": {
+           "name": "Ручна сокира",
+           "attack": "+5",
+           "damage": "1к6+2",
+           "damageType": "slashing",
+           "twoHanded": "",
+           "range": "4/12 м",
+           "properties": [
+            "light",
+            "thrown"
+           ],
+           "description": "Здалеку частіше влучає заговір Святе полум'я.",
+           "order": 1
+          }
+         }
+        }
+       },
+       "uses": {
+        "type": "resource",
+        "title": "Відновлює відпочинок",
+        "order": 8,
+        "mode": "dynamic",
+        "locked": false,
+        "data": {
+         "rows": [
+          {
+           "name": "Божественний канал",
+           "current": 1,
+           "max": 1
+          },
+          {
+           "name": "Кубики здоров'я (к8)",
+           "current": 5,
+           "max": 5
+          }
+         ]
+        }
+       }
+      }
+     },
+     "skills": {
+      "title": "Навички",
+      "order": 1,
+      "blocks": {
+       "skills": {
+        "type": "list",
+        "title": "Навички й рятунки",
+        "order": 0,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "items": [
+          {
+           "kind": "header",
+           "name": "СИЛ"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК СИЛ",
+           "value": "+2"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Атлетика",
+           "value": "+2"
+          },
+          {
+           "kind": "header",
+           "name": "СПР"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК СПР",
+           "value": "0"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Акробатика",
+           "value": "0"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Скритність",
+           "value": "0"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Спритність рук",
+           "value": "0"
+          },
+          {
+           "kind": "header",
+           "name": "СТА"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК СТА",
+           "value": "+2"
+          },
+          {
+           "kind": "header",
+           "name": "ІНТ"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК ІНТ",
+           "value": "−1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Аналіз",
+           "value": "−1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Історія",
+           "value": "−1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Магія",
+           "value": "−1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Природа",
+           "value": "−1"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Релігія",
+           "value": "+2"
+          },
+          {
+           "kind": "header",
+           "name": "МУД"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "РЯТУНОК МУД",
+           "value": "+7"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Виживання",
+           "value": "+4"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Догляд за тваринами",
+           "value": "+4"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Медицина",
+           "value": "+7"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Проникливість",
+           "value": "+7"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Уважність",
+           "value": "+4"
+          },
+          {
+           "kind": "header",
+           "name": "ХАР"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "РЯТУНОК ХАР",
+           "value": "+4"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Виступ",
+           "value": "+1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Залякування",
+           "value": "+1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Обман",
+           "value": "+1"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Переконання",
+           "value": "+4"
+          }
+         ]
+        },
+        "column": 1
+       },
+       "prof": {
+        "type": "text",
+        "title": "Володіння й мови",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Обладунки: усі, щити. У кольчузі перешкода на Скритність.\n\nЗброя: проста, бойова сокира, бойовий молот, легкий молот, ручна сокира.\n\nІнструменти: каменяра (раса).\n\nМови: загальна, двергська, мова велетнів, гномська (дві з передісторії)."
+        },
+        "column": 2
+       }
+      }
+     },
+     "spells": {
+      "title": "Закляття",
+      "order": 2,
+      "blocks": {
+       "slots": {
+        "type": "slots",
+        "title": "Слоти",
+        "order": 0,
+        "mode": "dynamic",
+        "locked": false,
+        "data": {
+         "1": {
+          "total": 4,
+          "used": 0
+         },
+         "2": {
+          "total": 3,
+          "used": 0
+         },
+         "3": {
+          "total": 2,
+          "used": 0
+         }
+        },
+        "column": 1
+       },
+       "numbers": {
+        "type": "grid",
+        "title": "Магія в числах",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "cells": [
+          {
+           "name": "СК рятунку",
+           "value": "15",
+           "note": ""
+          },
+          {
+           "name": "Атака",
+           "value": "+7",
+           "note": ""
+          },
+          {
+           "name": "МУД",
+           "value": "+4",
+           "note": ""
+          }
+         ]
+        },
+        "column": 1
+       },
+       "spells": {
+        "type": "spells",
+        "title": "Закляття",
+        "order": 2,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "items": {
+          "ssacredflame": {
+           "name": "Святе полум'я",
+           "level": 0,
+           "school": "evocation",
+           "castingTime": "1 вчинок",
+           "range": "12 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "Миттєва",
+           "concentration": false,
+           "ritual": false,
+           "description": "На видиму істоту спадає сяйво, схоже на вогонь. Рятунок СПР: провал — 1к8 шкоди випромінюванням, успіх — нічого. Укриття цілі не допомагає.\n\nШкода за рівнем персонажа: 5 рів. — 2к8, 11 рів. — 3к8, 17 рів. — 4к8.",
+           "higherLevels": ""
+          },
+          "slight": {
+           "name": "Світло",
+           "level": 0,
+           "school": "evocation",
+           "castingTime": "1 вчинок",
+           "range": "Дотик",
+           "components": {
+            "v": true,
+            "s": false,
+            "m": true
+           },
+           "material": "світлячок або світний мох",
+           "duration": "1 година",
+           "concentration": false,
+           "ritual": false,
+           "description": "Предмет до 2 м завдовжки світиться кольором на твій вибір: яскраво в радіусі 4 м і тьмяно ще на 4 м. Якщо накрити його чимось непрозорим, світла не видно.\n\nПредмет у руках ворога: той робить рятунок СПР, щоб ухилитися. Нове Світло гасить попереднє; погасити можна і вчинком.",
+           "higherLevels": ""
+          },
+          "sguidance": {
+           "name": "Порада",
+           "level": 0,
+           "school": "divination",
+           "castingTime": "1 вчинок",
+           "range": "Дотик",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "До 1 хвилини",
+           "concentration": true,
+           "ritual": false,
+           "description": "Торкнись істоти, яка не проти. Один раз, поки діє закляття, вона додає 1к4 до перевірки характеристики на свій вибір. Кубик можна кинути до або після перевірки. Потім закляття закінчується.",
+           "higherLevels": ""
+          },
+          "sthaumaturgy": {
+           "name": "Чудотворство",
+           "level": 0,
+           "school": "transmutation",
+           "castingTime": "1 вчинок",
+           "range": "6 м",
+           "components": {
+            "v": true,
+            "s": false,
+            "m": false
+           },
+           "material": "",
+           "duration": "До 1 хвилини",
+           "concentration": false,
+           "ritual": false,
+           "description": "Мале диво на твій вибір:\n• голос утричі гучніший, 1 хвилина;\n• полум'я миготить, яскравішає, тьмяніє чи міняє колір, 1 хвилина;\n• земля легко тремтить, 1 хвилина;\n• звідкись лунає звук: грім, крик ворона, шепіт;\n• незамкнені двері чи вікно розчиняються або грюкають;\n• твої очі виглядають інакше, 1 хвилина.\n\nОдночасно діють до трьох хвилинних див. Припинити будь-яке можна вчинком.",
+           "higherLevels": ""
+          },
+          "sbless": {
+           "name": "Благословення",
+           "level": 1,
+           "school": "enchantment",
+           "castingTime": "1 вчинок",
+           "range": "6 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": true
+           },
+           "material": "крапля святої води",
+           "duration": "До 1 хвилини",
+           "concentration": true,
+           "ritual": false,
+           "description": "До трьох істот на твій вибір додають 1к4 до кожного кидка атаки й кожного рятунку.",
+           "higherLevels": "+1 істота за кожен рівень слота понад 1."
+          },
+          "scurewounds": {
+           "name": "Лікування ран",
+           "level": 1,
+           "school": "evocation",
+           "castingTime": "1 вчинок",
+           "range": "Дотик",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "Миттєва",
+           "concentration": false,
+           "ritual": false,
+           "description": "Істота відновлює 1к8 + модифікатор твоєї базової характеристики ХП. Не діє на нежить і конструктів.",
+           "higherLevels": "+1к8 за кожен рівень слота понад 1."
+          },
+          "slesserrestoration": {
+           "name": "Мале відновлення",
+           "level": 2,
+           "school": "abjuration",
+           "castingTime": "1 вчинок",
+           "range": "Дотик",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "Миттєва",
+           "concentration": false,
+           "ritual": false,
+           "description": "Знімаєш з істоти одну хворобу або один стан: глухоту, осліплення, отруєння чи параліч.",
+           "higherLevels": ""
+          },
+          "sspiritualweapon": {
+           "name": "Духовна зброя",
+           "level": 2,
+           "school": "evocation",
+           "castingTime": "1 бонусний вчинок",
+           "range": "12 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "1 хвилина",
+           "concentration": false,
+           "ritual": false,
+           "description": "З'являється примарна зброя. Одразу атака заклинанням зблизька по істоті за 1 м від неї: 1к8 + модифікатор твоєї базової характеристики шкоди силовим полем.\n\nУ наступні ходи бонусним вчинком пересуваєш її до 4 м і б'єш знову. Концентрація не потрібна.",
+           "higherLevels": "+1к8 за кожні два рівні слота понад 2."
+          },
+          "sbeaconofhope": {
+           "name": "Маяк надії",
+           "level": 3,
+           "school": "abjuration",
+           "castingTime": "1 вчинок",
+           "range": "6 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "До 1 хвилини",
+           "concentration": true,
+           "ritual": false,
+           "description": "Скільки завгодно істот на твій вибір мають перевагу на рятунки МУД і смерть-рятунки, а будь-яке лікування дає їм найбільше можливе число ХП.",
+           "higherLevels": ""
+          },
+          "srevivify": {
+           "name": "Відродження",
+           "level": 3,
+           "school": "conjuration",
+           "castingTime": "1 вчинок",
+           "range": "Дотик",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": true
+           },
+           "material": "діаманти на 300 зм; закляття їх витрачає",
+           "duration": "Миттєва",
+           "concentration": false,
+           "ritual": false,
+           "description": "Істота, що померла не більше хвилини тому, повертається до життя з 1 ХП. Не діє на померлих від старості й не повертає втрачених частин тіла.",
+           "higherLevels": ""
+          },
+          "shealingword": {
+           "name": "Цілюще слово",
+           "level": 1,
+           "school": "evocation",
+           "castingTime": "1 бонусний вчинок",
+           "range": "12 м",
+           "components": {
+            "v": true,
+            "s": false,
+            "m": false
+           },
+           "material": "",
+           "duration": "Миттєва",
+           "concentration": false,
+           "ritual": false,
+           "description": "Видима істота відновлює 1к4 + модифікатор твоєї базової характеристики ХП. Не діє на нежить і конструктів.\n\nЛікує слабше за Лікування ран, зате здалеку й бонусним вчинком: зручно підняти того, хто впав.",
+           "higherLevels": "+1к4 за кожен рівень слота понад 1."
+          },
+          "sguidingbolt": {
+           "name": "Спрямований заряд",
+           "level": 1,
+           "school": "evocation",
+           "castingTime": "1 вчинок",
+           "range": "24 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "1 раунд",
+           "concentration": false,
+           "ritual": false,
+           "description": "Атака заклинанням на відстані по істоті: 4к6 шкоди випромінюванням. Ціль мерехтить, і наступна атака по ній до кінця твого наступного ходу має перевагу.",
+           "higherLevels": "+1к6 за кожен рівень слота понад 1."
+          },
+          "sshieldoffaith": {
+           "name": "Щит віри",
+           "level": 1,
+           "school": "abjuration",
+           "castingTime": "1 бонусний вчинок",
+           "range": "12 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": true
+           },
+           "material": "клаптик пергаменту зі священним текстом",
+           "duration": "До 10 хвилин",
+           "concentration": true,
+           "ritual": false,
+           "description": "Істоту на твій вибір оточує мерехтливе поле: +2 до КЗ.",
+           "higherLevels": ""
+          },
+          "sdetectmagic": {
+           "name": "Виявлення магії",
+           "level": 1,
+           "school": "divination",
+           "castingTime": "1 вчинок",
+           "range": "На себе",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "До 10 хвилин",
+           "concentration": true,
+           "ritual": true,
+           "description": "Відчуваєш магію в межах 6 м. Вчинком бачиш слабку ауру на видимій істоті чи предметі з магією й дізнаєшся школу, якщо вона є.\n\nБлокують: 30 см каменю, 2,5 см звичайного металу, тонкий лист свинцю, 1 м дерева чи землі.",
+           "higherLevels": ""
+          },
+          "said": {
+           "name": "Підмога",
+           "level": 2,
+           "school": "abjuration",
+           "castingTime": "1 вчинок",
+           "range": "6 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": true
+           },
+           "material": "смужка білої тканини",
+           "duration": "8 годин",
+           "concentration": false,
+           "ritual": false,
+           "description": "До трьох істот мають на 5 більше поточних і максимальних ХП.",
+           "higherLevels": "Ще +5 ХП за кожен рівень слота понад 2."
+          },
+          "sholdperson": {
+           "name": "Утримання особи",
+           "level": 2,
+           "school": "enchantment",
+           "castingTime": "1 вчинок",
+           "range": "12 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": true
+           },
+           "material": "прямий шматочок заліза",
+           "duration": "До 1 хвилини",
+           "concentration": true,
+           "ritual": false,
+           "description": "Видимий гуманоїд робить рятунок МУД, інакше паралізований. Наприкінці кожного свого ходу повторює рятунок: успіх — закляття для нього закінчилося.",
+           "higherLevels": "+1 гуманоїд за кожен рівень слота понад 2; цілі не далі ніж 6 м одна від одної."
+          },
+          "sdispelmagic": {
+           "name": "Розсіювання магії",
+           "level": 3,
+           "school": "abjuration",
+           "castingTime": "1 вчинок",
+           "range": "24 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "Миттєва",
+           "concentration": false,
+           "ritual": false,
+           "description": "Вибери істоту, предмет або магічний ефект. Закляття до 3 рівня на ньому закінчуються. Для кожного сильнішого зроби перевірку базової характеристики, СК 10 + рівень того закляття; успіх — воно закінчилося.",
+           "higherLevels": "Закляття, чий рівень не вищий за рівень слота, закінчуються без перевірки."
+          },
+          "smasshealingword": {
+           "name": "Масове цілюще слово",
+           "level": 3,
+           "school": "evocation",
+           "castingTime": "1 бонусний вчинок",
+           "range": "12 м",
+           "components": {
+            "v": true,
+            "s": false,
+            "m": false
+           },
+           "material": "",
+           "duration": "Миттєва",
+           "concentration": false,
+           "ritual": false,
+           "description": "До шести видимих істот відновлюють по 1к4 + модифікатор твоєї базової характеристики ХП. Не діє на нежить і конструктів.",
+           "higherLevels": "+1к4 за кожен рівень слота понад 3."
+          },
+          "sspiritguardians": {
+           "name": "Духовні хранителі",
+           "level": 3,
+           "school": "conjuration",
+           "castingTime": "1 вчинок",
+           "range": "На себе (радіус 3 м)",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": true
+           },
+           "material": "святий символ",
+           "duration": "До 10 хвилин",
+           "concentration": true,
+           "ritual": false,
+           "description": "Навколо тебе кружляють духи й рухаються разом із тобою. Кого вони не чіпають, вибираєш, коли виконуєш закляття.\n\nДля решти в радіусі 3 м швидкість удвічі менша. Хто вперше за хід потрапляє туди або починає там хід, робить рятунок МУД: провал — 3к8 шкоди випромінюванням, успіх — половина. У злого персонажа шкода некротичною енергією.",
+           "higherLevels": "+1к8 за кожен рівень слота понад 3."
+          }
+         }
+        },
+        "column": 2
+       },
+       "magic": {
+        "type": "text",
+        "title": "Як працює магія",
+        "order": 3,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Лікування разом із «Послідовником життя»:\n• Лікування ран 1к8 + 7\n• Цілюще слово 1к4 + 7\n• Масове цілюще слово 1к4 + 9 кожному\nСлот на рівень вищий — ще один кубик і ще +1.\n\nЗаговори слотів не витрачають. Одночасно можна тримати лише одну концентрацію (К). Якщо в свій хід виконуєш закляття бонусним вчинком, вчинком можна лише заговір.\n\nПісля тривалого відпочинку можна підготувати інші 9 заклять. Завжди з тобою закляття домену: Благословення, Лікування ран, Мале відновлення, Духовна зброя, Маяк надії, Відродження."
+        },
+        "column": 1
+       }
+      }
+     },
+     "features": {
+      "title": "Здібності",
+      "order": 3,
+      "blocks": {
+       "cls": {
+        "type": "text",
+        "title": "Клас: жрець, життя",
+        "order": 0,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Послідовник життя. Кожне лікувальне закляття повертає ще 2 + його рівень ХП. Числа вже пораховано у вкладці «Закляття».\n\nБожественний канал: Збереження життя. Вчинком роздаєш 25 ХП між істотами за 6 м, але нікого не вище за половину максимуму. Не діє на нежить і конструктів.\n\nБожественний канал: Вигнання нежиті. Вчинком: нежить за 6 м, яка тебе бачить чи чує, робить рятунок МУД, СК 15. Провал — тікає 1 хвилину або доки не отримає шкоди.\n\nЗнищення нежиті. Нежить з небезпечністю 1/2 і менше, що провалила цей рятунок, одразу знищена.\n\nКанал на вибір, один раз до короткого чи тривалого відпочинку.\n\nРитуали. Виявлення магії можна виконати без слота, на 10 хвилин довше."
+        },
+        "column": 1
+       },
+       "race": {
+        "type": "text",
+        "title": "Раса: пагорбний дверг",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Темний зір 12 м. У темряві бачиш, як при тьмяному світлі, без кольорів.\n\nСтійкість до отрути. Перевага на рятунки від отрути, шкода отрутою вдвічі менша.\n\nМіцне здоров'я. +1 ХП за рівень, уже враховано.\n\nЗнання каменю. Перевірка Історії про кам'яну роботу: +5."
+        },
+        "column": 2
+       }
+      }
+     },
+     "gear": {
+      "title": "Речі",
+      "order": 4,
+      "blocks": {
+       "supplies": {
+        "type": "resource",
+        "title": "Запаси",
+        "order": 0,
+        "mode": "dynamic",
+        "locked": false,
+        "data": {
+         "rows": [
+          {
+           "name": "Зілля лікування (2к4+2)",
+           "current": 2,
+           "max": 0
+          },
+          {
+           "name": "Діаманти (300 зм)",
+           "current": 1,
+           "max": 0
+          },
+          {
+           "name": "Золото",
+           "current": 30,
+           "max": 0
+          },
+          {
+           "name": "Раціони, днів",
+           "current": 5,
+           "max": 0
+          },
+          {
+           "name": "Свічки",
+           "current": 10,
+           "max": 0
+          }
+         ]
+        },
+        "column": 1
+       },
+       "gear": {
+        "type": "list",
+        "title": "Спорядження",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "items": [
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Кольчуга",
+           "value": "КЗ 16"
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Щит зі святим символом",
+           "value": "+2 КЗ"
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Рюкзак",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Ковдра",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Запальниця",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Бурдюк",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Інструменти каменяра",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Кадило й пахощі",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Ряса",
+           "value": ""
+          }
+         ]
+        },
+        "column": 2
+       }
+      }
+     },
+     "notes": {
+      "title": "Нотатки",
+      "order": 5,
+      "blocks": {
+       "howto": {
+        "type": "text",
+        "title": "Як грати цим персонажем",
+        "order": 0,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Ти тримаєш загін на ногах. Коли друг упав із 0 ХП, кажи «Цілюще слово»: це бонусний вчинок, і друг уже встає. На початку важкого бою виконай Благословення або Духовних хранителів, але не обидва: це концентрація. Духовна зброя концентрації не потребує, бий нею щоходу бонусним вчинком. Якщо слоти шкода, вистачить Святого полум'я. Один діамант лежить у «Речах» для Відродження."
+        },
+        "column": 1
+       },
+       "story": {
+        "type": "text",
+        "title": "Хто це",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Мурував храм, поки не знайшов у підвалинах тріщину, якої там не могло бути. Поклявся на камені, що храм стоятиме. Тепер шукає, що підточує землю знизу.\n\nПередісторія: каменяр храму."
+        },
+        "column": 2
+       }
+      }
+     }
+    }
+   },
+   "private": null
+  },
+  {
+   "id": "aeliria",
+   "role": "Б'є здалеку магією",
+   "tagline": "Вогняна куля серед ворогів, а своїх вогонь обминає.",
+   "character": {
+    "name": "Аелірія Зоряне Полум'я",
+    "className": "Чарівниця",
+    "level": 5,
+    "race": "Вища ельфійка"
+   },
+   "public": {
+    "schemaVersion": 1,
+    "system": {
+     "hp": {
+      "type": "resource",
+      "title": "ХП",
+      "mode": "dynamic",
+      "locked": false,
+      "systemRole": "hp",
+      "tabId": "combat",
+      "order": 0,
+      "data": {
+       "current": 27,
+       "max": 27,
+       "temp": 0,
+       "deathSaves": {
+        "successes": 0,
+        "failures": 0
+       }
+      }
+     },
+     "ac": {
+      "type": "number",
+      "title": "КЗ",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "ac",
+      "tabId": "combat",
+      "order": 1,
+      "data": {
+       "value": 13
+      }
+     },
+     "initiativeBonus": {
+      "type": "number",
+      "title": "Бонус ініціативи",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "initiativeBonus",
+      "tabId": "combat",
+      "order": 2,
+      "data": {
+       "value": 3
+      }
+     },
+     "passivePerception": {
+      "type": "number",
+      "title": "Пас. уваж.",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "passivePerception",
+      "tabId": "combat",
+      "order": 3,
+      "data": {
+       "value": 14
+      }
+     },
+     "speed": {
+      "type": "number",
+      "title": "Швидкість",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "speed",
+      "tabId": "combat",
+      "order": 4,
+      "data": {
+       "value": 6
+      }
+     },
+     "conditions": {
+      "type": "list",
+      "title": "Стани",
+      "mode": "dynamic",
+      "locked": false,
+      "systemRole": "conditions",
+      "tabId": "combat",
+      "order": 5,
+      "data": {
+       "items": [],
+       "exhaustion": 0
+      }
+     }
+    },
+    "tabs": {
+     "combat": {
+      "title": "Основна",
+      "order": 0,
+      "blocks": {
+       "abilities": {
+        "type": "grid",
+        "title": "Характеристики",
+        "order": 6,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "cells": [
+          {
+           "name": "СИЛ",
+           "value": "−1",
+           "note": "8"
+          },
+          {
+           "name": "СПР",
+           "value": "+3",
+           "note": "16"
+          },
+          {
+           "name": "СТА",
+           "value": "+1",
+           "note": "13"
+          },
+          {
+           "name": "ІНТ",
+           "value": "+4",
+           "note": "18"
+          },
+          {
+           "name": "МУД",
+           "value": "+1",
+           "note": "12"
+          },
+          {
+           "name": "ХАР",
+           "value": "0",
+           "note": "10"
+          }
+         ]
+        }
+       },
+       "weapons": {
+        "type": "weapons",
+        "title": "Зброя",
+        "order": 7,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "items": {
+          "w1": {
+           "name": "Кинджал",
+           "attack": "+6",
+           "damage": "1к4+3",
+           "damageType": "piercing",
+           "twoHanded": "",
+           "range": "4/12 м",
+           "properties": [
+            "light",
+            "thrown",
+            "finesse"
+           ],
+           "description": "На крайній випадок. Вогняний заряд б'є значно сильніше.",
+           "order": 0
+          }
+         }
+        }
+       },
+       "uses": {
+        "type": "resource",
+        "title": "Відновлює відпочинок",
+        "order": 8,
+        "mode": "dynamic",
+        "locked": false,
+        "data": {
+         "rows": [
+          {
+           "name": "Магічне відновлення",
+           "current": 1,
+           "max": 1
+          },
+          {
+           "name": "Кубики здоров'я (к6)",
+           "current": 5,
+           "max": 5
+          }
+         ]
+        }
+       }
+      }
+     },
+     "skills": {
+      "title": "Навички",
+      "order": 1,
+      "blocks": {
+       "skills": {
+        "type": "list",
+        "title": "Навички й рятунки",
+        "order": 0,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "items": [
+          {
+           "kind": "header",
+           "name": "СИЛ"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК СИЛ",
+           "value": "−1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Атлетика",
+           "value": "−1"
+          },
+          {
+           "kind": "header",
+           "name": "СПР"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК СПР",
+           "value": "+3"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Акробатика",
+           "value": "+3"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Скритність",
+           "value": "+3"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Спритність рук",
+           "value": "+3"
+          },
+          {
+           "kind": "header",
+           "name": "СТА"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК СТА",
+           "value": "+1"
+          },
+          {
+           "kind": "header",
+           "name": "ІНТ"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "РЯТУНОК ІНТ",
+           "value": "+7"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Аналіз",
+           "value": "+7"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Історія",
+           "value": "+7"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Магія",
+           "value": "+7"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Природа",
+           "value": "+4"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Релігія",
+           "value": "+4"
+          },
+          {
+           "kind": "header",
+           "name": "МУД"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "РЯТУНОК МУД",
+           "value": "+4"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Виживання",
+           "value": "+1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Догляд за тваринами",
+           "value": "+1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Медицина",
+           "value": "+1"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Проникливість",
+           "value": "+4"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Уважність",
+           "value": "+4"
+          },
+          {
+           "kind": "header",
+           "name": "ХАР"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК ХАР",
+           "value": "0"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Виступ",
+           "value": "0"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Залякування",
+           "value": "0"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Обман",
+           "value": "0"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Переконання",
+           "value": "0"
+          }
+         ]
+        },
+        "column": 1
+       },
+       "prof": {
+        "type": "text",
+        "title": "Володіння й мови",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Обладунки: немає. В обладунку закляття не виконати.\n\nЗброя: кинджали, дротики, пращі, бойові посохи, легкі арбалети, короткі й довгі мечі, короткі й довгі луки.\n\nМови: загальна, ельфійська, драконяча, небесна, гномська (дві з передісторії)."
+        },
+        "column": 2
+       }
+      }
+     },
+     "spells": {
+      "title": "Закляття",
+      "order": 2,
+      "blocks": {
+       "slots": {
+        "type": "slots",
+        "title": "Слоти",
+        "order": 0,
+        "mode": "dynamic",
+        "locked": false,
+        "data": {
+         "1": {
+          "total": 4,
+          "used": 0
+         },
+         "2": {
+          "total": 3,
+          "used": 0
+         },
+         "3": {
+          "total": 2,
+          "used": 0
+         }
+        },
+        "column": 1
+       },
+       "numbers": {
+        "type": "grid",
+        "title": "Магія в числах",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "cells": [
+          {
+           "name": "СК рятунку",
+           "value": "15",
+           "note": ""
+          },
+          {
+           "name": "Атака",
+           "value": "+7",
+           "note": ""
+          },
+          {
+           "name": "ІНТ",
+           "value": "+4",
+           "note": ""
+          }
+         ]
+        },
+        "column": 1
+       },
+       "spells": {
+        "type": "spells",
+        "title": "Закляття",
+        "order": 2,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "items": {
+          "sfirebolt": {
+           "name": "Вогняний заряд",
+           "level": 0,
+           "school": "evocation",
+           "castingTime": "1 вчинок",
+           "range": "24 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "Миттєва",
+           "concentration": false,
+           "ritual": false,
+           "description": "Атака заклинанням на відстані по істоті або предмету: 1к10 шкоди вогнем. Легкозаймистий предмет спалахує, якщо його ніхто не тримає й не носить.\n\nШкода за рівнем персонажа: 5 рів. — 2к10, 11 рів. — 3к10, 17 рів. — 4к10.",
+           "higherLevels": ""
+          },
+          "srayoffrost": {
+           "name": "Морозний промінь",
+           "level": 0,
+           "school": "evocation",
+           "castingTime": "1 вчинок",
+           "range": "12 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "Миттєва",
+           "concentration": false,
+           "ritual": false,
+           "description": "Атака заклинанням на відстані по істоті: 1к8 шкоди холодом, а її швидкість менша на 2 м до початку твого наступного ходу.\n\nШкода за рівнем персонажа: 5 рів. — 2к8, 11 рів. — 3к8, 17 рів. — 4к8.",
+           "higherLevels": ""
+          },
+          "smagehand": {
+           "name": "Магічна рука",
+           "level": 0,
+           "school": "conjuration",
+           "castingTime": "1 вчинок",
+           "range": "6 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "1 хвилина",
+           "concentration": false,
+           "ritual": false,
+           "description": "З'являється примарна рука. Вчинком керуєш нею: відчинити незамкнені двері чи скриню, узяти або покласти річ, вилити щось із пляшки. За один раз рука пролітає до 6 м.\n\nНе б'ється, не вмикає магічних речей, не піднімає понад 4,5 кг. Зникає далі ніж за 6 м від тебе або коли виконуєш це закляття знову.",
+           "higherLevels": ""
+          },
+          "sminorillusion": {
+           "name": "Незначна ілюзія",
+           "level": 0,
+           "school": "illusion",
+           "castingTime": "1 вчинок",
+           "range": "6 м",
+           "components": {
+            "v": false,
+            "s": true,
+            "m": true
+           },
+           "material": "жмутик вовни",
+           "duration": "1 хвилина",
+           "concentration": false,
+           "ritual": false,
+           "description": "Створюєш звук або образ предмета. Звук — від шепоту до крику, чий завгодно голос. Образ — не більший за куб 1 м, без звуку, світла й запаху; торкнися — і рука пройде крізь нього.\n\nХто вивчає ілюзію вчинком, розпізнає її перевіркою ІНТ (Аналіз) проти СК твоїх заклять. Нова ілюзія скасовує попередню.",
+           "higherLevels": ""
+          },
+          "sprestidigitation": {
+           "name": "Фіглярство",
+           "level": 0,
+           "school": "transmutation",
+           "castingTime": "1 вчинок",
+           "range": "2 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "До 1 години",
+           "concentration": false,
+           "ritual": false,
+           "description": "Дрібний фокус на твій вибір:\n• іскри, подих вітру, тиха музика чи дивний запах;\n• запалити або погасити свічку, смолоскип, маленьке багаття;\n• почистити чи забруднити річ до 30 см;\n• нагріти, остудити чи присмачити щось неживе, 1 година;\n• намалювати знак або колір на речі, 1 година;\n• дрібничка чи образ, що вміщається в долоню, до кінця твого наступного ходу.\n\nОдночасно діють до трьох нетривалих фокусів. Припинити будь-який можна вчинком.",
+           "higherLevels": ""
+          },
+          "smagicmissile": {
+           "name": "Магічний постріл",
+           "level": 1,
+           "school": "evocation",
+           "castingTime": "1 вчинок",
+           "range": "24 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "Миттєва",
+           "concentration": false,
+           "ritual": false,
+           "description": "Три постріли, кожен завдає 1к4 + 1 шкоди силовим полем істоті, яку ти бачиш. Влучають завжди й одночасно; можна всі в одну ціль або в різні.",
+           "higherLevels": "+1 постріл за кожен рівень слота понад 1."
+          },
+          "smagearmor": {
+           "name": "Обладунки мага",
+           "level": 1,
+           "school": "abjuration",
+           "castingTime": "1 вчинок",
+           "range": "Дотик",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": true
+           },
+           "material": "клаптик вичиненої шкіри",
+           "duration": "8 годин",
+           "concentration": false,
+           "ritual": false,
+           "description": "Істота без обладунку, яка не проти, має КЗ 13 + її модифікатор СПР. Закінчується, якщо вона вдягне обладунок або ти припиниш закляття вчинком.",
+           "higherLevels": ""
+          },
+          "sshield": {
+           "name": "Щит",
+           "level": 1,
+           "school": "abjuration",
+           "castingTime": "1 реакція, коли в тебе влучає атака або ти стаєш ціллю магічного пострілу",
+           "range": "На себе",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "1 раунд",
+           "concentration": false,
+           "ritual": false,
+           "description": "До початку твого наступного ходу +5 до КЗ, також проти атаки, що викликала реакцію. Магічний постріл тобі не шкодить.",
+           "higherLevels": ""
+          },
+          "ssleep": {
+           "name": "Приспання",
+           "level": 1,
+           "school": "enchantment",
+           "castingTime": "1 вчинок",
+           "range": "18 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": true
+           },
+           "material": "дрібка піску, пелюстки троянди або цвіркун",
+           "duration": "1 хвилина",
+           "concentration": false,
+           "ritual": false,
+           "description": "Кинь 5к8: стільки ХП істот засне в радіусі 4 м від вибраної точки. Почни з тієї, у кого поточних ХП найменше, відніми їх від суми й переходь до наступної. Кому решти суми не вистачає, той не засинає.\n\nСплячий прокидається від шкоди або коли хтось вчинком його розштурхає. Не діє на нежить і тих, кого не можна причарувати.\n\nОбережно: свої в цьому радіусі теж рахуються.",
+           "higherLevels": "+2к8 за кожен рівень слота понад 1."
+          },
+          "smistystep": {
+           "name": "Туманний крок",
+           "level": 2,
+           "school": "conjuration",
+           "castingTime": "1 бонусний вчинок",
+           "range": "На себе",
+           "components": {
+            "v": true,
+            "s": false,
+            "m": false
+           },
+           "material": "",
+           "duration": "Миттєва",
+           "concentration": false,
+           "ritual": false,
+           "description": "Сріблястий туман — і ти вже в іншому вільному місці, яке бачиш, до 6 м звідси.",
+           "higherLevels": ""
+          },
+          "sscorchingray": {
+           "name": "Палючі промені",
+           "level": 2,
+           "school": "evocation",
+           "castingTime": "1 вчинок",
+           "range": "24 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "Миттєва",
+           "concentration": false,
+           "ritual": false,
+           "description": "Три промені вогню в одну ціль або в різні. Для кожного окрема атака заклинанням на відстані: 2к6 шкоди вогнем.",
+           "higherLevels": "+1 промінь за кожен рівень слота понад 2."
+          },
+          "sweb": {
+           "name": "Павутина",
+           "level": 2,
+           "school": "conjuration",
+           "castingTime": "1 вчинок",
+           "range": "12 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": true
+           },
+           "material": "трохи павутиння",
+           "duration": "До 1 години",
+           "concentration": true,
+           "ritual": false,
+           "description": "Липка павутина заповнює куб 4 м: важкопрохідна місцевість, видно погано. Без опори (дві стіни, дерева, підлога) вона опадає на початку твого наступного ходу.\n\nХто починає в ній хід або заходить у неї, робить рятунок СПР, інакше окований. Вирватися: вчинок і перевірка СИЛ проти СК твоїх заклять.\n\nГорить: метр павутини від вогню згорає за раунд, 2к4 шкоди вогнем тому, хто починає там хід.",
+           "higherLevels": ""
+          },
+          "scounterspell": {
+           "name": "Контрзакляття",
+           "level": 3,
+           "school": "abjuration",
+           "castingTime": "1 реакція, коли бачиш, що істота за 12 м від тебе виконує закляття",
+           "range": "12 м",
+           "components": {
+            "v": false,
+            "s": true,
+            "m": false
+           },
+           "material": "",
+           "duration": "Миттєва",
+           "concentration": false,
+           "ritual": false,
+           "description": "Перериваєш чуже закляття. До 3 рівня — просто зривається. Сильніше — перевірка твоєї базової характеристики, СК 10 + його рівень; успіх — зривається.",
+           "higherLevels": "Закляття, чий рівень не вищий за рівень слота, зривається без перевірки."
+          },
+          "sfireball": {
+           "name": "Вогняна куля",
+           "level": 3,
+           "school": "evocation",
+           "castingTime": "1 вчинок",
+           "range": "30 м",
+           "components": {
+            "v": true,
+            "s": true,
+            "m": true
+           },
+           "material": "кулька з посліду кажана й сірки",
+           "duration": "Миттєва",
+           "concentration": false,
+           "ritual": false,
+           "description": "Вибух у точці на твій вибір, радіус 4 м, вогонь огинає кути. Рятунок СПР: провал — 8к6 шкоди вогнем, успіх — половина. Легкозаймисте спалахує, якщо його ніхто не тримає й не носить.",
+           "higherLevels": "+1к6 за кожен рівень слота понад 3."
+          }
+         }
+        },
+        "column": 2
+       },
+       "magic": {
+        "type": "text",
+        "title": "Як працює магія",
+        "order": 3,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "КЗ 13, з Обладунками мага 16 на 8 годин, зі Щитом ще +5 до твого наступного ходу.\n\nЗаговори слотів не витрачають. Одночасно можна тримати лише одну концентрацію (К). Якщо в свій хід виконуєш закляття бонусним вчинком, вчинком можна лише заговір.\n\nУ списку 9 підготовлених заклять. У книзі заклять є ще 5: Виявлення магії, Розпізнавання, Вогняні долоні, Падіння пір'їнкою, Невидимість. Після тривалого відпочинку можна підготувати інші 9. Перші два виконуєш і без підготовки, як ритуал, на 10 хвилин довше."
+        },
+        "column": 1
+       }
+      }
+     },
+     "features": {
+      "title": "Здібності",
+      "order": 3,
+      "blocks": {
+       "cls": {
+        "type": "text",
+        "title": "Клас: чарівниця, втілення",
+        "order": 0,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Побудова заклять. Коли б'єш закляттям Втілення по площі, вибери 1 + рівень закляття істот, яких бачиш: вони самі проходять рятунок і не отримують шкоди. Для Вогняної кулі це 4 друзі.\n\nМагічне відновлення. Раз на день після короткого відпочинку повертаєш слоти із сумою рівнів до 3.\n\nМайстриня втілення. Переписати закляття Втілення в книгу вдвічі дешевше й швидше.\n\nРитуали. Закляття з позначкою Р, що є в книзі, виконуєш без слота й без підготовки, на 10 хвилин довше."
+        },
+        "column": 1
+       },
+       "race": {
+        "type": "text",
+        "title": "Раса: вища ельфійка",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Темний зір 12 м. У темряві бачиш, як при тьмяному світлі, без кольорів.\n\nЗагострене чуття. Володіння навичкою Уважність.\n\nФейська спадщина. Перевага на рятунки проти причарування, магія тебе не присипляє.\n\nТранс. Замість сну 4 години медитації.\n\nЗаговір вищих ельфів. Уже в списку заклять."
+        },
+        "column": 2
+       }
+      }
+     },
+     "gear": {
+      "title": "Речі",
+      "order": 4,
+      "blocks": {
+       "supplies": {
+        "type": "resource",
+        "title": "Запаси",
+        "order": 0,
+        "mode": "dynamic",
+        "locked": false,
+        "data": {
+         "rows": [
+          {
+           "name": "Зілля лікування (2к4+2)",
+           "current": 2,
+           "max": 0
+          },
+          {
+           "name": "Золото",
+           "current": 60,
+           "max": 0
+          },
+          {
+           "name": "Раціони, днів",
+           "current": 5,
+           "max": 0
+          },
+          {
+           "name": "Чорнило, пляшечок",
+           "current": 1,
+           "max": 0
+          },
+          {
+           "name": "Пергамент, аркушів",
+           "current": 10,
+           "max": 0
+          }
+         ]
+        },
+        "column": 1
+       },
+       "gear": {
+        "type": "list",
+        "title": "Спорядження",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "items": [
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Книга заклять",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Мішечок з компонентами",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Рюкзак",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Письмове перо",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Маленький ніж",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Спальник",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Бурдюк",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Збірка зоряних карт",
+           "value": ""
+          }
+         ]
+        },
+        "column": 2
+       }
+      }
+     },
+     "notes": {
+      "title": "Нотатки",
+      "order": 5,
+      "blocks": {
+       "howto": {
+        "type": "text",
+        "title": "Як грати цим персонажем",
+        "order": 0,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Тримайся позаду Ратибора: ХП у тебе найменше в загоні. Зранку виконай Обладунки мага, вони діють 8 годин. Ворогів купа — Вогняна куля, і назви вголос, кого вогонь обминає. Ворог один — Палючі промені або Вогняний заряд, він нічого не витрачає. Щит бережи на мить, коли в тебе влучили, а Туманний крок — коли оточили."
+        },
+        "column": 1
+       },
+       "story": {
+        "type": "text",
+        "title": "Хто це",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Сорок років складала карту неба й помітила, що одна зірка щоночі стоїть нижче. У вежі сказали, що це похибка. Аелірія взяла книгу заклять і пішла туди, куди зірка падає.\n\nПередісторія: зоряна картографка."
+        },
+        "column": 2
+       }
+      }
+     }
+    }
+   },
+   "private": null
+  },
+  {
+   "id": "mirko",
+   "role": "Краде, ховається, шукає пастки",
+   "tagline": "Б'є один раз, зате в найболючіше місце.",
+   "character": {
+    "name": "Мірко Тиха Тінь",
+    "className": "Спритник",
+    "level": 5,
+    "race": "Легконогий напіврослик"
+   },
+   "public": {
+    "schemaVersion": 1,
+    "system": {
+     "hp": {
+      "type": "resource",
+      "title": "ХП",
+      "mode": "dynamic",
+      "locked": false,
+      "systemRole": "hp",
+      "tabId": "combat",
+      "order": 0,
+      "data": {
+       "current": 38,
+       "max": 38,
+       "temp": 0,
+       "deathSaves": {
+        "successes": 0,
+        "failures": 0
+       }
+      }
+     },
+     "ac": {
+      "type": "number",
+      "title": "КЗ",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "ac",
+      "tabId": "combat",
+      "order": 1,
+      "data": {
+       "value": 15
+      }
+     },
+     "initiativeBonus": {
+      "type": "number",
+      "title": "Бонус ініціативи",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "initiativeBonus",
+      "tabId": "combat",
+      "order": 2,
+      "data": {
+       "value": 4
+      }
+     },
+     "passivePerception": {
+      "type": "number",
+      "title": "Пас. уваж.",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "passivePerception",
+      "tabId": "combat",
+      "order": 3,
+      "data": {
+       "value": 15
+      }
+     },
+     "speed": {
+      "type": "number",
+      "title": "Швидкість",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "speed",
+      "tabId": "combat",
+      "order": 4,
+      "data": {
+       "value": 5
+      }
+     },
+     "conditions": {
+      "type": "list",
+      "title": "Стани",
+      "mode": "dynamic",
+      "locked": false,
+      "systemRole": "conditions",
+      "tabId": "combat",
+      "order": 5,
+      "data": {
+       "items": [],
+       "exhaustion": 0
+      }
+     }
+    },
+    "tabs": {
+     "combat": {
+      "title": "Основна",
+      "order": 0,
+      "blocks": {
+       "abilities": {
+        "type": "grid",
+        "title": "Характеристики",
+        "order": 6,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "cells": [
+          {
+           "name": "СИЛ",
+           "value": "−1",
+           "note": "8"
+          },
+          {
+           "name": "СПР",
+           "value": "+4",
+           "note": "18"
+          },
+          {
+           "name": "СТА",
+           "value": "+2",
+           "note": "14"
+          },
+          {
+           "name": "ІНТ",
+           "value": "+1",
+           "note": "12"
+          },
+          {
+           "name": "МУД",
+           "value": "+2",
+           "note": "14"
+          },
+          {
+           "name": "ХАР",
+           "value": "0",
+           "note": "11"
+          }
+         ]
+        }
+       },
+       "weapons": {
+        "type": "weapons",
+        "title": "Зброя",
+        "order": 7,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "items": {
+          "w1": {
+           "name": "Короткий меч",
+           "attack": "+7",
+           "damage": "1к6+4",
+           "damageType": "piercing",
+           "twoHanded": "",
+           "range": "",
+           "properties": [
+            "light",
+            "finesse"
+           ],
+           "description": "Прихована атака: +3к6 шкоди один раз за хід.",
+           "order": 0
+          },
+          "w2": {
+           "name": "Короткий лук",
+           "attack": "+7",
+           "damage": "1к6+4",
+           "damageType": "piercing",
+           "twoHanded": "",
+           "range": "16/64 м",
+           "properties": [
+            "ammunition",
+            "twoHanded"
+           ],
+           "description": "Прихована атака діє і з луком: +3к6 шкоди.",
+           "order": 1
+          },
+          "w3": {
+           "name": "Кинджал",
+           "attack": "+7",
+           "damage": "1к4+4",
+           "damageType": "piercing",
+           "twoHanded": "",
+           "range": "4/12 м",
+           "properties": [
+            "light",
+            "thrown",
+            "finesse"
+           ],
+           "description": "Їх два. Після удару мечем можна вдарити кинджалом бонусним вчинком, тоді шкода без +4.",
+           "order": 2
+          }
+         }
+        }
+       },
+       "uses": {
+        "type": "resource",
+        "title": "Відновлює відпочинок",
+        "order": 8,
+        "mode": "dynamic",
+        "locked": false,
+        "data": {
+         "rows": [
+          {
+           "name": "Кубики здоров'я (к8)",
+           "current": 5,
+           "max": 5
+          }
+         ]
+        }
+       }
+      }
+     },
+     "skills": {
+      "title": "Навички",
+      "order": 1,
+      "blocks": {
+       "skills": {
+        "type": "list",
+        "title": "Навички й рятунки",
+        "order": 0,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "items": [
+          {
+           "kind": "header",
+           "name": "СИЛ"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК СИЛ",
+           "value": "−1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Атлетика",
+           "value": "−1"
+          },
+          {
+           "kind": "header",
+           "name": "СПР"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "РЯТУНОК СПР",
+           "value": "+7"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Акробатика",
+           "value": "+7"
+          },
+          {
+           "kind": "row",
+           "mark": "expertise",
+           "name": "Скритність",
+           "value": "+10"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Спритність рук",
+           "value": "+7"
+          },
+          {
+           "kind": "header",
+           "name": "СТА"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК СТА",
+           "value": "+2"
+          },
+          {
+           "kind": "header",
+           "name": "ІНТ"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "РЯТУНОК ІНТ",
+           "value": "+4"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Аналіз",
+           "value": "+4"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Історія",
+           "value": "+1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Магія",
+           "value": "+1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Природа",
+           "value": "+1"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Релігія",
+           "value": "+1"
+          },
+          {
+           "kind": "header",
+           "name": "МУД"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК МУД",
+           "value": "+2"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Виживання",
+           "value": "+2"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Догляд за тваринами",
+           "value": "+2"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Медицина",
+           "value": "+2"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Проникливість",
+           "value": "+2"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Уважність",
+           "value": "+5"
+          },
+          {
+           "kind": "header",
+           "name": "ХАР"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "РЯТУНОК ХАР",
+           "value": "0"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Виступ",
+           "value": "0"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Залякування",
+           "value": "0"
+          },
+          {
+           "kind": "row",
+           "mark": "proficient",
+           "name": "Обман",
+           "value": "+3"
+          },
+          {
+           "kind": "row",
+           "mark": "none",
+           "name": "Переконання",
+           "value": "0"
+          },
+          {
+           "kind": "header",
+           "name": "Інструменти"
+          },
+          {
+           "kind": "row",
+           "mark": "expertise",
+           "name": "Злодійські інструменти",
+           "value": "+10"
+          }
+         ]
+        },
+        "column": 1
+       },
+       "prof": {
+        "type": "text",
+        "title": "Володіння й мови",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Обладунки: легкі.\n\nЗброя: проста, довгі й короткі мечі, рапіри, ручні арбалети.\n\nІнструменти: злодійські; гральні карти (передісторія).\n\nМови: загальна, мова напівросликів, злодійський жаргон, гоблінська (передісторія)."
+        },
+        "column": 2
+       }
+      }
+     },
+     "features": {
+      "title": "Здібності",
+      "order": 2,
+      "blocks": {
+       "cls": {
+        "type": "text",
+        "title": "Клас: спритник, крадій",
+        "order": 0,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Прихована атака. Раз за хід +3к6 шкоди, якщо маєш перевагу на атаку або поруч із ціллю (1 м) є її боєздатний ворог, а перешкоди на атаку немає. Лише лук або фехтувальна зброя.\n\nХитрий вчинок. Бонусним вчинком щоходу: Ривок, Відхід або Сховатися.\n\nНеймовірне ухиляння. Реакцією зменшуєш удвічі шкоду від атаки ворога, якого бачиш.\n\nШвидка рука. Хитрим вчинком можна ще застосувати Спритність рук, знешкодити пастку, відкрити замок або використати предмет.\n\nБалконщик. Лазиш зі звичайною швидкістю, а стрибок з розбігу на 0,8 м довший.\n\nЕкспертиза. Скритність і злодійські інструменти: бонус майстерності подвоєно, уже враховано.\n\nЗлодійський жаргон. Таємні слова й знаки, які розуміють лише свої."
+        },
+        "column": 1
+       },
+       "race": {
+        "type": "text",
+        "title": "Раса: легконогий напіврослик",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Везучий. Випала 1 на к20 в атаці, перевірці чи рятунку — перекинь і бери новий результат.\n\nХоробрий. Перевага на рятунки проти переляку.\n\nМоторність. Проходиш крізь місце, де стоїть більша за тебе істота.\n\nВроджена скритність. Можна сховатися за спиною істоти, більшої за тебе. Ратибор підійде.\n\nМаленький розмір. Важкою зброєю битися незручно: перешкода."
+        },
+        "column": 2
+       }
+      }
+     },
+     "gear": {
+      "title": "Речі",
+      "order": 3,
+      "blocks": {
+       "supplies": {
+        "type": "resource",
+        "title": "Запаси",
+        "order": 0,
+        "mode": "dynamic",
+        "locked": false,
+        "data": {
+         "rows": [
+          {
+           "name": "Зілля лікування (2к4+2)",
+           "current": 2,
+           "max": 0
+          },
+          {
+           "name": "Стріли",
+           "current": 20,
+           "max": 20
+          },
+          {
+           "name": "Золото",
+           "current": 55,
+           "max": 0
+          },
+          {
+           "name": "Раціони, днів",
+           "current": 5,
+           "max": 0
+          },
+          {
+           "name": "Масло для ліхтаря, фляг",
+           "current": 2,
+           "max": 0
+          }
+         ]
+        },
+        "column": 1
+       },
+       "gear": {
+        "type": "list",
+        "title": "Спорядження",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "items": [
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Шкіряний обладунок",
+           "value": "КЗ 11+СПР"
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Злодійські інструменти",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Рюкзак",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Ліхтар з козирком",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Ломик",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Мотузка прядив'яна",
+           "value": "10 м"
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Шлямбури",
+           "value": "10"
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Металеві кульки",
+           "value": "1000"
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Дзвіночок і жилка",
+           "value": "2 м"
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Гральні карти",
+           "value": ""
+          },
+          {
+           "kind": "row",
+           "mark": null,
+           "name": "Бурдюк",
+           "value": ""
+          }
+         ]
+        },
+        "column": 2
+       }
+      }
+     },
+     "notes": {
+      "title": "Нотатки",
+      "order": 4,
+      "blocks": {
+       "howto": {
+        "type": "text",
+        "title": "Як грати цим персонажем",
+        "order": 0,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "Бий того, з ким уже б'ється Ратибор: поруч друг, тож маєш Приховану атаку, +3к6. Вистрілив — сховайся бонусним вчинком, і наступний постріл буде з перевагою. Влучили — кажи «Неймовірне ухиляння», шкоди буде вдвічі менше. Поза боєм іди першим: дивись, чи нема пасток, і відмикай замки. У темряві ти не бачиш, тож домовся з Дорнаром про Світло."
+        },
+        "column": 1
+       },
+       "story": {
+        "type": "text",
+        "title": "Хто це",
+        "order": 1,
+        "mode": "static",
+        "locked": false,
+        "data": {
+         "text": "На нічному ринку Мірко носив чужі листи й ніколи не читав їх. Крім одного. Відтоді його шукають двоє: хто листа писав і хто його чекав.\n\nПередісторія: кур'єр нічного ринку."
+        },
+        "column": 2
+       }
+      }
+     }
+    }
+   },
+   "private": null
+  }
+ ]
+}

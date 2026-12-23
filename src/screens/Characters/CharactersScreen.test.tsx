@@ -85,7 +85,7 @@ describe('0.4 home screen on tablet and desktop (171, 177)', () => {
       expect.stringContaining('Герой 3'),
     ]);
     const header = screen.getByRole('banner');
-    expect(within(header).getAllByRole('button').map((b) => b.textContent)).toEqual(['Відновити з файлу', 'Створити персонажа']);
+    expect(within(header).getAllByRole('button').map((b) => b.textContent)).toEqual(['Відновити з файлу', 'Взяти готового', 'Створити персонажа']);
   });
 
   it('portrait tablet / «Персонажі» / both buttons bottom right, not in the header', () => {
@@ -109,7 +109,7 @@ describe('0.4 home screen on tablet and desktop (171, 177)', () => {
     data.myCharacters = four();
     renderApp(signedIn(), ['/characters']);
     expect(within(screen.getByRole('banner')).queryByRole('button')).toBeNull();
-    const buttons = screen.getAllByRole('button').filter((b) => /персонажа|файлу/.test(b.textContent ?? ''));
-    expect(buttons.map((b) => b.textContent)).toEqual(['Створити персонажа', 'Відновити з файлу']);
+    const buttons = screen.getAllByRole('button').filter((b) => /готового|персонажа|файлу/.test(b.textContent ?? ''));
+    expect(buttons.map((b) => b.textContent)).toEqual(['Створити персонажа', 'Взяти готового', 'Відновити з файлу']);
   });
 });

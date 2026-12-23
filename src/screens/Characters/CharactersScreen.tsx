@@ -1,4 +1,4 @@
-import { Check, Map as MapIcon, Plus, Upload } from 'lucide-react';
+import { Check, Map as MapIcon, Plus, Upload, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { HomeShell } from '../../app/HomeShell';
@@ -71,6 +71,12 @@ export default function CharactersScreen() {
         {t.createCharacter}
       </Button>
     ),
+    extra: (
+      <Button variant="secondary" onClick={() => navigate(paths.readyCharacters)} disabled={loading}>
+        <Users aria-hidden="true" />
+        {t.takeReady}
+      </Button>
+    ),
     secondary: (
       <Button variant="secondary" onClick={() => navigate(paths.restore)} disabled={loading}>
         <Upload aria-hidden="true" />
@@ -108,6 +114,10 @@ export default function CharactersScreen() {
           <Button block onClick={() => navigate(paths.newCharacter)}>
             <Plus aria-hidden="true" />
             {t.createCharacter}
+          </Button>
+          <Button block variant="secondary" onClick={() => navigate(paths.readyCharacters)}>
+            <Users aria-hidden="true" />
+            {t.takeReady}
           </Button>
           <Button block variant="secondary" onClick={() => navigate(paths.restore)}>
             <Upload aria-hidden="true" />

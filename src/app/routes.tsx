@@ -1,4 +1,7 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, type RouteObject } from 'react-router';
+import { Skeleton } from '../components/Skeleton/Skeleton';
+import { uk } from '../strings/uk';
 import { paths } from './paths';
 import AppLayout from './AppLayout';
 import RequireSession from './RequireSession';
@@ -25,6 +28,9 @@ import NotesScreen from '../screens/Notes/NotesScreen';
 import CrashScreen from '../screens/Crash/CrashScreen';
 import NotFoundScreen from '../screens/NotFound/NotFoundScreen';
 
+// The four sheets are loaded only here; the service worker has them for offline.
+const ReadyCharactersScreen = lazy(() => import('../screens/ReadyCharacters/ReadyCharactersScreen'));
+
 // Bottom sheets (23 sheet menu, 25 block settings, 27 unlink notice,
 // 28 delete confirmations) open over their screens and have no routes.
 export const routes: RouteObject[] = [
@@ -46,6 +52,14 @@ export const routes: RouteObject[] = [
           { path: paths.newCampaign, element: <NewCampaignScreen /> },
           { path: paths.newCharacter, element: <NewCharacterScreen /> },
           { path: paths.restore, element: <RestoreScreen /> },
+          {
+            path: paths.readyCharacters,
+            element: (
+              <Suspense fallback={<Skeleton label={uk.session.loading} />}>
+                <ReadyCharactersScreen />
+              </Suspense>
+            ),
+          },
           { path: paths.sheet, element: <SheetScreen /> },
           // One screen for the list, the card and the form, as the master's bestiary.
           {

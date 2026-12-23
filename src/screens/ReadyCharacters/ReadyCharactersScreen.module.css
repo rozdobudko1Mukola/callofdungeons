@@ -1,0 +1,171 @@
+/* «Готові персонажі» («Екрани 0.10», Pick*): one column on the phone, two on a tablet and wider. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--header-h);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+}
+
+.back svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: var(--text-title-xl);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.banner {
+  flex: none;
+  padding: var(--space-2) var(--space-4) 0;
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: var(--choice-col-max);
+  margin: 0 auto;
+}
+
+.lead {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* The border is always 2 px wide, so choosing moves nothing. */
+.card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.chosen {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.card:focus-within:has(:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.icon {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+  color: var(--accent);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.name {
+  font: var(--text-heading);
+}
+
+.meta,
+.numbers {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.tagline {
+  font: var(--text-body);
+}
+
+/* The ring of the choice; the filled dot, not only the color, tells it is chosen. */
+.mark {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+}
+
+.chosen .mark {
+  border-color: var(--accent);
+  background: radial-gradient(circle, var(--accent) 45%, transparent 50%);
+}
+
+.pinned {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.pinned > * {
+  width: 100%;
+  max-width: var(--service-col-max);
+}
+
+@media (min-width: 768px) {
+  .banner,
+  .main,
+  .pinned {
+    padding-inline: var(--space-6);
+  }
+
+  .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
