@@ -107,4 +107,33 @@
 
   /* Desktop frame ornament (decision 112): brick of «Кам'яна брама», barely seen. */
   --frame-ornament-opacity: 0.35;
+
+  /* Landing (0.10, mockup «Main»): bigger titles than in the app, wide column,
+     colors of the gate and of the way down. */
+  --land-title: 700 38px / 42px var(--font-display);
+  --land-title-wide: 700 52px / 54px var(--font-display);
+  --land-section: 700 32px / 36px var(--font-display);
+  --land-section-wide: 700 38px / 42px var(--font-display);
+  --land-demo-title: 700 22px / 28px var(--font-display);
+  --land-lead: 500 17px / 27px var(--font-sans);
+  --land-text: 500 16px / 25px var(--font-sans);
+  --land-text-wide: 500 18px / 28px var(--font-sans);
+  --land-answer: 700 19px / 27px var(--font-sans);
+  --land-num: 800 20px / 26px var(--font-sans);
+  --land-button-h: 48px;
+  --land-button-max: 400px;
+  --land-col: 1120px;
+  --land-gap: 56px;
+  --land-gap-wide: 80px;
+  --land-gate-h: 340px;
+  --land-gate-h-tablet: 420px;
+  --land-gate-h-wide: 440px;
+  --land-glow: 240px;
+  --land-torch-w: 32px;
+  --land-torch-h: 60px;
+  --land-top: #17130f;
+  --land-bottom: #0c0a08;
+  --land-fire: #b87430;
+  --land-dark: #1a100a;
+  --land-step: #6b4e27;
 }

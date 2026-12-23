@@ -23,6 +23,7 @@ export const paths = {
   campaignConditions: '/campaigns/:campaignId/settings/conditions', // 0.3, pattern 29
   addCharacter: '/campaigns/:campaignId/players/add', // 30
   profile: '/profile', // 22
+  howTo: '/profile/how-to', // 0.10, «Як користуватися»
   // 0.2 combat manager («Екрани 0.2»): the queue and, on a phone, the NPC screen.
   combat: '/campaigns/:campaignId/combat',
   combatNpc: '/campaigns/:campaignId/combat/npc/:npcId',

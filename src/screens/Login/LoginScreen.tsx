@@ -11,6 +11,7 @@ import { RESEND_SECONDS, sendPasswordReset, signInWithPassword, signUpWithPasswo
 import { authErrorKind } from '../../data/authErrors';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
+import { HERO_PARAM, isHeroId } from '../../domain/heroes';
 import { charLength, checkEmail } from '../../domain/text';
 import { uk } from '../../strings/uk';
 import { GoogleSignIn } from './GoogleSignIn';
@@ -55,15 +56,18 @@ export default function LoginScreen() {
   // Signed in from this screen: the form stays with «Входимо…» until the profile is known.
   const [acting, setActing] = useState(false);
 
-  // An email link sent before 0.10 is not used any more: its code leaves the address.
+  // «Увійти й узяти» of the landing: `?hero=` leads to «Готові персонажі» with this one marked (268).
+  // An email link sent before 0.10 is not used any more: its code leaves the address too.
   const { search } = location;
+  const hero = new URLSearchParams(search).get(HERO_PARAM);
+  const from = isHeroId(hero) ? `${paths.readyCharacters}?${HERO_PARAM}=${hero}` : state?.from;
   useEffect(() => {
-    if (search !== '') navigate(paths.login, { replace: true, state });
-  }, [search, navigate, state]);
+    if (search !== '') navigate(paths.login, { replace: true, state: { ...state, from } });
+  }, [search, navigate, state, from]);
 
   if (session.status === 'signedIn') {
     const p = session.profile.status;
-    if (p === 'ready' || p === 'unknown') return <Navigate to={state?.from ?? paths.home} replace />;
+    if (p === 'ready' || p === 'unknown') return <Navigate to={from ?? paths.characters} replace />;
     // The profile cannot be read or created: say so instead of waiting forever.
     if (p === 'error') {
       return (

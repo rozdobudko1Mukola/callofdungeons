@@ -64,7 +64,7 @@ export async function hasUnsentWrites(): Promise<boolean> {
  * «Вийти» (схема 22, DATA_MODEL сценарій 16): signs out, then clears the
  * Firestore device cache and the app's own keys, so the next person on this
  * device sees nothing of this account. Unsent writes are dropped (the user
- * was warned). The page reloads onto the login screen with a fresh Firestore.
+ * was warned). The page reloads onto `/` with a fresh Firestore.
  */
 export async function signOutAndForget(): Promise<void> {
   await signOut(auth);
@@ -76,7 +76,8 @@ export async function signOutAndForget(): Promise<void> {
     // keep this account's data from the next user; the reload below goes on.
   }
   forgetDeviceKeys();
-  // The address the person left is not kept: the next one to sign in starts on the home screen.
-  window.history.replaceState(null, '', '/login');
+  // The address the person left is not kept: the next one to sign in starts on the
+  // home screen. `/` is the landing in a browser and the sign-in screen in an installed app (206).
+  window.history.replaceState(null, '', '/');
   window.location.reload();
 }

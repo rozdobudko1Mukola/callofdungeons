@@ -5,12 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#14110e" />
     <meta name="color-scheme" content="dark" />
+    <!-- Closed to search until 1.0 (decision 263). -->
+    <meta name="robots" content="noindex" />
+    <!-- Before the first paint: the landing only at `/`, not in an installed app
+         and not where somebody has signed in (key: src/data/deviceKeys.ts). -->
+    <script>
+      (function (page) {
+        var signedIn = false;
+        try {
+          signedIn = localStorage.getItem('cod.signedIn') !== null;
+        } catch (e) {}
+        var installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        if (location.pathname === '/' && !installed && !signedIn) page.dataset.landing = '';
+      })(document.documentElement);
+    </script>
+    <noscript>
+      <style>
+        #landing {
+          display: block !important;
+        }
+      </style>
+    </noscript>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
-    <title>Поклик Підземелля</title>
+    <meta name="apple-mobile-web-app-title" content="Поклик" />
+    <title>%LANDING_TITLE%</title>
+    <!-- Title, description, picture and text of the landing: vite/landing.ts. -->
   </head>
   <body>
     <div id="root"></div>
+    <div id="landing"><!--landing--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

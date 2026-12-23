@@ -5,11 +5,19 @@
 
 const PREFIX = 'cod.';
 const FORGET = 'cod.forgetDevice';
+/** Somebody is signed in on this device: index.html reads it before the first paint. */
+export const SIGNED_IN = 'cod.signedIn';
 
 function clearKeys() {
   for (const key of Object.keys(localStorage)) {
     if (key.startsWith(PREFIX)) localStorage.removeItem(key);
   }
+}
+
+/** Keeps the marker the same as the session (0.10, decision 206): with it `/` never shows the landing. */
+export function markSignedIn(signedIn: boolean) {
+  if (signedIn) localStorage.setItem(SIGNED_IN, '1');
+  else localStorage.removeItem(SIGNED_IN);
 }
 
 /** Clears the keys now and once more on the next start of the app. */

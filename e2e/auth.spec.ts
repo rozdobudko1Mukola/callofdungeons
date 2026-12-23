@@ -282,5 +282,6 @@ async function signOut(page: Page) {
   const reloaded = page.waitForEvent('load');
   await page.getByRole('dialog', { name: 'Вийти з акаунта?' }).getByRole('button', { name: 'Вийти' }).click();
   await reloaded;
-  await page.waitForURL(/\/login$/);
+  // In a browser `/` is the landing (LP-05).
+  await page.waitForURL(/\/$/);
 }
