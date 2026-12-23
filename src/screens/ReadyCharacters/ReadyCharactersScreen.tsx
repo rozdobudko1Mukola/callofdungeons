@@ -1,7 +1,8 @@
-import { ArrowLeft, Flame, HeartPlus, KeyRound, Sword, type LucideIcon } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { paths } from '../../app/paths';
+import { HERO_ICONS } from '../../components/heroIcons';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { actions } from '../../data/actions';
@@ -16,8 +17,6 @@ import { ownerName } from '../NewCampaign/NewCampaignScreen';
 import styles from './ReadyCharactersScreen.module.css';
 
 const t = uk.ready;
-
-const ICONS: Record<HeroId, LucideIcon> = { ratybor: Sword, dornar: HeartPlus, aeliria: Flame, mirko: KeyRound };
 
 /** State passed to the sheet: the notice about the code is shown there once. */
 export type TakenState = { taken: true };
@@ -104,7 +103,7 @@ export default function ReadyCharactersScreen() {
           <p className={styles.lead}>{t.lead}</p>
           <div role="radiogroup" aria-label={t.title} className={styles.list}>
             {READY_CHARACTERS.map((c) => {
-              const Icon = ICONS[c.id];
+              const Icon = HERO_ICONS[c.id];
               return (
                 <label key={c.id} className={`${styles.card} ${chosen === c.id ? styles.chosen : ''}`}>
                   <input

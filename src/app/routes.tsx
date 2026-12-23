@@ -4,6 +4,7 @@ import { Skeleton } from '../components/Skeleton/Skeleton';
 import { uk } from '../strings/uk';
 import { paths } from './paths';
 import AppLayout from './AppLayout';
+import HomeRoute from './HomeRoute';
 import RequireSession from './RequireSession';
 import { BestiaryProvider } from '../data/bestiary';
 import LoginScreen from '../screens/Login/LoginScreen';
@@ -20,6 +21,7 @@ import CampaignSettingsScreen from '../screens/CampaignSettings/CampaignSettings
 import { SettingsRoute } from '../screens/CampaignSettings/SettingsRoute';
 import AddCharacterScreen from '../screens/AddCharacter/AddCharacterScreen';
 import ProfileScreen from '../screens/Profile/ProfileScreen';
+import HowToScreen from '../screens/HowTo/HowToScreen';
 import CombatScreen from '../screens/Combat/CombatScreen';
 import NpcScreen from '../screens/Combat/NpcScreen';
 import BestiaryScreen from '../screens/Bestiary/BestiaryScreen';
@@ -39,14 +41,13 @@ export const routes: RouteObject[] = [
     // A render error of any screen, header or the layout itself (0.5, decision 218).
     errorElement: <CrashScreen />,
     children: [
+      { path: paths.home, element: <HomeRoute /> },
       { path: paths.login, element: <LoginScreen /> },
       // «Як вас звати?» before 0.10.
       { path: '/login/name', element: <Navigate to={paths.login} replace /> },
       {
         element: <RequireSession />,
         children: [
-          // Home screen opens on «Персонажі» (owner's decision, 16.12.2026).
-          { path: paths.home, element: <Navigate to={paths.characters} replace /> },
           { path: paths.campaigns, element: <CampaignsScreen /> },
           { path: paths.characters, element: <CharactersScreen /> },
           { path: paths.newCampaign, element: <NewCampaignScreen /> },
@@ -72,6 +73,7 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: paths.profile, element: <ProfileScreen /> },
+          { path: paths.howTo, element: <HowToScreen /> },
           {
             // The master's campaign: the bestiary stays subscribed while it is open,
             // so that creature cards open offline in combat (0.5).

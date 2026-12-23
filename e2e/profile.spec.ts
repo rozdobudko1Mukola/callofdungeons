@@ -62,12 +62,12 @@ test('PRF-E1 (схема 22, сценарії 12, 16): rename in one batch; unse
   await expect.poll(async () => str(await readDoc(request, `campaigns/${offlineId}`), 'name'), { timeout: 15_000 }).toBe('Офлайн');
   await page.getByRole('button', { name: 'Вийти' }).click();
   const confirm = page.getByRole('dialog', { name: 'Вийти з акаунта?' });
-  // The page reloads onto the login screen with a fresh Firestore.
+  // The page reloads onto the landing with a fresh Firestore.
   const reloaded = page.waitForEvent('load');
   await confirm.getByRole('button', { name: 'Вийти' }).click();
   await reloaded;
-  await page.waitForURL(/\/login$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Поклик Підземелля' })).toBeVisible();
+  await page.waitForURL(/\/$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Лист персонажа, який ви складаєте самі' })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('cod.')))).toEqual([]);
 
   // Sign in again: characters and campaigns are where they were.

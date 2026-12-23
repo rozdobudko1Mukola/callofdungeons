@@ -62,6 +62,11 @@ export function installViewport() {
   };
 }
 
+/** Opened from the home screen, as iOS says it. */
+export function setStandalone(value: boolean) {
+  Object.defineProperty(window.navigator, 'standalone', { configurable: true, get: () => value });
+}
+
 export function setOnline(value: boolean) {
   Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => value });
   window.dispatchEvent(new Event(value ? 'online' : 'offline'));

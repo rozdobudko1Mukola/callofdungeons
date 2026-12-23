@@ -88,6 +88,10 @@ export default function ProfileScreen() {
           </div>
         </section>
         <section className={`${styles.section} ${styles.group}`}>
+          <Link to={paths.howTo} className={`${styles.row} ${styles.rowButton}`}>
+            <span className={styles.rowLabel}>{uk.howTo.title}</span>
+            <ChevronRight aria-hidden="true" />
+          </Link>
           <button type="button" className={`${styles.row} ${styles.rowButton}`} aria-haspopup="dialog" onClick={() => setSheet('sources')}>
             <span className={styles.rowLabel}>{t.sources}</span>
             <ChevronRight aria-hidden="true" />

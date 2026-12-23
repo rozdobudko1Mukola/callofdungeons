@@ -150,7 +150,12 @@
   background: none;
   color: var(--ink);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
+}
+
+.group > .rowButton + .rowButton {
+  border-top: 1px solid var(--line);
 }
 
 .rowButton svg {

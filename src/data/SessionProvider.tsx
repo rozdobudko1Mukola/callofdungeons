@@ -1,6 +1,7 @@
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useEffect, useState, type ReactNode } from 'react';
+import { markSignedIn } from './deviceKeys';
 import { ensureProfile } from './ensureProfile';
 import { auth, db } from './firebase';
 import { usePresence } from './presence';
@@ -76,7 +77,14 @@ function useOwnProfile(user: SessionUser | null): ProfileState {
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
 
-  useEffect(() => onAuthStateChanged(auth, setUser), []);
+  useEffect(
+    () =>
+      onAuthStateChanged(auth, (next) => {
+        markSignedIn(next !== null);
+        setUser(next);
+      }),
+    [],
+  );
 
   const profile = useOwnProfile(user ? toSessionUser(user) : null);
   // 20C: settle creations left pending by an earlier run of the app.
