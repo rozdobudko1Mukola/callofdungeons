@@ -8,7 +8,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "oxlint --deny-warnings --report-unused-disable-directives",
-    "test": "firebase emulators:exec --only auth,firestore --project demo-callofdungeons \"vitest run\"",
+    "test": "firebase emulators:exec --only firestore --project demo-callofdungeons \"vitest run\"",
     "test:rules": "vitest run",
     "test:unit": "vitest run --config vite.config.ts",
     "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-callofdungeons \"playwright test\"",
