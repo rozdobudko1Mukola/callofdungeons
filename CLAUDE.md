@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.10 is released. Left of it: `0.10-clean-start` (built, not run on the live project). Next: 1.0, after the group has played; no tasks yet. Nothing from other versions without the owner's decision.
+- **Version:** 0.10 is released. Next: 1.0, after the group has played; no tasks yet. Nothing from other versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner has **only a phone**: run every check yourself or in GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
@@ -53,7 +53,7 @@ npm ci
 npm run build       # tsc -b + vite build → dist/ (not committed)
 npm run typecheck
 npm run lint        # oxlint, also a step of the PR checks
-npm test            # rules tests on the Auth and Firestore emulators
+npm test            # rules tests on the Firestore emulator
 npm run test:unit   # Vitest + Testing Library
 npm run test:e2e    # Playwright + Auth/Firestore emulators, production build
 npm run icons       # PWA icons from public/icons/brama.svg
