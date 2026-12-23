@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.9 is released. Next: **0.10**; tasks in this order: `0.10-no-test-site`, `0.10-sign-in`, `0.10-sheet`, `0.10-ready-characters`, `0.10-landing`, `0.10-clean-start`. Start a task only after the ones it waits for. Nothing from other versions without the owner's decision.
+- **Version:** 0.10 is released. Left of it: `0.10-clean-start` (built, not run on the live project). Next: 1.0, after the group has played; no tasks yet. Nothing from other versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner has **only a phone**: run every check yourself or in GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
@@ -34,7 +34,7 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 | session notes of the master | `docs/spec/notes.md` |
 | weapons (0.8) | `docs/spec/weapons.md` |
 | player's bestiary, showing creatures | `docs/spec/player-bestiary.md`, `docs/spec/bestiary.md` |
-| landing, ready-made characters, how-to (0.10) | `docs/spec/landing.md`, `data/ready-characters.json` |
+| landing, ready-made characters, how-to | `docs/spec/landing.md`, `data/ready-characters.json` |
 | own tabs; spells (0.7) | `docs/spec/tabs.md`; `docs/spec/spells.md`, `data/example-spells.json` |
 | stack, offline, hosting, process | `docs/spec/tech.md` |
 | screens and transitions | `docs/spec/navigation.md` |
@@ -46,14 +46,14 @@ Never read `docs/DECISIONS.md`, `docs/CHANGELOG.md`, `docs/archive/` or `docs/ta
 
 ## Stack and commands
 
-React + Vite + TypeScript (strict), React Router, `vite-plugin-pwa`. Styles: `src/styles/tokens.css` + CSS Modules; no Tailwind, no CSS-in-JS, no hardcoded colors or sizes. Firebase JS SDK with thin hooks over `onSnapshot`; the Firestore offline cache is the only cache. Auth: Google button + email and password from 0.10 (before it: email link). Icons `lucide-react` (main) and `@tabler/icons-react` (stroke 1.75), imported one by one; fonts `@fontsource`. **No Cloud Functions, Cloud Storage or server code.**
+React + Vite + TypeScript (strict), React Router, `vite-plugin-pwa`. Styles: `src/styles/tokens.css` + CSS Modules; no Tailwind, no CSS-in-JS, no hardcoded colors or sizes. Firebase JS SDK with thin hooks over `onSnapshot`; the Firestore offline cache is the only cache. Auth: Google button + email and password. Icons `lucide-react` (main) and `@tabler/icons-react` (stroke 1.75), imported one by one; fonts `@fontsource`. **No Cloud Functions, Cloud Storage or server code.**
 
 ```
 npm ci
 npm run build       # tsc -b + vite build → dist/ (not committed)
 npm run typecheck
 npm run lint        # oxlint, also a step of the PR checks
-npm test            # rules tests on the Firestore emulator
+npm test            # rules tests on the Auth and Firestore emulators
 npm run test:unit   # Vitest + Testing Library
 npm run test:e2e    # Playwright + Auth/Firestore emulators, production build
 npm run icons       # PWA icons from public/icons/brama.svg

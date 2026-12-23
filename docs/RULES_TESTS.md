@@ -19,7 +19,7 @@ UI names and glossary terms stay in Ukrainian in quotes («Стани», «Ви�
 ## How to run
 
 - **Automatically:** GitHub Actions runs the tests on every pull request with code (docs-only PRs run nothing; a push to `main` does not run them), and manually («Run workflow»). Results are on the Actions tab and in the pull request.
-- **Manually:** needs Node.js 20+ and Java 11+ (the Firestore emulator is written in Java). Run `npm install`, then `npm test`: it starts the emulator (project `demo-callofdungeons`, nothing goes to the real database), runs the tests and stops the emulator. The first run downloads the emulator (about 60 MB) from `storage.googleapis.com`.
+- **Manually:** needs Node.js 20+ and Java 11+ (the Firestore emulator is written in Java). Run `npm install`, then `npm test`: it starts the Firestore and Auth emulators (project `demo-callofdungeons`, nothing goes to the real database), runs the tests and stops the emulator. The first run downloads the emulator (about 60 MB) from `storage.googleapis.com`.
 
 ## What the tests proved
 

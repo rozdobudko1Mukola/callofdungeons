@@ -4,7 +4,7 @@ English for Claude Code. Details: `collections.md`, `sheet-data.md`, `scenarios.
 
 1. **System blocks** live in `sheet/public.system`: `hp`, `ac`, `passivePerception`, `initiativeBonus`, `conditions` (block «Стани»: `data` = `{ items: string[], exhaustion: 0–6 }`, always `dynamic`, never locked; `spec/conditions.md`); from 0.5 also optional `speed` (`data.value`: number 0–999 or `null`; missing in old sheets = «—», never written on open; `sheet-data.md`). The app checks each condition name (trimmed, 1–30 chars), duplicates case-insensitively, max 20, and no custom «Виснаження» — the rules cannot iterate the list. Their position is in the block itself (`tabId`, `order`). Regular blocks live in `tabs.{tabId}.blocks` (map by id, not array).
 2. **No lock** (removed in 0.3, decision 101). The app never reads or writes `locked`; the field stays in old sheets and backups. The rules still reject `locked: true` on a dynamic system block.
-3. Units: `distanceUnit` is `m`/`ft`, `weightUnit` is `kg`/`lb`. Only the label changes, numbers are never converted. From 0.10 `weightUnit` has no UI (271): keep writing `kg` for a new campaign, keep the stored value in copies.
+3. Units: `distanceUnit` is `m`/`ft`, `weightUnit` is `kg`/`lb`. Only the label changes, numbers are never converted. `weightUnit` has no UI (271): keep writing `kg` for a new campaign, keep the stored value in copies.
 4. **Character code:** 8 chars from `A–H J K M N P–Z 2–9` (no O, 0, I, 1, L). Stored without dash (`N4RXK7QM`), shown as `N4RX-K7QM`. Input auto-fixes: uppercase, dash after 4th char, O→0, I→1, strip spaces.
 5. Character documents **always** have `campaignId` and `unlinkReason` (may be `null`).
 6. **Batches** (one `writeBatch`, or the rules reject):

@@ -25,7 +25,7 @@ React + Vite + TypeScript, CSS Modules і токени дизайн-систем
 npm ci
 npm run dev         # локальний сервер
 npm run build       # збірка в dist/
-npm test            # тести правил доступу (емулятор Firestore)
+npm test            # тести правил доступу (емулятори Auth і Firestore)
 npm run test:unit   # тести логіки й компонентів
 npm run test:e2e    # e2e з емуляторами
 ```
