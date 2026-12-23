@@ -140,6 +140,7 @@ test('CS-09, CS-10: a device offline with an unsent change and a new character: 
   // CS-10: the same email, a new account made in the app.
   await page.goto('/login');
   await page.getByRole('button', { name: 'Створити акаунт', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Створити акаунт' })).toBeVisible();
   await page.getByLabel('Пошта').fill(email);
   await page.getByLabel('Пароль', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Створити акаунт', exact: true }).click();

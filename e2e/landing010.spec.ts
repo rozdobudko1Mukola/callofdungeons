@@ -179,6 +179,8 @@ test('LP-16: «Увійти й узяти: Аелірія», a new account: she 
   await heroes.getByRole('link', { name: 'Увійти й узяти: Аелірія' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByRole('button', { name: 'Створити акаунт' }).click();
+  // The old form stays for a few ms: a password typed into it would be lost.
+  await expect(page.getByRole('heading', { level: 1, name: 'Створити акаунт' })).toBeVisible();
   await page.getByLabel('Пошта').fill(uniqueEmail('landing'));
   await page.getByLabel('Пароль', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Створити акаунт' }).click();
