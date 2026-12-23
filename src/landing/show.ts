@@ -29,9 +29,10 @@ export function hideLanding() {
   wanted = false;
   delete page.dataset.landing;
   document.title = uk.appName;
-  // A fresh empty place: React takes the old one down in its own time.
+  // A fresh empty place at once; React takes the old one down a moment later,
+  // because this is called while it draws the app.
   const node = document.getElementById('landing');
   node?.replaceWith(node.cloneNode(false));
-  unmount?.();
+  if (unmount) setTimeout(unmount);
   unmount = null;
 }
