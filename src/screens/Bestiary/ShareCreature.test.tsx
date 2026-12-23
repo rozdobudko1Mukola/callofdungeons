@@ -126,7 +126,7 @@ describe('«Показати гравцям»', () => {
     team([]);
     open();
     await userEvent.click(showButton());
-    expect(sheet()).toHaveTextContent('У кампанії ще немає гравців. Додайте їх у «Кампанія» → «Гравці кампанії».');
+    expect(sheet()).toHaveTextContent('У кампанії ще немає гравців. Додайте їх у «Кампанія» → «Гравці».');
     expect(within(sheet()).getAllByRole('button')).toHaveLength(1);
     act(() => {
       team(['arin', 'gwen']);

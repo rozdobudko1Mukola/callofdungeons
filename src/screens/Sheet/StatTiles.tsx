@@ -46,8 +46,8 @@ export function StatTiles({ keys, system, items }: Props) {
     return (
       <BuildFrame
         title={title}
-        typeName={uk.sheet.typeNames.tiles}
         dashed
+        tags={['static']}
         onMove={() => openMove({ kind: 'system', keys: tiles })}
         onSettings={() => openSettings({ kind: 'system', keys: tiles })}
       >

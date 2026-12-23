@@ -154,6 +154,11 @@
   scrollbar-width: none;
 }
 
+/* The tabs stand in the row itself, together with ⋯. */
+.tabGroup {
+  display: contents;
+}
+
 .tab {
   min-height: var(--tap-min);
   padding: 0 var(--space-3);

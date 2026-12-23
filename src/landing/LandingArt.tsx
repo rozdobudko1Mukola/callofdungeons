@@ -53,17 +53,16 @@ const LIFT_END = 400;
 const LIFT_PER_PX = 1.1;
 
 /**
- * The gate: the bars go up while the page scrolls down, and stay up. Scrolling
- * itself is native. «Зменшити рух»: up from the start, by CSS.
+ * The gate: the bars follow the scroll, up while the page goes down and down
+ * on the way back (274). Scrolling itself is native. «Зменшити рух»: up from the start, by CSS.
  */
 export function Gate({ className }: { className?: string }) {
   const bars = useRef<SVGGElement>(null);
   useEffect(() => {
-    let lift = LIFT_START;
     const onScroll = () => {
-      lift = Math.max(lift, Math.min(LIFT_END, LIFT_START + window.scrollY * LIFT_PER_PX));
+      // iPhone scrolls a little above the top: the bars stay as at the first opening.
+      const lift = Math.min(LIFT_END, LIFT_START + Math.max(0, window.scrollY) * LIFT_PER_PX);
       if (bars.current) bars.current.style.transform = `translateY(${-lift}px)`;
-      if (lift === LIFT_END) window.removeEventListener('scroll', onScroll);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });

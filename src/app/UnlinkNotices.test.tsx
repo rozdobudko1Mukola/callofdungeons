@@ -147,3 +147,34 @@ describe('self-unlink from a deleted campaign (0.4.1, decision 187)', () => {
     expect(actions.unlinkFromDeletedCampaign).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('«онлайн» at once (275)', () => {
+  const show = (...list: object[]) =>
+    act(() => {
+      data.myCharacters = ready(list);
+      push();
+    });
+
+  it('ON-01, ON-04, ON-05: one beat when added and when replaced, none when removed or changed', () => {
+    data.myMemberships = ready([]);
+    data.myCharacters = ready([ch('c1', 'Арін', null), ch('c2', 'Нір', null)]);
+    renderApp(signedIn(), ['/characters']);
+    expect(actions.sayOnline).not.toHaveBeenCalled();
+    show(ch('c1', 'Арін', 'k1'), ch('c2', 'Нір', null));
+    expect(actions.sayOnline).toHaveBeenCalledExactlyOnceWith('u1');
+    show(ch('c1', 'Арін', 'k1', { level: 4 }), ch('c2', 'Нір', null));
+    expect(actions.sayOnline).toHaveBeenCalledTimes(1);
+    show(ch('c1', 'Арін', null, { unlinkReason: 'replaced' }), ch('c2', 'Нір', 'k1'));
+    expect(actions.sayOnline).toHaveBeenCalledTimes(2);
+    show(ch('c1', 'Арін', null, { unlinkReason: 'replaced' }), ch('c2', 'Нір', null, { unlinkReason: 'removed' }));
+    expect(actions.sayOnline).toHaveBeenCalledTimes(2);
+  });
+
+  it('ON-06: a character already in a campaign at the start: no extra beat', () => {
+    data.myMemberships = ready([]);
+    data.myCharacters = ready([ch('c1', 'Арін', 'k1')], { fromCache: true });
+    renderApp(signedIn(), ['/characters']);
+    show(ch('c1', 'Арін', 'k1'));
+    expect(actions.sayOnline).not.toHaveBeenCalled();
+  });
+});

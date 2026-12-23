@@ -69,14 +69,12 @@ export function RegularBlock({ block, blockRef }: Props) {
   const Records = block.type === 'weapons' ? WeaponsBody : SpellsBody;
 
   if (mode === 'build') {
-    const typeName = uk.sheet.buildType(uk.sheet.blockTypes[block.type], uk.sheet.modeWords[block.mode]);
     return (
       <BuildFrame
         title={block.title}
-        typeName={isRecords ? undefined : typeName}
         count={total}
         dashed={block.mode === 'static'}
-        tags={blockRef.sheet === 'private' ? ['private'] : []}
+        tags={tags}
         onMove={() => openMove({ kind: 'block', tabId: blockRef.tabId, blockId: blockRef.blockId })}
         onSettings={() => openSettings({ kind: 'block', tabId: blockRef.tabId, blockId: blockRef.blockId })}
         onDelete={() => removeBlock(blockRef, block)}

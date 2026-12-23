@@ -78,3 +78,66 @@ test('P-04: after the player is removed a beat writes nothing and shows no error
   await expect(page.getByText(/Не вдалося/)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+// 0.10.1 (decision 275): «онлайн» at once, without waiting for the next beat and without the `online` event.
+
+test('ON-01, ON-04, ON-05: added: a beat within 5 s; added and removed at once: no write, no error; another character: a beat', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  test.setTimeout(60_000); // three campaigns, a slow emulator
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const player = await playerWithOpenSheet(page, request, baseURL!);
+  const path = await masterAdds(request, player);
+  await expect.poll(() => lastSeen(request, path), { timeout: 5_000 }).not.toBeNull();
+
+  // Another campaign instead of the first one.
+  await deleteDoc(request, path);
+  const second = await masterAdds(request, player);
+  await expect.poll(() => lastSeen(request, second), { timeout: 5_000 }).not.toBeNull();
+
+  // ON-04: removed right away.
+  await deleteDoc(request, second);
+  await writeDoc(request, `characters/${player.chId}`, { campaignId: null, unlinkReason: 'removed' }, ['campaignId', 'unlinkReason']);
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Гаразд' }).click();
+  const third = await masterAdds(request, player);
+  await deleteDoc(request, third);
+  await writeDoc(request, `characters/${player.chId}`, { campaignId: null, unlinkReason: 'removed' }, ['campaignId', 'unlinkReason']);
+  await page.waitForTimeout(2000);
+  expect(await readDoc(request, third)).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('ON-02, ON-03: hidden or offline: no beat; opened or back in the network: a beat within 5 s, with the time of the return', async ({
+  page,
+  context,
+  request,
+  baseURL,
+}) => {
+  test.setTimeout(60_000);
+  const player = await playerWithOpenSheet(page, request, baseURL!);
+  const visibility = (state: 'hidden' | 'visible') =>
+    page.evaluate((s) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+  await visibility('hidden');
+  const path = await masterAdds(request, player);
+  await page.waitForTimeout(2000);
+  expect(await lastSeen(request, path)).toBeNull();
+  await visibility('visible');
+  await expect.poll(() => lastSeen(request, path), { timeout: 5_000 }).not.toBeNull();
+
+  await deleteDoc(request, path);
+  await context.setOffline(true);
+  const second = await masterAdds(request, player);
+  await page.waitForTimeout(2000);
+  expect(await lastSeen(request, second)).toBeNull();
+  const back = Date.now();
+  await context.setOffline(false);
+  await expect.poll(() => lastSeen(request, second), { timeout: 20_000 }).not.toBeNull();
+  expect(Date.parse((await lastSeen(request, second))!)).toBeGreaterThanOrEqual(back - 1000);
+});

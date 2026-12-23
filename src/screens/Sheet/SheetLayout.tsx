@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { Fragment, useId, useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { splitColumns, tabUnits, type TabView, type Unit } from '../../domain/blocks';
@@ -62,7 +62,7 @@ export function TabList({ tabs, selected, onSelect, build }: TabListProps) {
     if (!list || !open) return;
     const box = list.getBoundingClientRect();
     const from = open.getBoundingClientRect().left - box.left;
-    const to = (menuId ? open.nextElementSibling! : open).getBoundingClientRect().right - box.right;
+    const to = (menuId ? list.querySelector('[data-tab-menu]')! : open).getBoundingClientRect().right - box.right;
     if (from < 0) list.scrollLeft += from;
     else if (to > 0) list.scrollLeft += Math.min(to, from);
   }, [selected?.id, selected?.title, menuId]);
@@ -70,27 +70,31 @@ export function TabList({ tabs, selected, onSelect, build }: TabListProps) {
   return (
     <nav className={styles.tabs} aria-label={t.tabsLabel}>
       <div className={styles.tabRow}>
-        <div ref={row} role="tablist" className={styles.tabList}>
-          {tabs.map((x) => (
-            <Fragment key={x.id}>
+        <div ref={row} className={styles.tabList} data-tab-row="">
+          {/* Only tabs inside the tablist. ⋯ comes after it for screen readers and the
+              keyboard; `order` puts it next to the open tab for the eye. */}
+          <div role="tablist" className={styles.tabGroup}>
+            {tabs.map((x, i) => (
               <button
+                key={x.id}
                 type="button"
                 role="tab"
                 id={`tab-${x.id}`}
                 aria-selected={x.id === selected?.id}
                 aria-controls="sheet-tabpanel"
                 className={styles.tab}
+                style={{ order: i }}
                 onClick={() => onSelect(x.id)}
               >
                 {x.title}
               </button>
-              {build && x.id === menuId && (
-                <span className={styles.tabMenu} data-tab-menu="">
-                  <RowMenuButton name={x.title} open={build.menuOpen} onOpen={() => build.onMenu(x.id)} />
-                </span>
-              )}
-            </Fragment>
-          ))}
+            ))}
+          </div>
+          {build && selected && menuId && (
+            <span className={styles.tabMenu} style={{ order: tabs.findIndex((x) => x.id === menuId) }} data-tab-menu="">
+              <RowMenuButton name={selected.title} open={build.menuOpen} onOpen={() => build.onMenu(menuId)} />
+            </span>
+          )}
         </div>
         {build && (
           <div className={styles.tabAdd}>
