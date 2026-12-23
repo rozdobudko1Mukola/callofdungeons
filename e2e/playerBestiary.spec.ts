@@ -148,6 +148,9 @@ test('PB-E2 (PB-09, 12, 13): own creatures offline with a restart, in the copy, 
   await page.getByRole('textbox', { name: /^Назва/ }).fill('Сова');
   await page.getByRole('button', { name: 'Зберегти' }).click();
   await expect(page.getByText('Поки лише назва. Решту можна дописати будь-коли.')).toBeVisible();
+  // The card is drawn at the press; the list has the creature once it is written on the device.
+  await toList(page);
+  await page.getByRole('link', { name: /^Сова/ }).click();
   await page.reload();
   await page.getByRole('link', { name: 'Змінити' }).click();
   await page.getByRole('textbox', { name: 'ХП макс.' }).fill('1');
