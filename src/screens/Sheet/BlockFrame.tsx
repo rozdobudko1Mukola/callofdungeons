@@ -80,8 +80,6 @@ export function JustChanged() {
 
 type BuildProps = {
   title: string;
-  /** Type and mode next to the title («список · статичний»). */
-  typeName?: string;
   /** Number of spells or weapons, always in the head («Закляття · 8», 0.7). */
   count?: number;
   dashed?: boolean;
@@ -97,20 +95,27 @@ type BuildProps = {
 };
 
 /**
- * Block in «Збірка» (DESIGN_SYSTEM BuildBlock): title and type, ⚙ and ×,
- * then the value fields. No lock toggle since 0.3 (decision 101). The grip ⠿
+ * Block in «Збірка» (DESIGN_SYSTEM BuildBlock): title in up to two lines,
+ * marks, ⚙ and ×, then the value fields. The type and the mode are in ⚙ (273). No lock toggle since 0.3 (decision 101). The grip ⠿
  * opens the move menu; on a tablet it also lifts the block (0.2.1).
  */
-export function BuildFrame({ title, typeName, dashed, tags = [], onMove, onSettings, onDelete, children, collapse, count }: BuildProps) {
+export function BuildFrame({ title, dashed, tags = [], onMove, onSettings, onDelete, children, collapse, count }: BuildProps) {
   const shut = collapse?.collapsed === true;
   const total = shut ? collapse.count : count;
   return (
-    <section className={`${styles.block} ${dashed ? styles.dashed : ''}`} aria-label={title}>
+    <section className={`${styles.block} ${styles.buildBlock} ${dashed ? styles.dashed : ''}`} aria-label={title}>
       <div className={styles.buildHead}>
         {onMove && <GripButton title={title} onClick={onMove} />}
         <h2 className={styles.buildName}>
-          <b>{total ? uk.sheet.collapsedTitle(title, total) : title}</b> {typeName && <span className={styles.buildType}>{typeName}</span>}
+          <span className={styles.buildNameText}>{total ? uk.sheet.collapsedTitle(title, total) : title}</span>
         </h2>
+        {tags.length > 0 && (
+          <span className={styles.buildTags}>
+            {tags.map((t) => (
+              <FrameMark key={t} tag={t} />
+            ))}
+          </span>
+        )}
         {collapse && <CollapseButton title={title} collapse={collapse} />}
         {onSettings && (
           <button
@@ -129,13 +134,6 @@ export function BuildFrame({ title, typeName, dashed, tags = [], onMove, onSetti
           </button>
         )}
       </div>
-      {!shut && tags.length > 0 && (
-        <div className={styles.buildTags}>
-          {tags.map((t) => (
-            <FrameMark key={t} tag={t} />
-          ))}
-        </div>
-      )}
       {!shut && children}
     </section>
   );

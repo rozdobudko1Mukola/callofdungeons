@@ -8,6 +8,21 @@ export function isOnlineAt(lastSeenAt: Date | null, at: number): boolean {
   return lastSeenAt !== null && at - lastSeenAt.getTime() <= ONLINE_WINDOW_MS;
 }
 
+type Placed = { id: string; campaignId: string | null };
+
+/**
+ * An own character has just been added to a campaign, a new or another one
+ * (275): the player says «онлайн» at once. `before` is the previous list;
+ * without it (the app has just started) nothing is new, the first beat is on
+ * its way. A character not in it counts only if that list came from the
+ * server: the cache of a new device knows only a part.
+ */
+export function justAdded(before: { list: Placed[]; fromCache: boolean } | null, now: Placed[]): boolean {
+  if (!before) return false;
+  const known = new Map(before.list.map((c) => [c.id, c.campaignId]));
+  return now.some((c) => c.campaignId !== null && (known.has(c.id) ? known.get(c.id) !== c.campaignId : !before.fromCache));
+}
+
 /** «щойно», «15 хв тому», «2 год тому», then the date. */
 export function agoText(ms: number, now: number): string {
   const min = Math.floor((now - ms) / 60_000);

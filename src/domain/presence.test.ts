@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agoText, isOnlineAt, plural, clockText, newlyChanged } from './presence';
+import { agoText, isOnlineAt, justAdded, plural, clockText, newlyChanged } from './presence';
 
 describe('online and time texts', () => {
   const now = Date.parse('2026-12-16T18:00:00Z');
@@ -40,5 +40,23 @@ describe('dashboard highlight and last known time (spec розд. 5)', () => {
     const now = new Date(2026, 11, 17, 21, 5).getTime();
     expect(clockText(new Date(2026, 11, 17, 20, 41).getTime(), now)).toBe('20:41');
     expect(clockText(new Date(2026, 11, 16, 20, 41).getTime(), now)).toBe('16.12');
+  });
+});
+
+describe('justAdded (275)', () => {
+  const list = (campaignId: string | null, id = 'c1') => [{ id, campaignId }];
+  const server = (l: ReturnType<typeof list>) => ({ list: l, fromCache: false });
+
+  it('ON-01, ON-05: a new campaign or another one counts; the same one and leaving do not', () => {
+    expect(justAdded(server(list(null)), list('k1'))).toBe(true);
+    expect(justAdded(server(list('k1')), list('k2'))).toBe(true);
+    expect(justAdded(server(list('k1')), list('k1'))).toBe(false);
+    expect(justAdded(server(list('k1')), list(null))).toBe(false);
+  });
+
+  it('ON-06: the first list, and characters the cache of a new device did not know, are not new', () => {
+    expect(justAdded(null, list('k1'))).toBe(false);
+    expect(justAdded({ list: [], fromCache: true }, list('k1'))).toBe(false);
+    expect(justAdded(server([]), list('k1'))).toBe(true);
   });
 });

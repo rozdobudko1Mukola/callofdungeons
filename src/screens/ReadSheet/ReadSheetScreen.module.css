@@ -56,6 +56,6 @@
 
 .inDrawer > main,
 .inDrawer > div,
-.inDrawer [role='tablist'] {
+.inDrawer [data-tab-row] {
   padding-inline: 0;
 }

@@ -1,5 +1,6 @@
 import './styles/fonts';
 import './styles/global.css';
+import { loadChunk } from './app/loadChunk';
 import { finishForgetting } from './data/deviceKeys';
 import { hideLanding, isLandingShown, showLanding } from './landing/show';
 
@@ -9,4 +10,4 @@ finishForgetting();
 // it alone knows whether the person has signed in here.
 if (isLandingShown()) showLanding();
 else hideLanding();
-void import('./app/start');
+void loadChunk('start', () => import('./app/start'));

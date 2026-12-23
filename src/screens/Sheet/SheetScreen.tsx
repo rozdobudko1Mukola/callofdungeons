@@ -840,7 +840,7 @@ function Settings({
     return (
       <SystemSettingsSheet
         title={target.keys.map((k) => SYSTEM_TITLES[k]).join(' · ')}
-        typeName={tiles ? t.typeNames.tiles : t.blockTypes[first?.type ?? 'list']}
+        typeName={tiles ? t.tilesType : t.blockTypes[first?.type ?? 'list']}
         mode={first?.mode ?? (tiles ? 'static' : 'dynamic')}
         onClose={() => onClose()}
       />
