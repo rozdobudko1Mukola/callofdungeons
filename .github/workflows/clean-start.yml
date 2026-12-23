@@ -1,0 +1,49 @@
+# Clean start (0.10, decision 258; docs/spec/tech.md, «Чистий старт»): deletes
+# every account, then all data of the LIVE project. Nothing can be restored.
+# Only the owner runs it, by hand, once; then a separate PR removes this file
+# and scripts/clean-start.mjs. It must never get another trigger.
+#
+# The service account needs, only for this time, two roles:
+#   accounts — Firebase Authentication Admin (roles/firebaseauth.admin)
+#   data     — Cloud Datastore User (roles/datastore.user)
+name: Чистий старт (видаляє все)
+# scripts/clean-start.mjs finds the last «accounts» run by this name.
+run-name: 'Чистий старт: ${{ inputs.step }}'
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: 'Крок: спершу accounts (акаунти), щонайменше через 70 хвилин data (дані)'
+        type: choice
+        required: true
+        options: [accounts, data]
+      confirm:
+        description: 'Це назавжди. Щоб підтвердити, введіть: ВИДАЛИТИ ВСЕ'
+        type: string
+        required: true
+permissions:
+  contents: read
+  # To read when «accounts» last ended.
+  actions: read
+concurrency:
+  group: clean-start
+  cancel-in-progress: false
+jobs:
+  clean:
+    name: Видалити
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # Inputs go through variables, never into the command itself.
+      - name: Видалити
+        env:
+          STEP: ${{ inputs.step }}
+          CONFIRM: ${{ inputs.confirm }}
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CALLOFDUNGEONS }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/clean-start.mjs
