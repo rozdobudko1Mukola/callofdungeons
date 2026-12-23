@@ -26,7 +26,7 @@ UI names and glossary terms stay in Ukrainian in quotes («Стани», «Ви�
 - **Test control (16.12.2026):** with "allow everything for signed-in users" rules all the deny checks fail, so the tests do catch extra permissions.
 - **R-MEM-05, R-CHR-12:** the master's query by `campaignId` passes although the rule reads the campaign via `get()`; no copy of `masterUid` is needed.
 - **R-USR-03, R-CHR-05:** Cyrillic length is counted in characters: 40 letters pass, 41 fail. The UI must count the same way (`data/risks.md`, 16).
-- No scenario exceeds 20 `get()`/`exists()` calls per batch; the largest batch is character replacement (R-REP-01).
+- The limit is 20 `get()`/`exists()` calls per batch. Character replacement (R-REP-01) fits. Two batches grow with the data and are denied above it: a card shown to more than 19 players (`data/risks.md`, 32) and a name change with more than 20 characters (34).
 
 What the app must do to pass the rules (batches, order, limits): `data/code-rules.md`.
 
@@ -148,7 +148,7 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - R-SUL-08 / after R-SUL-01 / bob deletes ch_bob with sheets and code; dave adds ch_bob to c2 / both succeed
 
 **Later versions**
-- R-FUT-01 / alice / write a note, log entry, bestiary creature / all denied (0.2: combat and applied states moved to R-CMB, R-APS)
+- R-FUT-01 / alice / write a log entry / denied (the log is postponed, decision 197)
 
 ### Combat (0.2)
 
@@ -201,6 +201,28 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - R-SET-04 / alice / `cardOrder` with a number inside / denied (a nested list such as `[['bob']]` cannot be tested: Firestore does not store nested arrays and the SDK rejects the write before the rules)
 - R-SET-05 / bob (player) / change `settings.cardOrder` / denied
 - R-SET-06 / alice / campaign created with only known `settings` keys (also restore from file) / allowed; with an extra key / denied
+
+### Master's bestiary (0.5, decisions 198, 199, 216)
+
+- R-BST-01 / alice / create, read, query, change and delete own creature / allowed
+- R-BST-02 / bob (player of c1) / read, query or write alice's bestiary / denied
+- R-BST-03 / carol, signed out / the same / denied
+- R-BST-04 / alice / no name; empty, spaces only, an edge space, 41 characters, a number; 40 characters; delete the name / success only for 40
+- R-BST-05 / alice / extra key; `hpMax` and `ac` as a string, −1, 1000, 7.5, null; 0 and 999 / denied; 0 and 999 allowed
+- R-BST-06 / alice / every text at its limit; one character more; a number, on update too / allowed; denied; denied
+- R-BST-06a / alice / `abilities`: six strings up to 12 characters; 13 characters, a number inside, 1 or 7 items, not a list / allowed; denied
+- R-BST-07 / alice / only the name and service fields; a service field of a wrong type or deleted / allowed; denied
+- R-BST-08 / alice / `examplesAdded: true`; `false`, back to `false`, delete the field / allowed; denied
+- R-BST-09 / alice; bob / `examplesAdded: "yes"`; bob writes it for alice; alice changes her name with and without the field / denied; denied; allowed
+
+### Speed (0.5, decision 210)
+
+- R-SPD-01 / bob, a sheet without speed / change HP / allowed
+- R-SPD-02 / bob / add speed 7.5, 0, 999, null to the sheet and the summary / allowed
+- R-SPD-03 / bob / «9», −1, 1000, true; no `value`; an extra key in `data` / denied, in the summary too
+- R-SPD-04 / bob / an unknown key in `system`; speed instead of AC / denied
+- R-SPD-05 / bob / a dynamic block with a lock; an unknown mode; change the mode of the existing one / denied
+- R-SPD-06 / alice; eve / read and write bob's speed / alice only reads; eve nothing
 
 ### Session notes (0.6, decisions 226–228)
 
