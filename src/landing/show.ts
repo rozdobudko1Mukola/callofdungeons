@@ -2,6 +2,7 @@
 // index.html) or the app (#root). index.html decides before the first paint;
 // from then on the app does (app/HomeRoute.tsx).
 
+import { loadChunk } from '../app/loadChunk';
 import { uk } from '../strings/uk';
 
 const page = document.documentElement;
@@ -16,7 +17,7 @@ export function showLanding() {
   if (wanted) return;
   wanted = true;
   // Its own chunk: the app never waits for it, and it never waits for the app.
-  void import('./mount').then(({ mountLanding }) => {
+  void loadChunk('landing', () => import('./mount')).then(({ mountLanding }) => {
     if (!wanted || unmount) return;
     unmount = mountLanding();
     page.dataset.landing = '';
