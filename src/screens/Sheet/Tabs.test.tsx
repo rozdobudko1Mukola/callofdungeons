@@ -157,6 +157,14 @@ describe('own tabs in «Збірка»', () => {
     expect(screen.getByRole('region', { name: 'Таємне' })).toBeInTheDocument();
   });
 
+  it('AX-01 / a tab of your own is open, «Збірка» / read the row / only tabs inside the tablist, ⋯ right after it', async () => {
+    open();
+    await openTab('Навички');
+    const list = screen.getByRole('tablist');
+    expect([...list.children].map((e) => e.getAttribute('role'))).toEqual([...list.children].map(() => 'tab'));
+    expect(list.nextElementSibling).toContainElement(screen.getByRole('button', { name: 'Дії: Навички' }));
+  });
+
   it('TB-05, TB-21 / «Основна», another tab, «Гра» / look for ⋯ and «+» / ⋯ only next to the open tab, never for «Основна»; «Гра» has neither', async () => {
     open();
     const menus = () => 

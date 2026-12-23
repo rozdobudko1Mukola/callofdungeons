@@ -266,21 +266,36 @@ test('LP-20: the keyboard: the demos work with Tab and Enter, a moved block keep
   await expect(part(page, 'Лишіть те, чим граєте').getByRole('region').first()).toHaveAccessibleName('Запаси');
 });
 
-test('LP-19: the gate goes up with native scrolling and stays; «Зменшити рух»: no animation, everything is there', async ({ page }) => {
+test('LP-19, LG-01, LG-02, LG-03: the gate follows native scrolling both ways; «Зменшити рух»: open all the time', async ({ page }) => {
   await page.goto('/');
   const bars = page.getByTestId('gate-bars');
   const lift = () => bars.evaluate((g) => -new DOMMatrix(getComputedStyle(g).transform).f);
+  const scroll = (y: number) => page.evaluate((to) => window.scrollTo(0, to), y);
   await expect.poll(lift).toBeCloseTo(120, 0);
-  await page.mouse.move(200, 300);
-  await page.evaluate(() => window.scrollTo(0, 300));
-  await expect.poll(lift).toBeGreaterThan(300);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForTimeout(100);
-  expect(await lift()).toBeGreaterThan(300);
+  for (let i = 0; i < 2; i++) {
+    await scroll(300);
+    await expect.poll(lift).toBeCloseTo(400, 0);
+    await scroll(100);
+    await expect.poll(lift).toBeCloseTo(230, 0);
+    await scroll(0);
+    await expect.poll(lift).toBeCloseTo(120, 0);
+  }
+
+  // LG-02: opened in the middle.
+  await page.goto('about:blank');
+  await page.goto('/#start');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+  await expect.poll(lift).toBeCloseTo(400, 0);
+  await scroll(0);
+  await expect.poll(lift).toBeCloseTo(120, 0);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await expect(heading(page)).toBeVisible();
+  await expect(bars).toBeHidden();
+  await scroll(600);
+  await expect(bars).toBeHidden();
+  await scroll(0);
   await expect(bars).toBeHidden();
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   for (const name of ['Оберіть героя', 'Лишіть те, чим граєте', 'То чий зараз хід?', 'А як він виглядає?', 'Знайомо?', 'Як почати']) {

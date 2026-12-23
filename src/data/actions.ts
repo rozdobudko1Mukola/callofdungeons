@@ -2,6 +2,7 @@
 // replace this module (src/test/setup.ts).
 
 import { db } from './firebase';
+import { beat } from './presence';
 import { deleteCreature, saveCreature } from './batches/bestiary';
 import { createCampaign, createCampaignFromBackup, deleteCampaign, updateCampaign, updateCardOrder, updateConditionList } from './batches/campaign';
 import { addCharacter, lookupCode, removePlayer, unlinkFromDeletedCampaign } from './batches/players';
@@ -41,6 +42,8 @@ const bind =
     (fn as unknown as (...a: unknown[]) => ReturnType<F>)(db, ...rest);
 
 export const actions = {
+  /** «Онлайн» at once (275), with the same conditions as the beat of every minute. */
+  sayOnline: bind(beat),
   createCampaign: bind(createCampaign),
   createCampaignFromBackup: bind(createCampaignFromBackup),
   updateCampaign: bind(updateCampaign),

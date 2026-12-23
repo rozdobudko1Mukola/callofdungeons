@@ -3,10 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { BottomSheet } from '../components/BottomSheet/BottomSheet';
 import { Button } from '../components/Button/Button';
+import { actions } from '../data/actions';
 import { useCampaign, useMyCharacters } from '../data/hooks';
 import { maybeDeleted, trySelfUnlink } from '../data/selfUnlink';
 import { useOnline } from '../data/useOnline';
+import { justAdded } from '../domain/presence';
 import { diffLinked, withCampaignName, type Linked, type UnlinkNotice } from '../domain/unlink';
+import type { Character } from '../domain/types';
 import type { UnlinkedState } from '../screens/Characters/CharactersScreen';
 import { uk } from '../strings/uk';
 import { paths } from './paths';
@@ -57,6 +60,16 @@ export function UnlinkNotices({ uid }: { uid: string }) {
       setQueue(all);
     }
   }, [characters, linkedKey, queueKey]);
+
+  // «Онлайн» at once when the master adds a character (275). Here, because this
+  // component already listens to the own characters on every screen.
+  const seen = useRef<{ list: Character[]; fromCache: boolean } | null>(null);
+  useEffect(() => {
+    if (characters.status !== 'ready') return;
+    const added = justAdded(seen.current, characters.data);
+    seen.current = { list: characters.data, fromCache: characters.fromCache };
+    if (added) void actions.sayOnline(uid);
+  }, [characters, uid]);
 
   const rememberName = useCallback(
     (campaignId: string, name: string) => {

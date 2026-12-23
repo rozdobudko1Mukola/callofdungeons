@@ -30,7 +30,6 @@ export function HitPoints({ hp }: Props) {
     return (
       <BuildFrame
         title={uk.sheet.hp}
-        typeName={uk.sheet.typeNames.hp}
         onMove={() => openMove({ kind: 'system', keys: ['hp'] })}
         onSettings={() => openSettings({ kind: 'system', keys: ['hp'] })}
       >

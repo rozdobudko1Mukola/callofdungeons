@@ -63,10 +63,9 @@ afterEach(() => {
 });
 
 describe('BuildBlock: ⚙ and × (схема 25)', () => {
-  it('BLD-1 / new sheet / «Збірка» / regular blocks have ⚙ and ×, type and mode in words; «Гра» has neither', async () => {
+  it('BLD-1 / new sheet / «Збірка» / regular blocks have ⚙ and ×; «Гра» has neither', async () => {
     open();
     const abil = region('Характеристики');
-    expect(abil).toHaveTextContent('сітка · статичний');
     expect(within(abil).getByRole('button', { name: 'Налаштування блока «Характеристики»' })).toBeInTheDocument();
     expect(within(abil).getByRole('button', { name: 'Видалити блок «Характеристики»' })).toBeInTheDocument();
     // System blocks: ⚙ only.
@@ -75,6 +74,24 @@ describe('BuildBlock: ⚙ and × (схема 25)', () => {
     expect(within(region('Стани')).getByRole('button', { name: 'Налаштування блока «Стани»' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Гра' }));
     expect(screen.queryByRole('button', { name: /Налаштування блока|Видалити блок/ })).not.toBeInTheDocument();
+  });
+
+  it('BN-04 / regular and system blocks / «Збірка» / no type and no lock in the head; the type and the mode in ⚙; the lock in «Гра»', async () => {
+    open();
+    const LOCK = 'Статичний: у грі не змінюється';
+    const abil = region('Характеристики');
+    expect(within(abil).getByRole('heading')).toHaveTextContent(/^Характеристики$/);
+    expect(screen.queryByRole('img', { name: LOCK })).not.toBeInTheDocument();
+    const hp = region('ХП');
+    expect(within(hp).getByRole('heading')).toHaveTextContent(/^ХП$/);
+    for (const text of [/ · (статичний|динамічний)/, 'ресурс ±', 'числа']) expect(screen.queryByText(text)).not.toBeInTheDocument();
+    await userEvent.click(within(abil).getByRole('button', { name: 'Налаштування блока «Характеристики»' }));
+    const dialog = screen.getByRole('dialog', { name: 'Характеристики' });
+    expect(dialog).toHaveTextContent('Тип: сітка');
+    expect(within(dialog).getByRole('button', { name: 'Статичний' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Готово' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Гра' }));
+    expect(within(region('Характеристики')).getByRole('img', { name: LOCK })).toBeInTheDocument();
   });
 
   it('BLD-2 / «Характеристики» / ⚙, rename / title trimmed and written once; empty keeps the old title with an error; 31st character not typed', async () => {

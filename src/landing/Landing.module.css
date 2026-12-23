@@ -525,11 +525,11 @@ a.main,
   padding-bottom: var(--space-6);
   color: var(--ink-muted);
   font: var(--text-caption);
+  text-align: center;
   overflow-wrap: anywhere;
 }
 
 .footer p:first-child {
-  max-width: 100ch;
   padding-top: var(--space-4);
   border-top: 1px solid var(--line);
 }

@@ -180,6 +180,7 @@
   align-items: center;
   gap: var(--icon-gap);
   width: 100%;
+  min-width: var(--tap-min); /* a short name: «ІНТ» */
   min-height: var(--tap-min);
   padding: 0;
   border: 0;
@@ -830,24 +831,18 @@ button.mark {
 }
 
 .buildName {
-  display: flex;
   flex: 1;
-  align-items: baseline;
-  gap: 6px;
   min-width: 0;
   font: var(--text-heading);
 }
 
-.buildName b {
+/* Up to two lines, then an ellipsis (273); a word longer than the line breaks. */
+.buildNameText {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.buildType {
-  flex: none;
-  font: var(--text-caption);
-  color: var(--ink-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 .fields3 {
@@ -913,12 +908,28 @@ button.mark {
   color: var(--danger);
 }
 
-
+/* The mark in the head: hidden from the master. */
 .buildTags {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-bottom: var(--space-2);
+  flex: none;
+  margin-left: var(--space-2);
+}
+
+.buildBlock {
+  container-type: inline-size;
+}
+
+/* A narrow column of a tablet: the room around the name is smaller, so that it fits.
+   Between the buttons it stays (169). */
+@container (max-width: 310px) {
+  .buildHead .grip {
+    margin-left: calc(var(--space-3) * -1);
+  }
+
+  .buildHead .buildName + button,
+  .buildHead .buildTags + button {
+    margin-left: 0;
+  }
 }
 
 .collapsedEnd {

@@ -3,11 +3,6 @@
 // each screen replaces them with the texts from its canvas when it is built.
 export const uk = {
   appName: 'Поклик Підземелля',
-  stub: {
-    // Temporary text for empty screens of the skeleton (not in the spec).
-    inProgress: 'Екран у розробці',
-    scheme: (id: string) => `Схема ${id}`,
-  },
   screens: {
     login: 'Вхід',
     campaigns: 'Кампанії',
@@ -120,7 +115,7 @@ export const uk = {
     howLink: 'Як почати',
     heroes: {
       title: 'Оберіть героя',
-      text: 'Ще не маєте персонажа? Візьміть когось із цих чотирьох. Лист уже заповнений, можна сідати грати.',
+      text: 'Ще не маєте персонажа? Візьміть когось із цих чотирьох. Лист уже заповнений: грайте одразу або змініть у ньому що завгодно й зробіть героя своїм.',
       group: 'Готові персонажі',
       about: (className: string, level: number, race: string) => `${className} рів. ${level} · ${race}`,
       hp: 'ХП',
@@ -763,7 +758,6 @@ export const uk = {
     back: 'До налаштувань',
     loadingLabel: 'Завантаження станів',
     add: '+ Додати стан',
-    addLabel: 'Додати стан',
     limit: 'Не більше 30 станів',
     emptyTitle: 'Станів ще немає',
     emptyText: 'Додайте стани, які накладатимете гравцям',
@@ -835,7 +829,7 @@ export const uk = {
     done: 'Готово',
     hideAll: 'Сховати від усіх',
     pickOne: 'Виберіть хоча б одного гравця',
-    noPlayers: 'У кампанії ще немає гравців. Додайте їх у «Кампанія» → «Гравці кампанії».',
+    noPlayers: 'У кампанії ще немає гравців. Додайте їх у «Кампанія» → «Гравці».',
     failed: 'Не вдалося зберегти, кому показано. Спробуйте ще раз', // not in spec
     unknown: 'Не вдалося завантажити, кому показано картку.', // not in spec
     unknownOffline: "Показати гравцям можна буде, коли з'явиться мережа: на цьому пристрої ще немає списку, кому показано.", // not in spec
@@ -1062,7 +1056,7 @@ export const uk = {
     systemNote: 'Системний блок: видно майстру завжди, назву й видалення заблоковано',
     hpFields: { current: 'поточні', max: 'макс.', temp: 'тимчасові' },
     tileFields: { ac: 'КЗ', initiativeBonus: 'бонус ініц.', passivePerception: 'пас. уваж.' },
-    typeNames: { hp: 'ресурс ±', tiles: 'числа' },
+    tilesType: 'числа',
     // Block tags (DESIGN_SYSTEM Block).
     // Header marks are icons only (decision 107): screen reader and desktop tooltip.
     tagVisible: 'Видно майстру',
@@ -1144,7 +1138,6 @@ export const uk = {
       weapons: 'зброя',
     },
     modeWords: { static: 'статичний', dynamic: 'динамічний' },
-    buildType: (type: string, mode: string) => `${type} · ${mode}`,
     settingsLabel: (title: string) => `Налаштування блока «${title}»`,
     deleteLabel: (title: string) => `Видалити блок «${title}»`,
     typeLine: (type: string) => `Тип: ${type}`,
