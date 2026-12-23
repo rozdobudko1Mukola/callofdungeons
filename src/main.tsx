@@ -1,17 +1,12 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
 import './styles/fonts';
 import './styles/global.css';
-import App from './app/App';
 import { finishForgetting } from './data/deviceKeys';
+import { hideLanding, isLandingShown, showLanding } from './landing/show';
 
 finishForgetting();
 
-const root = document.getElementById('root');
-if (!root) throw new Error('Root element #root not found');
-
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The landing and the app are separate chunks (0.10). The app loads at `/` too:
+// it alone knows whether the person has signed in here.
+if (isLandingShown()) showLanding();
+else hideLanding();
+void import('./app/start');

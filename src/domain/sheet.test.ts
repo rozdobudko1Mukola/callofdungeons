@@ -63,17 +63,19 @@ describe('starting sheet (spec розд. 3, схема 31)', () => {
     });
   });
 
-  it('SHEET-6 (v30): «Навички»: 5 headers and 18 rows in the spec order, all ○, numbers empty', () => {
+  it('SHEET-6, SAV-01 (269): «Навички й рятунки»: 6 headers and 24 rows in the spec order, the save first, all ○, numbers empty', () => {
     const block = Object.values(newPublicSheet().tabs[SKILLS_TAB]!.blocks)[0]!;
-    expect(block).toMatchObject({ type: 'list', title: 'Навички', order: 0, mode: 'static', locked: false });
+    expect(block).toMatchObject({ type: 'list', title: 'Навички й рятунки', order: 0, mode: 'static', locked: false });
     const items = (block.data as { items: { kind: string; name: string; mark?: string; value?: string }[] }).items;
     expect(items.map((i) => (i.kind === 'header' ? `# ${i.name}` : i.name))).toEqual([
-      '# СИЛ', 'Атлетика',
-      '# СПР', 'Акробатика', 'Скритність', 'Спритність рук',
-      '# ІНТ', 'Аналіз', 'Історія', 'Магія', 'Природа', 'Релігія',
-      '# МУД', 'Виживання', 'Догляд за тваринами', 'Медицина', 'Проникливість', 'Уважність',
-      '# ХАР', 'Виступ', 'Залякування', 'Обман', 'Переконання',
+      '# СИЛ', 'РЯТУНОК СИЛ', 'Атлетика',
+      '# СПР', 'РЯТУНОК СПР', 'Акробатика', 'Скритність', 'Спритність рук',
+      '# СТА', 'РЯТУНОК СТА',
+      '# ІНТ', 'РЯТУНОК ІНТ', 'Аналіз', 'Історія', 'Магія', 'Природа', 'Релігія',
+      '# МУД', 'РЯТУНОК МУД', 'Виживання', 'Догляд за тваринами', 'Медицина', 'Проникливість', 'Уважність',
+      '# ХАР', 'РЯТУНОК ХАР', 'Виступ', 'Залякування', 'Обман', 'Переконання',
     ]);
+    expect(items.filter((i) => i.kind === 'row')).toHaveLength(24);
     for (const i of items) {
       if (i.kind === 'row') expect(i).toEqual({ kind: 'row', mark: 'none', name: i.name, value: '' });
       else expect(Object.keys(i).sort()).toEqual(['kind', 'name']);

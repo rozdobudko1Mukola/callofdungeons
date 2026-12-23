@@ -40,7 +40,9 @@ describe('4 «Налаштування кампанії»', () => {
       'aria-pressed',
       'true',
     );
-    expect(within(screen.getByRole('group', { name: 'Вага' })).getByRole('button', { name: 'кг' })).toHaveAttribute('aria-pressed', 'true');
+    // WU-01 (271): no weight unit until the weight of things does something.
+    expect(screen.queryByText('Вага')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'фунти' })).not.toBeInTheDocument();
     expect(screen.getByText('Змінюється лише підпис у листах, числа не перераховуються')).toBeInTheDocument();
     expect(screen.getByText('Персонажі лишаться в гравців у меню «Персонажі»')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Небезпечна зона' })).not.toBeInTheDocument();
@@ -101,12 +103,9 @@ describe('4 «Налаштування кампанії»', () => {
     setup();
     renderApp(signedIn(), ['/campaigns/k1/settings']);
     await userEvent.click(screen.getByRole('button', { name: 'метри' }));
-    await userEvent.click(screen.getByRole('button', { name: 'кг' }));
     expect(actions.updateCampaign).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'фути' }));
     expect(actions.updateCampaign).toHaveBeenCalledWith('k1', { distanceUnit: 'ft' });
-    await userEvent.click(screen.getByRole('button', { name: 'фунти' }));
-    expect(actions.updateCampaign).toHaveBeenCalledWith('k1', { weightUnit: 'lb' });
   });
 
   it('SET-6 (0.3): the row «Стани» shows the count and opens the list; no «Назви характеристик» row', async () => {

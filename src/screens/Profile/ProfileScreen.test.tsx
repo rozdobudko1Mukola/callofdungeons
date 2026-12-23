@@ -75,7 +75,7 @@ describe('22 «Профіль»', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Джерела' }));
     const sheet = screen.getByRole('dialog', { name: 'Джерела' });
     expect(within(sheet).getByText(EXAMPLES_SOURCE)).toBeInTheDocument();
-    expect(within(sheet).getByText(`Приклади істот і заклять. ${EXAMPLES_CHANGES}`)).toBeInTheDocument();
+    expect(within(sheet).getByText(`Приклади істот і заклять, готові персонажі. ${EXAMPLES_CHANGES}`)).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole('button', { name: 'Закрити' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
@@ -107,10 +107,10 @@ describe('22 «Профіль»', () => {
     expect(auth.signOutAndForget).toHaveBeenCalledTimes(1);
   });
 
-  it('PRF-8: a failed sign-out keeps the sheet with an error; the email-link method is named', async () => {
+  it('PRF-8: a failed sign-out keeps the sheet with an error; the password method is named', async () => {
     auth.signOutAndForget.mockRejectedValue(new Error('x'));
     open('email');
-    expect(screen.getByText('Спосіб входу').nextSibling).toHaveTextContent('Посилання на пошту');
+    expect(screen.getByText('Спосіб входу').nextSibling).toHaveTextContent('Пошта й пароль');
     await userEvent.click(screen.getByRole('button', { name: 'Вийти' }));
     const dialog = await screen.findByRole('dialog', { name: 'Вийти з акаунта?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Вийти' }));

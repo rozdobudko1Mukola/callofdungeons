@@ -59,6 +59,7 @@ import {
 } from '../../domain/weapons';
 import { useFlip } from '../../app/useFlip';
 import { uk } from '../../strings/uk';
+import type { TakenState } from '../ReadyCharacters/ReadyCharactersScreen';
 import { CharacterDataSheet } from './CharacterData';
 import { BlockSettingsSheet, SystemSettingsSheet } from './BlockSettings';
 import { MoveSheet } from './MoveSheet';
@@ -254,6 +255,16 @@ function LoadedSheet({ character, characterPending, pub, priv, privKnown, strip,
   const [editingData, setEditingData] = useState(false);
   const inCampaign = character.campaignId !== null;
   // The player's bestiary (0.9): the dot on ≡, own creatures for the copy and the deletion.
+  // From «Готові персонажі» (0.10): the notice once, not again after a reload or «Назад».
+  const location = useLocation();
+  const [taken] = useState(() => (location.state as TakenState | null)?.taken === true);
+  const showNotice = notice.show;
+  useEffect(() => {
+    if (!taken) return;
+    showNotice(uk.ready.taken);
+    navigate(location.pathname, { replace: true, state: null });
+    // oxlint-disable-next-line react/exhaustive-deps -- Once per arrival.
+  }, [taken]);
   const bestiary = usePlayerBestiary(character, characterPending);
   const ownCreatures = bestiary.own;
   const newCard = useHasNewCard(character.id, bestiary.shared);

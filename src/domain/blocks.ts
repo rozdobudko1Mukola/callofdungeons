@@ -6,6 +6,7 @@ import { spellsOf } from './spells';
 import { weaponsOf } from './weapons';
 import { LIST_LIMITS } from './fields';
 import { COMBAT_TAB, COMBAT_TAB_TITLE } from './sheet';
+import { charLength } from './text';
 import type { Block, BlockType, Column, ConditionsData, PrivateSheet, PublicSheet, SystemBlocks, Tab } from './types';
 
 type Data = Record<string, unknown>;
@@ -126,6 +127,18 @@ export function gridData(d: unknown): GridData {
         })
       : [],
   };
+}
+
+/**
+ * «Сітка» in «Гра» and on the master's screen (0.10, decision 270): 4–6 cells
+ * with short texts stand in one row, anything else goes 3 per row.
+ */
+export function gridInOneRow(cells: readonly GridCell[]): boolean {
+  return (
+    cells.length >= 4 &&
+    cells.length <= 6 &&
+    cells.every((c) => charLength(c.name) <= 4 && charLength(c.value) <= 3 && charLength(c.note) <= 4)
+  );
 }
 
 export function textData(d: unknown): TextData {

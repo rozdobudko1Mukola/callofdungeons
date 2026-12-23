@@ -1,5 +1,5 @@
 import { TriangleAlert } from 'lucide-react';
-import { forwardRef, useId, type InputHTMLAttributes } from 'react';
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import { charLength, limitChars } from '../../domain/text';
 import styles from './Field.module.css';
 
@@ -17,11 +17,13 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value' | 
   hint?: string;
   /** Extra class of the input (the large code field, схема 30). */
   inputClassName?: string;
+  /** A 44 px button inside the field on the right («Показати пароль»). */
+  trailing?: ReactNode;
 };
 
 /** Text field from DESIGN_SYSTEM розд. 6 (Field). */
 export const Field = forwardRef<HTMLInputElement, Props>(function Field(
-  { label, value, onValueChange, error, maxChars, counterFrom, hint, inputClassName, id, required, ...rest },
+  { label, value, onValueChange, error, maxChars, counterFrom, hint, inputClassName, trailing, id, required, ...rest },
   ref,
 ) {
   const autoId = useId();
@@ -31,6 +33,20 @@ export const Field = forwardRef<HTMLInputElement, Props>(function Field(
   const length = charLength(value);
   const showCounter = maxChars !== undefined && length >= (counterFrom ?? maxChars - 5);
   const describedBy = [rest['aria-describedby'], error ? errorId : hint ? hintId : null].filter(Boolean).join(' ');
+
+  const input = (
+    <input
+      ref={ref}
+      id={inputId}
+      className={`${styles.input} ${error ? styles.invalid : ''} ${inputClassName ?? ''}`}
+      value={value}
+      onChange={(e) => onValueChange(maxChars ? limitChars(e.target.value, maxChars) : e.target.value)}
+      aria-invalid={error ? true : undefined}
+      aria-required={required || undefined}
+      {...rest}
+      aria-describedby={describedBy || undefined}
+    />
+  );
 
   return (
     <div className={styles.field}>
@@ -44,17 +60,14 @@ export const Field = forwardRef<HTMLInputElement, Props>(function Field(
           )}
         </label>
       )}
-      <input
-        ref={ref}
-        id={inputId}
-        className={`${styles.input} ${error ? styles.invalid : ''} ${inputClassName ?? ''}`}
-        value={value}
-        onChange={(e) => onValueChange(maxChars ? limitChars(e.target.value, maxChars) : e.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-required={required || undefined}
-        {...rest}
-        aria-describedby={describedBy || undefined}
-      />
+      {trailing ? (
+        <div className={styles.withTrailing}>
+          {input}
+          {trailing}
+        </div>
+      ) : (
+        input
+      )}
       {hint && !error && (
         <p id={hintId} className={styles.hint}>
           {hint}

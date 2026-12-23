@@ -2,6 +2,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { landing } from './vite/landing';
 
 // Theme colors repeat tokens `bg` (DESIGN_SYSTEM розд. 3): the manifest
 // cannot read CSS variables.
@@ -10,6 +11,7 @@ const BG = '#14110e';
 export default defineConfig({
   plugins: [
     react(),
+    landing(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon-180.png'],
@@ -38,6 +40,8 @@ export default defineConfig({
       workbox: {
         // App shell incl. bundled fonts, so the app starts offline.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The picture for messengers is never shown by the app.
+        globIgnores: ['preview.png'],
         navigateFallback: '/index.html',
       },
     }),

@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Browser, type Page } from '@
 import { readFile } from 'node:fs/promises';
 import { newPublicSheet } from '../src/domain/sheet';
 import { longestSpell, spell, spellsBlock } from '../src/test/spells';
-import { openSignInLink, readDoc, signInLink, signUp, uniqueCode, uniqueId, waitForServiceWorker, writeDoc } from './emulator';
+import { readDoc, signIn, signUp, uniqueCode, uniqueId, waitForServiceWorker, writeDoc } from './emulator';
 
 // 0.7 «Закляття» (tasks/0.7-spells.md, spec/spells.md, decisions 234, 235, 237).
 
@@ -47,15 +47,10 @@ async function stored(request: APIRequestContext, id: string) {
 }
 
 /** The same account on a second device. */
-async function secondDevice(browser: Browser, request: APIRequestContext, baseURL: string, email: string, path: string) {
+async function secondDevice(browser: Browser, baseURL: string, email: string, path: string) {
   const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
-  await page.goto('/login');
-  await page.getByLabel('Пошта').fill(email);
-  await page.getByRole('button', { name: 'Надіслати посилання для входу' }).click();
-  await page.getByRole('heading', { level: 1, name: 'Перевірте пошту' }).waitFor();
-  await openSignInLink(page, await signInLink(request, baseURL, email));
-  await page.waitForURL(/\/characters$/);
+  await signIn(page, email);
   await page.goto(path);
   return { context, page };
 }
@@ -110,7 +105,7 @@ test('SP-13, SP-14, SP-20: two devices offline change different spells; a spell 
   await addSpell(page, 'Аура');
   await addSpell(page, 'Буря');
   await expect.poll(() => stored(request, id).catch(() => [])).toEqual(['Аура', 'Буря']);
-  const b = await secondDevice(browser, request, baseURL!, email, `/characters/${id}`);
+  const b = await secondDevice(browser, baseURL!, email, `/characters/${id}`);
   await openSpells(b.page);
   await expect(row(b.page, 'Буря')).toBeVisible();
 

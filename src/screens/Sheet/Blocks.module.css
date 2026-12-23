@@ -592,6 +592,21 @@
   text-align: center;
 }
 
+/* 4–6 short cells in one row (270): no frames, so six fit a 320 px column. */
+.gridRow {
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  gap: 2px;
+}
+
+.gridRow li {
+  min-width: 0;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+}
+
 /* Spell slots */
 .slotsRow {
   display: flex;

@@ -1,0 +1,125 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import indexHtml from '../../index.html?raw';
+import { SIGNED_IN } from '../data/deviceKeys';
+import { DEMO_HEROES, FIGHT, GOBLIN, SHEET_ROWS, nextTurn } from './demoData';
+import { Landing } from './Landing';
+
+const part = (name: string) => within(screen.getByRole('region', { name }));
+
+describe('landing (0.10, spec/landing.md)', () => {
+  it('index.html looks for the same marker of a signed-in device', () => {
+    expect(indexHtml).toContain(`localStorage.getItem('${SIGNED_IN}')`);
+  });
+
+  it('LP-01: every «Увійти» is a plain link to the sign-in screen', () => {
+    render(<Landing />);
+    const links = screen.getAllByRole('link', { name: 'Увійти' });
+    expect(links).toHaveLength(3);
+    for (const link of links) expect(link).toHaveAttribute('href', '/login');
+  });
+
+  it('the numbers of the demos come from the approved data', () => {
+    expect(DEMO_HEROES.map((h) => [h.firstName, h.hpMax, h.tiles.map((x) => x.value).join(' ')])).toEqual([
+      ['Ратибор', 44, '19 +1 15 6 м'],
+      ['Дорнар', 43, '18 0 14 5 м'],
+      ['Аелірія', 27, '13 +3 14 6 м'],
+      ['Мірко', 38, '15 +4 15 5 м'],
+    ]);
+    expect(DEMO_HEROES[2]!.blocks).toEqual([
+      {
+        title: 'Закляття · 14',
+        rows: [
+          { name: 'Вогняний заряд', value: 'заговір' },
+          { name: 'Щит', value: '1 рівень' },
+          { name: 'Туманний крок', value: '2 рівень' },
+          { name: 'Вогняна куля', value: '3 рівень' },
+        ],
+      },
+      {
+        title: 'Слоти',
+        rows: [
+          { name: '1 рівень', value: '4 / 4' },
+          { name: '2 рівень', value: '3 / 3' },
+          { name: '3 рівень', value: '2 / 2' },
+        ],
+      },
+    ]);
+    expect(DEMO_HEROES[3]!.blocks[1]!.rows).toEqual([
+      { name: '◆ Скритність', value: '+10' },
+      { name: '● Спритність рук', value: '+7' },
+      { name: '● Уважність', value: '+5' },
+    ]);
+    expect(SHEET_ROWS.weapons).toEqual([
+      { name: 'Короткий лук', value: '+7 · 1к6+4' },
+      { name: 'Кинджал', value: '+7 · 1к4+4' },
+    ]);
+    expect(GOBLIN).toMatchObject({ name: 'Гоблін', about: 'маленький гуманоїд · КЗ 15 · ХП 7 · 6 м' });
+    expect(GOBLIN.abilities.map((a) => a.value)).toEqual(['−1', '+2', '0', '0', '−1', '−1']);
+  });
+
+  it('«Оберіть героя»: the choice, ХП inside 0…max, the link carries the hero', async () => {
+    render(<Landing />);
+    const p = part('Оберіть героя');
+    expect(p.getByRole('button', { name: 'Боєць' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(p.getByRole('button', { name: 'Плюс 1 ХП' }));
+    expect(p.getByText('44', { exact: true })).toBeInTheDocument();
+    await userEvent.click(p.getByRole('button', { name: 'Чарівниця' }));
+    expect(p.getByRole('heading', { name: "Аелірія Зоряне Полум'я" })).toBeInTheDocument();
+    expect(p.getByRole('link', { name: 'Увійти й узяти: Аелірія' })).toHaveAttribute('href', '/login?hero=aeliria');
+    await userEvent.click(p.getByRole('button', { name: 'Мінус 1 ХП' }));
+    expect(p.getByText('26', { exact: true })).toBeInTheDocument();
+  });
+
+  it('«Лишіть те, чим граєте»: remove, add, move up, count; empty', async () => {
+    render(<Landing />);
+    const p = part('Лишіть те, чим граєте');
+    const blocks = () => p.queryAllByRole('region').map((r) => r.getAttribute('aria-label'));
+    expect(blocks()).toEqual(['Закляття', 'Зброя', 'Запаси']);
+    await userEvent.click(p.getByRole('button', { name: 'Запаси: вище' }));
+    expect(blocks()).toEqual(['Закляття', 'Запаси', 'Зброя']);
+    expect(p.getByText('Запаси: місце 2 з 3')).toBeInTheDocument();
+    await userEvent.click(p.getByRole('button', { name: 'Стріли: менше' }));
+    expect(p.getByText('19')).toBeInTheDocument();
+    for (const name of ['Закляття', 'Зброя', 'Ресурс ±']) await userEvent.click(p.getByRole('button', { name }));
+    expect(p.getByText('Порожньо. Додайте блок кнопкою вище.')).toBeInTheDocument();
+    await userEvent.click(p.getByRole('button', { name: 'Текст' }));
+    expect(blocks()).toEqual(['Нотатки']);
+    expect(p.getByRole('button', { name: 'Нотатки: вище' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('LP-17: 0 ХП is skipped, the round grows after the last one', async () => {
+    render(<Landing />);
+    const p = part('То чий зараз хід?');
+    for (let i = 0; i < 7; i++) await userEvent.click(p.getByRole('button', { name: 'Гоблін 1: мінус 1 ХП' }));
+    expect(p.getByText('0 / 7')).toBeInTheDocument();
+    expect(p.getByText('Гоблін 1 упав. Черга його пропустить.')).toBeInTheDocument();
+    expect(p.getByRole('button', { name: 'Гоблін 1: мінус 1 ХП' })).toBeDisabled();
+    const next = p.getByRole('button', { name: 'Наступний хід' });
+    await userEvent.click(next);
+    expect(p.getByText('Хід: Аелірія.')).toBeInTheDocument();
+    for (let i = 0; i < 3; i++) await userEvent.click(next);
+    expect(p.getByText('Хід: Ратибор.')).toBeInTheDocument();
+    expect(p.getByRole('heading', { name: 'Раунд 1' })).toBeInTheDocument();
+    await userEvent.click(next);
+    expect(p.getByRole('heading', { name: 'Раунд 2' })).toBeInTheDocument();
+    expect(p.getAllByRole('listitem')[0]).toHaveTextContent('Мірко · хід');
+  });
+
+  it('nextTurn: nobody else stands: the same one goes again', () => {
+    const fighters = FIGHT.map((f, i) => ({ ...f, hp: i === 2 ? f.hp : 0 }));
+    expect(nextTurn({ fighters, turn: 2, round: 1 })).toMatchObject({ turn: 2, round: 2 });
+  });
+
+  it('«А як він виглядає?»: the card reaches the player without the note of the master', async () => {
+    render(<Landing />);
+    const player = within(part('А як він виглядає?').getByRole('region', { name: 'У гравця' }));
+    expect(player.getByText('Майстер ще нічого не показав')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Показати гравцям' }));
+    expect(player.getByRole('heading', { name: 'Гоблін' })).toBeInTheDocument();
+    expect(player.queryByText(/Нотатка майстра/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Сховати від усіх' }));
+    expect(player.getByText('Майстер ще нічого не показав')).toBeInTheDocument();
+  });
+});

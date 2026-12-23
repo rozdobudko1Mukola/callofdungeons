@@ -130,7 +130,7 @@ describe('26 «Лист для читання»', () => {
     expect(within(main).queryAllByRole('textbox')).toEqual([]);
 
     await userEvent.click(screen.getByRole('tab', { name: 'Навички' }));
-    const skills = region('Навички');
+    const skills = region('Навички й рятунки');
     expect(changeButtons(within(skills).queryAllByRole('button'))).toEqual([]);
     expect(within(skills).getByRole('img', { name: 'Акробатика: без володіння' })).toBeInTheDocument();
     // Static block: the dashed frame stays, the word «статичний» does not.

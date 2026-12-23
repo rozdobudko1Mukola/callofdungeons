@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-test('SMOKE-1: app opens (login for a new device) with manifest and fonts', async ({ page }) => {
+test('SMOKE-1: app opens (landing, then sign-in for a new device) with manifest and fonts', async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Лист персонажа, який ви складаєте самі' })).toBeVisible();
+  await page.getByRole('link', { name: 'Увійти', exact: true }).first().click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Поклик Підземелля' })).toBeVisible();
 

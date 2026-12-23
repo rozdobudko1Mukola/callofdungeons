@@ -35,7 +35,7 @@ async function newCharacter(page: Page, request: APIRequestContext, baseURL: str
 const scrollTo = (target: Locator) => expect(() => target.scrollIntoViewIfNeeded({ timeout: 1_000 })).toPass({ timeout: 10_000 });
 
 const settings = (page: Page) => page.getByRole('dialog', { name: 'Ресурс' });
-const skills = (page: Page) => page.getByRole('region', { name: 'Навички' });
+const skills = (page: Page) => page.getByRole('region', { name: 'Навички й рятунки' });
 const openMenu = async (page: Page, name: string) => {
   await page.getByRole('button', { name: `Дії: ${name}`, exact: true }).click();
   return page.getByRole('dialog', { name, exact: true });
@@ -151,8 +151,8 @@ test('RM-03, RM-05, RM-06, RM-16: offline rename, move, delete and «Повер�
   const value = (name: string) => skills(page).getByRole('textbox', { name: `${name}, число` });
   await value('Скритність').fill('+7');
   await value('Скритність').press('Enter');
-  await expect.poll(async () => (await storedRows(request, id, 'Навички'))?.some((r) => /^Скритність .*\+7$/.test(r))).toBe(true);
-  const before = (await storedRows(request, id, 'Навички'))!;
+  await expect.poll(async () => (await storedRows(request, id, 'Навички й рятунки'))?.some((r) => /^Скритність .*\+7$/.test(r))).toBe(true);
+  const before = (await storedRows(request, id, 'Навички й рятунки'))!;
   const at = before.findIndex((r) => r.startsWith('Скритність'));
 
   // Two moves in one open menu.
@@ -163,8 +163,8 @@ test('RM-03, RM-05, RM-06, RM-16: offline rename, move, delete and «Повер�
   await menu.getByRole('button', { name: 'Вище' }).click();
   await expect(menu.getByText(`Місце ${at - 1} з ${before.length}`)).toBeVisible();
   await closeMenu(page);
-  await expect.poll(async () => (await storedRows(request, id, 'Навички'))!.findIndex((r) => r.startsWith('Скритність'))).toBe(at - 2);
-  const moved = (await storedRows(request, id, 'Навички'))!;
+  await expect.poll(async () => (await storedRows(request, id, 'Навички й рятунки'))!.findIndex((r) => r.startsWith('Скритність'))).toBe(at - 2);
+  const moved = (await storedRows(request, id, 'Навички й рятунки'))!;
 
   await context.setOffline(true);
   await expect(page.getByText('Без мережі.').first()).toBeVisible();
@@ -190,7 +190,7 @@ test('RM-03, RM-05, RM-06, RM-16: offline rename, move, delete and «Повер�
     .filter((r) => !r.startsWith('Магія'))
     .map((r) => (r.startsWith('Аналіз') ? `${r.replace(/ \S*\d$/, '')} +3` : r.replace(/^Атлетика/, 'Сила рук')));
   await context.setOffline(false);
-  await expect.poll(() => storedRows(request, id, 'Навички'), { timeout: 20_000 }).toEqual(expected);
+  await expect.poll(() => storedRows(request, id, 'Навички й рятунки'), { timeout: 20_000 }).toEqual(expected);
   await page.reload();
   await page.getByRole('tab', { name: 'Навички' }).click();
   await expect(skills(page).getByRole('button', { name: 'Дії: Сила рук' })).toBeVisible();

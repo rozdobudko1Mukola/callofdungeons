@@ -1,0 +1,110 @@
+/* Drawings of the landing. Stroke widths are in the units of each drawing. */
+.logo {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.keystone {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.fire {
+  fill: var(--accent);
+}
+
+.stone {
+  fill: var(--line-strong);
+}
+
+.brick {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+/* A mask: white is seen, transparent is not. */
+.maskEdge {
+  stop-color: white;
+  stop-opacity: 0.7;
+}
+
+.maskNone {
+  stop-color: white;
+  stop-opacity: 0;
+}
+
+.gate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.wall {
+  fill: var(--surface);
+}
+
+.stopWallTop {
+  stop-color: var(--land-top);
+  stop-opacity: 0.2;
+}
+
+.stopWall {
+  stop-color: var(--land-top);
+}
+
+.stopFire {
+  stop-color: var(--land-fire);
+}
+
+.stopDark {
+  stop-color: var(--land-dark);
+}
+
+.stopLight {
+  stop-color: var(--accent);
+  stop-opacity: 0.34;
+}
+
+.stopNone {
+  stop-color: var(--accent);
+  stop-opacity: 0;
+}
+
+.stairs {
+  fill: var(--bg);
+}
+
+.stairEdges {
+  stroke: var(--land-step);
+  stroke-width: 2;
+}
+
+.bars {
+  stroke: var(--line-strong);
+  stroke-width: 9;
+  stroke-linecap: round;
+  /* LIFT_START in LandingArt.tsx, units of the drawing. */
+  transform: translateY(-120px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bars {
+    display: none;
+  }
+}
+
+.arch {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 14;
+}
+
+.joints {
+  stroke: var(--land-top);
+  stroke-width: 2;
+}

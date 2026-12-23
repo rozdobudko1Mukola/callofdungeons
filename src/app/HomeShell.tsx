@@ -18,7 +18,12 @@ type Props = {
    * 177): in the header before the profile, secondary first; a portrait
    * tablet with `bottomOnPortrait` puts them bottom right above the menu.
    */
-  actions?: { primary: ReactNode; secondary?: ReactNode };
+  actions?: {
+    primary: ReactNode;
+    secondary?: ReactNode;
+    /** Between the two; on the phone in one row with the secondary (0.10, 268). */
+    extra?: ReactNode;
+  };
   bottomOnPortrait?: boolean;
   /** The children are cards: a grid on tablet and desktop (3 columns, portrait 2). */
   grid?: boolean;
@@ -46,11 +51,19 @@ export function HomeShell({ title, banners, children, actions, bottomOnPortrait,
     (place === 'pinned' ? (
       <>
         {actions.primary}
-        {actions.secondary}
+        {actions.extra ? (
+          <div className={styles.pair}>
+            {actions.extra}
+            {actions.secondary}
+          </div>
+        ) : (
+          actions.secondary
+        )}
       </>
     ) : (
       <>
         {actions.secondary}
+        {actions.extra}
         {actions.primary}
       </>
     ));

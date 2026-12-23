@@ -1,8 +1,7 @@
 // Route paths of the 0.1 screens. Scheme numbers: wireframes / «Екрани 0.1».
 export const paths = {
   home: '/',
-  login: '/login', // 14, 15A–15E
-  loginName: '/login/name', // 15C
+  login: '/login', // 14, also «Створити акаунт» and «Забули пароль?»
   campaigns: '/campaigns', // 16
   characters: '/characters', // 17
   newCampaign: '/campaigns/new', // 20
@@ -10,6 +9,7 @@ export const paths = {
   restore: '/characters/restore', // 24
   restoreCampaign: '/campaigns/restore', // 0.3, decision 131
   // 1, 2. Modes «Гра» / «Збірка» are screen state, not routes (owner's decision).
+  readyCharacters: '/characters/ready', // 0.10, «Готові персонажі», ?hero= marks one
   sheet: '/characters/:characterId',
   // 0.9 the player's bestiary («Екрани 0.9», Player): shown cards and own creatures.
   playerBestiary: '/characters/:characterId/bestiary',
@@ -23,6 +23,7 @@ export const paths = {
   campaignConditions: '/campaigns/:campaignId/settings/conditions', // 0.3, pattern 29
   addCharacter: '/campaigns/:campaignId/players/add', // 30
   profile: '/profile', // 22
+  howTo: '/profile/how-to', // 0.10, «Як користуватися»
   // 0.2 combat manager («Екрани 0.2»): the queue and, on a phone, the NPC screen.
   combat: '/campaigns/:campaignId/combat',
   combatNpc: '/campaigns/:campaignId/combat/npc/:npcId',

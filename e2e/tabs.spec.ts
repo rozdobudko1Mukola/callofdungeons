@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Browser, type Locator, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { newPublicSheet } from '../src/domain/sheet';
-import { openSignInLink, readDoc, signInLink, signUp, uniqueCode, uniqueId, waitForServiceWorker, writeDoc } from './emulator';
+import { readDoc, signIn, signUp, uniqueCode, uniqueId, waitForServiceWorker, writeDoc } from './emulator';
 
 // 0.7 own tabs (tasks/0.7-tabs.md, spec/tabs.md, decisions 236, 244, 245).
 
@@ -33,15 +33,10 @@ async function storedTabs(request: APIRequestContext, id: string) {
 }
 
 /** The same account on a second device. */
-async function secondDevice(browser: Browser, request: APIRequestContext, baseURL: string, email: string, path: string) {
+async function secondDevice(browser: Browser, baseURL: string, email: string, path: string) {
   const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
-  await page.goto('/login');
-  await page.getByLabel('Пошта').fill(email);
-  await page.getByRole('button', { name: 'Надіслати посилання для входу' }).click();
-  await page.getByRole('heading', { level: 1, name: 'Перевірте пошту' }).waitFor();
-  await openSignInLink(page, await signInLink(request, baseURL, email));
-  await page.waitForURL(/\/characters$/);
+  await signIn(page, email);
   await page.goto(path);
   return { context, page };
 }
@@ -55,7 +50,7 @@ test('TB-01, TB-04, TB-12: two devices: a new tab and a rename arrive; a late ed
   const email = await signUp(page, request, baseURL!, 'Олег');
   const id = await newCharacter(page, 'Нір');
   await build(page);
-  const b = await secondDevice(browser, request, baseURL!, email, `/characters/${id}`);
+  const b = await secondDevice(browser, baseURL!, email, `/characters/${id}`);
   await expect(tab(b.page, 'Навички')).toBeVisible();
 
   await addTab(page, 'Інвентар');
@@ -73,7 +68,7 @@ test('TB-01, TB-04, TB-12: two devices: a new tab and a rename arrive; a late ed
   await tab(b.page, 'Уміння').click();
   await build(b.page);
   await b.context.setOffline(true);
-  await b.page.getByRole('button', { name: /^Налаштування блока «Навички»/ }).click();
+  await b.page.getByRole('button', { name: /^Налаштування блока «Навички й рятунки»/ }).click();
   const settings = b.page.getByRole('dialog');
   await settings.getByRole('textbox', { name: 'Назва' }).fill('Пізня назва');
   await settings.getByRole('textbox', { name: 'Назва' }).press('Enter');

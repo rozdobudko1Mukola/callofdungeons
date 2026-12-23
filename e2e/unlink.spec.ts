@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { deleteDoc, openSignInLink, readDoc, signInLink, signUp, uniqueId, writeDoc } from './emulator';
+import { deleteDoc, readDoc, signIn, signUp, uniqueId, writeDoc } from './emulator';
 
 // The master's device is played by admin writes on the emulator.
 async function link(request: APIRequestContext, uid: string, id: string, code: string, campaignId = 'kU1') {
@@ -145,11 +145,7 @@ test('SU-06: two devices of one player: one unlink, the notice on both, no error
   await link(request, uid, id, code, campaignId);
   const second = await browser.newContext({ baseURL });
   const other = await second.newPage();
-  await other.goto('/login');
-  await other.getByLabel('Пошта').fill(email);
-  await other.getByRole('button', { name: 'Надіслати посилання для входу' }).click();
-  await other.getByRole('heading', { level: 1, name: 'Перевірте пошту' }).waitFor();
-  await openSignInLink(other, await signInLink(request, baseURL!, email));
+  await signIn(other, email);
   await seesCampaign(page);
   await seesCampaign(other);
 

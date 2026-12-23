@@ -1,15 +1,18 @@
 // Sign-in error kinds. Reads `code` of Firebase Auth errors; no SDK import.
 
 export type AuthErrorKind =
-  /** Link expired or already used (15D). */
-  | 'linkInvalid'
-  /** 15E: the typed email does not match the one the link was sent to. */
-  | 'emailMismatch'
+  /**
+   * Unknown email, wrong password or a blocked account: one kind, so the
+   * answer never tells whether an account exists (265).
+   */
+  | 'wrong'
+  | 'tooMany'
+  /** Sign-up: the email already has an account (also a Google one). */
+  | 'taken'
+  | 'weakPassword'
   | 'invalidEmail'
   | 'network'
   | 'other';
-
-export const EMAIL_MISMATCH_CODE = 'app/email-mismatch';
 
 function codeOf(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'code' in error) {
@@ -21,11 +24,20 @@ function codeOf(error: unknown): string {
 
 export function authErrorKind(error: unknown): AuthErrorKind {
   switch (codeOf(error)) {
-    case 'auth/invalid-action-code':
-    case 'auth/expired-action-code':
-      return 'linkInvalid';
-    case EMAIL_MISMATCH_CODE:
-      return 'emailMismatch';
+    case 'auth/invalid-credential':
+    case 'auth/invalid-login-credentials':
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+    case 'auth/user-disabled':
+      return 'wrong';
+    case 'auth/too-many-requests':
+    case 'auth/quota-exceeded':
+      return 'tooMany';
+    case 'auth/email-already-in-use':
+      return 'taken';
+    case 'auth/weak-password':
+    case 'auth/password-does-not-meet-requirements':
+      return 'weakPassword';
     case 'auth/invalid-email':
       return 'invalidEmail';
     case 'auth/network-request-failed':
@@ -33,8 +45,4 @@ export function authErrorKind(error: unknown): AuthErrorKind {
     default:
       return 'other';
   }
-}
-
-export function emailMismatchError(): Error {
-  return Object.assign(new Error('Email does not match the sign-in link'), { code: EMAIL_MISMATCH_CODE });
 }

@@ -79,19 +79,19 @@ test('DL-03, DL-16 (рішення 86–92): new blocks to the shorter column; a
   await addText(page, 'Навички', 'А');
   await addText(page, 'Навички', 'Б');
   await addText(page, 'Навички', 'В');
-  await expect.poll(() => places(request, id, 'skills')).toEqual({ Навички: [0, NaN], А: [1, 2], Б: [2, 1], В: [3, 2] });
-  expect(await x(block(page, 'Б'))).toBe(await x(block(page, 'Навички')));
-  expect(await x(block(page, 'А'))).toBeGreaterThan(await x(block(page, 'Навички')));
+  await expect.poll(() => places(request, id, 'skills')).toEqual({ 'Навички й рятунки': [0, NaN], А: [1, 2], Б: [2, 1], В: [3, 2] });
+  expect(await x(block(page, 'Б'))).toBe(await x(block(page, 'Навички й рятунки')));
+  expect(await x(block(page, 'А'))).toBeGreaterThan(await x(block(page, 'Навички й рятунки')));
 
   // В over «Навички» in the left column: the first move in the tab also writes «Навички»'s column, so nothing jumps.
-  await drag(page, grip(page, 'В'), block(page, 'Навички'), 'above');
-  await expect.poll(() => places(request, id, 'skills')).toEqual({ В: [0, 1], Навички: [1, 1], А: [2, 2], Б: [3, 1] });
+  await drag(page, grip(page, 'В'), block(page, 'Навички й рятунки'), 'above');
+  await expect.poll(() => places(request, id, 'skills')).toEqual({ В: [0, 1], 'Навички й рятунки': [1, 1], А: [2, 2], Б: [3, 1] });
   await expect(page.getByRole('dialog')).toHaveCount(0);
   // The places survive a reload.
   await page.reload();
   await page.getByRole('button', { name: 'Збірка' }).click();
   const v = (await block(page, 'В').boundingBox())!;
-  const nav = (await block(page, 'Навички').boundingBox())!;
+  const nav = (await block(page, 'Навички й рятунки').boundingBox())!;
   expect(v.x).toBe(nav.x);
   expect(v.y).toBeLessThan(nav.y);
 });
@@ -113,10 +113,10 @@ test('DL-06, DL-07, DL-08 (рішення 88): the menu on a landscape tablet mo
   await expect(menu.getByRole('button', { name: 'У ліву колонку' })).toBeDisabled();
   await menu.getByRole('button', { name: 'Вище' }).click();
   await expect(menu.getByText('Ліва колонка, місце 1 з 2 у вкладці «Навички»')).toBeVisible();
-  await expect.poll(() => places(request, id, 'skills')).toEqual({ Б: [0, 1], Навички: [1, 1], А: [2, 2] });
+  await expect.poll(() => places(request, id, 'skills')).toEqual({ Б: [0, 1], 'Навички й рятунки': [1, 1], А: [2, 2] });
   await menu.getByRole('button', { name: 'У праву колонку' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect.poll(() => places(request, id, 'skills')).toEqual({ Навички: [0, 1], А: [1, 2], Б: [2, 2] });
+  await expect.poll(() => places(request, id, 'skills')).toEqual({ 'Навички й рятунки': [0, 1], А: [1, 2], Б: [2, 2] });
 });
 
 test('DL-09, DL-12, TB-20 (рішення 90, 245): drag between «Бій» and the right part; «Нотатки» take a grid and a system block; an interrupted drag writes nothing', async ({
@@ -184,7 +184,7 @@ test('DL-15 (design/layout.md «Доступність»): keyboard: Space lifts
   await page.keyboard.press('Space');
   await expect(live).toHaveText('Покладено');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect.poll(() => places(request, id, 'skills')).toEqual({ Навички: [0, 1], А: [1, 2], Б: [2, 2] });
+  await expect.poll(() => places(request, id, 'skills')).toEqual({ 'Навички й рятунки': [0, 1], А: [1, 2], Б: [2, 2] });
 });
 
 test('DL-11, DL-14 (design/layout.md «Перетягування»): offline and with reduced motion the drop shows at once and syncs later', async ({
@@ -200,13 +200,13 @@ test('DL-11, DL-14 (design/layout.md «Перетягування»): offline an
   await addText(page, 'Навички', 'А');
   // The new block and its name are two writes: wait until the server has both,
   // or the offline check below reads a block still called by its default name.
-  await expect.poll(() => places(request, id, 'skills')).toEqual({ Навички: [0, NaN], А: [1, 2] });
+  await expect.poll(() => places(request, id, 'skills')).toEqual({ 'Навички й рятунки': [0, NaN], А: [1, 2] });
   await context.setOffline(true);
-  await drag(page, grip(page, 'А'), block(page, 'Навички'), 'above');
+  await drag(page, grip(page, 'А'), block(page, 'Навички й рятунки'), 'above');
   // Shown at once from the device copy: А above «Навички» in the left column.
-  await expect.poll(async () => (await block(page, 'А').boundingBox())!.y).toBeLessThan((await block(page, 'Навички').boundingBox())!.y);
-  expect(await x(block(page, 'А'))).toBe(await x(block(page, 'Навички')));
+  await expect.poll(async () => (await block(page, 'А').boundingBox())!.y).toBeLessThan((await block(page, 'Навички й рятунки').boundingBox())!.y);
+  expect(await x(block(page, 'А'))).toBe(await x(block(page, 'Навички й рятунки')));
   expect((await places(request, id, 'skills'))['А']).toEqual([1, 2]);
   await context.setOffline(false);
-  await expect.poll(() => places(request, id, 'skills')).toEqual({ А: [0, 1], Навички: [1, 1] });
+  await expect.poll(() => places(request, id, 'skills')).toEqual({ А: [0, 1], 'Навички й рятунки': [1, 1] });
 });

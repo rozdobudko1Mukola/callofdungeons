@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import {
   onSnapshot,
+  waitForPendingWrites,
   type DocumentData,
   type DocumentReference,
   type Query,
@@ -29,6 +30,18 @@ export type ListState<T> =
   | ({ status: 'ready'; data: T[] } & Meta)
   | { status: 'error'; error: unknown };
 
+const MAX_EARLY_ASKS = 3;
+
+/**
+ * The rules refuse to read a document that does not exist. After a restart
+ * the listener may reach the server before the queued creation does: the
+ * device has the document (or knows its parent is new), the server not yet.
+ */
+function askedTooEarly<T>(last: DocState<T> | null, error: unknown): boolean {
+  if ((error as { code?: string }).code !== 'permission-denied') return false;
+  return last?.status === 'ready' ? last.pending : last?.status === 'missing' && last.fromCache;
+}
+
 /** Subscribes to one document. `ref` null = not ready to subscribe. */
 export function useDocSnapshot<T>(
   key: string | null,
@@ -43,20 +56,43 @@ export function useDocSnapshot<T>(
   useEffect(() => {
     const r = key ? ref() : null;
     if (!r) return;
-    return onSnapshot(
-      r,
-      { includeMetadataChanges: true },
-      (snap) => {
-        const meta = { fromCache: snap.metadata.fromCache, pending: snap.metadata.hasPendingWrites };
-        setState({
-          key,
-          value: snap.exists()
-            ? { status: 'ready', data: parse(snap.id, snap.data()), ...meta }
-            : { status: 'missing', ...meta },
-        });
-      },
-      (error) => setState({ key, value: { status: 'error', error } }),
-    );
+    let last: DocState<T> | null = null;
+    let tries = 0;
+    let stop = () => {};
+    let closed = false;
+    const put = (value: DocState<T>) => {
+      last = value;
+      setState({ key, value });
+    };
+    const listen = (source: 'default' | 'cache') => {
+      stop();
+      stop = onSnapshot(
+        r,
+        { includeMetadataChanges: true, source },
+        (snap) => {
+          const meta = { fromCache: snap.metadata.fromCache, pending: snap.metadata.hasPendingWrites };
+          put(snap.exists() ? { status: 'ready', data: parse(snap.id, snap.data()), ...meta } : { status: 'missing', ...meta });
+        },
+        (error) => {
+          if (tries >= MAX_EARLY_ASKS || !askedTooEarly(last, error)) {
+            put({ status: 'error', error });
+            return;
+          }
+          // Until the queue is sent, the device copy goes on and shows new changes; then the server is asked again.
+          tries++;
+          listen('cache');
+          waitForPendingWrites(r.firestore).then(
+            () => !closed && listen('default'),
+            () => undefined, // Another person signed in: this screen is closing.
+          );
+        },
+      );
+    };
+    listen('default');
+    return () => {
+      closed = true;
+      stop();
+    };
     // oxlint-disable-next-line react/exhaustive-deps -- `ref` and `parse` are rebuilt every render; `key` names the target.
   }, [key]);
 

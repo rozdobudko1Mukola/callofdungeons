@@ -47,6 +47,25 @@ describe('24 «Відновити з файлу»', () => {
     expect(actions.createCharacter).not.toHaveBeenCalled();
   });
 
+  it('SAV-03 (269): a copy from 0.9 with 18 skills / restore / the list from the file, no saving throws added', async () => {
+    actions.createCharacter.mockReturnValue({ id: 'c9', code: 'N4RXK7QM', committed: Promise.resolve() });
+    renderApp(signedIn(), ['/characters/restore']);
+    let list: { title: string; data: { items: { name: string }[] } } | null = null;
+    await choose(
+      backup((f) => {
+        const block = Object.values(f.public.tabs.skills.blocks)[0] as NonNullable<typeof list>;
+        block.title = 'Навички';
+        block.data.items = block.data.items.filter((i) => !i.name.startsWith('РЯТУНОК') && i.name !== 'СТА');
+        list = block;
+      }),
+    );
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Створити' }));
+    const written = vi.mocked(actions.createCharacter).mock.lastCall as unknown[];
+    expect(list!.data.items).toHaveLength(23);
+    expect(JSON.stringify(written)).toContain(JSON.stringify(list!.data));
+    expect(JSON.stringify(written)).not.toContain('РЯТУНОК');
+  });
+
   it('RES-3: a broken file: error, «Обрати інший файл», nothing created', async () => {
     renderApp(signedIn(), ['/characters/restore']);
     await choose(backup((f) => delete f.public.system.ac));

@@ -53,6 +53,20 @@ textarea {
   border: 0;
 }
 
+/* The landing (0.10) is ready-made HTML next to #root; index.html decides
+   before the first paint which of the two is seen (src/landing/show.ts). */
+#landing {
+  display: none;
+}
+
+html[data-landing] #landing {
+  display: block;
+}
+
+html[data-landing] #root {
+  display: none;
+}
+
 /* Decision 113: sheet, read-only sheet and combat on a tablet or desktop —
    the page itself never scrolls (set by useNoPageScroll). */
 html.no-page-scroll,
