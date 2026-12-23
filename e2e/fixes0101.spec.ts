@@ -83,14 +83,14 @@ test('BN-03: 30 wide letters without spaces, a block with ˅, 360 px: two lines 
   await page.getByRole('tab', { name: 'Навички' }).click();
   await page.getByRole('button', { name: 'Налаштування блока «Навички й рятунки»' }).click();
   const wide = 'Щ'.repeat(30);
-  await page.getByRole('group', { name: 'Видно майстру' }).getByRole('button', { name: 'Ні' }).click(); // both marks in the head
+  await page.getByRole('group', { name: 'Видно майстру' }).getByRole('button', { name: 'Ні' }).click(); // its mark in the head
   await expect(page.getByRole('group', { name: 'Видно майстру' }).getByRole('button', { name: 'Ні' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('textbox', { name: 'Назва' }).fill(wide);
   await page.getByRole('button', { name: 'Готово' }).click();
   await page.getByRole('tab', { name: 'Навички' }).click();
   const block = page.getByRole('region', { name: wide });
   await expect(block.getByRole('heading', { level: 2, name: wide })).toBeVisible();
-  await expect(block.getByRole('img', { name: /^(Статичний|Приховано)/ })).toHaveCount(2);
+  await expect(block.getByRole('img', { name: /^(Статичний|Приховано)/ })).toHaveCount(1);
   const head = (await heads(page.locator('body'))).find((h) => h.name === wide)!;
   expect(head).toMatchObject({ cut: true, lines: 2, small: false, overlap: false, outside: false });
   await shot(page, 'build-wide-360');

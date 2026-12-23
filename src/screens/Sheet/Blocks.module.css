@@ -908,12 +908,10 @@ button.mark {
   color: var(--danger);
 }
 
-/* Marks in the head, one under another: two take no more of the name than one. */
+/* The mark in the head: hidden from the master. */
 .buildTags {
   display: flex;
   flex: none;
-  flex-direction: column;
-  gap: var(--space-1);
   margin-left: var(--space-2);
 }
 
@@ -921,26 +919,15 @@ button.mark {
   container-type: inline-size;
 }
 
-/* A narrow column of a tablet: the marks go under the name and leave it the width,
-   and the room around the name is smaller. Between the buttons it stays (169). */
+/* A narrow column of a tablet: the room around the name is smaller, so that it fits.
+   Between the buttons it stays (169). */
 @container (max-width: 310px) {
-  .buildHead {
-    flex-wrap: wrap;
-  }
-
   .buildHead .grip {
     margin-left: calc(var(--space-3) * -1);
   }
 
   .buildHead .buildName + button,
   .buildHead .buildTags + button {
-    margin-left: 0;
-  }
-
-  .buildTags {
-    flex-basis: 100%;
-    flex-direction: row;
-    order: 1;
     margin-left: 0;
   }
 }

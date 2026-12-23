@@ -74,7 +74,8 @@ export function RegularBlock({ block, blockRef }: Props) {
         title={block.title}
         count={total}
         dashed={block.mode === 'static'}
-        tags={tags}
+        // No lock here: in «Збірка» everything changes, the mode is in ⚙ (owner, 23.12.2026).
+        tags={blockRef.sheet === 'private' ? ['private'] : []}
         onMove={() => openMove({ kind: 'block', tabId: blockRef.tabId, blockId: blockRef.blockId })}
         onSettings={() => openSettings({ kind: 'block', tabId: blockRef.tabId, blockId: blockRef.blockId })}
         onDelete={() => removeBlock(blockRef, block)}
