@@ -10,7 +10,11 @@ type Props = { className: string; level: number; tone?: string };
 export function ClassLevel({ className, level, tone = '' }: Props) {
   return (
     <span className={`${styles.wrap} ${tone}`} aria-hidden="true">
-      {className && <span className={styles.cls}>{className}</span>}
+      {className && (
+        <span className={styles.cls}>
+          <span>{className}</span>
+        </span>
+      )}
       <span className={styles.lvl}>{uk.home.level(level)}</span>
     </span>
   );

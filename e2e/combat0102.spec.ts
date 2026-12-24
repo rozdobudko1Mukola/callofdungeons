@@ -103,6 +103,10 @@ const collisions = (page: Page) =>
       const parts = [...row.querySelectorAll('[class*="_nm_"], [class*="_name_"], [class*="_lvl_"], [class*="_tag_"], [class*="_status_"]')]
         .map((e) => ({ text: e.textContent, r: e.getBoundingClientRect() }))
         .filter(({ r }) => r.width > 0);
+      // The class is seen with a few letters or not at all.
+      const cls = row.querySelector('[class*="_cls_"]')?.getBoundingClientRect();
+      const word = row.querySelector('[class*="_cls_"] > span')?.getBoundingClientRect();
+      if (cls && word && word.top < cls.bottom - 1 && word.right > cls.right + 1) return [`${row.textContent}: a sliver of the class`];
       return parts.flatMap((a, i) => [
         ...(a.r.right > edge + 0.5 ? [`${row.textContent}: «${a.text}» out by ${Math.round(a.r.right - edge)}`] : []),
         ...parts
