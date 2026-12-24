@@ -26,7 +26,7 @@ export function Palette({ tabTitle, onAdd }: { tabTitle?: string; onAdd: (type: 
           <li key={type}>
             <button
               type="button"
-              className={styles.chip}
+              className={styles.paletteChip}
               aria-label={t.addBlockLabel(t.paletteChips[type], tabTitle)}
               onClick={() => onAdd(type)}
             >

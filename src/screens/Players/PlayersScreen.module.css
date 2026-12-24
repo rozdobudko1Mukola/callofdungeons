@@ -80,7 +80,9 @@
   flex: none;
 }
 
+/* Gives way a little before the class, so a few letters of both are seen. */
 .line {
+  flex-shrink: 1.5;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;

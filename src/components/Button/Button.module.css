@@ -23,6 +23,7 @@
 
 .primary:active:not(:disabled) {
   background: var(--accent-pressed);
+  opacity: 1;
 }
 
 .secondary {

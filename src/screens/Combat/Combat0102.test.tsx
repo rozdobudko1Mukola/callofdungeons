@@ -64,13 +64,13 @@ describe('0.10.2: the combat', () => {
     expect(card('Арін')).toHaveTextContent('ХІД');
     expect(card('Арін')).not.toHaveTextContent('рів. 3');
     expect(within(card('Арін')).getByRole('button', { name: /^Арін, Паладин рів\. 3, ХІД/ })).toBeInTheDocument();
-    expect(card('Борін')).toHaveTextContent('Паладинрів. 3');
+    expect(card('Борін')).toHaveTextContent('Паладин рів. 3');
 
     act(() => {
       data.combats.k1 = ready(parseCombat({ ...d, turn: 'p_borin' }));
       push();
     });
-    expect(card('Арін')).toHaveTextContent('Паладинрів. 3');
+    expect(card('Арін')).toHaveTextContent('Паладин рів. 3');
     expect(card('Борін')).not.toHaveTextContent('рів. 3');
   });
 

@@ -20,6 +20,8 @@ import {
   resourceData,
   setSlotTotal,
   slotLevels,
+  SLOT_PIPS_MAX,
+  SLOT_TOTAL_MAX,
   textData,
   type BlockRef,
   type RemovedRow,
@@ -130,12 +132,13 @@ function PlayBody({ block, blockId, editable, save }: { block: Block; blockId: s
       return <Slots block={block} editable={editable} onSave={save} />;
     case 'grid': {
       const { cells } = gridData(block.data);
+      if (cells.length === 0) return <Empty />;
       const row = gridInOneRow(cells);
       return (
         <ul className={row ? `${styles.grid} ${styles.gridRow}` : styles.grid}>
           {cells.map((c, i) => (
             <li key={i}>
-              <span className={styles.label}>{c.name}</span>
+              <span className={`${styles.label} ${styles.gridName}`}>{c.name}</span>
               {/* Empty value and note show a dash (DESIGN_SYSTEM Abilities, v12). */}
               <span className={`${styles.numMd} ${c.value ? '' : styles.faint}`}>{c.value || '—'}</span>
               <span className={`${styles.caption} ${c.note ? '' : styles.faint}`}>{c.note || '—'}</span>
@@ -154,6 +157,9 @@ function PlayBody({ block, blockId, editable, save }: { block: Block; blockId: s
       return null; // SpellsBody, WeaponsBody
   }
 }
+
+/** A block with nothing in it (280): only the words, nothing to press. */
+const Empty = () => <p className={styles.caption}>{uk.sheet.emptyBlock}</p>;
 
 /** Every value of a block, typed in «Збірка». */
 function BuildBody({ block, save, onRemoved }: { block: Block; save: Save; onRemoved: (row: RemovedRow) => void }) {
@@ -198,7 +204,7 @@ function ResourcePlay({
   onSave: (rows: ResourceRow[]) => void;
 }) {
   const single = rows.length === 1 && rows[0]!.name === '';
-  return (
+  const list = (
     <ul className={single ? styles.resourceSingle : `${styles.resourceRows} ${editable ? styles.resourceEditable : ''}`}>
       {rows.map((r, i) => {
         const caption = r.name || uk.sheet.rowLabel(i + 1);
@@ -236,6 +242,8 @@ function ResourcePlay({
       })}
     </ul>
   );
+  // Measured by the list: in a narrow block the name goes over the row (277).
+  return editable && !single ? <div className={styles.resourceBox}>{list}</div> : list;
 }
 
 /**
@@ -374,6 +382,7 @@ function SlotsBuild({ data, save }: { data: Record<string, unknown>; save: Save 
               <NumberField
                 label={uk.sheet.slotLevel(l.level)}
                 value={l.total}
+                max={SLOT_TOTAL_MAX}
                 onCommit={(total) => save(setSlotTotal(data, l.level, total))}
               />
               <button
@@ -426,10 +435,21 @@ function AddOne({ text, label, limit, onAdd }: { text: string; label: string; li
 /** Slots in «Гра» (рішення 11): «−» spends a slot, «+» brings one back, as ХП; «+» is off when all are available. */
 function Slots({ block, editable, onSave }: { block: Block; editable: boolean; onSave: (d: Record<string, unknown>) => void }) {
   const levels = slotLevels(block.data);
+  if (levels.length === 0) return <Empty />;
   return (
     <div>
       {levels.map((l) => {
         const left = l.total - l.used;
+        // More slots than diamonds can show (279): only the counter, between the buttons.
+        const between = editable && l.total > SLOT_PIPS_MAX;
+        const count = (
+          <span
+            className={`${styles.slotsCount} ${between ? styles.slotsBetween : ''}`}
+            aria-label={uk.sheet.slotsLeftLabel(l.level, left, l.total)}
+          >
+            {uk.sheet.slotsLeft(left, l.total)}
+          </span>
+        );
         return (
           <div key={l.level} className={styles.slotsRow}>
             <span className={styles.slotsLvl}>{uk.sheet.slotLevel(l.level)}</span>
@@ -446,13 +466,18 @@ function Slots({ block, editable, onSave }: { block: Block; editable: boolean; o
             )}
             {/* Available slots fill from the left (outlined), used ones stay on the right (grey):
                 «−» empties the rightmost available slot, «+» refills the leftmost used one. */}
-            <span className={styles.slotsPips} aria-hidden="true">
-              {Array.from({ length: l.total }, (_, i) => (
-                <span key={i} className={`${styles.slot} ${i >= left ? styles.used : ''}`}>
-                  <i />
-                </span>
-              ))}
-            </span>
+            {between ? (
+              count
+            ) : (
+              <span className={styles.slotsPips} aria-hidden="true">
+                {l.total <= SLOT_PIPS_MAX &&
+                  Array.from({ length: l.total }, (_, i) => (
+                    <span key={i} className={`${styles.slot} ${i >= left ? styles.used : ''}`}>
+                      <i />
+                    </span>
+                  ))}
+              </span>
+            )}
             {editable && (
               <button
                 type="button"
@@ -464,9 +489,7 @@ function Slots({ block, editable, onSave }: { block: Block; editable: boolean; o
                 <Plus aria-hidden="true" />
               </button>
             )}
-            <span className={styles.slotsCount} aria-label={uk.sheet.slotsLeftLabel(l.level, left, l.total)}>
-              {uk.sheet.slotsLeft(left, l.total)}
-            </span>
+            {!between && count}
           </div>
         );
       })}
@@ -481,7 +504,7 @@ function TextBody({ text, editable, label, onSave }: { text: string; editable: b
   useEffect(() => {
     if (!focused.current) setValue(text);
   }, [text]);
-  if (!editable) return <p className={styles.text}>{text}</p>;
+  if (!editable) return text.trim() === '' ? <Empty /> : <p className={styles.text}>{text}</p>;
   return (
     <>
       <label htmlFor={id} className="visually-hidden">
@@ -524,6 +547,7 @@ function ListBody({
   const [shut, toggleGroup] = useCollapsedSet(characterId);
   const change = (i: number, row: ListRow) => onSave(items.map((it, j) => (j === i ? row : it)));
   const hasMarks = items.some((it) => it.kind === 'row' && it.mark !== null);
+  if (items.length === 0) return <Empty />;
   // A tap on a group header hides the rows up to the next header (рішення 16).
   let hidden = false;
   return (

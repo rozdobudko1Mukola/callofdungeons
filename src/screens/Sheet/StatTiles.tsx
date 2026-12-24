@@ -4,7 +4,7 @@ import type { SystemBlocks } from '../../domain/types';
 import { actions } from '../../data/actions';
 import { uk } from '../../strings/uk';
 import { BuildFrame, JustChanged } from './BlockFrame';
-import { readSpeed, speedText } from '../../domain/speed';
+import { readSpeed, speedNumber, speedUnit } from '../../domain/speed';
 import { NumberField } from './NumberField';
 import { SpeedField } from './SpeedField';
 import { useSheet } from './sheetContext';
@@ -35,8 +35,15 @@ export function StatTiles({ keys, system, items }: Props) {
   const tiles = keys.filter((k): k is TileKey => k in LABEL);
   const value = (k: NumberKey) => system[k].data.value;
   const speed = readSpeed(system.speed?.data?.value);
+  // One line: the number and a smaller unit (277).
+  const speedShown = speed === null ? '—' : (
+    <>
+      {speedNumber(speed)}
+      <small className={styles.unit}> {speedUnit(distanceUnit)}</small>
+    </>
+  );
   const shown = (k: TileKey) =>
-    k === 'speed' ? speedText(speed, distanceUnit) : k === 'initiativeBonus' ? signed(value(k)) : value(k);
+    k === 'speed' ? speedShown : k === 'initiativeBonus' ? signed(value(k)) : value(k);
   // A sheet made before 0.5: the first value creates the block where it is shown.
   const place = items.find((i) => i.kind === 'system' && i.key === 'speed');
   const create = place?.kind === 'system' && place.absent ? { tabId: place.absent, order: place.order } : undefined;
@@ -69,8 +76,10 @@ export function StatTiles({ keys, system, items }: Props) {
     );
   }
 
+  // The speed is never broken or cut: its tile takes a little from the others when it must (277).
+  const columns = tiles.map((k) => `minmax(${k === 'speed' ? 'min-content' : '0'}, 1fr)`).join(' ');
   return (
-    <div className={styles.tiles} style={{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
+    <div className={styles.tiles} style={{ gridTemplateColumns: columns }}>
       {tiles.map((k) => {
         // Read-only sheet (26): a tile the player has just changed is lit, with the words too.
         const on = mode === 'read' && lit?.has(k);

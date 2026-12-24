@@ -839,8 +839,9 @@ export const uk = {
     title: 'Гравці кампанії',
     back: 'До налаштувань',
     loadingLabel: 'Завантаження гравців',
-    /** «Паладин 3 · гравець Олег». */
+    /** «Паладин рів. 3 · гравець Олег». */
     line: (classLevel: string, player: string) => `${classLevel} · гравець ${player}`,
+    player: (player: string) => `гравець ${player}`,
     /** Screen readers: «Арін, Паладин 3, гравець Олег, онлайн». */
     rowLabel: (name: string, classLevel: string, player: string, status: string) =>
       [name, classLevel, `гравець ${player}`, status].filter(Boolean).join(', '),
@@ -1123,6 +1124,8 @@ export const uk = {
     markLabel: (name: string, mark: string) => `${name}: ${mark}`, // screen reader only
     marksHint: '○ без володіння · ● володіння · ◆ експертиза',
     emptyValue: 'порожньо', // screen reader only
+    /** An empty block in «Гра» and in the read-only sheet (280). */
+    emptyBlock: 'Порожньо',
     rowValueLabel: (name: string, value: string) => `${name}, число: ${value || 'порожньо'}. Змінити`, // screen reader only, not in spec
     resourceValue: (cur: number, max: number) => (max > 0 ? `${cur} з ${max}` : `${cur}`), // screen reader only, inside `rowValueLabel`
     rowValueField: (name: string) => `${name}, число`, // screen reader only, not in spec
