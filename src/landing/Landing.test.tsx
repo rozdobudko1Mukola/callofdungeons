@@ -91,7 +91,7 @@ describe('landing (0.10, spec/landing.md)', () => {
 
   it('LP-17: 0 ХП is skipped, the round grows after the last one', async () => {
     render(<Landing />);
-    const p = part('То чий зараз хід?');
+    const p = part('Скільки залишилося ХП?');
     for (let i = 0; i < 7; i++) await userEvent.click(p.getByRole('button', { name: 'Гоблін 1: мінус 1 ХП' }));
     expect(p.getByText('0 / 7')).toBeInTheDocument();
     expect(p.getByText('Гоблін 1 упав. Черга його пропустить.')).toBeInTheDocument();

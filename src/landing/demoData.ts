@@ -137,7 +137,7 @@ export const SUPPLIES: { name: string; count: number }[] = ['Стріли', 'З�
   count: pick(rowsOf('mirko', 'supplies'), [name])[0]!.current ?? 0,
 }));
 
-// ---------- «То чий зараз хід?» ----------
+// ---------- «Скільки залишилося ХП?» ----------
 
 const goblin = EXAMPLE_CREATURES.find((c) => c.id === 'srd-goblin')!;
 const goblinHp = goblin.hpMax ?? 0;

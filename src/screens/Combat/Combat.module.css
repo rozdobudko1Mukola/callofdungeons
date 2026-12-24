@@ -629,6 +629,63 @@ button.ini {
   gap: var(--space-2);
 }
 
+/* «Створити НПС або монстра»: a number and its text, as in the creature form. */
+.pairs {
+  display: grid;
+  grid-template-columns: calc(var(--tap-min) * 2 + var(--space-4)) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.countRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.pairs input,
+.countRow input {
+  width: 100%;
+  min-width: 0;
+}
+
+/* «Картка з бестіарію» in «Додати НПС». */
+.details {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.detailsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--settings-row-min-h);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--ink);
+  font: var(--text-heading);
+  text-align: left;
+  cursor: pointer;
+}
+
+.detailsHead svg {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+}
+
+.detailsOpen {
+  transform: rotate(180deg);
+}
+
+.detailsBody:not([hidden]) {
+  padding: var(--space-1) var(--space-4) var(--space-4);
+}
+
 /* ---------- NPC screen (54) ---------- */
 
 .npcScreen {

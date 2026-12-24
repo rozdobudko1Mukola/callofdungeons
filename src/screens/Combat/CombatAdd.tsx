@@ -5,7 +5,8 @@ import { Toast } from '../../components/Toast/Toast';
 import type { Creature } from '../../domain/bestiary';
 import { addNpcsUpdate, addPlayerUpdate, fitsInCombat, PARTICIPANTS_MAX, playersOut, undoRemoveUpdate, type Removed } from '../../domain/combat';
 import { uk } from '../../strings/uk';
-import { AddNpcSheet, AddSheet } from './CombatSheets';
+import { AddNpcSheet, CreateNpcSheet, type NpcStart } from './AddNpc';
+import { AddSheet } from './CombatSheets';
 import { PickCreatureSheet } from './PickCreature';
 import type { CombatState } from './useCombatState';
 import styles from './Combat.module.css';
@@ -88,15 +89,18 @@ export function UndoRow(props: UndoProps) {
 
 export type AddStep = 'add' | 'pick' | 'addNpc';
 
-/** «+» on every device (63, 181): «Додати в бій», then the NPC form, empty or filled «З бестіарію». */
+/** «+» on every device (63, 181): «Додати в бій», then the form of a new creature or the NPC form filled «З бестіарію». */
 export function AddToCombat({ state, step, onStep }: { state: CombatState; step: AddStep; onStep: (step: AddStep | null) => void }) {
-  const { c, players, rows, write } = state;
+  const { c, players, rows, write, writeWithCreature } = state;
   const [creature, setCreature] = useState<Creature | undefined>();
+  // «Взяти з бестіарію» after a name the bestiary has: the count, the initiative and, with several cards, the search.
+  const [start, setStart] = useState<NpcStart & { query?: string }>();
   if (!c) return null;
   const close = () => onStep(null);
   if (step === 'pick') {
     return (
       <PickCreatureSheet
+        query={start?.query}
         onPick={(picked) => {
           setCreature(picked);
           onStep('addNpc');
@@ -105,12 +109,36 @@ export function AddToCombat({ state, step, onStep }: { state: CombatState; step:
       />
     );
   }
-  if (step === 'addNpc') {
+  const refuse = (count: number) => (fitsInCombat(c, count) ? null : t.errTooMany(PARTICIPANTS_MAX, c.entries.length));
+  if (step === 'addNpc' && !creature) {
+    return (
+      <CreateNpcSheet
+        onCreate={(input, count, initiative) => {
+          const refused = refuse(count);
+          if (refused) return refused;
+          const { name, hpMax, ac, speed } = input;
+          writeWithCreature(input, (creatureId) => addNpcsUpdate(c, { name, count, hpMax, ac, initiative, speed, creatureId }, newId).update);
+          close();
+          return null;
+        }}
+        onTake={(found, typed) => {
+          const one = found.length === 1 ? found[0] : undefined;
+          setCreature(one);
+          setStart({ ...typed, query: found[0]?.name });
+          onStep(one ? 'addNpc' : 'pick');
+        }}
+        onClose={close}
+      />
+    );
+  }
+  if (step === 'addNpc' && creature) {
     return (
       <AddNpcSheet
         creature={creature}
+        start={start}
         onAdd={(input) => {
-          if (!fitsInCombat(c, input.count)) return t.errTooMany(PARTICIPANTS_MAX, c.entries.length);
+          const refused = refuse(input.count);
+          if (refused) return refused;
           write(addNpcsUpdate(c, input, newId).update);
           close();
           return null;

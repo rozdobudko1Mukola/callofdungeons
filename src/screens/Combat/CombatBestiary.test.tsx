@@ -1,7 +1,7 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { parseCreature } from '../../domain/bestiary';
+import { parseCreature, type CreatureInput } from '../../domain/bestiary';
 import { newCombatData, parseCombat, type NpcEntry } from '../../domain/combat';
 import { actions, data, push, ready } from '../../test/mocks';
 import { renderApp, setOnline, setViewport, signedIn } from '../../test/session';
@@ -67,7 +67,7 @@ const pick = async () => {
   await userEvent.click(within(screen.getByRole('dialog', { name: 'Додати в бій' })).getByRole('button', { name: 'З бестіарію' }));
   return screen.getByRole('dialog', { name: 'З бестіарію' });
 };
-const form = () => screen.getByRole('dialog', { name: 'Додати НПС' });
+const form = () => screen.getByRole('dialog', { name: /^(Додати НПС|Створити НПС або монстра)$/ });
 const field = (name: string) => within(form()).getByRole('textbox', { name });
 const more = async (times: number) => {
   for (let i = 0; i < times; i++) await userEvent.click(within(form()).getByRole('button', { name: 'Більше' }));
@@ -169,8 +169,8 @@ describe('«З бестіарію» in combat (0.5)', () => {
       if (from === 'bestiary') await userEvent.click(within(await pick()).getByRole('button', { name: /^Гоблін/ }));
       else {
         await userEvent.click(screen.getByRole('button', { name: 'Додати в бій' }));
-        await userEvent.click(screen.getByRole('button', { name: 'НПС або монстр' }));
-        await userEvent.type(field('Назва'), 'Гоблін');
+        await userEvent.click(screen.getByRole('button', { name: 'Створити НПС або монстра' }));
+        await userEvent.type(field('Назва'), 'Бандит');
       }
       await more(2);
       await userEvent.click(within(form()).getByRole('button', { name: 'Додати 3' }));
@@ -181,6 +181,120 @@ describe('«З бестіарію» in combat (0.5)', () => {
       expect(entries()).toHaveLength(100);
     });
   }
+
+  // ---------- 0.10.3: «Створити НПС або монстра» ----------
+
+  const create = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Додати в бій' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Створити НПС або монстра' }));
+  };
+  const saved = () => actions.createCreatureInCombat.mock.calls.map((call) => call[2] as CreatureInput);
+
+  it('CN-01 / a name the bestiary has not / «Додати 2» / one creature and two NPCs linked to it, in one call', async () => {
+    open();
+    await create();
+    expect(within(form()).queryByText('Докладніше')).toBeNull();
+    await userEvent.type(field('Назва'), ' Бандит ');
+    await userEvent.type(field('ХП макс.'), '11');
+    await userEvent.type(field('Формула ХП'), '2к8');
+    await userEvent.type(field('КЗ'), '12');
+    await userEvent.type(field('Примітка до КЗ'), 'обладунок');
+    await userEvent.type(field('Швидкість'), '6 м');
+    await userEvent.type(field('Ініціатива'), '14');
+    await more(1);
+    await userEvent.click(within(form()).getByRole('button', { name: 'Додати 2' }));
+    expect(saved()).toHaveLength(1);
+    expect(saved()[0]).toMatchObject({ name: 'Бандит', hpMax: 11, hpFormula: '2к8', ac: 12, acNote: 'обладунок', speed: '6 м' });
+    expect(actions.createCreatureInCombat.mock.calls[0]!.slice(0, 2)).toEqual(['u1', 'k1']);
+    expect(entries().map((e) => [e.name, e.hp, e.ac, e.speed, e.initiative, e.creatureId])).toEqual(
+      [1, 2].map((n) => [`Бандит ${n}`, 11, 12, '6 м', 14, 'new-creature']),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('CN-02 / « гоблін » exists / «Додати» / a question with exactly two buttons, nothing written; «Взяти з бестіарію» keeps count and initiative', async () => {
+    open();
+    await create();
+    await userEvent.type(field('Назва'), ' гоблін ');
+    await userEvent.type(field('Ініціатива'), '9');
+    await more(1);
+    await userEvent.click(within(form()).getByRole('button', { name: 'Додати 2' }));
+    const alert = within(form()).getByRole('alert');
+    expect(alert).toHaveTextContent('У бестіарії вже є така картка.');
+    expect(alert).toHaveFocus();
+    expect(within(form()).queryByRole('button', { name: /^Додати/ })).toBeNull();
+    expect(actions.createCreatureInCombat).not.toHaveBeenCalled();
+    await userEvent.click(within(form()).getByRole('button', { name: 'Взяти з бестіарію' }));
+    expect(field('Назва')).toHaveValue('Гоблін');
+    expect(field('ХП макс.')).toHaveValue('7');
+    expect(field('Ініціатива')).toHaveValue('9');
+    await userEvent.click(within(form()).getByRole('button', { name: 'Додати 2' }));
+    expect(entries().map((e) => [e.name, e.initiative, e.creatureId])).toEqual([['Гоблін 1', 9, 'gob'], ['Гоблін 2', 9, 'gob']]);
+    expect(actions.createCreatureInCombat).not.toHaveBeenCalled();
+  });
+
+  it('CN-03 / the question / «Створити» makes a second card; another name takes the question away', async () => {
+    open();
+    await create();
+    await userEvent.type(field('Назва'), 'Гоблін');
+    await userEvent.click(within(form()).getByRole('button', { name: 'Додати 1' }));
+    await userEvent.type(field('Назва'), '2');
+    expect(within(form()).queryByRole('alert')).toBeNull();
+    expect(within(form()).getByRole('button', { name: 'Додати 1' })).toBeInTheDocument();
+    await userEvent.type(field('Назва'), '{Backspace}');
+    await userEvent.click(within(form()).getByRole('button', { name: 'Додати 1' }));
+    await userEvent.click(within(form()).getByRole('button', { name: 'Створити' }));
+    expect(saved().map((c) => c.name)).toEqual(['Гоблін']);
+    expect(entries()[0]).toMatchObject({ name: 'Гоблін', creatureId: 'new-creature' });
+  });
+
+  it('CN-04 / two cards «Гоблін» / «Взяти з бестіарію» / the list with that name to choose from', async () => {
+    data.bestiary = creatures([...all, { id: 'gob2', ...goblin, hpMax: 21 }]);
+    open();
+    await create();
+    await userEvent.type(field('Назва'), 'Гоблін');
+    await more(1);
+    await userEvent.click(within(form()).getByRole('button', { name: 'Додати 2' }));
+    await userEvent.click(within(form()).getByRole('button', { name: 'Взяти з бестіарію' }));
+    const list = screen.getByRole('dialog', { name: 'З бестіарію' });
+    expect(within(list).getByRole('textbox')).toHaveValue('Гоблін');
+    await userEvent.click(within(list).getByRole('button', { name: /ХП 21/ }));
+    await userEvent.click(within(form()).getByRole('button', { name: 'Додати 2' }));
+    expect(entries().map((e) => e.creatureId)).toEqual(['gob2', 'gob2']);
+  });
+
+  it('CN-05 / offline, no bestiary on this device / create / added without a question', async () => {
+    setOnline(false);
+    data.bestiary = ready([], { fromCache: true });
+    open();
+    await create();
+    await userEvent.type(field('Назва'), 'Гоблін');
+    await userEvent.click(within(form()).getByRole('button', { name: 'Додати 1' }));
+    expect(entries()).toHaveLength(1);
+  });
+
+  it('CN-06 / the server refuses / create / the message about the change that was not saved', async () => {
+    actions.createCreatureInCombat.mockRejectedValue(new Error('permission-denied'));
+    open();
+    await create();
+    await userEvent.type(field('Назва'), 'Бандит');
+    await userEvent.click(within(form()).getByRole('button', { name: 'Додати 1' }));
+    expect(await screen.findByText('Не вдалося зберегти зміну.')).toBeInTheDocument();
+  });
+
+  it('CN-07 / «З бестіарію» → «Гоблін» / the card is closed, opens with everything filled in; a card with only a name has none', async () => {
+    data.bestiary = creatures([{ id: 'gob', ...goblin, acNote: 'щит', notes: 'Торгується.' }, { id: 'x', name: 'Тінь' }]);
+    open();
+    await userEvent.click(within(await pick()).getByRole('button', { name: /^Гоблін/ }));
+    const head = within(form()).getByRole('button', { name: 'Картка з бестіарію' });
+    expect(head).toHaveAttribute('aria-expanded', 'false');
+    expect(within(form()).queryByText('Шабля.')).toBeNull();
+    await userEvent.click(head);
+    for (const value of ['Шабля.', 'щит', 'Торгується.']) expect(within(form()).getByText(value)).toBeInTheDocument();
+    await userEvent.click(within(form()).getByRole('button', { name: 'Закрити' }));
+    await userEvent.click(within(await pick()).getByRole('button', { name: /^Тінь/ }));
+    expect(within(form()).queryByRole('button', { name: 'Картка з бестіарію' })).toBeNull();
+  });
 
   it('BC-14, BC-15 / filter «нежить», then a search with no match / only undead; reset; the next opening is unfiltered', async () => {
     open();

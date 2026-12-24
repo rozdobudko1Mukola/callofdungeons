@@ -87,12 +87,13 @@ test('CMB-E1: start, add NPC batch, initiative, ⚑, next turn, reload, end with
 
   // CMB-26.
   await page.getByRole('button', { name: 'Додати в бій' }).click();
-  await page.getByRole('button', { name: 'НПС або монстр' }).click();
+  await page.getByRole('button', { name: 'Створити НПС або монстра' }).click();
   await page.getByRole('textbox', { name: 'Назва' }).fill('Гоблін');
   await page.getByRole('button', { name: 'Більше' }).click();
   await page.getByRole('textbox', { name: 'ХП макс.' }).fill('7');
   await page.getByRole('textbox', { name: 'Ініціатива' }).fill('18');
   await page.getByRole('button', { name: 'Додати 2' }).click();
+  await page.getByRole('button', { name: 'Створити', exact: true }).click(); // The examples have this name (0.10.3).
   await expect(page.getByTestId('queue-card')).toHaveCount(3);
   await expect(page.getByRole('button', { name: /^Гоблін 1, НПС, Ініціатива 18, ХП 7 \/ 7/ })).toBeVisible();
 
@@ -153,9 +154,10 @@ test('CMB-E2 (CMB-08): offline master — start, add NPC, reload; synced on reco
   await page.getByRole('button', { name: 'Почати бій' }).click();
   await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
   await page.getByRole('button', { name: 'Додати в бій' }).click();
-  await page.getByRole('button', { name: 'НПС або монстр' }).click();
+  await page.getByRole('button', { name: 'Створити НПС або монстра' }).click();
   await page.getByRole('textbox', { name: 'Назва' }).fill('Вовк');
   await page.getByRole('button', { name: 'Додати 1' }).click();
+  await page.getByRole('button', { name: 'Створити', exact: true }).click(); // The examples have this name (0.10.3).
   await expect(page.getByTestId('queue-card')).toHaveCount(2);
   expect(await readDoc(request, `campaigns/${campaignId}/combat/current`)).toBeNull();
 
@@ -214,9 +216,10 @@ test('CMB-E3: the queue stays after «Почати бій» with several players
   await page.waitForTimeout(1500);
   await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
   await page.getByRole('button', { name: 'Додати в бій' }).click();
-  await page.getByRole('button', { name: 'НПС або монстр' }).click();
+  await page.getByRole('button', { name: 'Створити НПС або монстра' }).click();
   await page.getByRole('textbox', { name: 'Назва' }).fill('Гоблін');
   await page.getByRole('button', { name: 'Додати 1' }).click();
+  await page.getByRole('button', { name: 'Створити', exact: true }).click(); // The examples have this name (0.10.3).
   await expect(page.getByTestId('queue-card')).toHaveCount(3);
 });
 
@@ -232,7 +235,7 @@ test('UB-01 / UB-02 (155): remove an NPC — «Повернути» never over �
   await page.getByRole('button', { name: 'Почати бій' }).click();
   await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
   await page.getByRole('button', { name: 'Додати в бій' }).click();
-  await page.getByRole('button', { name: 'НПС або монстр' }).click();
+  await page.getByRole('button', { name: 'Створити НПС або монстра' }).click();
   await page.getByRole('textbox', { name: 'Назва' }).fill('Довгоіменний вовк-перевертень');
   await page.getByRole('button', { name: 'Додати 1' }).click();
   await expect(page.getByTestId('queue-card')).toHaveCount(2);
@@ -261,7 +264,7 @@ test('UB-01 / UB-02 (155): remove an NPC — «Повернути» never over �
   expect(undoBox.height).toBeGreaterThanOrEqual(44);
 
   await page.getByRole('button', { name: 'Додати в бій' }).click();
-  await expect(page.getByRole('button', { name: 'НПС або монстр' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Створити НПС або монстра' })).toBeVisible();
 });
 
 test('DT-12 (147): desktop, no fight — «Бою немає» on the left, «Хто буде в бою» on the right with read-only cards', async ({ page, request, baseURL }, info) => {
@@ -312,8 +315,8 @@ test('CP-E1 (CP-01, CP-02, CP-06, CP-08): prepare, add NPCs and initiative, relo
   await page.getByRole('button', { name: 'Додати в бій' }).click();
   const add = page.getByRole('dialog', { name: 'Додати в бій' });
   await expect(add.getByRole('button', { name: 'З бестіарію' })).toBeEnabled();
-  await add.getByRole('button', { name: 'НПС або монстр' }).click();
-  const form = page.getByRole('dialog', { name: 'Додати НПС' });
+  await add.getByRole('button', { name: 'Створити НПС або монстра' }).click();
+  const form = page.getByRole('dialog', { name: 'Створити НПС або монстра' });
   // AC-01, AC-07 (240): no cursor in a field; one tap on «Назва» starts typing; Tab stays inside.
   await expect(form).toBeFocused();
   await page.keyboard.press('Tab');
@@ -323,6 +326,7 @@ test('CP-E1 (CP-01, CP-02, CP-06, CP-08): prepare, add NPCs and initiative, relo
   await form.getByRole('button', { name: 'Більше' }).click();
   await form.getByRole('textbox', { name: 'Ініціатива' }).fill('14');
   await form.getByRole('button', { name: 'Додати 2' }).click();
+  await page.getByRole('button', { name: 'Створити', exact: true }).click(); // The examples have this name (0.10.3).
   // CP1-03: at the end, in the order of adding.
   await expect(page.getByTestId('who-card')).toHaveCount(3);
   await expect(page.getByTestId('who-card').nth(0)).toContainText('Арін');
@@ -369,10 +373,11 @@ test('EV-05: preparation started offline is on the server after the network retu
 /** One NPC through «+» in preparation. */
 async function addNpc(page: Page, name: string, initiative: string) {
   await page.getByRole('button', { name: 'Додати в бій' }).click();
-  await page.getByRole('button', { name: 'НПС або монстр' }).click();
+  await page.getByRole('button', { name: 'Створити НПС або монстра' }).click();
   await page.getByRole('textbox', { name: 'Назва' }).fill(name);
   await page.getByRole('dialog').getByRole('textbox', { name: 'Ініціатива' }).fill(initiative);
   await page.getByRole('button', { name: 'Додати 1' }).click();
+  await page.getByRole('button', { name: 'Створити', exact: true }).click(); // The examples have this name (0.10.3).
 }
 
 const openCombat = (page: Page) =>

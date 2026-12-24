@@ -197,6 +197,12 @@ export function findCreatures(list: readonly Creature[], filter: CreatureFilter)
     .sort((a, b) => byText(a.name, b.name) || (a.id < b.id ? -1 : 1));
 }
 
+const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('uk');
+
+/** Creatures with this name, without case and extra spaces: asked before a new card is made in combat. */
+export const sameNamed = (list: readonly Creature[], name: string): Creature[] =>
+  list.filter((c) => nameKey(c.name) === nameKey(name));
+
 // ---------- the card ----------
 
 /** «Маленький гуманоїд, нейтрально-злий»; the challenge is added by the screen. */

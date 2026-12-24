@@ -235,14 +235,14 @@ describe('Combat manager (0.2)', () => {
     expect(screen.getByRole('dialog', { name: 'Гоблін' })).toBeInTheDocument();
   });
 
-  it('CMB-28, CMB-26, CMB-27: «+» — only «НПС або монстр» when all players are in; empty name is an error; «Додати 3»', async () => {
+  it('CMB-28, CMB-26, CMB-27: «+» — only «Створити НПС або монстра» when all players are in; empty name is an error; «Додати 3»', async () => {
     setup(started());
     renderApp(signedIn(), ['/campaigns/k1/combat']);
     await userEvent.click(screen.getByRole('button', { name: 'Додати в бій' }));
     const add = screen.getByRole('dialog', { name: 'Додати в бій' });
     expect(within(add).queryByText('Гравці поза боєм')).toBeNull();
-    await userEvent.click(within(add).getByRole('button', { name: 'НПС або монстр' }));
-    const form = screen.getByRole('dialog', { name: 'Додати НПС' });
+    await userEvent.click(within(add).getByRole('button', { name: 'Створити НПС або монстра' }));
+    const form = screen.getByRole('dialog', { name: 'Створити НПС або монстра' });
     expect(form).toHaveFocus(); // AC-01
     await userEvent.click(within(form).getByRole('button', { name: 'Додати 1' }));
     expect(within(form).getByText('Введіть назву')).toBeInTheDocument();
@@ -576,8 +576,8 @@ describe('combat preparation (0.4, 149, 150, 167)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Додати в бій' }));
     const add = screen.getByRole('dialog', { name: 'Додати в бій' });
     expect(within(add).getByRole('button', { name: 'З бестіарію' })).toBeEnabled();
-    await userEvent.click(within(add).getByRole('button', { name: 'НПС або монстр' }));
-    const form = screen.getByRole('dialog', { name: 'Додати НПС' });
+    await userEvent.click(within(add).getByRole('button', { name: 'Створити НПС або монстра' }));
+    const form = screen.getByRole('dialog', { name: 'Створити НПС або монстра' });
     await userEvent.type(within(form).getByRole('textbox', { name: 'Назва' }), 'Гоблін');
     await userEvent.click(within(form).getByRole('button', { name: 'Більше' }));
     await userEvent.type(within(form).getByRole('textbox', { name: 'Ініціатива' }), '14');
