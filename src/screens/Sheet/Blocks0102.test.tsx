@@ -36,21 +36,21 @@ function open(blocks: Record<string, Block>, mode: 'play' | 'build' = 'play', ed
 const region = (name: string) => within(screen.getByRole('region', { name }));
 const saved = () => actions.changeBlockData.mock.calls.at(-1)?.[2];
 
-describe('«Слоти» up to 99 (279)', () => {
-  const slots = (total: number, used = 0) => ({ s: block('slots', 'Слоти', 0, { data: { '1': { total, used } } }) });
-  const diamonds = () => screen.getByRole('region', { name: 'Слоти' }).querySelectorAll('i').length;
+describe('«Комірки» up to 99 (279)', () => {
+  const slots = (total: number, used = 0) => ({ s: block('slots', 'Комірки', 0, { data: { '1': { total, used } } }) });
+  const diamonds = () => screen.getByRole('region', { name: 'Комірки' }).querySelectorAll('i').length;
 
   it('SLT-01, SLT-02: 10 — ten diamonds, 11 — only the counter and the buttons', () => {
-    open({ s: block('slots', 'Слоти', 0, { data: { '1': { total: 10, used: 1 }, '2': { total: 11, used: 0 } } }) });
+    open({ s: block('slots', 'Комірки', 0, { data: { '1': { total: 10, used: 1 }, '2': { total: 11, used: 0 } } }) });
     expect(diamonds()).toBe(10);
-    expect(region('Слоти').getByText('9/10')).toBeInTheDocument();
-    expect(region('Слоти').getByText('11/11')).toHaveAccessibleName('2 рівень: доступно 11 з 11');
-    expect(region('Слоти').getByRole('button', { name: '2 рівень: витратити слот' })).toBeEnabled();
+    expect(region('Комірки').getByText('9/10')).toBeInTheDocument();
+    expect(region('Комірки').getByText('11/11')).toHaveAccessibleName('2 рівень: доступно 11 з 11');
+    expect(region('Комірки').getByRole('button', { name: '2 рівень: витратити комірку' })).toBeEnabled();
   });
 
   it('SLT-03: 4444 typed — 99 saved and shown, also when 99 was there', async () => {
     open(slots(99), 'build');
-    const field = region('Слоти').getByRole('textbox', { name: '1 рів.' });
+    const field = region('Комірки').getByRole('textbox', { name: '1 рів.' });
     await userEvent.clear(field);
     await userEvent.type(field, '4444{Enter}');
     expect(field).toHaveValue('99');
@@ -61,13 +61,13 @@ describe('«Слоти» up to 99 (279)', () => {
   it('SLT-04: 444 in the database is shown and not rewritten by opening or leaving its field; «−» gives 443/444', async () => {
     open(slots(444));
     expect(diamonds()).toBe(0);
-    expect(region('Слоти').getByText('444/444')).toBeInTheDocument();
-    await userEvent.click(region('Слоти').getByRole('button', { name: '1 рівень: витратити слот' }));
+    expect(region('Комірки').getByText('444/444')).toBeInTheDocument();
+    await userEvent.click(region('Комірки').getByRole('button', { name: '1 рівень: витратити комірку' }));
     expect(saved()).toEqual({ '1': { total: 444, used: 1 } });
 
     actions.changeBlockData.mockClear();
     await userEvent.click(screen.getByRole('button', { name: 'Збірка' }));
-    const field = region('Слоти').getByRole('textbox', { name: '1 рів.' });
+    const field = region('Комірки').getByRole('textbox', { name: '1 рів.' });
     await userEvent.click(field);
     await userEvent.tab();
     expect(field).toHaveValue('444');
@@ -79,11 +79,11 @@ describe('«Слоти» up to 99 (279)', () => {
 });
 
 describe('«Порожньо» (280)', () => {
-  const TITLES = ['Список', 'Сітка', 'Слоти', 'Текст'];
+  const TITLES = ['Список', 'Сітка', 'Комірки', 'Текст'];
   const empty = () => ({
     l: block('list', 'Список', 0),
     g: block('grid', 'Сітка', 1),
-    s: block('slots', 'Слоти', 2),
+    s: block('slots', 'Комірки', 2),
     t: block('text', 'Текст', 3),
   });
 

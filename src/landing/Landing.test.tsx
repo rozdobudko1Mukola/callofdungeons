@@ -38,7 +38,7 @@ describe('landing (0.10, spec/landing.md)', () => {
         ],
       },
       {
-        title: 'Слоти',
+        title: 'Комірки',
         rows: [
           { name: '1 рівень', value: '4 / 4' },
           { name: '2 рівень', value: '3 / 3' },
