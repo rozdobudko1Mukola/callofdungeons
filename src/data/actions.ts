@@ -10,7 +10,7 @@ import { deleteOwnCreature, saveOwnCreature } from './batches/ownCreatures';
 import { findShown, shareCreature } from './batches/sharedCreatures';
 import { createNote, deleteNote, newNoteId, pinNote, restoreNote, updateNote } from './batches/notes';
 import { changeDisplayName } from './batches/profile';
-import { applyState, endCombat, removeAppliedState, startCombat, updateCombat } from './batches/combat';
+import { applyState, createCreatureInCombat, endCombat, removeAppliedState, startCombat, updateCombat } from './batches/combat';
 import { changeConditions, changeHp, createCharacter, deleteCharacter, updateCharacterMeta } from './batches/character';
 import {
   addBlock,
@@ -82,6 +82,7 @@ export const actions = {
   changeDisplayName: bind(changeDisplayName),
   startCombat: bind(startCombat),
   updateCombat: bind(updateCombat),
+  createCreatureInCombat: bind(createCreatureInCombat),
   endCombat: bind(endCombat),
   applyState: bind(applyState),
   removeAppliedState: bind(removeAppliedState),

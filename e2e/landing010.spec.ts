@@ -128,7 +128,7 @@ test('LP-07, LP-17, LP-21: offline after the first visit: the text and the demos
   await page.reload();
   await expect(heading(page)).toBeVisible();
 
-  const fight = part(page, 'То чий зараз хід?');
+  const fight = part(page, 'Скільки залишилося ХП?');
   for (let i = 0; i < 7; i++) await fight.getByRole('button', { name: 'Гоблін 1: мінус 1 ХП' }).click();
   await expect(fight.getByText('0 / 7')).toBeVisible();
   const next = fight.getByRole('button', { name: 'Наступний хід' });
@@ -298,7 +298,7 @@ test('LP-19, LG-01, LG-02, LG-03: the gate follows native scrolling both ways; �
   await scroll(0);
   await expect(bars).toBeHidden();
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-  for (const name of ['Оберіть героя', 'Лишіть те, чим граєте', 'То чий зараз хід?', 'А як він виглядає?', 'Знайомо?', 'Як почати']) {
+  for (const name of ['Оберіть героя', 'Лишіть те, чим граєте', 'Скільки залишилося ХП?', 'А як він виглядає?', 'Знайомо?', 'Як почати']) {
     await expect(part(page, name)).toBeVisible();
   }
 });

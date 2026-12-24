@@ -63,7 +63,7 @@ import { longestSpell, spell } from '../src/test/spells';
 import { moveWeapon, weaponsOf } from '../src/domain/weapons';
 import { longestWeapon, weapon } from '../src/test/weapons';
 import { isValidCode } from '../src/domain/code';
-import { applyState, endCombat, removeAppliedState, startCombat, updateCombat } from '../src/data/batches/combat';
+import { applyState, createCreatureInCombat, endCombat, removeAppliedState, startCombat, updateCombat } from '../src/data/batches/combat';
 import { addNpcsUpdate, appliedStateId, parseCombat, nextTurnUpdate, visibleEntries } from '../src/domain/combat';
 
 const PROJECT_ID = 'demo-callofdungeons';
@@ -803,6 +803,28 @@ describe('bestiary (master, 0.5)', () => {
     return check.value;
   };
   const path = (id: string) => `users/alice/bestiary/${id}`;
+
+  it('CN-08: a creature made in combat and its NPCs are one write: all or nothing, only the master', async () => {
+    const k = await newCampaign();
+    await startCombat(as('alice'), k.id, []);
+    const c = parseCombat((await read(`campaigns/${k.id}/combat/current`))!);
+    let n = 0;
+    const npcs = (creatureId: string) =>
+      addNpcsUpdate(c, { name: 'Бандит', count: 2, hpMax: 11, ac: 12, initiative: null, creatureId }, () => `x${++n}`).update;
+    const bandits = () =>
+      admin(async (db) => (await getDocs(collection(db, 'users/alice/bestiary'))).docs.filter((d) => d.data().name === 'Бандит'));
+    await createCreatureInCombat(as('alice'), 'alice', k.id, input({ name: 'Бандит', hpMax: '11', ac: '12' }), npcs);
+    const made = await bandits();
+    expect(made).toHaveLength(1);
+    const stored = (await read(`campaigns/${k.id}/combat/current`))!.participants as Record<string, { creatureId?: string }>;
+    expect(Object.values(stored).map((p) => p.creatureId)).toEqual([made[0]!.id, made[0]!.id]);
+    // A foreign user; then the combat ended on another device: no creature is left behind.
+    await assertFails(createCreatureInCombat(as('bob'), 'bob', k.id, input({ name: 'Бандит' }), npcs));
+    await endCombat(as('alice'), k.id);
+    await expect(createCreatureInCombat(as('alice'), 'alice', k.id, input({ name: 'Бандит' }), npcs)).rejects.toThrow();
+    expect(await bandits()).toHaveLength(1);
+    expect((await admin((db) => getDocs(collection(db, 'users/bob/bestiary')))).size).toBe(0);
+  });
 
   it('B-BST-01 / alice / create with a name only, change, delete / accepted; no empty fields; `createdAt` kept', async () => {
     const c = saveCreature(as('alice'), 'alice', input({ name: ' Гоблін ' }));

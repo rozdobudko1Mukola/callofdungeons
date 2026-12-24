@@ -209,3 +209,68 @@ test('BST-E4 (BB-01, 03, 04, 13): save the copy, delete «Троль», restore:
   await expect(other.getByRole('list', { name: 'Істоти' }).getByRole('link')).toHaveCount(10);
   await other.context().close();
 });
+
+test('CN-E1 (CN-01, 02, 07): a creature made in combat offline is in the bestiary after a reload; an existing name asks', async ({
+  page,
+  request,
+  baseURL,
+  context,
+}, info) => {
+  const shot = async (name: string) => {
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${info.project.name}.png` });
+  };
+  if (info.project.name === 'phone') await page.setViewportSize({ width: 390, height: 844 });
+  await signUp(page, request, baseURL!, 'Мукола');
+  await newCampaign(page, 'Копальні');
+  await nav(page).getByRole('link', { name: 'Бестіарій' }).click();
+  await expect(row(page, /^Гоблін/)).toBeVisible();
+  await nav(page).getByRole('link', { name: /^Бій/ }).click();
+  await page.getByRole('button', { name: 'Почати бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
+
+  await context.setOffline(true);
+  const open = async () => {
+    await page.getByRole('button', { name: 'Додати в бій' }).click();
+    await shot('add');
+    await page.getByRole('button', { name: 'Створити НПС або монстра' }).click();
+  };
+  await open();
+  const form = page.getByRole('dialog', { name: 'Створити НПС або монстра' });
+  await expect(form).toBeFocused();
+  await shot('create');
+  await form.getByRole('textbox', { name: 'Назва' }).fill('Отаман');
+  await form.getByRole('textbox', { name: 'ХП макс.' }).fill('30');
+  await form.getByRole('button', { name: 'Більше' }).click();
+  await form.getByRole('button', { name: 'Додати 2' }).click();
+  await expect(page.getByTestId('queue-card')).toHaveCount(2);
+
+  await open();
+  await form.getByRole('textbox', { name: 'Назва' }).fill('гоблін');
+  await form.getByRole('button', { name: 'Додати 1' }).click();
+  await expect(form.getByRole('alert')).toBeFocused();
+  for (const name of ['Взяти з бестіарію', 'Створити']) {
+    const button = form.getByRole('button', { name, exact: true });
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
+  await shot('same');
+  await form.getByRole('button', { name: 'Взяти з бестіарію' }).click();
+  const npc = page.getByRole('dialog', { name: 'Додати НПС' });
+  await expect(npc.getByRole('textbox', { name: 'ХП макс.' })).toHaveValue('7');
+  await shot('taken');
+  await npc.getByRole('button', { name: 'Картка з бестіарію' }).click();
+  await expect(npc.getByRole('heading', { name: 'Вчинки' })).toBeVisible();
+  await npc.getByRole('button', { name: 'Картка з бестіарію' }).evaluate((el) => el.scrollIntoView());
+  await shot('card');
+  await npc.getByRole('button', { name: 'Додати 1' }).click();
+  await expect(page.getByTestId('queue-card')).toHaveCount(3);
+
+  await context.setOffline(false);
+  await expect(page.getByText('Немає мережі.')).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await expect(page.getByTestId('queue-card')).toHaveCount(3);
+  await nav(page).getByRole('link', { name: 'Бестіарій' }).click();
+  await expect(row(page, /^Отаман/)).toHaveCount(1);
+  await expect(row(page, /^Гоблін/)).toHaveCount(1);
+});

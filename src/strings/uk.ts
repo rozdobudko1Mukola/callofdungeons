@@ -147,8 +147,8 @@ export const uk = {
       empty: 'Порожньо. Додайте блок кнопкою вище.',
     },
     combat: {
-      title: 'То чий зараз хід?',
-      text: "Коли на столі п'ять гоблінів і четверо гравців, майстер питає це частіше за всіх. Тепер можна просто глянути на екран.",
+      title: 'Скільки залишилося ХП?',
+      text: "Коли на столі п'ять гоблінів і четверо гравців, це питають щоходу. Тепер можна просто глянути на екран.",
       round: (n: number) => `Раунд ${n}`,
       next: 'Наступний хід',
       queue: 'Черга бою', // screen readers, not in spec
@@ -389,7 +389,7 @@ export const uk = {
     cardChallenge: (v: string) => `небезпечність ${v}`,
     speed: 'Швидкість',
     abilities: 'Характеристики',
-    defence: 'Захист і вміння',
+    defence: 'Захист і навички',
     notes: 'Нотатки майстра',
     bare: 'Поки лише назва. Решту можна дописати будь-коли.',
     goneTitle: 'Істоти вже немає',
@@ -412,7 +412,7 @@ export const uk = {
     hpFormula: 'Формула ХП',
     hpFormulaPlaceholder: '2к6',
     acNote: 'Примітка до КЗ',
-    acNotePlaceholder: 'шкіряний, щит',
+    acNotePlaceholder: 'обладунок, щит',
     speedPlaceholder: '6 м, політ 18 м',
     more: 'Докладніше',
     moreHint: "Усе необов'язкове. Порожнє на картці не показується.",
@@ -488,7 +488,7 @@ export const uk = {
     creatureWait: "Картка завантажиться, коли з'явиться мережа",
     /** The rules refuse a bigger combat; not in spec. */
     errTooMany: (max: number, now: number) => `У бою не більше ${max} учасників, зараз ${now}`,
-    addNpcRowHint: 'Назва, кількість, ХП, КЗ, ініціатива', // «Екрани 0.3.1» mockup
+    addNpcRowHint: 'Нова картка збережеться й у бестіарії',
     // Without a fight and in preparation (decisions 147, 194).
     whoTitle: 'Хто буде в бою',
     /** From the «Екрани 0.3.1» mockup («4 гравці · лише для перегляду»), not in spec. */
@@ -542,13 +542,18 @@ export const uk = {
     removed: (name: string) => `${name}: прибрано з бою`,
     undo: 'Повернути',
     // «Додати в бій» (63).
-    addNpcRow: 'НПС або монстр',
+    addNpcRow: 'Створити НПС або монстра',
     playersOut: 'Гравці поза боєм',
     playersOutHint: 'Гравець стане в кінець черги без ініціативи.',
     // «Додати НПС» (64).
     addNpcTitle: 'Додати НПС',
     name: 'Назва',
     count: 'Кількість',
+    // «Створити НПС або монстра»: the new card is saved in the bestiary too (0.10.3).
+    createHint: 'Картка збережеться й у бестіарії. Решту можна дописати там.',
+    sameName: 'У бестіарії вже є така картка.',
+    takeExisting: 'Взяти з бестіарію',
+    createAnyway: 'Створити',
     less: 'Менше',
     more: 'Більше',
     hpMax: 'ХП макс.',

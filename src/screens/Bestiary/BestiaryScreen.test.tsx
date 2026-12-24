@@ -134,7 +134,7 @@ describe('«Бестіарій»: card', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Гоблін' })).toBeInTheDocument();
     expect(screen.getByText('Маленький гуманоїд · небезпечність 1/4 (50)')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'ХП' })).toHaveTextContent('ХП72к6');
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Вчинки', 'Захист і вміння', 'Нотатки майстра']);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Вчинки', 'Захист і навички', 'Нотатки майстра']);
   });
 
   it('BST-12 / card open / deleted on another device / «Істоти вже немає» and the way back', async () => {

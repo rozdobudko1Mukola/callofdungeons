@@ -629,6 +629,85 @@ button.ini {
   gap: var(--space-2);
 }
 
+/* «Створити НПС або монстра»: a number and its text, as in the creature form. */
+.pairs {
+  display: grid;
+  grid-template-columns: calc(var(--tap-min) * 2 + var(--space-4)) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.countRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.pairs input,
+.countRow input {
+  width: 100%;
+  min-width: 0;
+}
+
+/* «У бестіарії вже є така картка.»: stands out, but is a question, not an error. */
+.sameName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font: var(--text-heading);
+}
+
+.sameName svg {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+  color: var(--accent);
+}
+
+/* «Картка з бестіарію» in «Додати НПС». */
+.details {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.detailsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--settings-row-min-h);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--ink);
+  font: var(--text-heading);
+  text-align: left;
+  cursor: pointer;
+}
+
+.detailsHead svg {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+}
+
+.detailsOpen {
+  transform: rotate(180deg);
+}
+
+.detailsBody:not([hidden]) {
+  padding: var(--space-1) var(--space-4) var(--space-4);
+}
+
 /* ---------- NPC screen (54) ---------- */
 
 .npcScreen {

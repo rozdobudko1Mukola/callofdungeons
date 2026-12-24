@@ -110,6 +110,7 @@ export const actions = {
   changeDisplayName: vi.fn(),
   startCombat: vi.fn(),
   updateCombat: vi.fn(),
+  createCreatureInCombat: vi.fn(),
   endCombat: vi.fn(),
   applyState: vi.fn(),
   updateConditionList: vi.fn(),
@@ -157,6 +158,8 @@ export function resetMocks() {
   }
   actions.saveCreature.mockImplementation((_uid, _input, edited) => ({ id: edited?.id ?? 'new1', committed: Promise.resolve() }));
   actions.saveOwnCreature.mockImplementation((_id, _input, edited) => ({ id: edited?.id ?? 'new1', committed: Promise.resolve() }));
+  // One batch in the app; here its combat part goes to `updateCombat`.
+  actions.createCreatureInCombat.mockImplementation((_uid, campaignId, _input, update) => actions.updateCombat(campaignId, update('new-creature')));
   actions.findShown.mockResolvedValue([]);
   let noteIds = 0;
   actions.newNoteId.mockImplementation(() => `new${++noteIds}`);

@@ -15,10 +15,13 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type Firestore,
   type WriteBatch,
 } from 'firebase/firestore';
+import type { CreatureInput } from '../../domain/bestiary';
 import { appliedStateId, DELETE, newCombatData, type CombatPhase, type RosterPlayer } from '../../domain/combat';
+import { newCreatureInBatch } from './bestiary';
 
 export const APPLIED_STATE_SCHEMA_VERSION = 1;
 
@@ -34,9 +37,30 @@ export function startCombat(db: Firestore, campaignId: string, players: RosterPl
 
 /** Any change made by the domain functions (field paths; DELETE → deleteField). */
 export function updateCombat(db: Firestore, campaignId: string, update: Record<string | symbol, unknown>): Promise<void> {
+  return updateDoc(combatRef(db, campaignId), fieldsOf(update));
+}
+
+function fieldsOf(update: Record<string | symbol, unknown>): Record<string, unknown> {
   const data: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(update)) data[k] = v === DELETE ? deleteField() : v;
-  return updateDoc(combatRef(db, campaignId), data);
+  return data;
+}
+
+/**
+ * «Створити НПС або монстра» (0.10.3): the new creature of the bestiary and
+ * the NPCs made from it in one batch, so there is never one without the other.
+ */
+export function createCreatureInCombat(
+  db: Firestore,
+  uid: string,
+  campaignId: string,
+  input: CreatureInput,
+  update: (creatureId: string) => Record<string | symbol, unknown>,
+): Promise<void> {
+  const batch = writeBatch(db);
+  const creatureId = newCreatureInBatch(db, batch, uid, input);
+  batch.update(combatRef(db, campaignId), fieldsOf(update(creatureId)));
+  return batch.commit();
 }
 
 /** «Так, завершити»: the combat is deleted at once; applied states stay (41, 65). */

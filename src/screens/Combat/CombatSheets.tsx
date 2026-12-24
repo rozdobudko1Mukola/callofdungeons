@@ -1,11 +1,8 @@
 import { IconSpiral } from '@tabler/icons-react';
-import { ArrowDown, ArrowUp, BookOpen, Minus, Plus, Skull, UserMinus, UserPlus } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { ArrowDown, ArrowUp, BookOpen, Skull, UserMinus, UserPlus } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
-import { Field } from '../../components/Field/Field';
-import { batchNames, checkNpcName, NPC_BATCH_MAX, NPC_NAME_MAX, NPC_SPEED_MAX, parseSmallInt, type NpcInput } from '../../domain/combat';
-import type { Creature } from '../../domain/bestiary';
 import type { Character } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import styles from './Combat.module.css';
@@ -147,7 +144,7 @@ export function StatesSheet({
   );
 }
 
-/** Where a new NPC card comes from (167): one entry per source, both open the same form. */
+/** Where a new NPC card comes from (167): one entry per source. */
 const ADD_SOURCES: { id: 'bestiary' | 'npc'; label: string; hint: string; icon: typeof Skull }[] = [
   { id: 'bestiary', label: t.fromBestiary, hint: t.fromBestiaryHint, icon: BookOpen },
   { id: 'npc', label: t.addNpcRow, hint: t.addNpcRowHint, icon: Skull },
@@ -201,157 +198,6 @@ export function AddSheet({
         </>
       )}
     </BottomSheet>
-  );
-}
-
-type NumberError = 'number' | 'positive' | null;
-
-/** «Додати НПС» (64) in a sheet (phone, and «+» everywhere). */
-export function AddNpcSheet({
-  onAdd,
-  onClose,
-  creature,
-}: {
-  onAdd: (input: NpcInput) => string | null;
-  onClose: () => void;
-  /** «З бестіарію»: the form comes filled in. */
-  creature?: Creature;
-}) {
-  return (
-    <BottomSheet title={t.addNpcTitle} onClose={onClose}>
-      <NpcForm onAdd={onAdd} creature={creature} />
-    </BottomSheet>
-  );
-}
-
-/** The NPC form (64): «Додати N» always enabled, errors under the fields on press. */
-export function NpcForm({
-  onAdd,
-  creature,
-}: {
-  /** Returns why nothing was added, or `null`. */
-  onAdd: (input: NpcInput) => string | null;
-  creature?: Creature;
-}) {
-  const [name, setName] = useState(creature?.name ?? '');
-  const [count, setCount] = useState(1);
-  const [hpMax, setHpMax] = useState(String(creature?.hpMax ?? ''));
-  const [ac, setAc] = useState(String(creature?.ac ?? ''));
-  const [initiative, setInitiative] = useState('');
-  const [speed, setSpeed] = useState(creature?.speed ?? '');
-  const [refused, setRefused] = useState<string | null>(null);
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [errors, setErrors] = useState<{
-    hpMax: NumberError;
-    ac: NumberError;
-    initiative: NumberError;
-  }>({
-    hpMax: null,
-    ac: null,
-    initiative: null,
-  });
-  const nameRef = useRef<HTMLInputElement>(null);
-  const countId = useId();
-  const shown = name.trim() === '' ? '' : name.trim();
-  const preview = shown ? batchNames(shown, count) : [];
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const check = checkNpcName(name);
-    const hp = parseSmallInt(hpMax, 0);
-    const armour = parseSmallInt(ac, 0);
-    const ini = parseSmallInt(initiative);
-    const next = {
-      hpMax: hp === undefined ? ('positive' as const) : null,
-      ac: armour === undefined ? ('positive' as const) : null,
-      initiative: ini === undefined ? ('number' as const) : null,
-    };
-    setErrors(next);
-    setNameError(check.ok ? null : check.reason === 'empty' ? t.errName : t.errNameLong);
-    if (!check.ok) {
-      nameRef.current?.focus();
-      return;
-    }
-    if (hp === undefined || armour === undefined || ini === undefined) return;
-    setRefused(
-      onAdd({ name: check.name, count, hpMax: hp, ac: armour, initiative: ini, speed: speed.trim(), creatureId: creature?.id }),
-    );
-  };
-
-  const numberError = (e: NumberError) => (e === 'positive' ? t.errNumberPositive : e === 'number' ? t.errNumber : null);
-  const hint =
-    preview.length > 3 ? t.batchHintMany(preview[0] ?? '', preview[preview.length - 1] ?? '', preview.length) : t.batchHint(preview);
-
-  return (
-    <form className={styles.form} onSubmit={submit} noValidate>
-      {creature && (
-        <p className={styles.fromCreature}>
-          {t.fromCreatureLead} <b>{creature.name}</b>. {t.fromCreatureText}
-        </p>
-      )}
-      <Field
-        ref={nameRef}
-        label={t.name}
-        required
-        value={name}
-        maxChars={NPC_NAME_MAX}
-        error={nameError}
-        autoComplete="off"
-        onValueChange={(v) => {
-          setName(v);
-          setNameError(null);
-        }}
-      />
-      <div className={styles.stepperField}>
-        <span className={styles.fieldLabel} id={countId}>
-          {t.count}
-        </span>
-        <div className={styles.stepper} role="group" aria-labelledby={countId}>
-          <button
-            type="button"
-            className={styles.stepButton}
-            aria-label={t.less}
-            disabled={count <= 1}
-            onClick={() => setCount((n) => Math.max(1, n - 1))}
-          >
-            <Minus aria-hidden="true" />
-          </button>
-          <span className={styles.stepValue} aria-live="polite">
-            {count}
-          </span>
-          <button
-            type="button"
-            className={styles.stepButton}
-            aria-label={t.more}
-            disabled={count >= NPC_BATCH_MAX}
-            onClick={() => setCount((n) => Math.min(NPC_BATCH_MAX, n + 1))}
-          >
-            <Plus aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-      <div className={styles.three}>
-        <Field label={t.hpMax} inputMode="numeric" value={hpMax} onValueChange={setHpMax} error={numberError(errors.hpMax)} />
-        <Field label={t.ac} inputMode="numeric" value={ac} onValueChange={setAc} error={numberError(errors.ac)} />
-        <Field
-          label={t.initiative}
-          inputMode="numeric"
-          value={initiative}
-          onValueChange={setInitiative}
-          error={numberError(errors.initiative)}
-        />
-      </div>
-      <Field label={t.speed} value={speed} maxChars={NPC_SPEED_MAX} autoComplete="off" onValueChange={setSpeed} />
-      <p className={styles.hint}>{hint}</p>
-      {refused && (
-        <p className={styles.refused} role="alert">
-          {refused}
-        </p>
-      )}
-      <Button type="submit" block>
-        {t.addN(count)}
-      </Button>
-    </form>
   );
 }
 

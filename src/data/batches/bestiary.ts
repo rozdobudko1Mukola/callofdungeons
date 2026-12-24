@@ -30,6 +30,18 @@ export function saveCreature(
   return { id: ref.id, committed };
 }
 
+/** A new creature inside another batch; returns its id. */
+export function newCreatureInBatch(db: Firestore, batch: WriteBatch, uid: string, input: CreatureInput): string {
+  const ref = doc(collection(db, 'users', uid, 'bestiary'));
+  batch.set(ref, {
+    ...creatureData(input),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    schemaVersion: CREATURE_SCHEMA_VERSION,
+  });
+  return ref.id;
+}
+
 /**
  * «Видалити»: gone in every campaign; NPCs in combat keep their own values.
  * The cards shown to players go too (0.9): those of the open campaign (`here`)

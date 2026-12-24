@@ -6,9 +6,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { actions } from '../../data/actions';
 import { useCampaign, useCampaignAppliedStates, useCombat } from '../../data/hooks';
 import { markSynced, useDocView, wasSynced } from '../../data/listView';
+import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
 import { useRoster, type RosterRow } from '../../data/useRoster';
 import { prepSafe, reconcileUpdate, visibleEntries, type Combat, type Entry, type RosterPlayer } from '../../domain/combat';
+import type { CreatureInput } from '../../domain/bestiary';
 import type { AppliedState } from '../../domain/types';
 
 type Data = Record<string, unknown>;
@@ -66,6 +68,17 @@ export function useCombatState(campaignId: string, attempt: number) {
     [campaignId, phase],
   );
 
+  const session = useSession();
+  const uid = session.status === 'signedIn' ? session.user.uid : null;
+  /** A new creature and its NPCs in one write (0.10.3). */
+  const writeWithCreature = useCallback(
+    (input: CreatureInput, update: (creatureId: string) => Data) => {
+      if (!uid) return;
+      actions.createCreatureInCombat(uid, campaignId, input, update).catch(() => setWriteFailed(true));
+    },
+    [uid, campaignId],
+  );
+
   // A player added to or removed from the campaign mid-combat (45).
   const sent = useRef<string | null>(null);
   useEffect(() => {
@@ -92,6 +105,7 @@ export function useCombatState(campaignId: string, attempt: number) {
     visible,
     applied,
     write,
+    writeWithCreature,
     writeFailed,
     sheetsOn,
     clearWriteFailed: () => setWriteFailed(false),

@@ -15,10 +15,19 @@ const b = uk.bestiary;
  * «З бестіарію» (200, 214): search and the two filters of its own, empty on
  * every opening; a tap on a creature opens the NPC form filled in.
  */
-export function PickCreatureSheet({ onPick, onClose }: { onPick: (c: Creature) => void; onClose: () => void }) {
+export function PickCreatureSheet({
+  onPick,
+  onClose,
+  query = '',
+}: {
+  onPick: (c: Creature) => void;
+  onClose: () => void;
+  /** Several creatures with the typed name: the search starts with it. */
+  query?: string;
+}) {
   const { view, retry } = useBestiary();
   const online = useOnline();
-  const [filter, setFilter] = useState<CreatureFilter>(NO_FILTER);
+  const [filter, setFilter] = useState<CreatureFilter>({ ...NO_FILTER, query });
   const list = view.kind === 'list' ? view.data : [];
   const found = findCreatures(list, filter);
   const message = (text: string, hint?: string) => (

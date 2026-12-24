@@ -281,7 +281,7 @@ test('FX5-08, FX5-09 (221): preparation — «+ Додати» in the header ope
     await expect(page.getByRole('button', { name: 'Додати в бій' })).toHaveCount(1);
     await shot(page, 'prep');
     await add.click();
-    await expect(page.getByRole('dialog', { name: 'Додати в бій' }).getByRole('button', { name: 'НПС або монстр' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Додати в бій' }).getByRole('button', { name: 'Створити НПС або монстра' })).toBeVisible();
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: new RegExp(`^Гоблін ${i + 1}, `) }).click();
     await page.getByRole('button', { name: 'Прибрати з бою' }).click();
