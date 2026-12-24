@@ -84,6 +84,8 @@ Only these; no others and no Firebase MCP server without the owner's decision.
 - `firestore-rules-creation`: changing `firestore.rules`; then `firebase-security-rules-auditor` before the PR, report only
 - `firebase-auth-basics`: sign-in; `firebase-hosting-basics`: hosting, deploy; `firebase-basics`: CLI, emulators (`demo-callofdungeons`)
 - `playwright-cli` (`npx playwright cli`): checking a screen at 390 px, PR screenshots, `e2e/`
+- `mobile-native`: building or changing a screen for phones; docs/design/ and docs/spec/ win
+- `break-ui`: before a release or for a new screen, report only; never ship its toggle
 - `systematic-debugging`: any failing test, red check or bug, before changing code
 - `verification-before-completion`: before «done», a commit or a PR
 
