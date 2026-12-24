@@ -1,4 +1,4 @@
-import { ChevronDown, Minus, Plus } from 'lucide-react';
+import { ChevronDown, Minus, Plus, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
@@ -334,7 +334,8 @@ export function CreateNpcSheet({
         )}
         {asking ? (
           <>
-            <p ref={question} className={styles.sheetText} role="alert" tabIndex={-1}>
+            <p ref={question} className={styles.sameName} role="alert" tabIndex={-1}>
+              <TriangleAlert aria-hidden="true" />
               {t.sameName}
             </p>
             <div className={styles.sheetActions}>
