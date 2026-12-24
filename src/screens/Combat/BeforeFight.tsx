@@ -7,11 +7,12 @@ import { Banner } from '../../components/Banner/Banner';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
+import { NumberedName } from '../../components/NumberedName/NumberedName';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
 import { actions } from '../../data/actions';
 import { useNow } from '../../data/useNow';
 import { useOnline } from '../../data/useOnline';
-import { removeUpdate, startFromPrepUpdate, withInitiative, type Entry } from '../../domain/combat';
+import { removeUpdate, shownNumber, startFromPrepUpdate, withInitiative, type Entry } from '../../domain/combat';
 import { plural } from '../../domain/presence';
 import { DEFAULT_CONDITIONS } from '../../domain/sheet';
 import { uk } from '../../strings/uk';
@@ -185,12 +186,12 @@ export function BeforeFight({ campaignId, state, shell, removed, onOpenNpc, onOp
 
   const entry = split && opened ? visible.find((e) => e.id === opened) : undefined;
   const openedRow = entry?.kind === 'player' ? rowOf(entry.uid) : undefined;
-  const initiative = String(entry?.initiative ?? dash);
+  const initiative = entry && entry.initiative !== null ? shownNumber(entry.initiative) : dash;
   const overlays = prep && (
     <>
       {entry?.kind === 'npc' && (
         <BottomSheet
-          title={entry.name}
+          title={<NumberedName name={entry.name} />}
           sub={t.npcSub(initiative)}
           onClose={closeDrawer}
           headerActions={

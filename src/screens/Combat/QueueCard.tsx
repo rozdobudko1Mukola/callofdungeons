@@ -1,11 +1,12 @@
 import { ClassLevel } from '../../components/ClassLevel/ClassLevel';
+import { NumberedName } from '../../components/NumberedName/NumberedName';
 import { IconSpiral } from '@tabler/icons-react';
 import { EllipsisVertical, GripVertical } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { usePublicSheet } from '../../data/hooks';
 import type { RosterRow } from '../../data/useRoster';
 import { hpLevel } from '../../domain/blocks';
-import { isDown, parseSmallInt, type NpcEntry, type PlayerEntry } from '../../domain/combat';
+import { isDown, parseSmallInt, shownNumber, type NpcEntry, type PlayerEntry } from '../../domain/combat';
 import { conditionsData } from '../../domain/blocks';
 import { clockText, isOnlineAt } from '../../domain/presence';
 import type { AppliedState } from '../../domain/types';
@@ -99,7 +100,8 @@ export function PlayerQueueCard({
     >
       <span className={styles.r1}>
         <span className={styles.nm}>{c.name}</span>
-        <ClassLevel className={c.className} level={c.level} tone={styles.classLevel} />
+        {/* On the card whose turn it is the place goes to the name and «ХІД» (278); the label keeps the class. */}
+        {!common.turn && <ClassLevel className={c.className} level={c.level} tone={styles.classLevel} />}
         {common.turn && <span className={styles.tag}>{t.turnTag}</span>}
         <span className={`${styles.cl} ${styles.status}`}>
           <span className={`${styles.dot} ${grey ? styles.dotOff : ''}`} aria-hidden="true" data-tip={grey ? t.offline : t.online} />
@@ -129,12 +131,13 @@ export function NpcQueueCard({ entry, ...common }: Common & { entry: NpcEntry })
     [],
   );
   const hpText = entry.hpMax === null ? dash : `${entry.hp ?? dash} / ${entry.hpMax}`;
+  const initiative = entry.initiative === null ? dash : shownNumber(entry.initiative);
   const label = [
     entry.name,
     t.npc,
     common.turn ? t.turnTag : null,
     down ? t.zeroHp : null,
-    `${t.initiative} ${entry.initiative ?? dash}`,
+    `${t.initiative} ${initiative}`,
     `${t.hp} ${hpText}`,
     `${t.ac} ${entry.ac ?? dash}`,
     ...chips.map((c) => c.name),
@@ -148,14 +151,16 @@ export function NpcQueueCard({ entry, ...common }: Common & { entry: NpcEntry })
       off={down}
       initiative={
         <span className={`${styles.ini} ${entry.initiative === null ? styles.iniEmpty : ''} ${down ? styles.iniDim : ''}`} aria-hidden="true">
-          <b>{entry.initiative ?? dash}</b>
+          <b>{initiative}</b>
           <small>{t.initiativeShort}</small>
         </span>
       }
       label={label}
     >
       <span className={styles.r1}>
-        <span className={styles.nm}>{entry.name}</span>
+        <span className={styles.nm}>
+          <NumberedName name={entry.name} />
+        </span>
         <span className={styles.cl}>{t.npc}</span>
         {common.turn && <span className={styles.tag}>{t.turnTag}</span>}
         {down && <span className={`${styles.tag} ${styles.tagMuted}`}>{t.zeroHp}</span>}
@@ -278,13 +283,13 @@ function PlayerInitiative({ name, value, onSave }: { name: string; value: number
     <button
       type="button"
       className={`${styles.ini} ${value === null ? styles.iniEmpty : ''}`}
-      aria-label={`${t.initiativeOf(name)}: ${value ?? t.initiativeEmpty}`}
+      aria-label={`${t.initiativeOf(name)}: ${value === null ? t.initiativeEmpty : shownNumber(value)}`}
       onClick={() => {
-        setText(value === null ? '' : String(value));
+        setText(value === null ? '' : shownNumber(value));
         setEditing(true);
       }}
     >
-      <b>{value ?? dash}</b>
+      <b>{value === null ? dash : shownNumber(value)}</b>
       <small>{t.initiativeShort}</small>
     </button>
   );

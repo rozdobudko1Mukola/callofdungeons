@@ -1,17 +1,39 @@
+/* A grid, not a flex row: its smallest width is the level, so the row around it
+   never puts the time or the dot over the level. The class gives way first. */
 .wrap {
-  display: inline-flex;
+  display: inline-grid;
   flex: 0 1 auto;
-  min-width: 0;
-  gap: var(--space-1);
+  grid-template-columns: minmax(0, max-content) max-content;
   white-space: nowrap;
 }
 
+/* One line high: a class with no room for a few letters goes to the next line,
+   out of sight, instead of a sliver of its first letter. */
 .cls {
   min-width: 0;
+  height: 1lh;
   overflow: hidden;
+  white-space: normal;
+}
+
+.cls::before {
+  content: '\200b'; /* the line the name can wrap from */
+}
+
+.cls > span {
+  display: inline-block;
+  min-width: 4ch;
+  max-width: 100%;
+  overflow: hidden;
+  vertical-align: top;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lvl {
-  flex: none;
+  grid-column: 2;
+}
+
+.cls + .lvl {
+  margin-left: var(--space-1);
 }
