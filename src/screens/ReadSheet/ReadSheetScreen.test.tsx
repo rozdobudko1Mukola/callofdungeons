@@ -96,7 +96,7 @@ describe('26 «Лист для читання»', () => {
     setup();
     const { router } = renderApp(signedIn(), [PATH]);
     expect(screen.getByRole('heading', { level: 1, name: 'Лія' })).toBeInTheDocument();
-    expect(screen.getByText('Чарівниця рів. 3 · онлайн')).toBeInTheDocument();
+    expect(screen.getByRole('banner')).toHaveTextContent('Чарівниця рів. 3 · онлайн');
     expect(screen.getByText('лише читання')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Гра' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Збірка' })).not.toBeInTheDocument();
@@ -222,7 +222,7 @@ describe('26 «Лист для читання»', () => {
     fakeNow();
     setup(sheet(), {}, [member({ lastSeenAt: new Date(NOW - 24 * 60_000) })]);
     renderApp(signedIn(), [PATH]);
-    expect(screen.getByText('Чарівниця рів. 3 · не в мережі · 20:41')).toBeInTheDocument();
+    expect(screen.getByRole('banner')).toHaveTextContent('Чарівниця рів. 3 · не в мережі · 20:41');
     const strip = screen.getByRole('status');
     expect(strip).toHaveTextContent("Лія не в мережі. Останній стан о 20:41. Зміни з'являться, коли гравець повернеться");
   });
@@ -234,7 +234,7 @@ describe('26 «Лист для читання»', () => {
     setup(sheet(), { fromCache: true });
     renderApp(signedIn(), [PATH]);
     expect(screen.getByText('Немає мережі.').closest('[role="status"]')).toHaveTextContent('Немає мережі. Показано стан на 21:05');
-    expect(screen.getByText('Чарівниця рів. 3 · стан на 21:05')).toBeInTheDocument();
+    expect(screen.getByRole('banner')).toHaveTextContent('Чарівниця рів. 3 · стан на 21:05');
     expect(region('ХП')).toHaveTextContent('9');
   });
 
@@ -385,7 +385,7 @@ describe('26 «Лист для читання»', () => {
       data.characters.c1 = ready(character({ name: 'Лія Сріблоока', className: 'Відьма', level: 4 }));
       act(() => push());
       expect(screen.getByRole('heading', { level: 1, name: 'Лія Сріблоока' })).toBeInTheDocument();
-      expect(screen.getByText('Відьма рів. 4 · онлайн')).toBeInTheDocument();
+      expect(screen.getByRole('banner')).toHaveTextContent('Відьма рів. 4 · онлайн');
       expect(screen.queryByText('щойно змінилось')).not.toBeInTheDocument();
       expect(screen.getByRole('tabpanel')).toBe(tabpanel);
     });

@@ -16,6 +16,8 @@ import {
   npcMaxUpdate,
   parseCombat,
   parseSmallInt,
+  shownNumber,
+  splitNumber,
   playersOut,
   prepSafe,
   queueRows,
@@ -322,6 +324,20 @@ describe('combat manager (spec/combat.md 37–67)', () => {
     expect(parseSmallInt('abc')).toBeUndefined();
     expect(parseSmallInt('1000')).toBeUndefined();
     expect(parseSmallInt('-1', 0)).toBeUndefined();
+  });
+});
+
+describe('0.10.2: how names and numbers are shown (277)', () => {
+  it('NUM-02, NUM-03: only a space and digits at the end are the number', () => {
+    expect(splitNumber('Гоблін-лучник із засідки 2')).toEqual({ text: 'Гоблін-лучник із засідки', number: '2' });
+    expect(splitNumber('Скелет-воїн Чорного Кореня 12')).toEqual({ text: 'Скелет-воїн Чорного Кореня', number: '12' });
+    expect(splitNumber('Вартовий 2 10')).toEqual({ text: 'Вартовий 2', number: '10' });
+    for (const name of ['Гоблін', 'Страж2', '7', '', 'Рівень 2 бос']) expect(splitNumber(name)).toBeNull();
+  });
+
+  it('MIN-01: «−» is shown, both signs are taken back', () => {
+    expect([shownNumber(-2), shownNumber(0), shownNumber(15)]).toEqual(['−2', '0', '15']);
+    expect([parseSmallInt('-3'), parseSmallInt('−3'), parseSmallInt(shownNumber(-999))]).toEqual([-3, -3, -999]);
   });
 });
 

@@ -26,7 +26,7 @@ export function Card({ to, title, tag, lines, free = false, label }: Props) {
         </span>
         {lines.map((line, i) => (
           <span key={i} className={styles.meta}>
-            {line}
+            {typeof line === 'string' ? <span className={styles.text}>{line}</span> : line}
           </span>
         ))}
       </span>

@@ -5,6 +5,7 @@ import { HomeShell } from '../../app/HomeShell';
 import { paths } from '../../app/paths';
 import { Button } from '../../components/Button/Button';
 import { Card } from '../../components/Card/Card';
+import { ClassLevel } from '../../components/ClassLevel/ClassLevel';
 import { Toast } from '../../components/Toast/Toast';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { SyncFailures } from '../../components/SyncFailures/SyncFailures';
@@ -154,7 +155,13 @@ function CharacterCard({ character: c }: { character: Character }) {
     <Card
       to={paths.sheet.replace(':characterId', c.id)}
       title={c.name}
-      lines={[meta, campaignLine]}
+      lines={[
+        <>
+          <ClassLevel className={c.className} level={c.level} />{' '}
+          {c.race && <span>· {c.race}</span>}
+        </>,
+        campaignLine,
+      ]}
       free={c.campaignId === null}
       label={`${c.name}, ${meta}, ${campaignName}`}
     />

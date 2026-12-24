@@ -70,7 +70,8 @@ export function NumberField({ label, value, onCommit, signed, max = 0, autoFocus
     }
     const n = ez && text.trim() === '' ? 0 : parseInteger(text);
     if (n === null || n < 0) setText(show(shown.current, signed, ez));
-    else save(limitToMax(n, max));
+    // A stored number over the max is not rewritten by only looking at the field (279).
+    else save(n === shown.current ? n : limitToMax(n, max));
   };
 
   const input = (

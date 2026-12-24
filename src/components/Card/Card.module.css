@@ -65,10 +65,12 @@
   color: var(--ink-muted);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.meta > span:last-child {
+/* The end of the line is cut with an ellipsis, not the class and level alone. */
+.text,
+.meta > span:last-child:not(:only-child) {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }

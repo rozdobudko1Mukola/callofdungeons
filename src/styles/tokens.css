@@ -81,6 +81,8 @@
   --icon-xs: 16px;
   --icon-gap: 4px;
   --icon-stroke: 1.75;
+  /* A pressed button or card: the browser's own flash is off. */
+  --press-opacity: 0.7;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
 

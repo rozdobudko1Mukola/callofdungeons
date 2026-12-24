@@ -6,6 +6,7 @@ import { paths } from '../../app/paths';
 import { Banner } from '../../components/Banner/Banner';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
+import { ClassLevel } from '../../components/ClassLevel/ClassLevel';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { HadPlayers } from '../../components/HadPlayers/HadPlayers';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
@@ -207,7 +208,8 @@ function PlayerRow({
         <span className={styles.meta}>
           <span className={`${styles.dot} ${grey ? styles.dotOff : ''}`} />
           {time && <span className={styles.time}>{time} ·</span>}
-          <span className={styles.line}>{t.line(classLine, member.displayName)}</span>
+          <ClassLevel className={c.className} level={c.level} />{' '}
+          <span className={styles.line}>· {t.player(member.displayName)}</span>
         </span>
       </span>
       <Button variant="secondary" className={styles.remove} disabled={!canRemove} onClick={onRemove} aria-label={t.removeLabel(c.name)}>
