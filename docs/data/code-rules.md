@@ -15,6 +15,7 @@ English for Claude Code. Details: `collections.md`, `sheet-data.md`, `scenarios.
    - add character: membership + character `campaignId` + code `campaignId`;
    - replace character: unlink old (character + code) + membership + link new (character + code);
    - remove player: delete membership + unlink character + code;
+   - create a creature from combat (0.10.3, decision 283): new `users/{uid}/bestiary/{id}` + its NPCs in `combat/current` with that `creatureId`;
    - delete character: both sheets + character + code;
    - self-unlink from a deleted campaign (0.4.1, decision 187): own character (`campaignId: null`, `unlinkReason: campaignDeleted`) + code `campaignId: null` + delete own membership; allowed only when the campaign document does not exist. Written as a transaction, not a `writeBatch`: no local echo, nothing queued offline.
    - change display name: user + all own memberships + all own codes (codes found via own characters' `characterCode`, listing codes is forbidden).
