@@ -6,6 +6,7 @@ import { useLayout } from '../../app/useLayout';
 import { useNoPageScroll } from '../../app/useNoPageScroll';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
+import { ClassLevel } from '../../components/ClassLevel/ClassLevel';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { useCampaign, useCampaignAppliedStates, useCharacter, usePublicSheet, type DocState } from '../../data/hooks';
 import { conditionList, type ConditionList } from '../../domain/campaignConditions';
@@ -220,7 +221,6 @@ export function ReadSheetView({
       applied={applied}
       conditionInfo={conditionInfo}
       distanceUnit={settings?.distanceUnit ?? 'm'}
-      classLevel={classLevel}
       strip={strip}
       presence={roster.kind === 'list' && roster.live && live && row ? row : null}
       stateTime={syncedAt ? clockText(syncedAt, now) : null}
@@ -293,7 +293,6 @@ type LoadedProps = {
   applied: string[];
   conditionInfo: ConditionList | null;
   distanceUnit: DistanceUnit;
-  classLevel: string;
   strip: 'offline' | 'server' | null;
   /** Live roster row of this character: the player's online status. */
   presence: RosterRow | null;
@@ -304,7 +303,7 @@ type LoadedProps = {
   onRetry: () => void;
 };
 
-function LoadedSheet({ character, pub, back, embedded, header, footer, applied, conditionInfo, distanceUnit, classLevel, strip, presence, stateTime, now, lit, onRetry }: LoadedProps) {
+function LoadedSheet({ character, pub, back, embedded, header, footer, applied, conditionInfo, distanceUnit, strip, presence, stateTime, now, lit, onRetry }: LoadedProps) {
   const tabs = useMemo(() => readTabs(pub), [pub]);
   // Tablet: «Бій» in the left column, the other tabs on the right, as on the player's sheet.
   const windowLayout = useLayout();
@@ -341,28 +340,27 @@ function LoadedSheet({ character, pub, back, embedded, header, footer, applied, 
     status = (
       <>
         <Dot on />
-        {t.online}
+        <span className={styles.cut}>{t.online}</span>
       </>
     );
   else if (presence)
     status = (
       <>
         <Dot on={false} />
-        {seenTime ? t.offlineAt(seenTime) : t.offline}
+        <span className={styles.cut}>{seenTime ? t.offlineAt(seenTime) : t.offline}</span>
       </>
     );
   else if (strip && stateTime)
     status = (
       <>
         <Dot on={false} />
-        {t.stateAt(stateTime)}
+        <span className={styles.cut}>{t.stateAt(stateTime)}</span>
       </>
     );
   const sub = (
     <>
-      {classLevel}
-      {status && ' · '}
-      {status}
+      <ClassLevel className={character.className} level={character.level} tone={styles.class} read />{' '}
+      {status && <span className={styles.status}>· {status}</span>}
     </>
   );
 

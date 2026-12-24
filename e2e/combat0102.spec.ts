@@ -107,6 +107,17 @@ const collisions = (page: Page) =>
       const cls = row.querySelector('[class*="_cls_"]')?.getBoundingClientRect();
       const word = row.querySelector('[class*="_cls_"] > span')?.getBoundingClientRect();
       if (cls && word && word.top < cls.bottom - 1 && word.right > cls.right + 1) return [`${row.textContent}: a sliver of the class`];
+      // The name is cut only when the class has already given way (decision 133).
+      const name = row.querySelector<HTMLElement>('[class*="_nm_"], [class*="_name_"]');
+      if (name && cls && word && cls.width > 0 && word.top < cls.bottom - 1) {
+        // Even a part of a pixel gives «…»: compare with the width it would like to have.
+        const box = name.getBoundingClientRect();
+        name.style.flexShrink = '0';
+        const whole = name.getBoundingClientRect().width;
+        name.style.flexShrink = '';
+        const oneLine = (box.top + box.bottom) / 2 > cls.top;
+        if (oneLine && box.width < whole - 0.005) return [`${row.textContent}: the name is cut before the class`];
+      }
       return parts.flatMap((a, i) => [
         ...(a.r.right > edge + 0.5 ? [`${row.textContent}: «${a.text}» out by ${Math.round(a.r.right - edge)}`] : []),
         ...parts
@@ -116,6 +127,9 @@ const collisions = (page: Page) =>
       ]);
     }),
   );
+
+/** Polled: a new width may be another layout (two columns), drawn anew a moment after the resize. */
+const tidy = (page: Page, message: string) => expect.poll(() => collisions(page), { message }).toEqual([]);
 
 test.skip(({ isMobile, viewport }) => !isMobile || viewport!.width > 600, 'sets its own widths');
 
@@ -133,7 +147,7 @@ test('TURN-01, TURN-02, TURN-04: the turn of each ready-made character, every wi
     await expect(cards.last()).toContainText('рів.');
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
-      expect(await collisions(page), `${hero.name} at ${width}`).toEqual([]);
+      await tidy(page, `${hero.name} at ${width}`);
       if (turn === 2 || turn === 9) await shot(page, `turn-${turn}-${width}`);
     }
     await page.getByRole('button', { name: 'Наступний хід' }).click();
@@ -152,7 +166,7 @@ test('TURN-03: offline «Наступний хід» gives the class back to one
   await expect(cards.last()).toContainText('рів. 5');
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
-    expect(await collisions(page), `at ${width}`).toEqual([]);
+    await tidy(page, `at ${width}`);
   }
 });
 
@@ -167,7 +181,7 @@ test('the level lies over nothing in «Хто буде в бою» and on the da
     await expect(ready).toBeVisible();
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
-      expect(await collisions(page), `${path || 'dashboard'} at ${width}`).toEqual([]);
+      await tidy(page, `${path || 'dashboard'} at ${width}`);
       await shot(page, `${path ? 'who' : 'dashboard'}-${width}`);
     }
   }
@@ -198,8 +212,8 @@ test('NUM-01, NUM-02, NUM-03, MIN-01: the number of an NPC is seen whole, the in
   await expect(cards.first()).toContainText('ХІД');
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
-    expect((await numbers()).slice(0, 4), `at ${width}`).toEqual(['1', '2', '3', '12']);
-    expect(await collisions(page), `at ${width}`).toEqual([]);
+    await expect.poll(async () => (await numbers()).slice(0, 4), { message: `at ${width}` }).toEqual(['1', '2', '3', '12']);
+    await tidy(page, `at ${width}`);
     await shot(page, `npc-${width}`);
   }
   for (const name of ['Гоблін', 'Страж2', '7']) await expect(cards.getByText(name, { exact: true })).toBeVisible();
@@ -210,7 +224,7 @@ test('NUM-01, NUM-02, NUM-03, MIN-01: the number of an NPC is seen whole, the in
   await page.setViewportSize({ width: 390, height: 900 });
   await page.getByRole('button', { name: /^Скелет-воїн/ }).click();
   await expect(page.getByRole('heading', { name: 'Скелет-воїн Чорного Кореня 12' })).toBeVisible();
-  expect(await numbers()).toEqual(['12']);
+  await expect.poll(numbers).toEqual(['12']);
   await shot(page, 'npc-screen-390');
   await page.getByRole('button', { name: /Назад/ }).click();
   await page.getByRole('button', { name: /^Гоблін-лучник із засідки 1/ }).click();

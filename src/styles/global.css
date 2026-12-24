@@ -36,6 +36,11 @@ textarea {
   color: inherit;
 }
 
+/* Every tap answers at once: the browser's own flash is off (body above). */
+:where(button:not(:disabled), a[href]):active {
+  opacity: var(--press-opacity);
+}
+
 :focus-visible {
   outline: var(--focus-ring-width) solid var(--focus);
   outline-offset: var(--focus-ring-offset);

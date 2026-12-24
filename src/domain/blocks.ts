@@ -390,7 +390,7 @@ export function modeChange(mode: Block['mode']): { mode: Block['mode']; locked?:
 export function setSlotTotal(d: unknown, level: string, total: number): SlotsData {
   const next: SlotsData = {};
   for (const l of slotLevels(d)) next[l.level] = { total: l.total, used: l.used };
-  const t = Math.max(0, Math.trunc(total));
+  const t = Math.min(SLOT_TOTAL_MAX, Math.max(0, Math.trunc(total)));
   next[level] = { total: t, used: Math.min(t, next[level]?.used ?? 0) };
   return next;
 }
@@ -426,6 +426,10 @@ export const PALETTE_TYPES: BlockType[] = ['number', 'resource', 'slots', 'grid'
 /** At most this many cells in a grid and slot levels (not in spec, proposed in the PR). */
 export const GRID_MAX_CELLS = 12;
 export const SLOT_MAX_LEVEL = 9;
+/** Slots per level (279): a larger typed number is saved as 99, as a backup takes; a stored one is only shown. */
+export const SLOT_TOTAL_MAX = 99;
+/** Up to this many slots are drawn as diamonds, more only as a number (279). */
+export const SLOT_PIPS_MAX = 10;
 
 /**
  * A block from the palette (owner's decision 17.12.2026): the title is the

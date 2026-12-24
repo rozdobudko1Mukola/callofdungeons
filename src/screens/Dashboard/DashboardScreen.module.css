@@ -246,7 +246,7 @@
 
 .class {
   /* The class gives way before the name; the level stays (decision 133). */
-  flex: 0 4 auto;
+  flex: 0 1000000 auto; /* with less the name loses 1/64 px to rounding, and that is already «…» */
   font: var(--text-caption);
   color: var(--ink-muted);
   white-space: nowrap;

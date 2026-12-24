@@ -72,7 +72,7 @@ describe('10 «Гравці кампанії»', () => {
     expect(rows[1]).toHaveAccessibleName('Арін, Паладин рів. 3, гравець Олег, онлайн');
     expect(within(rows[0]!).getByText('20:41 ·')).toBeInTheDocument();
     expect(rows[0]!.className).toContain('off');
-    expect(within(rows[1]!).getByText('Паладин рів. 3 · гравець Олег')).toBeInTheDocument();
+    expect(rows[1]).toHaveTextContent('Паладин рів. 3 · гравець Олег');
     await userEvent.click(within(rows[1]!).getByText('Арін'));
     expect(router.state.location.pathname).toBe(URL);
     await userEvent.click(screen.getByRole('link', { name: 'До налаштувань' }));

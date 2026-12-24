@@ -80,7 +80,9 @@
   flex: none;
 }
 
+/* The player gives way first (a huge number, as with less rounding gives «…»), and only then the class: an ordinary class is seen whole. */
 .line {
+  flex-shrink: 1000000;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;

@@ -283,6 +283,28 @@
   border-top: 0;
 }
 
+/* A block with buttons narrower than 310 px (277: a tablet held upright, a 320 px
+   phone): the name over the row, the same «− number +» under it in every row.
+   The box is the block without its padding and border. */
+.resourceBox {
+  container-type: inline-size;
+}
+
+@container (width < 284px) {
+  .resourceEditable {
+    grid-template-columns: var(--tap-min) minmax(0, 1fr) var(--tap-min);
+  }
+
+  .resourceEditable .rowName {
+    display: -webkit-box;
+    grid-column: 1 / -1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
 .resourceMax {
   font: var(--text-button);
   font-variant-numeric: tabular-nums;
@@ -365,7 +387,7 @@
   align-items: center;
   gap: 2px;
   min-height: 72px;
-  padding: var(--space-2) var(--space-1);
+  padding: var(--space-2) 2px; /* «10,5 м» and «ПАС. УВ.» in a 320 px column (277) */
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -374,6 +396,15 @@
 
 .tile .label {
   justify-content: center;
+  white-space: nowrap;
+}
+
+.tile .numMd {
+  white-space: nowrap;
+}
+
+.unit {
+  font: var(--text-caption);
 }
 
 /* Conditions */
@@ -593,6 +624,17 @@
   text-align: center;
 }
 
+/* Long text stays in its cell (277): by syllables where the browser can, else anywhere. */
+.grid li > span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.grid li > .gridName {
+  display: block;
+}
+
 /* 4–6 short cells in one row (270): no frames, so six fit a 320 px column. */
 .gridRow {
   grid-auto-columns: minmax(0, 1fr);
@@ -638,6 +680,11 @@
   font: var(--text-caption);
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.slotsBetween {
+  flex: 1;
+  text-align: center;
 }
 
 /* Slot icons only show; «−» and «+» change them (рішення 11) */
@@ -1035,7 +1082,7 @@ button.mark {
 
 .rowNumberField {
   flex: none;
-  width: 64px;
+  width: 96px; /* 10 characters (277) */
   height: var(--tap-min);
   padding: 0 var(--space-2);
   border: 1px solid var(--line-strong);
@@ -1232,7 +1279,7 @@ button.mark {
   list-style: none;
 }
 
-.chip {
+.paletteChip {
   display: inline-flex;
   align-items: center;
   gap: var(--icon-gap);
@@ -1246,7 +1293,7 @@ button.mark {
   cursor: pointer;
 }
 
-.chip svg {
+.paletteChip svg {
   width: var(--icon-sm);
   height: var(--icon-sm);
   stroke-width: var(--icon-stroke);
@@ -1293,7 +1340,10 @@ button.mark {
   color: var(--accent);
 }
 
+/* Its words never widen the tile. */
 .tile .justChanged {
+  width: 100%;
+  contain: inline-size;
   font: var(--text-caption);
   font-weight: 700;
 }

@@ -8,6 +8,24 @@
   gap: 6px;
 }
 
+/* The class gives way before «не в мережі · 21:05». */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.class {
+  flex-shrink: 4;
+}
+
+.cut {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ReadOnlyTag (DESIGN_SYSTEM): eye, «лише читання», line-strong frame. */
 .readOnly {
   display: inline-flex;
