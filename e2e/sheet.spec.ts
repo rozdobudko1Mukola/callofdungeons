@@ -256,16 +256,16 @@ test('SHEET-E5 (розд. 3, план 3c; PT-04): a block from the palette, slot
   const id = await newCharacter(page, 'Нір');
   const pubPath = `characters/${id}/sheet/public`;
 
-  // «Слоти» from the palette in «Навички»: ⚙ opens at once, the player names it.
+  // «Комірки» from the palette in «Навички»: ⚙ opens at once, the player names it.
   await page.getByRole('tab', { name: 'Навички' }).click();
-  await page.getByRole('button', { name: 'Додати блок «Слоти»' }).click();
-  const settings = page.getByRole('dialog', { name: 'Слоти' });
+  await page.getByRole('button', { name: 'Додати блок «Комірки»' }).click();
+  const settings = page.getByRole('dialog', { name: 'Комірки' });
   await expect(settings.getByRole('button', { name: 'Динамічний', pressed: true })).toBeVisible();
-  await settings.getByRole('textbox', { name: 'Назва' }).fill('Слоти заклять');
+  await settings.getByRole('textbox', { name: 'Назва' }).fill('Комірки заклять');
   await settings.getByRole('textbox', { name: 'Назва' }).press('Enter');
   await settings.getByRole('button', { name: 'Готово' }).click();
-  const slots = page.getByRole('region', { name: 'Слоти заклять' });
-  await slots.getByRole('button', { name: 'Додати рівень слотів' }).click();
+  const slots = page.getByRole('region', { name: 'Комірки заклять' });
+  await slots.getByRole('button', { name: 'Додати рівень комірок' }).click();
   await slots.getByRole('textbox', { name: '1 рів.' }).fill('2');
   await slots.getByRole('textbox', { name: '1 рів.' }).press('Enter');
   await expect
@@ -276,16 +276,16 @@ test('SHEET-E5 (розд. 3, план 3c; PT-04): a block from the palette, slot
         .filter((k) => (at(k, ['type']) as { stringValue?: string } | undefined)?.stringValue === 'slots')
         .map((k) => [at(k, ['title']), at(k, ['data', '1', 'total'])]);
     })
-    .toEqual([[{ stringValue: 'Слоти заклять' }, { integerValue: '2' }]]);
+    .toEqual([[{ stringValue: 'Комірки заклять' }, { integerValue: '2' }]]);
 
   // «Перейти до гри» only switches the mode (decision 101); the dynamic slots stay usable.
   await page.getByRole('button', { name: 'Перейти до гри' }).click();
   await expect(page.getByRole('button', { name: 'Гра', pressed: true })).toBeVisible();
   // Slot «−» / «+» (рішення 11): «+» is off while all slots are available.
-  await expect(page.getByRole('button', { name: '1 рівень: повернути слот' })).toBeDisabled();
-  await page.getByRole('button', { name: '1 рівень: витратити слот' }).click();
+  await expect(page.getByRole('button', { name: '1 рівень: повернути комірку' })).toBeDisabled();
+  await page.getByRole('button', { name: '1 рівень: витратити комірку' }).click();
   await expect(page.getByLabel('1 рівень: доступно 1 з 2')).toBeVisible();
-  await expect(page.getByRole('button', { name: '1 рівень: повернути слот' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '1 рівень: повернути комірку' })).toBeEnabled();
   expect(field(await readDoc(request, pubPath), ['system', 'ac', 'locked'])).toEqual({ booleanValue: false });
 
   // Back in «Збірка»: no lock icon, «Характеристики» is editable at once.

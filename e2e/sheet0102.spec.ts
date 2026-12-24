@@ -191,10 +191,10 @@ test('GRD-01, LST-01: long names stay in their cells; «+12 / +17» is seen whol
 
 test('SLT-02, SLT-03, SLT-05, SLT-06: 4444 is 99 in the database; offline 11 → 10 and «−»; the rest reaches the server', async ({ page, context, request, baseURL }) => {
   const uid = await newUser(page, request, baseURL!);
-  const id = await character(request, uid, null, { s: block('slots', 'Слоти', 0, { data: { '1': { total: 4, used: 0 }, '2': { total: 11, used: 0 } } }) });
+  const id = await character(request, uid, null, { s: block('slots', 'Комірки', 0, { data: { '1': { total: 4, used: 0 }, '2': { total: 11, used: 0 } } }) });
   await page.goto(`/characters/${id}`);
   await waitForServiceWorker(page);
-  const slots = region(page, 'Слоти');
+  const slots = region(page, 'Комірки');
   await expect(slots.getByText('11/11')).toBeVisible();
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 1000 });
@@ -212,7 +212,7 @@ test('SLT-02, SLT-03, SLT-05, SLT-06: 4444 is 99 in the database; offline 11 →
   await slots.getByRole('textbox', { name: '2 рів.' }).fill('10');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Гра', exact: true }).click();
-  await slots.getByRole('button', { name: '2 рівень: витратити слот' }).click();
+  await slots.getByRole('button', { name: '2 рівень: витратити комірку' }).click();
   await expect(slots.getByText('9/10')).toBeVisible();
   await expect(slots.locator('i')).toHaveCount(10);
   await expect(slots.getByText('99/99')).toBeVisible();
@@ -223,7 +223,7 @@ test('SLT-02, SLT-03, SLT-05, SLT-06: 4444 is 99 in the database; offline 11 →
 
 test('EMP-02, EMP-03, EMP-06: «Порожньо» comes and goes with the rows, also offline; the master sees it without buttons', async ({ page, context, request, baseURL }) => {
   const uid = await newUser(page, request, baseURL!);
-  const id = await character(request, uid, null, { l: block('list', 'Речі', 0), g: block('grid', 'Сітка', 1), s: block('slots', 'Слоти', 2), t: block('text', 'Текст', 3) });
+  const id = await character(request, uid, null, { l: block('list', 'Речі', 0), g: block('grid', 'Сітка', 1), s: block('slots', 'Комірки', 2), t: block('text', 'Текст', 3) });
   await page.goto(`/characters/${id}`);
   await expect(page.getByText('Порожньо', { exact: true })).toHaveCount(4);
   await shot(page, 'empty-390');
@@ -250,14 +250,14 @@ test('EMP-02, EMP-03, EMP-06: «Порожньо» comes and goes with the rows,
   const player = uniqueId('p');
   const now = new Date();
   await writeDoc(request, `campaigns/${campaignId}`, { name: 'Копальні', masterUid: uid, createdAt: now, schemaVersion: 1, settings: { distanceUnit: 'm', weightUnit: 'kg', abilityNames: ['а', 'б', 'в', 'г', 'ґ', 'д'], conditions: [] } });
-  const ch = await character(request, player, campaignId, { l: block('list', 'Речі', 0), s: block('slots', 'Слоти', 1, { data: { '1': { total: 44, used: 1 } } }), t: block('text', 'Текст', 2, { mode: 'dynamic' }) }, { name: 'Лія', className: LONG_CLASS, level: 20 });
+  const ch = await character(request, player, campaignId, { l: block('list', 'Речі', 0), s: block('slots', 'Комірки', 1, { data: { '1': { total: 44, used: 1 } } }), t: block('text', 'Текст', 2, { mode: 'dynamic' }) }, { name: 'Лія', className: LONG_CLASS, level: 20 });
   for (const [who, role, characterId] of [[uid, 'master', null], [player, 'player', ch]] as const)
     await writeDoc(request, `memberships/${campaignId}_${who}`, { campaignId, uid: who, role, displayName: role, characterId, joinedAt: now, lastSeenAt: new Date(Date.now() - (role === 'player' ? 40 * 86_400_000 : 0)) });
   await page.goto(`/campaigns/${campaignId}/characters/${ch}`);
   await expect(page.getByText('Порожньо', { exact: true })).toHaveCount(2);
   await expect(region(page, 'Речі').getByRole('button')).toHaveCount(0);
-  await expect(region(page, 'Слоти').getByText('43/44')).toBeVisible();
-  await expect(region(page, 'Слоти').locator('i')).toHaveCount(0);
+  await expect(region(page, 'Комірки').getByText('43/44')).toBeVisible();
+  await expect(region(page, 'Комірки').locator('i')).toHaveCount(0);
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 1000 });
     // A long class gives way; the level and the time stay.

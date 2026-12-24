@@ -201,7 +201,7 @@ export const uk = {
       ['Увійдіть', 'Через Google або поштою й паролем.'],
       ['Візьміть персонажа', 'На вкладці «Персонажі» натисніть «Взяти готового» або «Створити персонажа».'],
       ['Скажіть код майстрові', 'Відкрийте лист, меню ≡ угорі. Там код персонажа, 8 символів.'],
-      ['Грайте', 'У «Грі» змінюєте ХП, слоти й запаси. Майстер бачить ваші ХП і стани сам.'],
+      ['Грайте', 'У «Грі» змінюєте ХП, комірки й запаси. Майстер бачить ваші ХП і стани сам.'],
       ['Підлаштуйте лист', 'У «Збірці» додаєте, пересуваєте й прибираєте блоки. Це можна робити будь-коли.'],
     ] as const,
     masterSteps: [
@@ -1119,8 +1119,8 @@ export const uk = {
     slotLevel: (lvl: string) => `${lvl} рів.`,
     slotsLeft: (left: number, total: number) => `${left}/${total}`,
     slotsLeftLabel: (lvl: string, left: number, total: number) => `${lvl} рівень: доступно ${left} з ${total}`, // screen reader
-    slotSpend: (lvl: string) => `${lvl} рівень: витратити слот`, // screen reader only, not in spec
-    slotReturn: (lvl: string) => `${lvl} рівень: повернути слот`, // screen reader only, not in spec
+    slotSpend: (lvl: string) => `${lvl} рівень: витратити комірку`, // screen reader only, not in spec
+    slotReturn: (lvl: string) => `${lvl} рівень: повернути комірку`, // screen reader only, not in spec
     errInteger: 'Введіть ціле число', // states-text.md «Межі»
     minus: (title: string) => `${title}: мінус 1`, // screen reader only
     plus: (title: string) => `${title}: плюс 1`, // screen reader only
@@ -1138,7 +1138,7 @@ export const uk = {
     blockTypes: {
       number: 'число',
       resource: 'ресурс ±',
-      slots: 'слоти',
+      slots: 'комірки',
       grid: 'сітка',
       text: 'текст',
       list: 'список',
@@ -1203,7 +1203,7 @@ export const uk = {
     resourceCurrent: (name: string) => `${name}, зараз`,
     resourceMax: (name: string) => `${name}, максимум, порожнє — без межі`,
     noLimitHint: '∞ — без межі: максимум порожній',
-    noSlots: 'Рівнів слотів ще немає', // not in spec
+    noSlots: 'Рівнів комірок ще немає', // not in spec
     gridName: (n: number) => `Клітинка ${n}, назва`, // screen reader only
     gridValue: (name: string) => `${name}, значення`, // screen reader only
     gridNote: (name: string) => `${name}, примітка`, // screen reader only
@@ -1228,8 +1228,8 @@ export const uk = {
     addBlockTitle: 'Додати блок',
     addBlockTo: (tab: string) => `Додати блок у «${tab}»`, // tablet: two palettes at once
     combatColumn: (tab: string) => `Колонка «${tab}»`, // tablet: left column
-    paletteChips: { number: 'Число', resource: 'Ресурс ±', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список', spells: 'Закляття', weapons: 'Зброя' },
-    newBlockTitles: { number: 'Число', resource: 'Ресурс', slots: 'Слоти', grid: 'Сітка', text: 'Текст', list: 'Список', spells: 'Закляття', weapons: 'Зброя' },
+    paletteChips: { number: 'Число', resource: 'Ресурс ±', slots: 'Комірки', grid: 'Сітка', text: 'Текст', list: 'Список', spells: 'Закляття', weapons: 'Зброя' },
+    newBlockTitles: { number: 'Число', resource: 'Ресурс', slots: 'Комірки', grid: 'Сітка', text: 'Текст', list: 'Список', spells: 'Закляття', weapons: 'Зброя' },
     addBlockLabel: (type: string, tab?: string) => `Додати блок «${type}»${tab ? ` у «${tab}»` : ''}`, // screen reader only
     // Locks (spec розд. 3; DESIGN_SYSTEM BuildBlock: lock / lock-open).
     toPlay: 'Перейти до гри',
@@ -1240,8 +1240,8 @@ export const uk = {
     deleteCell: (name: string) => `Видалити клітинку «${name}»`,
     gridLimit: 'Не більше 12 клітинок',
     addLevel: 'рівень',
-    addLevelLabel: 'Додати рівень слотів', // screen reader only
-    deleteLevel: (lvl: string) => `Видалити ${lvl} рівень слотів`,
+    addLevelLabel: 'Додати рівень комірок', // screen reader only
+    deleteLevel: (lvl: string) => `Видалити ${lvl} рівень комірок`,
     slotsLimit: 'Не більше 9 рівнів',
     // Sheet menu ≡ (схема 23, spec розд. 18; DESIGN_SYSTEM MenuSheet, CodeBox, ActionRow).
     menu: 'Меню листа',

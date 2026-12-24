@@ -297,9 +297,9 @@ describe('regular blocks in «Гра»', () => {
     // Available slots fill from the left, used ones stay on the right.
     const pips = Array.from(slots.querySelectorAll('.slotsPips > .slot'));
     expect(pips.map((p) => p.classList.contains('used'))).toEqual([false, false, true, true]);
-    await userEvent.click(within(slots).getByRole('button', { name: '1 рівень: витратити слот' }));
+    await userEvent.click(within(slots).getByRole('button', { name: '1 рівень: витратити комірку' }));
     expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', { sheet: 'public', tabId: 'combat', blockId: 'b' }, { '1': { total: 4, used: 3 } });
-    await userEvent.click(within(slots).getByRole('button', { name: '1 рівень: повернути слот' }));
+    await userEvent.click(within(slots).getByRole('button', { name: '1 рівень: повернути комірку' }));
     expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.anything(), { '1': { total: 4, used: 1 } });
 
     await userEvent.click(within(region('Кості здоров’я')).getByRole('button', { name: 'Кості здоров’я: мінус 1' }));
@@ -626,8 +626,8 @@ describe('0.1.1 numeric fields: keyboards and max (рішення 9, 11)', () =>
       }),
     );
     expect(within(region('Кі')).getByRole('button', { name: 'Кі: плюс 1' })).toBeDisabled();
-    expect(within(region('Слоти заклять')).getByRole('button', { name: '1 рівень: повернути слот' })).toBeDisabled();
-    expect(within(region('Слоти заклять')).getByRole('button', { name: '1 рівень: витратити слот' })).toBeEnabled();
+    expect(within(region('Слоти заклять')).getByRole('button', { name: '1 рівень: повернути комірку' })).toBeDisabled();
+    expect(within(region('Слоти заклять')).getByRole('button', { name: '1 рівень: витратити комірку' })).toBeEnabled();
   });
 
   it('N-05 / resource 1 / 0 (no max) / «+» / enabled; «Збірка» max 3 → 1 at current 2 writes current 1', async () => {

@@ -40,7 +40,7 @@ function open(pub = sheet(), priv: PrivateSheet | null = null, mode: 'build' | '
   return renderApp(signedIn(), [{ pathname: '/characters/c1', state: { mode } }]);
 }
 
-const PALETTE = ['Число', 'Ресурс ±', 'Слоти', 'Сітка', 'Текст', 'Список', 'Закляття', 'Зброя'];
+const PALETTE = ['Число', 'Ресурс ±', 'Комірки', 'Сітка', 'Текст', 'Список', 'Закляття', 'Зброя'];
 const region = (name: string) => screen.getByRole('region', { name });
 const block = (over: Partial<Block>): Block => ({
   type: 'text',
@@ -134,7 +134,7 @@ describe('palette «Додати блок»', () => {
     open();
     const expected: [string, Partial<Block>][] = [
       ['Число', { type: 'number', title: 'Число', mode: 'static', data: { value: 0 } }],
-      ['Слоти', { type: 'slots', title: 'Слоти', mode: 'dynamic', data: {} }],
+      ['Комірки', { type: 'slots', title: 'Комірки', mode: 'dynamic', data: {} }],
       ['Сітка', { type: 'grid', title: 'Сітка', mode: 'static', data: { cells: [] } }],
       ['Текст', { type: 'text', title: 'Текст', mode: 'static', data: { text: '' } }],
       ['Список', { type: 'list', title: 'Список', mode: 'static', data: { items: [] } }],
@@ -234,23 +234,23 @@ describe('grid cells and slot levels in «Збірка»', () => {
     expect(region('Характеристики')).toHaveTextContent('Не більше 12 клітинок');
   });
 
-  it('SLT-1 / new «Слоти» block / «+ рівень», × / level 1 with 0 slots; next is the level after the highest; × removes a level; 9 is the last', async () => {
+  it('SLT-1 / new «Комірки» block / «+ рівень», × / level 1 with 0 slots; next is the level after the highest; × removes a level; 9 is the last', async () => {
     const pub = sheet((s) => {
-      s.tabs.combat!.blocks.sl = block({ type: 'slots', title: 'Слоти', order: 6, mode: 'dynamic', data: {} });
+      s.tabs.combat!.blocks.sl = block({ type: 'slots', title: 'Комірки', order: 6, mode: 'dynamic', data: {} });
     });
     const { unmount } = open(pub);
-    const slots = region('Слоти');
-    expect(slots).toHaveTextContent('Рівнів слотів ще немає');
-    await userEvent.click(within(slots).getByRole('button', { name: 'Додати рівень слотів' }));
+    const slots = region('Комірки');
+    expect(slots).toHaveTextContent('Рівнів комірок ще немає');
+    await userEvent.click(within(slots).getByRole('button', { name: 'Додати рівень комірок' }));
     expect(actions.changeBlockData).toHaveBeenLastCalledWith('c1', expect.objectContaining({ blockId: 'sl' }), { '1': { total: 0, used: 0 } });
     unmount();
 
     const full = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [String(i + 1), { total: 2, used: 1 }]));
-    open(sheet((s) => (s.tabs.combat!.blocks.sl = block({ type: 'slots', title: 'Слоти', order: 6, mode: 'dynamic', data: full }))));
-    const s9 = region('Слоти');
-    expect(within(s9).getByRole('button', { name: 'Додати рівень слотів' })).toBeDisabled();
+    open(sheet((s) => (s.tabs.combat!.blocks.sl = block({ type: 'slots', title: 'Комірки', order: 6, mode: 'dynamic', data: full }))));
+    const s9 = region('Комірки');
+    expect(within(s9).getByRole('button', { name: 'Додати рівень комірок' })).toBeDisabled();
     expect(s9).toHaveTextContent('Не більше 9 рівнів');
-    await userEvent.click(within(s9).getByRole('button', { name: 'Видалити 3 рівень слотів' }));
+    await userEvent.click(within(s9).getByRole('button', { name: 'Видалити 3 рівень комірок' }));
     const left = vi.mocked(actions.changeBlockData).mock.lastCall![2] as Record<string, unknown>;
     expect(Object.keys(left).sort()).toEqual(['1', '2', '4', '5', '6', '7', '8', '9']);
     expect(left['4']).toEqual({ total: 2, used: 1 });

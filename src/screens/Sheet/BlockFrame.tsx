@@ -14,7 +14,7 @@ type Props = {
   /** Static blocks have a dashed frame and the lock mark (not only the line). */
   dashed?: boolean;
   tags?: FrameTag[];
-  /** Icon before the label (КЗ, слоти, смерть-рятунки). */
+  /** Icon before the label (КЗ, комірки, смерть-рятунки). */
   icon?: ReactNode;
   danger?: boolean;
   /** Extra element on the right of the head (death saves «ХП = 0»). */

@@ -84,7 +84,7 @@ describe('spells', () => {
     expect(readTabs(newPublicSheet()).map((t) => t.id)).toEqual(['combat', 'skills']);
     expect(readTabs(withSpells({ s1: spell('Щит') })).map((t) => t.id)).toEqual(['combat', 'skills', 'spells']);
     const pub = newPublicSheet();
-    pub.tabs.spells!.blocks.t = { type: 'text', title: 'Слоти', order: 1, mode: 'static', locked: false, data: { text: 'х' } };
+    pub.tabs.spells!.blocks.t = { type: 'text', title: 'Комірки', order: 1, mode: 'static', locked: false, data: { text: 'х' } };
     expect(readTabs(pub).find((t) => t.id === 'spells')!.items).toHaveLength(1);
   });
 
