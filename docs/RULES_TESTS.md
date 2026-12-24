@@ -224,6 +224,15 @@ Each line below: ID / preconditions (beyond the shared ones) / steps / expected.
 - R-SPD-05 / bob / a dynamic block with a lock; an unknown mode; change the mode of the existing one / denied
 - R-SPD-06 / alice; eve / read and write bob's speed / alice only reads; eve nothing
 
+### Proficiency bonus (0.10.4, decision 293)
+
+- R-PRF-01 / bob, a sheet without the bonus / change HP / allowed
+- R-PRF-02 / bob / add the bonus 0, 2, 99, null / allowed
+- R-PRF-03 / bob / «2», −1, 100, 2.5, true; no `value`; an extra key in `data` / denied
+- R-PRF-04 / bob / the bonus instead of AC; the bonus in `summary` / denied
+- R-PRF-05 / bob / a dynamic block with a lock; an unknown mode; change the mode of the existing one / denied
+- R-PRF-06 / alice; eve / read and write bob's bonus / alice only reads; eve nothing
+
 ### Session notes (0.6, decisions 226–228)
 
 - R-NOT-01 / alice (master) / create, read, query, change and delete a note of c1 / allowed
