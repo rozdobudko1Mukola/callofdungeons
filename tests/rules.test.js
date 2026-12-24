@@ -1282,6 +1282,46 @@ describe('Швидкість персонажа (0.5)', () => {
   });
 });
 
+describe('Бонус майстерності (0.10.4)', () => {
+  const pub = (db) => doc(db, 'characters/ch_bob/sheet/public');
+  const bonus = (value, over = {}) => ({ type: 'number', title: 'Бонус майстерності', mode: 'static', locked: false, tabId: 't1', order: 6, data: { value }, ...over });
+  const KEY = 'system.proficiencyBonus';
+
+  it('R-PRF-01: лист без бонусу працює як раніше', async () => {
+    await assertSucceeds(updateDoc(pub(as('bob')), { 'system.hp.data.current': 5 }));
+  });
+
+  it('R-PRF-02: бонус додається в старий лист: 0, 2, 99, null', async () => {
+    for (const ok of [0, 2, 99, null]) await assertSucceeds(updateDoc(pub(as('bob')), { [KEY]: bonus(ok) }));
+  });
+
+  it('R-PRF-03: не ціле й поза межами — відмова', async () => {
+    for (const bad of ['2', -1, 100, 2.5, true]) await assertFails(updateDoc(pub(as('bob')), { [KEY]: bonus(bad) }));
+    await assertFails(updateDoc(pub(as('bob')), { [KEY]: bonus(2, { data: {} }) }));
+    await assertFails(updateDoc(pub(as('bob')), { [KEY]: bonus(2, { data: { value: 2, foo: 1 } }) }));
+  });
+
+  it('R-PRF-04: замість КЗ або в картковому зрізі — відмова', async () => {
+    await assertFails(updateDoc(pub(as('bob')), { [KEY]: bonus(2), 'system.ac': deleteField() }));
+    await assertFails(updateDoc(doc(as('bob'), 'characters/ch_bob'), { 'summary.proficiencyBonus': 2 }));
+  });
+
+  it('R-PRF-05: режим наявного не змінюється; замок лише на статичному', async () => {
+    await assertFails(updateDoc(pub(as('bob')), { [KEY]: bonus(2, { mode: 'dynamic', locked: true }) }));
+    await assertFails(updateDoc(pub(as('bob')), { [KEY]: bonus(2, { mode: 'інший' }) }));
+    await assertSucceeds(updateDoc(pub(as('bob')), { [KEY]: bonus(2) }));
+    await assertFails(updateDoc(pub(as('bob')), { [`${KEY}.mode`]: 'dynamic' }));
+  });
+
+  it('R-PRF-06: майстер лише читає; сторонні не читають і не пишуть', async () => {
+    await assertSucceeds(updateDoc(pub(as('bob')), { [KEY]: bonus(2) }));
+    await assertSucceeds(getDoc(pub(as('alice'))));
+    await assertFails(updateDoc(pub(as('alice')), { [`${KEY}.data.value`]: 3 }));
+    await assertFails(getDoc(pub(as('eve'))));
+    await assertFails(updateDoc(pub(as('eve')), { [`${KEY}.data.value`]: 3 }));
+  });
+});
+
 describe('Суворіші правила (0.6, рішення 229)', () => {
   const adminDo = (fn) => env.withSecurityRulesDisabled((ctx) => fn(ctx.firestore()));
   const newCampaign = (db, id, uid, over = {}, member = {}) => {

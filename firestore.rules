@@ -17,6 +17,7 @@ rules_version = '2';
 // v9 (22.12.2026, 0.9, рішення 250–252): відкрито бестіарій гравця: показані картки
 //    `campaigns/{cid}/sharedCreatures` (без `notes`) і свої істоти `characters/{id}/bestiary`.
 //    Перевірка полів істоти стала спільною; правила бестіарію майстра не змінилися.
+// v10 (25.12.2026, 0.10.4, рішення 293): необов'язковий бонус майстерності `system.proficiencyBonus`.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -596,7 +597,7 @@ service cloud.firestore {
       }
       function validSystem(s) {
         let hp = s.hp.data;
-        return s.keys().hasOnly(['hp', 'ac', 'passivePerception', 'initiativeBonus', 'conditions', 'speed'])
+        return s.keys().hasOnly(['hp', 'ac', 'passivePerception', 'initiativeBonus', 'conditions', 'speed', 'proficiencyBonus'])
           && s.keys().hasAll(['hp', 'ac', 'passivePerception', 'initiativeBonus', 'conditions'])
           && hp.current is number && hp.max is number && hp.temp is number
           && validDeathSaves(hp.deathSaves)
@@ -607,7 +608,14 @@ service cloud.firestore {
           && s.initiativeBonus.data.value is number
           && lockOk(s.hp) && lockOk(s.ac) && lockOk(s.passivePerception) && lockOk(s.initiativeBonus)
           && validConditions(s.conditions)
-          && (!('speed' in s) || validSpeedBlock(s.speed));
+          && (!('speed' in s) || validSpeedBlock(s.speed))
+          && (!('proficiencyBonus' in s) || validProficiencyBlock(s.proficiencyBonus));
+      }
+      // Блок «Бонус майстерності» (0.10.4) необов'язковий: ціле 0–99 або null. У картковий зріз не пишеться.
+      function validProficiencyBlock(b) {
+        return b.mode in ['static', 'dynamic'] && lockOk(b)
+          && b.data.keys().hasOnly(['value']) && b.data.keys().hasAll(['value'])
+          && (b.data.value == null || (b.data.value is int && b.data.value >= 0 && b.data.value <= 99));
       }
       // Блок «Швидкість» (0.5) необов'язковий: листи й застосунки до 0.5 його не мають.
       function validSpeedBlock(b) {
@@ -635,7 +643,9 @@ service cloud.firestore {
           && s.initiativeBonus.mode == old.initiativeBonus.mode
           && s.conditions.mode == old.conditions.mode
           // Додати швидкість у старий лист можна; режим наявної не змінюється.
-          && (!('speed' in s) || !('speed' in old) || s.speed.mode == old.speed.mode);
+          && (!('speed' in s) || !('speed' in old) || s.speed.mode == old.speed.mode)
+          && (!('proficiencyBonus' in s) || !('proficiencyBonus' in old)
+            || s.proficiencyBonus.mode == old.proficiencyBonus.mode);
       }
 
       match /sheet/{sheetId} {
