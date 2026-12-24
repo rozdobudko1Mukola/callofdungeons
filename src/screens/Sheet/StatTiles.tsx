@@ -76,8 +76,8 @@ export function StatTiles({ keys, system, items }: Props) {
     );
   }
 
-  // The speed is never broken or cut: its tile takes a little from the others when it must (277).
-  const columns = tiles.map((k) => `minmax(${k === 'speed' ? 'min-content' : '0'}, 1fr)`).join(' ');
+  // Equal tiles; one whose number or caption needs more takes a little from the others (277).
+  const columns = `repeat(${tiles.length}, minmax(min-content, 1fr))`;
   return (
     <div className={styles.tiles} style={{ gridTemplateColumns: columns }}>
       {tiles.map((k) => {

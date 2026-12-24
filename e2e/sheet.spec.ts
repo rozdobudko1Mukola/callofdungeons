@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { newPublicSheet } from '../src/domain/sheet';
 import { readDoc, signUp, writeDoc } from './emulator';
+import { settledBoxes } from './settle';
 
 async function newCharacter(page: Page, name: string) {
   await page.getByRole('button', { name: 'Створити персонажа' }).first().click();
@@ -468,8 +469,8 @@ test('SPD-E1 (SPD-02, 03, 07, 08, 14): old sheet; offline value and reload; shee
   await writeDoc(request, `characters/${id}/sheet/public`, JSON.parse(JSON.stringify(fresh)));
   const tiles = ['КЗ', 'Ініціатива', 'Пас. уваж.', 'Швидкість'].map((name) => page.getByRole('region', { name, exact: true }));
   await expect(tiles[2]!).toContainText('23');
-  const boxes = await Promise.all(tiles.map((x) => x.boundingBox()));
-  expect(new Set(boxes.map((b) => Math.round(b!.y))).size).toBe(1);
+  const boxes = await settledBoxes(page, tiles);
+  expect(new Set(boxes.map((b) => Math.round(b.y))).size).toBe(1);
   for (const x of tiles) {
     expect(await x.evaluate((el) => [el, ...el.querySelectorAll('*')].every((n) => n.scrollWidth <= Math.max(n.clientWidth, el.clientWidth)))).toBe(true);
   }
