@@ -65,7 +65,9 @@
   --tap-min: 44px;
   --bar-h: 8px;
   --header-h: 64px;
-  --bottom-nav-h: 72px;
+  /* The iPhone home indicator strip; 0 where there is none. */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --bottom-nav-h: calc(72px + var(--safe-bottom));
   --card-min-h: 76px;
   --player-card-min-h: 96px;
   --settings-row-min-h: 56px;
@@ -73,7 +75,7 @@
   --player-row-min-h: 76px;
   --sheet-menu-row-min-h: 60px;
   --avatar-lg: 72px;
-  --toast-offset: 24px;
+  --toast-offset: calc(24px + var(--safe-bottom));
   --icon-md: 24px;
   --icon-sm: 20px;
   --icon-xs: 16px;

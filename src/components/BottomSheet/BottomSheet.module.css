@@ -30,7 +30,7 @@
   background: var(--surface);
   border-top: 1px solid var(--line-strong);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding: var(--space-2) var(--space-4) var(--space-6);
+  padding: var(--space-2) var(--space-4) calc(var(--space-6) + var(--safe-bottom));
   outline: none;
   /* Snaps back after a short drag (motion-move); follows the finger while dragging. */
   transition: transform var(--motion-move) ease-out;

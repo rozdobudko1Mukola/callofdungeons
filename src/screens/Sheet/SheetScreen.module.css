@@ -333,7 +333,7 @@
   position: sticky;
   bottom: 0;
   z-index: 5;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + var(--safe-bottom));
   border-top: 1px solid var(--line);
   background: var(--bg);
 }
@@ -448,7 +448,7 @@
 .pinnedRight {
   display: flex;
   justify-content: flex-end;
-  padding: var(--space-3) var(--space-6);
+  padding: var(--space-3) var(--space-6) calc(var(--space-3) + var(--safe-bottom));
   border-top: 1px solid var(--line);
   background: var(--bg);
 }
