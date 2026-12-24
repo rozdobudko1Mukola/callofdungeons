@@ -129,3 +129,12 @@
 | 24.12.2026 | **Рішення 284 (0.10.3).** Однакові назви істот дозволені; під час створення з бою виділене запитання «Взяти з бестіарію» або «Створити» | `spec/bestiary.md`, `design/states-text.md`, `DECISIONS.md` |
 | 24.12.2026 | **Рішення 285 (0.10.3).** «З бестіарію»: у формі НПС згорнута «Картка з бестіарію» з усією інформацією | `spec/bestiary.md`, `DECISIONS.md` |
 | 25.12.2026 | **0.10.3 випущено.** Підсумки версії | `releases/0.10.3.md`, `ROADMAP.md`, `CLAUDE.md`, `tasks/done/0.10.3-player-feedback.md` |
+| 25.12.2026 | **Рішення 286 (0.10.4).** Сортування ставить кожного НПС за його власною ініціативою, також у межах пачки. Змінює 70 | `spec/combat.md`, `DECISIONS.md` |
+| 25.12.2026 | **Рішення 287 (0.10.4).** Кнопки-іконки втискаються під пальцем; після сортування іконка на 1 с стає галочкою. Доповнює 105 і 281 | `spec/combat.md`, `design/components.md`, `design/tokens.md`, `DECISIONS.md` |
+| 25.12.2026 | **Рішення 288.** Картка в черзі бою лишається без змін: перетягування, меню ⋮ і «Прибрати з бою» в ньому | `DECISIONS.md` |
+| 25.12.2026 | **Рішення 289 (0.10.4).** Бій починається щонайменше з одним учасником; екран бою, з якого прибрали всіх | `spec/combat.md`, `spec/combat-prep.md`, `design/states-text.md`, `DECISIONS.md` |
+| 25.12.2026 | **Рішення 290 (0.10.4).** Тимчасові ХП вводяться натиском на них у «Грі». Доповнює 17 | `spec/sheet.md`, `design/components.md`, `DECISIONS.md` |
+| 25.12.2026 | **Рішення 291 (0.10.4).** Форма НПС «З бестіарію» така сама, як «Створити НПС або монстра»; формула ХП і примітка до КЗ копіюються в бій. Доповнює 200 і 285, змінює 239 | `spec/bestiary.md`, `spec/combat.md`, `data/collections.md`, `DECISIONS.md` |
+| 25.12.2026 | **Рішення 292 (0.10.4).** «Комірки» замість «Слоти» в усіх текстах, готових персонажах і прикладах заклять | `GLOSSARY.md`, `spec/blocks.md`, `spec/sheet.md`, `spec/spells.md`, `spec/dashboard.md`, `design/`, `data/ready-characters.json`, `data/ready-characters.md`, `data/example-spells.json`, `DECISIONS.md` |
+| 25.12.2026 | **Рішення 293 (0.10.4).** Бонус майстерності: сьомий системний блок і п'ята плитка «Майст.» | `spec/sheet.md`, `spec/blocks.md`, `spec/backup.md`, `data/sheet-data.md`, `data/code-rules.md`, `data/scenarios.md`, `data/ready-characters.json`, `RULES_TESTS.md`, `design/components.md`, `GLOSSARY.md`, `DECISIONS.md` |
+| 25.12.2026 | **Завдання 0.10.4 готові до коду** (рішення 286–293) | `tasks/0.10.4-player-feedback.md`, `tasks/0.10.4-proficiency-bonus.md`, `ROADMAP.md`, `CLAUDE.md` |
