@@ -182,7 +182,7 @@ test('GRD-01, LST-01: long names stay in their cells; «+12 / +17» is seen whol
     const fields = region(page, 'Список').getByRole('textbox');
     await expect(fields).toHaveCount(2);
     expect(await fields.evaluateAll((f) => f.map((e) => e.scrollWidth - e.clientWidth)), `at ${width}`).toEqual([0, 0]);
-    const more = (await region(page, 'Список').getByRole('button', { name: 'Дії: Догляд за тваринами' }).boundingBox())!;
+    const more = (await settledBoxes(page, [region(page, 'Список').getByRole('button', { name: 'Дії: Догляд за тваринами' })]))[0]!;
     expect(Math.min(more.width, more.height)).toBeGreaterThanOrEqual(43.5);
     await region(page, 'Список').scrollIntoViewIfNeeded();
     await shot(page, `list-build-${width}`);
@@ -265,11 +265,19 @@ test('EMP-02, EMP-03, EMP-06: «Порожньо» comes and goes with the rows,
     expect(await pageWide(page, width)).toBe(true);
     await shot(page, `read-${width}`);
   }
+  // «Гравці кампанії»: the player's name gives way before an ordinary class.
+  const ordinary = await character(request, uniqueId('p'), campaignId, {}, { name: 'Борін', className: 'Слідопит', level: 7 });
+  const second = uniqueId('p');
+  await writeDoc(request, `memberships/${campaignId}_${second}`, { campaignId, uid: second, role: 'player', displayName: 'Олександра-Вікторія', characterId: ordinary, joinedAt: now, lastSeenAt: now });
   await page.goto(`/campaigns/${campaignId}/players`);
   const row = page.getByRole('listitem').filter({ hasText: 'Лія' });
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 1000 });
     await expect(row.getByText('рів. 20')).toBeInViewport({ ratio: 1 });
+    const cls = page.getByRole('listitem').filter({ hasText: 'Борін' }).getByText('Слідопит', { exact: true }).last();
+    await expect(cls).toBeInViewport({ ratio: 1 });
+    // At 320 and 1024 (two columns) the row is too narrow even for the class alone.
+    if (width !== 320 && width !== 1024) expect(await cut(cls), `the class at ${width}`).toEqual([]);
     await shot(page, `players-${width}`);
   }
 });

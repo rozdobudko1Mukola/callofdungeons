@@ -80,9 +80,9 @@
   flex: none;
 }
 
-/* Gives way a little before the class, so a few letters of both are seen. */
+/* The player gives way first, and only then the class: an ordinary class is seen whole. */
 .line {
-  flex-shrink: 1.5;
+  flex-shrink: 9999;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
