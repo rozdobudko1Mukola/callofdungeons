@@ -7,6 +7,7 @@ import {
   NPC_SPEED_MAX,
   npcMaxUpdate,
   parseSmallInt,
+  shownNumber,
   type NpcEntry,
 } from '../../domain/combat';
 import { uk } from '../../strings/uk';
@@ -149,7 +150,7 @@ function AutoNumber({
   onCommit: (v: number | null) => void;
   onFail: () => void;
 }) {
-  const d = useDraft(value === null ? '' : String(value));
+  const d = useDraft(value === null ? '' : shownNumber(value));
   const [error, setError] = useState<string | null>(null);
   const commit = () => {
     d.setFocused(false);
@@ -157,7 +158,7 @@ function AutoNumber({
     if (v === undefined) {
       onFail();
       setError(min === 0 ? t.errNumberPositive : t.errNumber);
-      d.setDraft(value === null ? '' : String(value));
+      d.setDraft(value === null ? '' : shownNumber(value));
       return;
     }
     setError(null);

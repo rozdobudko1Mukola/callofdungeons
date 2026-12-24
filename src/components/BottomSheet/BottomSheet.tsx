@@ -4,7 +4,7 @@ import { uk } from '../../strings/uk';
 import styles from './BottomSheet.module.css';
 
 type Props = {
-  title: string;
+  title: ReactNode;
   /** One line under the title (a combat card in preparation). */
   sub?: ReactNode;
   /** Buttons or a tag between the title and ✕. */

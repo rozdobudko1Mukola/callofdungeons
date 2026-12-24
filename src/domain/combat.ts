@@ -517,6 +517,15 @@ export function parseSmallInt(raw: string, min = -NPC_NUMBER_MAX): number | null
   return n;
 }
 
+/** A number as shown: with the sign «−», as in the sheet (277). `parseSmallInt` takes it back. */
+export const shownNumber = (n: number): string => (n < 0 ? `−${Math.abs(n)}` : String(n));
+
+/** A name that ends with a space and digits (277): «Гоблін 2» → «Гоблін» and «2»; «Страж2», «7» → null. */
+export function splitNumber(name: string): { text: string; number: string } | null {
+  const m = /^(.*\S)\s+(\d+)$/.exec(name);
+  return m ? { text: m[1]!, number: m[2]! } : null;
+}
+
 // ---------- order ----------
 
 /**

@@ -1,8 +1,10 @@
+/* A grid, not a flex row: its smallest width is the level, so the row around it
+   never puts the time or the dot over the level. The class may shrink to nothing. */
 .wrap {
-  display: inline-flex;
+  display: inline-grid;
   flex: 0 1 auto;
-  min-width: 0;
-  gap: var(--space-1);
+  grid-template-columns: minmax(0, max-content) max-content;
+  align-items: baseline;
   white-space: nowrap;
 }
 
@@ -13,5 +15,9 @@
 }
 
 .lvl {
-  flex: none;
+  grid-column: 2;
+}
+
+.cls + .lvl {
+  margin-left: var(--space-1);
 }

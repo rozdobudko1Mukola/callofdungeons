@@ -1,9 +1,10 @@
 import { useRef, type ReactNode } from 'react';
 import { ClassLevel } from '../../components/ClassLevel/ClassLevel';
+import { NumberedName } from '../../components/NumberedName/NumberedName';
 import { usePublicSheet } from '../../data/hooks';
 import type { RosterRow } from '../../data/useRoster';
 import { conditionsData } from '../../domain/blocks';
-import { isDown, parseSmallInt, type NpcEntry } from '../../domain/combat';
+import { isDown, parseSmallInt, shownNumber, type NpcEntry } from '../../domain/combat';
 import { clockText, isOnlineAt } from '../../domain/presence';
 import type { AppliedState, ConditionsData, DistanceUnit } from '../../domain/types';
 import { speedText } from '../../domain/speed';
@@ -99,6 +100,7 @@ export function NpcWhoCard({ entry, unlocked }: { entry: NpcEntry; unlocked: Unl
   return (
     <WhoCard
       name={entry.name}
+      shownName={<NumberedName name={entry.name} />}
       off={down}
       unlocked={unlocked}
       label={[
@@ -127,6 +129,7 @@ export function NpcWhoCard({ entry, unlocked }: { entry: NpcEntry; unlocked: Unl
 
 function WhoCard({
   name,
+  shownName = name,
   off,
   label,
   top,
@@ -135,6 +138,8 @@ function WhoCard({
   unlocked,
 }: {
   name: string;
+  /** The name as drawn, when it is more than plain text. */
+  shownName?: ReactNode;
   off: boolean;
   label: string;
   top: ReactNode;
@@ -146,7 +151,7 @@ function WhoCard({
   const content = (
     <>
       <span className={styles.whoTop}>
-        <span className={styles.nm}>{name}</span>
+        <span className={styles.nm}>{shownName}</span>
         {top}
       </span>
       <span className={styles.whoValues}>{values}</span>
@@ -174,7 +179,7 @@ function WhoCard({
 
 /** «ІНІЦ» on the card (180): saved on Enter or leaving the field; not a number — the stored value returns. */
 function InitiativeField({ name, value, onSave }: { name: string; value: number | null; onSave: (v: number | null) => void }) {
-  const stored = value === null ? '' : String(value);
+  const stored = value === null ? '' : shownNumber(value);
   const d = useDraft(stored);
   const escaped = useRef(false);
   return (

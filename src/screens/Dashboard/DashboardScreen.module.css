@@ -247,7 +247,6 @@
 .class {
   /* The class gives way before the name; the level stays (decision 133). */
   flex: 0 4 auto;
-  min-width: 0;
   font: var(--text-caption);
   color: var(--ink-muted);
   white-space: nowrap;

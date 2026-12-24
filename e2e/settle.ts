@@ -26,10 +26,11 @@ export async function settledBoxes(page: Page, locators: Locator[]): Promise<Box
           const a = rects();
           await frame();
           const b = rects();
-          return { a, b };
+          // An element React has replaced meanwhile reads 0 × 0, twice the same: find it again.
+          return { a, b, attached: els.every((el) => el!.isConnected) };
         }, handles);
         boxes = read.b;
-        return JSON.stringify(read.a) === JSON.stringify(read.b);
+        return read.attached && JSON.stringify(read.a) === JSON.stringify(read.b);
       },
       { message: 'layout settles' },
     )

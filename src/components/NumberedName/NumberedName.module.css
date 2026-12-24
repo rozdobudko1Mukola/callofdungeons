@@ -1,0 +1,21 @@
+/* The parent truncates one line; inside it only the text gives way, the number stays (277). */
+.wrap {
+  display: flex;
+  min-width: 0;
+}
+
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The space between two flex items is not drawn: it is put back here. */
+.number {
+  flex: none;
+  white-space: pre;
+}
+
+.number::before {
+  content: ' ';
+}

@@ -1,8 +1,9 @@
 import { ArrowLeft, Check, EllipsisVertical, Minus, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { useLayout } from '../../app/useLayout';
+import { NumberedName } from '../../components/NumberedName/NumberedName';
 import { hpLevel } from '../../domain/blocks';
-import { isDown, npcHpStep, npcHpTyped, type NpcEntry } from '../../domain/combat';
+import { isDown, npcHpStep, npcHpTyped, shownNumber, type NpcEntry } from '../../domain/combat';
 import { removeCondition } from '../../domain/conditions';
 import type { ConditionsData } from '../../domain/types';
 import { uk } from '../../strings/uk';
@@ -104,8 +105,8 @@ export function NpcPanel({
             <span className={styles.npcHeaderPad} aria-hidden="true" />
           )}
           <div className={styles.heading}>
-            <h1 className={styles.title}>{entry.name}</h1>
-            <p className={styles.sub}>{t.npcSub(entry.initiative === null ? dash : String(entry.initiative))}</p>
+            <h1 className={styles.title}><NumberedName name={entry.name} /></h1>
+            <p className={styles.sub}>{t.npcSub(entry.initiative === null ? dash : shownNumber(entry.initiative))}</p>
           </div>
           <NpcActions {...head} editing={editing} failed={failed} />
         </header>
