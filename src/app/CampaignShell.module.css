@@ -7,6 +7,11 @@
   height: 100dvh;
 }
 
+/* The bottom menu already stands over the safe area: a button pinned above it adds none. */
+.shell:has(> .nav) {
+  --pinned-safe-bottom: 0px;
+}
+
 /*
  * Service screens of the campaign (settings, players, states, empty states):
  * the content stands in the centered service column (design/layout.md), while
@@ -148,7 +153,7 @@
   flex: none;
   display: flex;
   height: var(--bottom-nav-h);
-  padding-bottom: var(--space-2);
+  padding-bottom: calc(var(--space-2) + var(--safe-bottom));
   border-top: 1px solid var(--line);
   background: var(--surface);
 }
