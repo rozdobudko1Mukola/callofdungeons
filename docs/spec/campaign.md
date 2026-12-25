@@ -1,6 +1,6 @@
 # Кампанія: налаштування, гравці, список станів
 
-Кампанією керує майстер. Дашборд і лист для читання — `spec/dashboard.md`; додавання за кодом — `spec/add-character.md`; бій і накладені стани — `spec/combat.md`; копія кампанії файлом — `spec/backup.md`; дані — `data/collections.md`.
+Кампанією керує майстер. Дашборд і лист для читання — `spec/dashboard.md`; додавання за кодом — `spec/add-character.md`; бій — `spec/combat.md`; накладені стани — `spec/applied-states.md`; копія кампанії файлом — `spec/backup.md`; дані — `data/collections.md`.
 
 ## Налаштування кампанії (майстер)
 

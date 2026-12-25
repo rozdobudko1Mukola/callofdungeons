@@ -5,7 +5,8 @@
 | Файл | Що там |
 | --- | --- |
 | `tokens.md` | принципи, кольори, шрифти, простір і розміри |
-| `components.md` | компоненти (Button, Field, Card, BottomSheet, ListRows…) |
+| `components.md` | спільні компоненти (Button, Field, Card, BottomSheet…), курсор, відгук на дотик |
+| `components-sheet.md` | компоненти листа персонажа (HitPoints, StatTiles, ListRows, Conditions…) |
 | `states-text.md` | стани екранів, голос і тексти |
 | `acceptance.md` | критерії приймання дизайну (для QA) |
 | `layout.md` | розкладка листа на планшеті й десктопі |

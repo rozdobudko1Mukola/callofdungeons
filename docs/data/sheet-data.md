@@ -1,6 +1,6 @@
 # Дані: документи листа
 
-`characters/{characterId}/sheet/public` і `sheet/private`. Решта колекцій — `data/collections.md`; поведінка — `spec/sheet.md`, `spec/blocks.md`.
+`characters/{characterId}/sheet/public` і `sheet/private`. Решта колекцій — `data/collections.md`; поведінка — `spec/sheet.md`, `spec/system-blocks.md`, `spec/blocks.md`.
 
 ## Будова
 
