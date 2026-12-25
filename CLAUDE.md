@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.10.3 is released. Now: 0.10.4 (`docs/tasks/0.10.4-*.md`). Then the group plays, then 1.0. Nothing from other versions without the owner's decision.
+- **Version:** 0.10.4 is released. Next: the group plays, then 1.0, no tasks yet. Nothing from other versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner has **only a phone**: run every check yourself or in GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
@@ -18,7 +18,8 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 | --- | --- |
 | any data write or query | `docs/data/code-rules.md` (always), then `data/collections.md`, `data/scenarios.md`; sheet documents `data/sheet-data.md` |
 | access rules | `firestore.rules`, `docs/data/access.md`, `docs/RULES_TESTS.md` |
-| sheet: modes, tabs, HP, tablet | `docs/spec/sheet.md`, `design/components.md`, `design/layout.md` |
+| sheet: modes, tabs, tablet | `docs/spec/sheet.md`, `design/components-sheet.md`, `design/layout.md` |
+| system blocks: HP, AC, speed, proficiency, death saves | `docs/spec/system-blocks.md`, `design/components-sheet.md` |
 | block types, number fields, ⚙, minimal set | `docs/spec/blocks.md` |
 | «Список» block | `docs/spec/list-block.md` |
 | «Стани» block | `docs/spec/conditions.md` |
@@ -29,7 +30,7 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 | add or replace by code | `docs/spec/add-character.md` |
 | profile, sheet menu, unlink notice, delete | `docs/spec/profile.md` |
 | backup files, restore | `docs/spec/backup.md` |
-| combat, applied states | `docs/spec/combat.md`; preparation `docs/spec/combat-prep.md` |
+| combat | `docs/spec/combat.md`; preparation `docs/spec/combat-prep.md`; applied states ⚑ `docs/spec/applied-states.md` |
 | bestiary, «З бестіарію», example creatures | `docs/spec/bestiary.md`, `data/example-creatures.json` |
 | session notes of the master | `docs/spec/notes.md` |
 | weapons (0.8) | `docs/spec/weapons.md` |
