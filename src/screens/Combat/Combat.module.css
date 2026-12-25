@@ -642,7 +642,6 @@ button.ini {
   min-width: 0;
 }
 
-/* «У бестіарії вже є така картка.»: stands out, but is a question, not an error. */
 .sortDone {
   color: var(--hp-ok);
 }
@@ -653,6 +652,7 @@ button.ini {
   overflow-wrap: anywhere;
 }
 
+/* «У бестіарії вже є така картка.»: stands out, but is a question, not an error. */
 .sameName {
   display: flex;
   align-items: center;
@@ -1230,7 +1230,10 @@ button.whoBody {
   text-align: center;
 }
 
-.srowHint b,
+.srowHint b {
+  color: var(--ink);
+}
+
 .refused {
   margin: 0;
   font: var(--text-caption);

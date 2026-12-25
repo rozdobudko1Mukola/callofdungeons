@@ -94,6 +94,9 @@ test('BST-E2: «З бестіарію» ×3 offline, the card under an NPC, the 
   await page.getByRole('button', { name: 'Додати в бій' }).click();
   await page.getByRole('button', { name: 'З бестіарію' }).click();
   await expect(page.getByRole('dialog', { name: 'З бестіарію' })).toBeFocused(); // AC-04 (240)
+  // The numbers of the list are plain ink, not the color of an error.
+  const number = page.getByRole('dialog', { name: 'З бестіарію' }).getByRole('button', { name: /^Мій гоблін/ }).locator('b').last();
+  await expect(number).toHaveCSS('color', 'rgb(242, 234, 223)');
   await page.getByRole('dialog', { name: 'З бестіарію' }).getByRole('button', { name: /^Мій гоблін/ }).click();
   const form = page.getByRole('dialog', { name: 'Додати НПС' });
   await expect(form.getByRole('textbox', { name: 'Швидкість' })).toHaveValue('6 м');
