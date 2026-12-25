@@ -7,6 +7,7 @@ import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
 import { Logo } from '../../components/Logo/Logo';
 import { BrickWall, VaultArch } from '../../components/Ornament/Ornament';
+import { SIGN_IN_ERRORS, track, type FormName } from '../../data/analytics';
 import { RESEND_SECONDS, sendPasswordReset, signInWithPassword, signUpWithPassword } from '../../data/authActions';
 import { authErrorKind } from '../../data/authErrors';
 import { useSession } from '../../data/session';
@@ -38,6 +39,9 @@ function readEmail(raw: string): { email: string; error: null } | { email: null;
   if (check.ok) return { email: check.email, error: null };
   return { email: null, error: check.reason === 'empty' ? t.errEmailEmpty : t.errEmailNoAt };
 }
+
+const formError = (форма: FormName, email: string | null) =>
+  track('Помилка у формі', { форма, поле: email === null ? 'Пошта' : 'Пароль' });
 
 /**
  * 14 «Вхід», «Створити акаунт», «Забули пароль?» (spec/login.md). The three
@@ -147,14 +151,17 @@ function SignIn({ email, onEmail, signedIn, onActing, onSignUp, onForgot }: Shar
     const read = readEmail(email);
     setEmailError(read.error);
     setPasswordError(password === '' ? t.errPasswordEmpty : null);
+    if (read.email === null || password === '') formError('Вхід', read.email);
     if (read.email === null) return emailRef.current?.focus();
     if (password === '') return passwordRef.current?.focus();
     setSending(true);
     onActing(true);
     signInWithPassword(read.email, password)
+      .then(() => track('Вхід: вдалося', { спосіб: 'пошта' }))
       .catch((reason: unknown) => {
         onActing(false);
         const kind = authErrorKind(reason);
+        track('Вхід: помилка', { спосіб: 'пошта', помилка: SIGN_IN_ERRORS[kind] });
         if (kind === 'invalidEmail') {
           setEmailError(t.errEmailInvalid);
           emailRef.current?.focus();
@@ -263,14 +270,17 @@ function SignUp({ email, onEmail, signedIn, onActing, onSignIn }: Shared & { onS
     const short = charLength(password) < PASSWORD_MIN;
     setEmailError(read.error);
     setPasswordError(short ? s.passwordRule : null);
+    if (read.email === null || short) formError('Новий акаунт', read.email);
     if (read.email === null) return emailRef.current?.focus();
     if (short) return passwordRef.current?.focus();
     setSending(true);
     onActing(true);
     signUpWithPassword(read.email, password)
+      .then(() => track('Вхід: вдалося', { спосіб: 'новий акаунт поштою' }))
       .catch((reason: unknown) => {
         onActing(false);
         const kind = authErrorKind(reason);
+        track('Вхід: помилка', { спосіб: 'новий акаунт поштою', помилка: SIGN_IN_ERRORS[kind] });
         if (kind === 'invalidEmail') {
           setEmailError(t.errEmailInvalid);
           emailRef.current?.focus();
@@ -380,7 +390,10 @@ function Forgot({
     if (sending || !online || secondsLeft > 0) return;
     const read = readEmail(email);
     setEmailError(read.error);
-    if (read.email === null) return emailRef.current?.focus();
+    if (read.email === null) {
+      formError('Новий пароль', null);
+      return emailRef.current?.focus();
+    }
     send(read.email);
   };
 

@@ -188,6 +188,8 @@ export const uk = {
       title: 'Як почати',
       text: 'Хто ви за столом?',
       data: "Інтернет потрібен, щоб уперше відкрити сайт і увійти. Далі грайте хоч на дачі без зв'язку. Зберігаємо ваше ім'я, пошту й те, що ви самі записали.",
+      statistics:
+        'Ще збираємо анонімну статистику через сервіс PostHog: які екрани відкривають і які кнопки натискають. Вимкнути можна в профілі.',
     },
   },
   // «Як користуватися» (0.10; mockup «Steps», «Help»): one text for the landing and the profile.
@@ -666,6 +668,8 @@ export const uk = {
     methods: { google: 'Google', email: 'Пошта й пароль' }, // «Пошта й пароль»: not in spec
     /** The name of a new account without a Google name (265). */
     defaultName: 'Гравець',
+    statistics: 'Анонімна статистика',
+    statisticsHint: 'Які екрани відкривають і які кнопки натискають. Без імен, пошти й вмісту листів',
     sources: 'Джерела',
     sourcesWhat: 'Приклади істот і заклять, готові персонажі.', // before the line about the changes (0.7, 0.10)
     offlineLead: 'Немає мережі.',

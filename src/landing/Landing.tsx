@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { paths } from '../app/paths';
 import { HERO_ICONS } from '../components/heroIcons';
 import { HowTo } from '../components/HowTo/HowTo';
+import { track, type LandingPart } from '../data/analytics';
 import { hpLevel } from '../domain/blocks';
 import { EXAMPLES_CHANGES, EXAMPLES_SOURCE } from '../domain/exampleCreatures';
 import { HERO_PARAM } from '../domain/heroes';
@@ -24,29 +25,51 @@ import styles from './Landing.module.css';
 const t = uk.landing;
 const START = 'start';
 
+const onSignIn = () => track('Лендінг: увійти', { кнопка: 'Увійти' });
+
+/** «Лендінг: частина»: the part has come a quarter of the way up the screen. Tall parts never fit whole. */
+function useSeen<T extends Element>(part: LandingPart) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    if (!ref.current || typeof IntersectionObserver !== 'function') return;
+    const watcher = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        watcher.disconnect();
+        track('Лендінг: частина', { частина: part });
+      },
+      { rootMargin: '0px 0px -25% 0px' },
+    );
+    watcher.observe(ref.current);
+    return () => watcher.disconnect();
+  }, [part]);
+  return ref;
+}
+
 /**
  * The landing (0.10; spec/landing.md, mockup «Main»). The build renders it into
  * index.html, so it reads without scripts; here it only comes alive. No router,
  * session or Firebase inside: links are plain addresses, the demos live in memory.
  */
 export function Landing() {
+  const intro = useSeen<HTMLDivElement>('Вступ');
   return (
     <div className={styles.page}>
       <Brick className={styles.side} />
       <header className={`${styles.inner} ${styles.header}`}>
         <LogoMark className={styles.logo} />
         <span className={styles.brand}>{uk.appName}</span>
-        <a className={styles.button} href={paths.login}>
+        <a className={styles.button} href={paths.login} onClick={onSignIn}>
           {t.signIn}
         </a>
       </header>
       <Gate className={styles.gate} />
       <main className={styles.inner}>
-        <div className={styles.intro}>
+        <div ref={intro} className={styles.intro}>
           <h1 className={styles.heading}>{t.heading}</h1>
           <p className={styles.lead}>{t.lead}</p>
           <div className={styles.introLinks}>
-            <a className={`${styles.button} ${styles.main}`} href={paths.login}>
+            <a className={`${styles.button} ${styles.main}`} href={paths.login} onClick={onSignIn}>
               {t.signIn}
             </a>
             <a className={`${styles.button} ${styles.link}`} href={`#${START}`}>
@@ -58,7 +81,7 @@ export function Landing() {
         <Blocks />
         <Combat />
         <GoblinCard />
-        <Floor title={t.paper.title} text={t.paper.text}>
+        <Floor part="Папір" title={t.paper.title} text={t.paper.text}>
           <div className={styles.stack}>
             <dl className={styles.pairs}>
               {t.paper.pairs.map(([paper, app]) => (
@@ -71,13 +94,14 @@ export function Landing() {
             <p className={styles.honest}>{t.paper.honest}</p>
           </div>
         </Floor>
-        <Floor id={START} title={t.start.title} text={t.start.text}>
+        <Floor part="Як почати" id={START} title={t.start.title} text={t.start.text}>
           <div className={styles.stackWide}>
             <HowTo />
-            <a className={`${styles.button} ${styles.main} ${styles.wideButton}`} href={paths.login}>
+            <a className={`${styles.button} ${styles.main} ${styles.wideButton}`} href={paths.login} onClick={onSignIn}>
               {t.signIn}
             </a>
             <p className={styles.muted}>{t.start.data}</p>
+            <p className={styles.muted}>{t.start.statistics}</p>
           </div>
         </Floor>
       </main>
@@ -90,9 +114,28 @@ export function Landing() {
 }
 
 /** One floor of the way down: the torch with the text and, on a wide screen on the right, the demo. */
-function Floor({ id, title, text, children }: { id?: string; title: string; text: string; children: ReactNode }) {
+function Floor({
+  part,
+  demo = false,
+  id,
+  title,
+  text,
+  children,
+}: {
+  part: LandingPart;
+  /** Its buttons are a demo: the first press is told to the statistics. */
+  demo?: boolean;
+  id?: string;
+  title: string;
+  text: string;
+  children: ReactNode;
+}) {
+  const ref = useSeen<HTMLElement>(part);
+  const onPress = (e: MouseEvent) => {
+    if ((e.target as Element).closest('button:not([aria-disabled="true"])')) track('Лендінг: демо', { демо: part });
+  };
   return (
-    <section id={id} className={styles.floor} aria-label={title}>
+    <section ref={ref} onClickCapture={demo ? onPress : undefined} id={id} className={styles.floor} aria-label={title}>
       <span className={styles.glow} aria-hidden="true" />
       <div className={styles.floorHead}>
         <Torch className={styles.torch} flame={styles.flame} />
@@ -143,7 +186,7 @@ function Heroes() {
   const change = (d: number) => setHp(hp.map((x, i) => (i === index ? Math.max(0, Math.min(hero.hpMax, x + d)) : x)));
 
   return (
-    <Floor title={h.title} text={h.text}>
+    <Floor part="Герої" demo title={h.title} text={h.text}>
       <div className={styles.stack}>
         <div role="group" aria-label={h.group} className={styles.heroes}>
           {DEMO_HEROES.map((x, i) => {
@@ -195,7 +238,11 @@ function Heroes() {
             ))}
           </div>
         </div>
-        <a className={`${styles.button} ${styles.main} ${styles.wideButton}`} href={`${paths.login}?${HERO_PARAM}=${hero.id}`}>
+        <a
+          className={`${styles.button} ${styles.main} ${styles.wideButton}`}
+          href={`${paths.login}?${HERO_PARAM}=${hero.id}`}
+          onClick={() => track('Лендінг: увійти', { кнопка: 'Увійти й узяти' })}
+        >
           {h.take(hero.firstName)}
         </a>
       </div>
@@ -236,7 +283,7 @@ function Blocks() {
   };
 
   return (
-    <Floor title={b.title} text={b.text}>
+    <Floor part="Блоки" demo title={b.title} text={b.text}>
       <div className={styles.stackWide}>
         <div role="group" aria-label={b.group} className={styles.chips}>
           {SHEET_BLOCKS.map((key) => {
@@ -314,7 +361,7 @@ function Combat() {
   };
 
   return (
-    <Floor title={c.title} text={c.text}>
+    <Floor part="Бій" demo title={c.title} text={c.text}>
       <div className={`${styles.block} ${styles.stack}`}>
         <div className={styles.blockHead}>
           <h3 className={styles.demoTitle}>{c.round(round)}</h3>
@@ -367,7 +414,7 @@ function GoblinCard() {
   ));
 
   return (
-    <Floor title={c.title} text={c.text}>
+    <Floor part="Істота" demo title={c.title} text={c.text}>
       <div className={styles.two}>
         <section aria-label={c.master} className={styles.stack}>
           <p className={styles.label}>{c.master}</p>

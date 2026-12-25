@@ -6,6 +6,7 @@ import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
 import { FormScreen, InfoBox } from '../../components/FormScreen/FormScreen';
 import { actions } from '../../data/actions';
+import { track } from '../../data/analytics';
 import { useCreate } from '../../data/createFlow';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
@@ -40,6 +41,7 @@ export default function NewCampaignScreen() {
     const check = checkCampaignForm({ name });
     if (!check.ok) {
       setNameError(t.errName);
+      track('Помилка у формі', { форма: 'Нова кампанія', поле: 'Назва' });
       inputRef.current?.focus();
       return;
     }
@@ -61,6 +63,7 @@ export default function NewCampaignScreen() {
       setFailed(true);
       return;
     }
+    track('Кампанію створено', { як: 'нова' });
     // After creation the empty dashboard opens (spec розд. 16, 20B).
     navigate(paths.dashboard.replace(':campaignId', id), { replace: true });
   }

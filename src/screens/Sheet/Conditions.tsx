@@ -15,6 +15,7 @@ import { descriptionFor, type ConditionList } from '../../domain/campaignConditi
 import { DEFAULT_CONDITIONS } from '../../domain/sheet';
 import type { ConditionsData } from '../../domain/types';
 import { actions } from '../../data/actions';
+import { track as tell } from '../../data/analytics';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
@@ -309,6 +310,7 @@ export function AddConditionSheet({ data, list, onAdd, onClose }: SheetProps) {
     // A custom «Виснаження» is not added: exhaustion comes from the list only.
     const result = same(name, EXHAUSTION) ? { ok: false as const, reason: 'repeat' as const } : add(name);
     if (result === true) return;
+    tell('Помилка у формі', { форма: 'Свій стан', поле: 'Назва' });
     setError(result.reason === 'empty' ? uk.sheet.errConditionEmpty : result.reason === 'limit' ? uk.sheet.conditionsLimit : uk.sheet.errConditionRepeat);
     field.current?.focus();
   };

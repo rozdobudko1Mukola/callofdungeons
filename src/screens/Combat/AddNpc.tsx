@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
+import { track } from '../../data/analytics';
 import { useBestiary } from '../../data/bestiary';
 import {
   checkCreature,
@@ -18,6 +19,7 @@ import {
 import { batchNames, NPC_BATCH_MAX, parseSmallInt, type NpcInput } from '../../domain/combat';
 import { uk } from '../../strings/uk';
 import { CreatureCardBody } from '../Bestiary/CreatureCard';
+import { firstWrong } from '../Bestiary/fields';
 import styles from './Combat.module.css';
 
 const t = uk.combat;
@@ -95,6 +97,7 @@ function useNpcDraft(creature: CreatureInput | null, start?: NpcStart) {
   const submit = () => {
     if (check.ok && ini !== undefined) return { value: check.value, count, initiative: ini };
     setTried((n) => n + 1);
+    track('Помилка у формі', { форма: 'НПС', поле: check.ok ? 'Ініціатива' : firstWrong(check.errors) });
     return null;
   };
   return { draft, setDraft, count, setCount, initiative, setInitiative, tried, form, check, ini, submit };

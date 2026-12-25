@@ -4,6 +4,7 @@ import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
 import { RowMenu, RowMenuAction } from '../../components/RowMenu/RowMenu';
+import { track } from '../../data/analytics';
 import { normalizeTabTitle, TAB_LIMITS, type TabRemoval } from '../../domain/tabs';
 import { uk } from '../../strings/uk';
 import styles from './TabSheets.module.css';
@@ -47,6 +48,7 @@ export function TabForm({ title: old, onSave, onClose }: { title?: string; onSav
     const title = normalizeTabTitle(name);
     if (title === null) {
       setError(true);
+      track('Помилка у формі', { форма: 'Вкладка', поле: 'Назва' });
       field.current?.focus();
       return;
     }

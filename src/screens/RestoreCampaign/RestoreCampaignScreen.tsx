@@ -6,6 +6,7 @@ import { Banner } from '../../components/Banner/Banner';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
 import { actions } from '../../data/actions';
+import { track } from '../../data/analytics';
 import { useBestiary } from '../../data/bestiary';
 import { useCreate } from '../../data/createFlow';
 import { rememberRestoredRoster } from '../../data/restoredRoster';
@@ -102,6 +103,7 @@ export default function RestoreCampaignScreen() {
       setFailed(true);
       return;
     }
+    track('Кампанію створено', { як: 'з копії' });
     const restored: RestoredCampaignState = { restoredCampaign: true };
     navigate(paths.campaigns, { replace: true, state: restored });
   }

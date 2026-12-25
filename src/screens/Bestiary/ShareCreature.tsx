@@ -4,6 +4,7 @@ import { useParams } from 'react-router';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
 import { actions } from '../../data/actions';
+import { track } from '../../data/analytics';
 import { useBestiary } from '../../data/bestiary';
 import { useCampaign } from '../../data/hooks';
 import { useOnline } from '../../data/useOnline';
@@ -76,6 +77,8 @@ export function ShareCreature({ creature }: { creature: Creature }) {
   const save = (marked: ReadonlySet<string>) => {
     setOpen(false);
     setFailed(false);
+    // Shown to somebody who did not see it; hiding is not told.
+    if ([...marked].some((id) => !seers.some((r) => r.character.id === id))) track('Істоту показано');
     const players = rows.map((r) => ({ characterId: r.character.id, ownerUid: r.character.ownerUid }));
     // Offline the promise waits for the network: the device already has it.
     actions.shareCreature(campaignId, creature, sharePlan(creature, cards, players, marked)).catch(() => setFailed(true));
@@ -148,6 +151,12 @@ function ShareSheet({
     change(next);
   };
 
+  const submit = () => {
+    if (marked.size > 0 || isShown) return onSave(marked);
+    setTried(true);
+    track('Помилка у формі', { форма: 'Показати гравцям', поле: 'Гравці' });
+  };
+
   return (
     <BottomSheet title={t.button} onClose={onClose}>
       <p className={styles.sheetText}>{[t.text(creature.name), isShown && t.textHide].filter(Boolean).join(' ')}</p>
@@ -178,7 +187,7 @@ function ShareSheet({
             {t.pickOne}
           </p>
         )}
-        <Button block onClick={() => (marked.size === 0 && !isShown ? setTried(true) : onSave(marked))}>
+        <Button block onClick={submit}>
           {!isShown ? t.show : marked.size === 0 ? t.hideAll : t.done}
         </Button>
       </div>

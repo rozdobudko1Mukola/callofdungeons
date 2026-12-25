@@ -11,6 +11,7 @@ import { Field } from '../../components/Field/Field';
 import { TextAreaField } from '../../components/Field/TextAreaField';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
 import { actions } from '../../data/actions';
+import { track } from '../../data/analytics';
 import { useCampaign } from '../../data/hooks';
 import { useDocView } from '../../data/listView';
 import { useOnline } from '../../data/useOnline';
@@ -201,12 +202,14 @@ function ConditionSheet({
     e.preventDefault();
     const check = checkListName(list, name, editing);
     if (!check.ok) {
+      track('Помилка у формі', { форма: 'Стан кампанії', поле: 'Назва' });
       setError(check.reason === 'empty' ? t.errEmpty : check.reason === 'repeat' ? t.errRepeat : t.errExhaustion);
       field.current?.focus();
       return;
     }
     // A full list: a new one cannot be added (the button is off; a list filled on another device meanwhile).
     if (editing === null && listFull(list)) {
+      track('Помилка у формі', { форма: 'Стан кампанії', поле: 'Інше' });
       setError(t.limit);
       return;
     }

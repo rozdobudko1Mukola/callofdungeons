@@ -10,6 +10,7 @@ import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { NumberedName } from '../../components/NumberedName/NumberedName';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
 import { actions } from '../../data/actions';
+import { track } from '../../data/analytics';
 import { useNow } from '../../data/useNow';
 import { useOnline } from '../../data/useOnline';
 import { removeUpdate, shownNumber, startFromPrepUpdate, withInitiative, type Entry } from '../../domain/combat';
@@ -68,6 +69,7 @@ export function BeforeFight({ campaignId, state, shell, removed, onOpenNpc, onOp
   useEffect(() => typed.current.clear(), [c]);
 
   const start = (phase?: 'prep') => {
+    if (!phase) track('Бій почато');
     // All players of the campaign join; anyone the cache does not know yet joins later (45).
     const players = rows.map((r) => ({ uid: r.member.uid }));
     (phase ? actions.startCombat(campaignId, players, phase) : actions.startCombat(campaignId, players)).catch(() => undefined);
@@ -76,6 +78,7 @@ export function BeforeFight({ campaignId, state, shell, removed, onOpenNpc, onOp
   // «Почати бій» in preparation: sorted queue, round 1, turn to the first, in one write (150).
   const begin = () => {
     if (!c) return;
+    track('Бій почато');
     const entries = visible.map((e) => (typed.current.has(e.id) ? { ...e, initiative: typed.current.get(e.id) ?? null } : e));
     write(startFromPrepUpdate(c, entries));
     removed.set(null);

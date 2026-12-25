@@ -1,5 +1,6 @@
 // The optional groups of the creature form, «Докладніше» («Екрани 0.5»).
-import type { CreatureText } from '../../domain/bestiary';
+import type { FormField as WrongField } from '../../data/analytics';
+import type { CreatureErrors, CreatureText } from '../../domain/bestiary';
 import { uk } from '../../strings/uk';
 
 const t = uk.bestiary;
@@ -45,3 +46,11 @@ export const GROUPS: FormGroup[] = [
   },
   { id: 'notes', title: t.notes, kind: 'long', fields: [{ key: 'notes', label: t.notesField, rows: 5 }] },
 ];
+
+/** The first wrong field of the short part, for the statistics: which one, never what is typed. */
+export function firstWrong(errors: CreatureErrors): WrongField {
+  if (errors.name) return 'Назва';
+  if (errors.hpMax) return 'ХП';
+  if (errors.ac) return 'КЗ';
+  return errors.abilities ? 'Характеристики' : 'Інше';
+}

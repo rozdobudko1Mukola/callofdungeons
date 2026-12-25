@@ -3,6 +3,7 @@ import { paths } from '../../app/paths';
 import { openPage, reloadPage } from '../../app/reload';
 import { Button } from '../../components/Button/Button';
 import { BrokenVault } from '../../components/Ornament/Ornament';
+import { track } from '../../data/analytics';
 import { uk } from '../../strings/uk';
 import { crashedAgain, markReload } from './crashMark';
 import styles from './CrashScreen.module.css';
@@ -18,7 +19,10 @@ export default function CrashScreen() {
   const [again] = useState(() => crashedAgain());
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
+  useEffect(() => {
+    heading.current?.focus();
+    track('Щось зламалося');
+  }, []);
 
   return (
     <main className={styles.screen}>

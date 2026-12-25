@@ -6,6 +6,7 @@ import { Banner } from '../../components/Banner/Banner';
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet';
 import { Button } from '../../components/Button/Button';
 import { actions } from '../../data/actions';
+import { track } from '../../data/analytics';
 import { useCreate } from '../../data/createFlow';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
@@ -93,6 +94,7 @@ export default function RestoreScreen() {
       setFailed(true);
       return;
     }
+    track('Персонажа створено', { як: 'з копії' });
     const restored: RestoredState = { restored: true };
     navigate(paths.characters, { replace: true, state: restored });
   }

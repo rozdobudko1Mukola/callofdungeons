@@ -8,6 +8,7 @@ import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
 import { FormScreen } from '../../components/FormScreen/FormScreen';
 import { actions } from '../../data/actions';
+import { track, type CodeError } from '../../data/analytics';
 import type { CodeLookup } from '../../data/batches/players';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
@@ -32,6 +33,13 @@ const lookupError: Record<Exclude<CodeLookup['status'], 'free'>, string> = {
   taken: t.errTaken,
   own: t.errOwn,
   alreadyHere: t.errAlreadyHere,
+};
+
+const codeError: Record<Exclude<CodeLookup['status'], 'free'>, CodeError> = {
+  notFound: 'не знайдено',
+  taken: 'вже в іншій кампанії',
+  own: 'свій персонаж',
+  alreadyHere: 'вже в цій кампанії',
 };
 
 /**
@@ -70,13 +78,18 @@ export default function AddCharacterScreen() {
     actions.lookupCode({ campaignId, masterUid, code }).then(
       (lookup) => {
         if (!current) return;
+        if (lookup.status !== 'free') track('Код не підійшов', { помилка: codeError[lookup.status] });
         setSearch(
           lookup.status === 'free'
             ? { status: 'found', code, lookup }
             : { status: 'error', code, error: lookupError[lookup.status] },
         );
       },
-      () => current && setSearch({ status: 'error', code, error: t.errLookup }),
+      () => {
+        if (!current) return;
+        track('Код не підійшов', { помилка: 'не вдалося перевірити' });
+        setSearch({ status: 'error', code, error: t.errLookup });
+      },
     );
     return () => {
       current = false;
@@ -99,10 +112,14 @@ export default function AddCharacterScreen() {
     setInputError(null);
     const replacing = found.replacing ? { characterId: found.replacing.characterId, characterCode: found.replacing.characterCode } : undefined;
     actions.addCharacter({ campaignId, code: found.code, replacing }).then(
-      () => navigate(backTo, { replace: true }),
+      () => {
+        track('Персонажа додано');
+        navigate(backTo, { replace: true });
+      },
       () => {
         adding.current = false;
         setBusy(false);
+        track('Код не підійшов', { помилка: 'не вдалося додати' });
         setInputError(t.errAdd);
       },
     );
@@ -112,6 +129,7 @@ export default function AddCharacterScreen() {
     e.preventDefault();
     if (busy || !online) return;
     const fail = (message: string) => {
+      track('Помилка у формі', { форма: 'Додати персонажа', поле: 'Код' });
       setInputError(message);
       inputRef.current?.focus();
     };
