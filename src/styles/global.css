@@ -41,6 +41,27 @@ textarea {
   opacity: var(--press-opacity);
 }
 
+/*
+ * A button with only an icon goes in under the finger (287): `data-icon` is
+ * set by hand where the button has no words. Its own ground may be the raised
+ * one already, then the line color shows the press.
+ */
+button[data-icon] {
+  transition: transform var(--motion-press) ease-out;
+}
+
+button[data-icon]:active:not(:disabled) {
+  opacity: 1;
+  transform: scale(var(--press-scale));
+  background: var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button[data-icon]:active:not(:disabled) {
+    transform: none;
+  }
+}
+
 :focus-visible {
   outline: var(--focus-ring-width) solid var(--focus);
   outline-offset: var(--focus-ring-offset);

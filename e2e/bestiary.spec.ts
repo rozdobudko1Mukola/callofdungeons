@@ -84,8 +84,10 @@ test('BST-E2: «З бестіарію» ×3 offline, the card under an NPC, the 
   await page.getByRole('button', { name: 'Зберегти' }).click();
   await expect(page.getByRole('heading', { name: 'Мій гоблін' })).toBeVisible();
   await nav(page).getByRole('link', { name: /^Бій/ }).click();
-  await page.getByRole('button', { name: 'Почати бій' }).click();
-  await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
+  // No players yet: a fight starts only with somebody in it (289), so the NPCs are added in preparation.
+  await expect(page.getByRole('button', { name: 'Почати бій' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Підготувати бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Підготовка бою' })).toBeVisible();
 
   // BC-01, BC-08.
   await context.setOffline(true);
@@ -98,6 +100,7 @@ test('BST-E2: «З бестіарію» ×3 offline, the card under an NPC, the 
   await form.getByRole('button', { name: 'Більше' }).click();
   await form.getByRole('button', { name: 'Більше' }).click();
   await form.getByRole('button', { name: 'Додати 3' }).click();
+  await page.getByRole('button', { name: 'Почати бій' }).click();
   await expect(page.getByTestId('queue-card')).toHaveCount(3);
 
   // BC-02.
@@ -225,8 +228,10 @@ test('CN-E1 (CN-01, 02, 07): a creature made in combat offline is in the bestiar
   await nav(page).getByRole('link', { name: 'Бестіарій' }).click();
   await expect(row(page, /^Гоблін/)).toBeVisible();
   await nav(page).getByRole('link', { name: /^Бій/ }).click();
-  await page.getByRole('button', { name: 'Почати бій' }).click();
-  await expect(page.getByRole('heading', { name: 'Раунд 1' })).toBeVisible();
+  // No players yet: a fight starts only with somebody in it (289), so the NPCs are added in preparation.
+  await expect(page.getByRole('button', { name: 'Почати бій' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Підготувати бій' }).click();
+  await expect(page.getByRole('heading', { name: 'Підготовка бою' })).toBeVisible();
 
   await context.setOffline(true);
   const open = async () => {
@@ -242,6 +247,7 @@ test('CN-E1 (CN-01, 02, 07): a creature made in combat offline is in the bestiar
   await form.getByRole('textbox', { name: 'ХП макс.' }).fill('30');
   await form.getByRole('button', { name: 'Більше' }).click();
   await form.getByRole('button', { name: 'Додати 2' }).click();
+  await page.getByRole('button', { name: 'Почати бій' }).click();
   await expect(page.getByTestId('queue-card')).toHaveCount(2);
 
   await open();

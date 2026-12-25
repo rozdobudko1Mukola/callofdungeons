@@ -40,13 +40,13 @@ describe('own tabs', () => {
     pub.system.ac = { ...pub.system.ac, tabId: 'notes', order: 2 };
     const hidden = priv({ notes: { title: 'Нотатки', order: 2, blocks: { c: text('В', 4) } } });
     const removal = tabRemoval(pub, hidden, sheetTabs(pub, hidden), 'notes');
-    // «Характеристики» is the last in «Основна» with order 6.
+    // «Характеристики» is the last in «Основна» with order 7.
     expect(removal).toEqual({
       tabId: 'notes',
       blocks: 3,
       system: [
-        { key: 'ac', order: 7 },
-        { key: 'conditions', order: 8 },
+        { key: 'ac', order: 8 },
+        { key: 'conditions', order: 9 },
       ],
       mainTabId: 'combat',
     });

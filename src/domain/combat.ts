@@ -50,6 +50,9 @@ export type NpcEntry = {
   creatureId?: string;
   /** 0.5: speed as text («6 м, політ 18 м»); absent = empty. */
   speed?: string;
+  /** 0.10.4 (291): own copies; absent in an NPC added before: the note then comes from the creature. */
+  hpFormula?: string;
+  acNote?: string;
 };
 
 export type Entry = PlayerEntry | NpcEntry;
@@ -107,6 +110,8 @@ export function parseEntry(id: string, v: unknown): Entry | null {
       groupIndex: numOrNull(d.groupIndex),
       ...(typeof d.creatureId === 'string' && d.creatureId !== '' ? { creatureId: d.creatureId } : {}),
       ...(typeof d.speed === 'string' && d.speed !== '' ? { speed: d.speed } : {}),
+      ...(typeof d.hpFormula === 'string' ? { hpFormula: d.hpFormula } : {}),
+      ...(typeof d.acNote === 'string' ? { acNote: d.acNote } : {}),
     };
   }
   return null;
@@ -147,6 +152,9 @@ export function entryData(e: Entry): Data {
     groupIndex: e.groupIndex,
     ...(e.creatureId ? { creatureId: e.creatureId } : {}),
     ...(e.speed ? { speed: e.speed } : {}),
+    // An empty one is kept: the master cleared it, so the creature's note does not come back.
+    ...(e.hpFormula !== undefined ? { hpFormula: e.hpFormula } : {}),
+    ...(e.acNote !== undefined ? { acNote: e.acNote } : {}),
   };
 }
 
@@ -420,6 +428,8 @@ export type NpcInput = {
   initiative: number | null;
   /** 0.5: speed as text, `''` = empty. */
   speed?: string;
+  hpFormula?: string;
+  acNote?: string;
   /** 0.5: the creature the form was filled from («З бестіарію»). */
   creatureId?: string;
 };
@@ -482,6 +492,8 @@ export function addNpcsUpdate(c: Combat, input: NpcInput, newId: () => string): 
       groupIndex: group ? i + 1 : null,
       creatureId: input.creatureId,
       speed: input.speed,
+      hpFormula: input.hpFormula,
+      acNote: input.acNote,
     });
   });
   return { update, ids };
@@ -530,8 +542,8 @@ export function splitNumber(name: string): { text: string; number: string } | nu
 
 /**
  * Sort by initiative (67): highest first, empty last; equal values keep their
- * order. A batch stays together in number order, placed by its highest
- * initiative (44). At the start of round 1 the turn goes to the new first.
+ * order. Every card stands by its own initiative; cards of one batch with the
+ * same initiative stay together in number order (286). At the start of round 1 the turn goes to the new first.
  */
 export function sortUpdate(c: Combat, visible: Entry[]): Data {
   return sortResult(c, visible).update;
@@ -546,17 +558,17 @@ export function sortResult(c: Combat, visible: Entry[]): { update: Data; moved: 
   const units: Unit[] = [];
   const byGroup = new Map<string, Unit>();
   visible.forEach((e, pos) => {
-    const group = e.kind === 'npc' ? e.group : null;
+    // A changed initiative takes the card out of its batch.
+    const group = e.kind === 'npc' && e.group ? `${e.group}|${e.initiative}` : null;
     const unit = group ? byGroup.get(group) : undefined;
     if (unit) unit.items.push(e);
     else {
-      const u = { key: -Infinity, pos, items: [e] };
+      const u = { key: e.initiative ?? -Infinity, pos, items: [e] };
       units.push(u);
       if (group) byGroup.set(group, u);
     }
   });
   for (const u of units) {
-    u.key = Math.max(...u.items.map((e) => e.initiative ?? -Infinity));
     u.items.sort((a, b) => ((a as NpcEntry).groupIndex ?? 0) - ((b as NpcEntry).groupIndex ?? 0));
   }
   units.sort((a, b) => (b.key === a.key ? a.pos - b.pos : b.key - a.key));

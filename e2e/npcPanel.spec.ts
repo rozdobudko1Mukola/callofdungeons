@@ -81,7 +81,7 @@ test('NP-E1 (NP-03, 08, 11, 14): the form on the phone and desktop, offline, the
   await page.getByRole('button', { name: 'Змінити' }).click();
   await expect(page.getByRole('group', { name: 'Змінити' })).toBeFocused();
   await shot(page, 'npc-form');
-  await page.getByRole('textbox', { name: 'КЗ' }).fill('17');
+  await page.getByRole('textbox', { name: 'КЗ', exact: true }).fill('17');
   const done = page.getByRole('button', { name: 'Готово' });
   expect((await done.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await done.click();

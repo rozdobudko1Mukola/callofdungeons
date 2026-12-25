@@ -87,6 +87,7 @@ export const actions = {
   updateCharacterMeta: vi.fn(),
   changeHp: vi.fn(),
   changeSystemValue: vi.fn(),
+  changeProficiency: vi.fn(),
   changeSpeed: vi.fn(),
   changeDeathSaves: vi.fn(),
   changeConditions: vi.fn(),

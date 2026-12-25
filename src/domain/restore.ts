@@ -9,6 +9,7 @@ import { GRID_MAX_CELLS, RESOURCE_LIMITS, SLOT_MAX_LEVEL, type ListItem, type Li
 import { isValidConditions } from './conditions';
 import { BLOCK_TITLE_MAX, GRID_LIMITS, LIST_LIMITS, metaWithinLimits, type CharacterMetaInput } from './fields';
 import { COMBAT_TAB, SHEET_SCHEMA_VERSION, SYSTEM_KEYS } from './sheet';
+import { PROFICIENCY_MAX } from './proficiency';
 import { SPEED_MAX } from './speed';
 import { SPELL_KEYS, SPELL_LIMITS, SPELL_SCHOOLS, SPELLS_MAX, type SpellData, type SpellSchool } from './spells';
 import { charLength } from './text';
@@ -209,6 +210,10 @@ function readSystem(s: Data, knownTabs: Set<string>, pubTabs: Record<string, Tab
     initiativeBonus: value('initiativeBonus'),
     // A copy without speed (before 0.5) stays without the block: the sheet shows it as «—» at the end.
     ...(s.speed === undefined ? {} : { speed: head('speed', readSpeedData(obj(obj(s.speed).data))) }),
+    // The same before 0.10.4: no tile until the player types the number.
+    ...(s.proficiencyBonus === undefined
+      ? {}
+      : { proficiencyBonus: head('proficiencyBonus', readProficiencyData(obj(obj(s.proficiencyBonus).data))) }),
   };
 
   if (s.conditions === undefined) {
@@ -228,6 +233,13 @@ function readSpeedData(d: Data): { value: number | null } {
   if (d.value === null) return { value: null };
   const value = finite(d.value);
   return { value: value >= 0 && value <= SPEED_MAX ? value : bad() };
+}
+
+function readProficiencyData(d: Data): { value: number | null } {
+  onlyKeys(d, ['value']);
+  if (d.value === null) return { value: null };
+  const value = finite(d.value);
+  return { value: Number.isInteger(value) && value >= 0 && value <= PROFICIENCY_MAX ? value : bad() };
 }
 
 function readHp(d: Data): HpData {

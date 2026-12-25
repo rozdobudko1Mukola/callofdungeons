@@ -623,12 +623,6 @@ button.ini {
   font-variant-numeric: tabular-nums;
 }
 
-.three {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
 /* «Створити НПС або монстра»: a number and its text, as in the creature form. */
 .pairs {
   display: grid;
@@ -649,6 +643,16 @@ button.ini {
 }
 
 /* «У бестіарії вже є така картка.»: stands out, but is a question, not an error. */
+.sortDone {
+  color: var(--hp-ok);
+}
+
+.hpFormula {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
 .sameName {
   display: flex;
   align-items: center;
@@ -1227,17 +1231,6 @@ button.whoBody {
 }
 
 .srowHint b,
-.fromCreature b {
-  color: var(--ink);
-}
-
-.fromCreature {
-  margin: 0;
-  font: var(--text-caption);
-  color: var(--ink-muted);
-  overflow-wrap: anywhere;
-}
-
 .refused {
   margin: 0;
   font: var(--text-caption);

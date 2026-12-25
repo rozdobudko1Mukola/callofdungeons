@@ -221,6 +221,7 @@ function ResourcePlay({
                 aria-label={uk.sheet.minus(label)}
                 disabled={r.current <= 0}
                 onClick={() => set(r.current - 1)}
+                data-icon
               >
                 <Minus aria-hidden="true" />
               </button>
@@ -233,6 +234,7 @@ function ResourcePlay({
                 aria-label={uk.sheet.plus(label)}
                 disabled={!canIncrease(r.current, r.max)}
                 onClick={() => set(r.current + 1)}
+                data-icon
               >
                 <Plus aria-hidden="true" />
               </button>
@@ -351,6 +353,7 @@ function GridBuild({ cells, onSave }: { cells: GridCell[]; onSave: (cells: GridC
                 className={styles.rowDelete}
                 aria-label={uk.sheet.deleteCell(name)}
                 onClick={() => onSave(removeGridCell(cells, i))}
+                data-icon
               >
                 <X aria-hidden="true" />
               </button>
@@ -390,6 +393,7 @@ function SlotsBuild({ data, save }: { data: Record<string, unknown>; save: Save 
                 className={styles.rowDelete}
                 aria-label={uk.sheet.deleteLevel(l.level)}
                 onClick={() => save(removeSlotLevel(data, l.level))}
+                data-icon
               >
                 <X aria-hidden="true" />
               </button>
@@ -460,6 +464,7 @@ function Slots({ block, editable, onSave }: { block: Block; editable: boolean; o
                 aria-label={uk.sheet.slotSpend(l.level)}
                 disabled={left <= 0}
                 onClick={() => onSave(changeSlotUsed(block.data, l.level, 1))}
+                data-icon
               >
                 <Minus aria-hidden="true" />
               </button>
@@ -485,6 +490,7 @@ function Slots({ block, editable, onSave }: { block: Block; editable: boolean; o
                 aria-label={uk.sheet.slotReturn(l.level)}
                 disabled={l.used <= 0}
                 onClick={() => onSave(changeSlotUsed(block.data, l.level, -1))}
+                data-icon
               >
                 <Plus aria-hidden="true" />
               </button>

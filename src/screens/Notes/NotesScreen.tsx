@@ -212,7 +212,7 @@ export default function NotesScreen() {
         onChange={(e) => setQuery(e.target.value)}
       />
       {query !== '' && (
-        <button type="button" className={styles.searchClear} aria-label={t.clearSearch} onClick={() => setQuery('')}>
+        <button type="button" className={styles.searchClear} aria-label={t.clearSearch} onClick={() => setQuery('')} data-icon>
           <X aria-hidden="true" />
         </button>
       )}

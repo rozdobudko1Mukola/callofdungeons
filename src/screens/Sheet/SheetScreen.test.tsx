@@ -765,10 +765,90 @@ describe('tap on ⚑ on the own sheet (0.2.1, decisions 73, 79)', () => {
   });
 });
 
+describe('«Бонус майстерності» (0.10.4)', () => {
+  const field = () => screen.getByRole('textbox', { name: 'бонус майст.' });
+  const enter = async (text: string) => {
+    await userEvent.clear(field());
+    if (text) await userEvent.type(field(), text);
+    await userEvent.tab();
+  };
+
+  it('PB-01, PB-11: a new sheet has +2, the short caption, the full name for screen readers', () => {
+    open();
+    expect(region('Бонус майстерності')).toHaveTextContent('Майст.+2');
+  });
+
+  it('PB-03, PB-04: an old sheet has no tile in «Гра» and nothing is written; the first value creates the block', async () => {
+    const old = () => sheet((s) => { delete s.system.proficiencyBonus; });
+    const { unmount } = open(old());
+    expect(screen.queryByRole('region', { name: 'Бонус майстерності' })).toBeNull();
+    expect(region('Швидкість: не введено')).toBeInTheDocument();
+    expect(actions.changeProficiency).not.toHaveBeenCalled();
+    unmount();
+    const build = open(old(), {}, { mode: 'build' });
+    expect(field()).toHaveValue('');
+    await enter('3');
+    expect(actions.changeProficiency).toHaveBeenLastCalledWith('c1', 3, { tabId: 'combat', order: expect.any(Number) });
+    build.unmount();
+    open(sheet((s) => (s.system.proficiencyBonus!.data.value = null)));
+    expect(screen.queryByRole('region', { name: 'Бонус майстерності' })).toBeNull();
+  });
+
+  it('PB-05: a wrong value is an error and keeps the old one; «+4» is 4; empty is null', async () => {
+    open(sheet(), {}, { mode: 'build' });
+    expect(field()).toHaveValue('+2');
+    for (const bad of ['-1', '100', '2,5', 'три']) {
+      await enter(bad);
+      expect(screen.getByRole('alert')).toHaveTextContent('Ціле число від 0 до 99. Збережено попереднє: +2');
+    }
+    expect(actions.changeProficiency).not.toHaveBeenCalled();
+    await enter('+4');
+    expect(actions.changeProficiency).toHaveBeenLastCalledWith('c1', 4, undefined);
+    await enter('');
+    expect(actions.changeProficiency).toHaveBeenLastCalledWith('c1', null, undefined);
+  });
+});
+
+describe('temporary HP in «Гра» (0.10.4)', () => {
+  const withTemp = (temp: number) => sheet((s) => Object.assign(s.system.hp.data, { current: 20, max: 30, temp }));
+  const tap = () => screen.getByRole('button', { name: /^Тимчасові ХП \d+\. Ввести точне значення$/ });
+  const field = () => screen.getByRole('textbox', { name: 'Тимчасові ХП' });
+
+  it('PF-13: 20 HP and 5 temporary / a tap, 12, Enter / 12 temporary, the current HP is not in the write', async () => {
+    open(withTemp(5));
+    await userEvent.click(tap());
+    expect(field()).toHaveValue('5');
+    expect(field()).toHaveAttribute('inputmode', 'numeric');
+    await userEvent.clear(field());
+    await userEvent.type(field(), '12{Enter}');
+    expect(actions.changeHp).toHaveBeenLastCalledWith('c1', expect.anything(), { temp: 12 });
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('PF-14: empty, letters, −1 / the error under it, nothing is written; the same number and Escape write nothing', async () => {
+    open(withTemp(5));
+    for (const bad of ['', 'абв', '-1']) {
+      await userEvent.click(tap());
+      await userEvent.clear(field());
+      if (bad) await userEvent.type(field(), bad);
+      await userEvent.tab();
+      expect(screen.getByRole('alert')).toHaveTextContent('Введіть ціле число від 0');
+      expect(tap()).toHaveTextContent('тимчасові ХП: 5');
+    }
+    await userEvent.click(tap());
+    expect(screen.queryByRole('alert')).toBeNull();
+    await userEvent.type(field(), '9{Escape}');
+    await userEvent.click(tap());
+    await userEvent.tab();
+    expect(actions.changeHp).not.toHaveBeenCalled();
+  });
+});
+
 describe('«Швидкість» (0.5)', () => {
   const old = () =>
     sheet((s) => {
       delete s.system.speed;
+      delete s.system.proficiencyBonus;
       // Such a sheet has no «Зброя» either.
       for (const [id, b] of Object.entries(s.tabs.combat!.blocks)) if (b.type === 'weapons') delete s.tabs.combat!.blocks[id];
     });
@@ -779,7 +859,7 @@ describe('«Швидкість» (0.5)', () => {
     await userEvent.tab();
   };
 
-  it('SPD-01, 14: new sheet: «—», not 0; four tiles with short labels, full names for screen readers', () => {
+  it('SPD-01, 14: new sheet: «—», not 0; five tiles with short labels, full names for screen readers', () => {
     open();
     const speed = region('Швидкість: не введено');
     expect(speed).toHaveTextContent('Швидк.—');
@@ -798,7 +878,7 @@ describe('«Швидкість» (0.5)', () => {
     unmount();
     open(old(), {}, { mode: 'build' });
     await enter('7,5');
-    expect(actions.changeSpeed).toHaveBeenLastCalledWith('c1', 7.5, { tabId: 'combat', order: 7 });
+    expect(actions.changeSpeed).toHaveBeenLastCalledWith('c1', 7.5, { tabId: 'combat', order: 8 });
   });
 
   it('SPD-03, 04, 05: comma or dot; a wrong value is an error and keeps 9; empty is null', async () => {

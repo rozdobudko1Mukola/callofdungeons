@@ -219,7 +219,7 @@ export default function BestiaryScreen() {
       <Link to={to(paths.editCreature, creature.id)} className={styles.iconButton} aria-label={t.edit}>
         <Pencil aria-hidden="true" />
       </Link>
-      <button type="button" className={styles.iconButton} aria-label={t.menu} aria-haspopup="dialog" onClick={() => setSheet('menu')}>
+      <button type="button" className={styles.iconButton} aria-label={t.menu} aria-haspopup="dialog" onClick={() => setSheet('menu')} data-icon>
         <EllipsisVertical aria-hidden="true" />
       </button>
     </>

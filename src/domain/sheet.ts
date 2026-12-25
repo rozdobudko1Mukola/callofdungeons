@@ -2,6 +2,7 @@
 // CLAUDE.md розд. 5.13): the starting sheet, the death-save reset and the
 // summary copied from the system blocks.
 
+import { PROFICIENCY_START } from './proficiency';
 import type { ListItem } from './blocks';
 import { changePair } from './numbers';
 import type { Block, CharacterSummary, HpData, PublicSheet, SystemBlock, SystemBlocks } from './types';
@@ -18,7 +19,7 @@ export const SKILLS_TAB = 'skills';
 export const SPELLS_TAB = 'spells';
 export const NOTES_TAB = 'notes';
 
-export const SYSTEM_KEYS = ['hp', 'ac', 'passivePerception', 'initiativeBonus', 'speed', 'conditions'] as const;
+export const SYSTEM_KEYS = ['hp', 'ac', 'passivePerception', 'initiativeBonus', 'speed', 'proficiencyBonus', 'conditions'] as const;
 
 /**
  * Default ability names (spec розд. 3, 19): campaign settings and the cells of
@@ -97,6 +98,7 @@ export function newPublicSheet(newId: () => string = newBlockId): PublicSheet {
     initiativeBonus: systemNumber('initiativeBonus', 'Бонус ініціативи', 2),
     passivePerception: systemNumber('passivePerception', 'Пас. уваж.', 3),
     speed: newSpeedBlock(COMBAT_TAB, 4),
+    proficiencyBonus: newProficiencyBlock(COMBAT_TAB, 5, PROFICIENCY_START),
     // Always dynamic, never locked (rules check it).
     conditions: {
       type: 'list',
@@ -105,7 +107,7 @@ export function newPublicSheet(newId: () => string = newBlockId): PublicSheet {
       locked: false,
       systemRole: 'conditions',
       tabId: COMBAT_TAB,
-      order: 5,
+      order: 6,
       data: { items: [], exhaustion: 0 },
     },
   };
@@ -127,7 +129,7 @@ function abilitiesBlock(): Block {
   return {
     type: 'grid',
     title: 'Характеристики',
-    order: 6,
+    order: 7,
     mode: 'static',
     locked: false,
     data: { cells: DEFAULT_ABILITY_NAMES.map((name) => ({ name, value: '', note: '' })) },
@@ -136,7 +138,7 @@ function abilitiesBlock(): Block {
 
 /** «Зброя» (0.8, decision 247): empty, after «Характеристики»; the player fills it or deletes it. */
 function weaponsBlock(): Block {
-  return { type: 'weapons', title: 'Зброя', order: 7, mode: 'static', locked: false, data: { items: {} } };
+  return { type: 'weapons', title: 'Зброя', order: 8, mode: 'static', locked: false, data: { items: {} } };
 }
 
 /** «Закляття» (0.7, decision 236): empty; the player fills it or deletes it with the tab. */
@@ -170,6 +172,20 @@ function systemNumber<R extends 'ac' | 'passivePerception' | 'initiativeBonus'>(
 /** «Швидкість» (0.5): not filled in is null, not 0 (decision 210). */
 export function newSpeedBlock(tabId: string, order: number, value: number | null = null): SystemBlock<{ value: number | null }> {
   return { type: 'number', title: 'Швидкість', mode: 'static', locked: false, systemRole: 'speed', tabId, order, data: { value } };
+}
+
+/** «Бонус майстерності» (0.10.4, decision 293). */
+export function newProficiencyBlock(tabId: string, order: number, value: number | null = null): SystemBlock<{ value: number | null }> {
+  return {
+    type: 'number',
+    title: 'Бонус майстерності',
+    mode: 'static',
+    locked: false,
+    systemRole: 'proficiencyBonus',
+    tabId,
+    order,
+    data: { value },
+  };
 }
 
 /** Summary of a sheet's system blocks (character card, master dashboard). */

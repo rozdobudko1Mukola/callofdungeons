@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { DELETE, parseCombat, newCombatData } from '../../domain/combat';
 import { newPublicSheet } from '../../domain/sheet';
@@ -803,5 +803,66 @@ describe('Temporary HP of a player in the queue (0.5.1, decision 222)', () => {
     act(() => push());
     expect(screen.getAllByTestId('queue-card')).toHaveLength(1);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('0.10.4: at least one participant, the sort button', () => {
+  const START = 'Почати бій';
+  const NEED = 'Додайте хоча б одного учасника';
+  beforeEach(() => void actions.updateCombat.mockResolvedValue(undefined));
+
+  it('PF-10: a campaign without players — «Почати бій» is off with the reason, on «Бою немає» and in preparation; one NPC turns it on', () => {
+    setup(null, []);
+    const none = renderApp(signedIn(), ['/campaigns/k1/combat']);
+    expect(screen.getByRole('button', { name: START })).toBeDisabled();
+    expect(screen.getByRole('button', { name: START })).toHaveAccessibleDescription(NEED);
+    expect(screen.getByRole('button', { name: 'Підготувати бій' })).toBeEnabled();
+    none.unmount();
+    setup({ ...newCombatData([], 'prep') }, []);
+    renderApp(signedIn(), ['/campaigns/k1/combat']);
+    expect(screen.getByRole('button', { name: START })).toBeDisabled();
+    expect(screen.getByRole('button', { name: START })).toHaveAccessibleDescription(NEED);
+    act(() => {
+      setup({ ...newCombatData([], 'prep'), participants: { n_1: npc('Орк', 1) } }, []);
+      push();
+    });
+    expect(screen.getByRole('button', { name: START })).toBeEnabled();
+  });
+
+  for (const width of [390, 1280]) {
+    it(`PF-11, PF-12 / ${width} px / round 3, the last one removed / the empty screen, «Повернути» works, both actions; nothing else`, async () => {
+      setViewport(width);
+      setup({ ...started({ round: 3, turn: 'n_1' }), participants: { n_1: npc('Орк', 1) } }, []);
+      renderApp(signedIn(), ['/campaigns/k1/combat']);
+      if (width === 390) {
+        await userEvent.click(screen.getByRole('button', { name: 'Меню: Орк' }));
+        await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Прибрати з бою/ }));
+      } else {
+        await userEvent.click(screen.getByRole('button', { name: 'Прибрати з бою' }));
+      }
+      act(() => {
+        setup({ ...started({ round: 3, turn: null }), participants: {} }, []);
+        push();
+      });
+      expect(screen.getByRole('heading', { name: 'У бою нікого немає' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Раунд 3' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Повернути' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Наступний хід|Сортувати|^Додати в бій$/ })).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Додати учасників' }));
+      await userEvent.click(within(screen.getByRole('dialog', { name: 'Додати в бій' })).getByRole('button', { name: 'Закрити' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Завершити бій' }));
+      expect(screen.getByRole('dialog', { name: 'Завершити бій?' })).toBeInTheDocument();
+    });
+  }
+
+  it('PF-04: the order is right already / «Сортувати» / the check mark for a second, no card is lit', async () => {
+    setup({ ...started(), participants: { n_1: npc('Орк', 1, { initiative: 18 }), n_2: npc('Гоблін', 2, { initiative: 5 }) } }, []);
+    const { container } = renderApp(signedIn(), ['/campaigns/k1/combat']);
+    const button = screen.getByRole('button', { name: 'Сортувати за ініціативою' });
+    await userEvent.click(button);
+    expect(button.querySelector('.lucide-check')).not.toBeNull();
+    expect(container.querySelector('[class*="sortLit"]')).toBeNull();
+    await act(() => new Promise((done) => setTimeout(done, 1100)));
+    expect(button.querySelector('.lucide-check')).toBeNull();
   });
 });

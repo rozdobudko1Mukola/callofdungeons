@@ -65,7 +65,7 @@ export function RecordForm({
     <>
       <form className={styles.screen} noValidate onSubmit={submit} aria-label={title}>
         <header className={styles.header}>
-          <button type="button" className={styles.close} aria-label={t.close} onClick={close}>
+          <button type="button" className={styles.close} aria-label={t.close} onClick={close} data-icon>
             <X aria-hidden="true" />
           </button>
           <h1 ref={heading} tabIndex={-1} className={styles.title}>

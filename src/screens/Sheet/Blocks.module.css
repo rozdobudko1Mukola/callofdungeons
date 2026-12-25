@@ -234,6 +234,22 @@
   color: var(--ink-muted);
 }
 
+/* «тимчасові ХП: N» (290): looks as the plain line; the 44 px tap target does not grow the block. */
+.hpTempTap {
+  display: block;
+  min-width: calc(var(--tap-min) * 3);
+  height: var(--tap-min);
+  /* Down over the bar, not up over the current HP: that is a button too. */
+  margin: calc(var(--space-1) * -1) auto calc(var(--space-1) * -1 - 18px);
+  padding: var(--space-1) var(--space-3) calc(var(--space-1) + 18px);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
 .hpExact {
   max-width: 160px;
   margin: 0 auto;
@@ -378,6 +394,29 @@
 .tiles {
   display: grid;
   gap: var(--space-2);
+}
+
+/* Five tiles (293): one row, or 3 + 2 where the captions and «10,5 м» do not fit. */
+.tilesBox {
+  container-type: inline-size;
+}
+
+.tiles5 {
+  grid-template-columns: repeat(5, minmax(min-content, 1fr));
+}
+
+@container (width < 324px) {
+  .tiles5 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .tiles5 > * {
+    grid-column: span 2;
+  }
+
+  .tiles5 > :nth-child(n + 4) {
+    grid-column: span 3;
+  }
 }
 
 .tile {

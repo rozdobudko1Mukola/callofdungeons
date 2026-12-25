@@ -76,6 +76,7 @@ export function Conditions({ data, list = DEFAULT_CONDITIONS }: Props) {
         aria-label={uk.sheet.settingsLabel(uk.sheet.conditions)}
         aria-haspopup="dialog"
         onClick={() => openSettings({ kind: 'system', keys: ['conditions'] })}
+        data-icon
       >
         <Settings aria-hidden="true" />
       </button>
@@ -271,7 +272,7 @@ function ConditionInfoSheet({ name, list, onClose }: { name: string; list: Condi
 
 function RemoveButton({ name, onRemove }: { name: string; onRemove: () => void }) {
   return (
-    <button type="button" className={styles.chipX} aria-label={uk.sheet.removeCondition(name)} onClick={onRemove}>
+    <button type="button" className={styles.chipX} aria-label={uk.sheet.removeCondition(name)} onClick={onRemove} data-icon>
       <X aria-hidden="true" />
     </button>
   );

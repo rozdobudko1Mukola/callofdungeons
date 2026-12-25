@@ -14,7 +14,7 @@ export function HadPlayers({ names, onClose }: { names: string[]; onClose?: () =
         <b>{uk.campaignBackup.hadPlayers(names.join(', '))}.</b> {uk.campaignBackup.hadPlayersHint}
       </p>
       {onClose && (
-        <button type="button" className={styles.close} aria-label={uk.campaignBackup.closeHint} onClick={onClose}>
+        <button type="button" className={styles.close} aria-label={uk.campaignBackup.closeHint} onClick={onClose} data-icon>
           <X aria-hidden="true" />
         </button>
       )}

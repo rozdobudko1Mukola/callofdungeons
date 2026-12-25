@@ -81,6 +81,18 @@
        "value": 6
       }
      },
+     "proficiencyBonus": {
+      "type": "number",
+      "title": "Бонус майстерності",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "proficiencyBonus",
+      "tabId": "combat",
+      "order": 5,
+      "data": {
+       "value": 3
+      }
+     },
      "conditions": {
       "type": "list",
       "title": "Стани",
@@ -88,7 +100,7 @@
       "locked": false,
       "systemRole": "conditions",
       "tabId": "combat",
-      "order": 5,
+      "order": 6,
       "data": {
        "items": [],
        "exhaustion": 0
@@ -103,7 +115,7 @@
        "abilities": {
         "type": "grid",
         "title": "Характеристики",
-        "order": 6,
+        "order": 7,
         "mode": "static",
         "locked": false,
         "data": {
@@ -144,7 +156,7 @@
        "weapons": {
         "type": "weapons",
         "title": "Зброя",
-        "order": 7,
+        "order": 8,
         "mode": "static",
         "locked": false,
         "data": {
@@ -197,7 +209,7 @@
        "uses": {
         "type": "resource",
         "title": "Відновлює відпочинок",
-        "order": 8,
+        "order": 9,
         "mode": "dynamic",
         "locked": false,
         "data": {
@@ -667,6 +679,18 @@
        "value": 5
       }
      },
+     "proficiencyBonus": {
+      "type": "number",
+      "title": "Бонус майстерності",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "proficiencyBonus",
+      "tabId": "combat",
+      "order": 5,
+      "data": {
+       "value": 3
+      }
+     },
      "conditions": {
       "type": "list",
       "title": "Стани",
@@ -674,7 +698,7 @@
       "locked": false,
       "systemRole": "conditions",
       "tabId": "combat",
-      "order": 5,
+      "order": 6,
       "data": {
        "items": [],
        "exhaustion": 0
@@ -689,7 +713,7 @@
        "abilities": {
         "type": "grid",
         "title": "Характеристики",
-        "order": 6,
+        "order": 7,
         "mode": "static",
         "locked": false,
         "data": {
@@ -730,7 +754,7 @@
        "weapons": {
         "type": "weapons",
         "title": "Зброя",
-        "order": 7,
+        "order": 8,
         "mode": "static",
         "locked": false,
         "data": {
@@ -768,7 +792,7 @@
        "uses": {
         "type": "resource",
         "title": "Відновлює відпочинок",
-        "order": 8,
+        "order": 9,
         "mode": "dynamic",
         "locked": false,
         "data": {
@@ -1653,6 +1677,18 @@
        "value": 6
       }
      },
+     "proficiencyBonus": {
+      "type": "number",
+      "title": "Бонус майстерності",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "proficiencyBonus",
+      "tabId": "combat",
+      "order": 5,
+      "data": {
+       "value": 3
+      }
+     },
      "conditions": {
       "type": "list",
       "title": "Стани",
@@ -1660,7 +1696,7 @@
       "locked": false,
       "systemRole": "conditions",
       "tabId": "combat",
-      "order": 5,
+      "order": 6,
       "data": {
        "items": [],
        "exhaustion": 0
@@ -1675,7 +1711,7 @@
        "abilities": {
         "type": "grid",
         "title": "Характеристики",
-        "order": 6,
+        "order": 7,
         "mode": "static",
         "locked": false,
         "data": {
@@ -1716,7 +1752,7 @@
        "weapons": {
         "type": "weapons",
         "title": "Зброя",
-        "order": 7,
+        "order": 8,
         "mode": "static",
         "locked": false,
         "data": {
@@ -1742,7 +1778,7 @@
        "uses": {
         "type": "resource",
         "title": "Відновлює відпочинок",
-        "order": 8,
+        "order": 9,
         "mode": "dynamic",
         "locked": false,
         "data": {
@@ -2531,6 +2567,18 @@
        "value": 5
       }
      },
+     "proficiencyBonus": {
+      "type": "number",
+      "title": "Бонус майстерності",
+      "mode": "static",
+      "locked": false,
+      "systemRole": "proficiencyBonus",
+      "tabId": "combat",
+      "order": 5,
+      "data": {
+       "value": 3
+      }
+     },
      "conditions": {
       "type": "list",
       "title": "Стани",
@@ -2538,7 +2586,7 @@
       "locked": false,
       "systemRole": "conditions",
       "tabId": "combat",
-      "order": 5,
+      "order": 6,
       "data": {
        "items": [],
        "exhaustion": 0
@@ -2553,7 +2601,7 @@
        "abilities": {
         "type": "grid",
         "title": "Характеристики",
-        "order": 6,
+        "order": 7,
         "mode": "static",
         "locked": false,
         "data": {
@@ -2594,7 +2642,7 @@
        "weapons": {
         "type": "weapons",
         "title": "Зброя",
-        "order": 7,
+        "order": 8,
         "mode": "static",
         "locked": false,
         "data": {
@@ -2648,7 +2696,7 @@
        "uses": {
         "type": "resource",
         "title": "Відновлює відпочинок",
-        "order": 8,
+        "order": 9,
         "mode": "dynamic",
         "locked": false,
         "data": {

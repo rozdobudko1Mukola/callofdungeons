@@ -26,7 +26,7 @@ test('MENU-E1 (схема 23, 28B): code, «Зберегти копію» downlo
   expect(file.suggestedFilename()).toMatch(/^arin-\d{4}-\d{2}-\d{2}\.json$/);
   const backup = JSON.parse(await readFile((await file.path())!, 'utf8'));
   expect(backup.character.name).toBe('Арін');
-  expect(Object.keys(backup.public.system)).toHaveLength(6);
+  expect(Object.keys(backup.public.system)).toHaveLength(7);
   expect(JSON.stringify(backup)).not.toContain(code);
   await expect(page.getByRole('status').filter({ hasText: 'Копію збережено' })).toBeVisible();
 

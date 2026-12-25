@@ -83,6 +83,9 @@
   --icon-stroke: 1.75;
   /* A pressed button or card: the browser's own flash is off. */
   --press-opacity: 0.7;
+  /* A button with only an icon goes in (287). */
+  --press-scale: 0.9;
+  --motion-press: 120ms;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
 

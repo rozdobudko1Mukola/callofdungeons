@@ -4,7 +4,7 @@
 import { deleteField, doc, FieldPath, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { spellData, type Spell, type SpellData } from '../../domain/spells';
 import type { BlockRef, OrderChange, TabMovePlan } from '../../domain/blocks';
-import { newSpeedBlock, SHEET_SCHEMA_VERSION } from '../../domain/sheet';
+import { newProficiencyBlock, newSpeedBlock, SHEET_SCHEMA_VERSION } from '../../domain/sheet';
 import type { TabRemoval } from '../../domain/tabs';
 import type { Block } from '../../domain/types';
 import { weaponData, type Weapon, type WeaponFields } from '../../domain/weapons';
@@ -42,6 +42,21 @@ export function changeSpeed(
   );
   batch.update(charRef, { 'summary.speed': value, lastChangedAt: serverTimestamp() });
   return batch.commit();
+}
+
+/** «Бонус майстерності» (0.10.4, decision 293): only the sheet, it is not in the summary. `create` as for the speed. */
+export function changeProficiency(
+  db: Firestore,
+  characterId: string,
+  value: number | null,
+  create?: { tabId: string; order: number },
+): Promise<void> {
+  return updateDoc(
+    doc(db, 'characters', characterId, 'sheet', 'public'),
+    create
+      ? { 'system.proficiencyBonus': newProficiencyBlock(create.tabId, create.order, value) }
+      : { 'system.proficiencyBonus.data.value': value },
+  );
 }
 
 /** Death saves at 0 HP (the rules reject marks while HP > 0). */
@@ -173,9 +188,10 @@ export function placeBlocks(
   for (const c of changes) {
     // A change with `tabId` goes to the other tab; the rest get a new place (and column) where they are.
     const moving = move && c.tabId === move.toTabId;
-    if (c.kind === 'system' && c.key === 'speed' && c.absent) {
-      const block = newSpeedBlock(moving ? move.toTabId : c.absent, c.order);
-      updates.public.push(new FieldPath('system', 'speed'), { ...block, ...(c.column !== undefined ? { column: c.column } : {}) });
+    if (c.kind === 'system' && c.absent) {
+      const make = c.key === 'proficiencyBonus' ? newProficiencyBlock : newSpeedBlock;
+      const block = make(moving ? move.toTabId : c.absent, c.order);
+      updates.public.push(new FieldPath('system', c.key), { ...block, ...(c.column !== undefined ? { column: c.column } : {}) });
     } else if (c.kind === 'system') {
       updates.public.push(new FieldPath('system', c.key, 'order'), c.order);
       if (c.column !== undefined) updates.public.push(new FieldPath('system', c.key, 'column'), c.column);

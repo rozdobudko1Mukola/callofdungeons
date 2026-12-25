@@ -60,7 +60,7 @@ export function CombatFab({ state, removed, onAdd }: UndoProps & { onAdd: () => 
   return (
     <div className={styles.fabRow}>
       <UndoToast state={state} removed={removed} />
-      <button type="button" className={styles.fab} aria-label={t.add} aria-haspopup="dialog" onClick={onAdd}>
+      <button type="button" className={styles.fab} aria-label={t.add} aria-haspopup="dialog" onClick={onAdd} data-icon>
         <Plus aria-hidden="true" />
       </button>
     </div>
@@ -116,8 +116,8 @@ export function AddToCombat({ state, step, onStep }: { state: CombatState; step:
         onCreate={(input, count, initiative) => {
           const refused = refuse(count);
           if (refused) return refused;
-          const { name, hpMax, ac, speed } = input;
-          writeWithCreature(input, (creatureId) => addNpcsUpdate(c, { name, count, hpMax, ac, initiative, speed, creatureId }, newId).update);
+          const { name, hpMax, hpFormula, ac, acNote, speed } = input;
+          writeWithCreature(input, (creatureId) => addNpcsUpdate(c, { name, count, hpMax, hpFormula, ac, acNote, initiative, speed, creatureId }, newId).update);
           close();
           return null;
         }}

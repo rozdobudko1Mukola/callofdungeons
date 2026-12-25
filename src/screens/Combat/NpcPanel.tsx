@@ -53,14 +53,14 @@ export function NpcActions({ editing, onEdit, onDone, onRemove, onMenu, failed }
   }
   return (
     <>
-      <button ref={pencil} type="button" className={styles.iconButton} aria-label={t.edit} data-tip={t.edit} onClick={onEdit}>
+      <button ref={pencil} type="button" className={styles.iconButton} aria-label={t.edit} data-tip={t.edit} onClick={onEdit} data-icon>
         <Pencil aria-hidden="true" />
       </button>
-      <button type="button" className={`${styles.iconButton} ${styles.removeButton}`} aria-label={t.remove} onClick={onRemove}>
+      <button type="button" className={`${styles.iconButton} ${styles.removeButton}`} aria-label={t.remove} onClick={onRemove} data-icon>
         <Trash2 aria-hidden="true" />
       </button>
       {onMenu && (
-        <button type="button" className={styles.iconButton} aria-label={t.npcMenu} aria-haspopup="dialog" onClick={onMenu}>
+        <button type="button" className={styles.iconButton} aria-label={t.npcMenu} aria-haspopup="dialog" onClick={onMenu} data-icon>
           <EllipsisVertical aria-hidden="true" />
         </button>
       )}
@@ -98,7 +98,7 @@ export function NpcPanel({
       {head && (
         <header className={styles.npcHeader}>
           {back ? (
-            <button type="button" className={styles.iconButton} aria-label={t.backToQueue} onClick={back}>
+            <button type="button" className={styles.iconButton} aria-label={t.backToQueue} onClick={back} data-icon>
               <ArrowLeft aria-hidden="true" />
             </button>
           ) : (
@@ -141,6 +141,7 @@ function NpcRead({ entry, conditionList, write }: { entry: NpcEntry; conditionLi
           <span id={`hp-${entry.id}`} className={styles.blockLabel}>
             {t.hp}
           </span>
+          {entry.hpFormula && <span className={styles.hpFormula}>{entry.hpFormula}</span>}
           {down && <span className={`${styles.tag} ${styles.tagMuted}`}>{t.zeroHp}</span>}
         </div>
         <div className={styles.hpRow}>
@@ -150,6 +151,7 @@ function NpcRead({ entry, conditionList, write }: { entry: NpcEntry; conditionLi
             aria-label={t.hpMinus}
             disabled={minus === null}
             onClick={() => minus !== null && write({ [field('hp')]: minus })}
+            data-icon
           >
             <Minus aria-hidden="true" />
           </button>
@@ -160,6 +162,7 @@ function NpcRead({ entry, conditionList, write }: { entry: NpcEntry; conditionLi
             aria-label={t.hpPlus}
             disabled={plus === null}
             onClick={() => plus !== null && write({ [field('hp')]: plus })}
+            data-icon
           >
             <Plus aria-hidden="true" />
           </button>
@@ -194,8 +197,8 @@ function NpcRead({ entry, conditionList, write }: { entry: NpcEntry; conditionLi
       </div>
 
       <div className={styles.npcNumbers}>
-        {/* The note to the AC belongs to the creature: only while the AC is still the same (223). */}
-        <NumberBox label={t.ac} value={entry.ac} note={creature && creature.ac === entry.ac ? creature.acNote : ''} />
+        {/* The NPC's own note (291); one added before 0.10.4 shows the creature's, only while the AC is still the same (223). */}
+        <NumberBox label={t.ac} value={entry.ac} note={entry.acNote ?? (creature && creature.ac === entry.ac ? creature.acNote : '')} />
         {entry.speed && <SpeedBox speed={entry.speed} />}
       </div>
 
@@ -317,7 +320,7 @@ function ConditionChip({ name, onRemove }: { name: string; onRemove: () => void 
       <span className={styles.chipText}>
         {name}
       </span>
-      <button type="button" className={styles.chipX} aria-label={t.removeCondition(name)} onClick={onRemove}>
+      <button type="button" className={styles.chipX} aria-label={t.removeCondition(name)} onClick={onRemove} data-icon>
         <X aria-hidden="true" />
       </button>
     </li>

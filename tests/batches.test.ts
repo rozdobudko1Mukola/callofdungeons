@@ -34,6 +34,7 @@ import {
   changeBlockProps,
   changeDeathSaves,
   changeSystemValue,
+  changeProficiency,
   changeSpeed,
   addBlock,
   addSpells,
@@ -52,7 +53,7 @@ import {
   restoreBlock,
 } from '../src/data/batches/sheet';
 import { changeResourceRow, findTarget, moveToTab, newBlock, reorder, sheetTabs, tabMovePlan, type MoveTarget } from '../src/domain/blocks';
-import { newPublicSheet, newSpeedBlock } from '../src/domain/sheet';
+import { newPublicSheet, newProficiencyBlock, newSpeedBlock } from '../src/domain/sheet';
 import { parseCharacterCode, parsePrivateSheet, parsePublicSheet } from '../src/domain/parse';
 import { makeBackup } from '../src/domain/backup';
 import { BACKUP_MAX_BYTES, readBackup } from '../src/domain/restore';
@@ -319,6 +320,24 @@ describe('edit character', () => {
     expect((await read(pubPath))?.system.speed).toEqual(newSpeedBlock('combat', 1));
   });
 
+  it('B-PRF-01 / PB-03, 04 / old sheet of bob / first value, new value, empty, move / block whole, nothing in the summary; alice refused', async () => {
+    const c = await newCharacter('bob');
+    const pubPath = `characters/${c.id}/sheet/public`;
+    expect((await read(pubPath))?.system.proficiencyBonus.data.value).toBe(2);
+    await admin((db) => updateDoc(doc(db, pubPath), { 'system.proficiencyBonus': deleteField() }));
+    await changeProficiency(as('bob'), c.id, 3, { tabId: 'combat', order: 8 });
+    expect((await read(pubPath))?.system.proficiencyBonus).toEqual(newProficiencyBlock('combat', 8, 3));
+    await changeProficiency(as('bob'), c.id, null);
+    expect((await read(pubPath))?.system.proficiencyBonus).toEqual(newProficiencyBlock('combat', 8));
+    expect((await read(`characters/${c.id}`))?.summary).not.toHaveProperty('proficiencyBonus');
+    await assertFails(changeProficiency(as('bob'), c.id, 100));
+    await assertFails(changeProficiency(as('alice'), c.id, 3));
+
+    await admin((db) => updateDoc(doc(db, pubPath), { 'system.proficiencyBonus': deleteField() }));
+    await placeBlocks(as('bob'), c.id, [{ kind: 'system', key: 'proficiencyBonus', order: 1, absent: 'combat' }]);
+    expect((await read(pubPath))?.system.proficiencyBonus).toEqual(newProficiencyBlock('combat', 1));
+  });
+
   it('B-DS-01 / bob at 0 HP / death saves 1 and 2 accepted; at HP 5 a mark is refused, changeHp resets them', async () => {
     const c = await newCharacter('bob');
     await changeDeathSaves(as('bob'), c.id, { successes: 1, failures: 2 });
@@ -500,7 +519,7 @@ describe('edit character', () => {
     let v = await view();
     const combat = v.tabs.find((x) => x.id === 'combat')!;
     await placeBlocks(as('bob'), c.id, reorder(combat, { kind: 'system', keys: ['conditions'] }, 'up'));
-    expect(await order('combat')).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'speed', 'Характеристики', 'Зброя']);
+    expect(await order('combat')).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'speed', 'proficiencyBonus', 'Характеристики', 'Зброя']);
     expect((await read(pubPath))?.system.conditions.order).toBe(1);
 
     // «Характеристики» to the top.
@@ -519,7 +538,7 @@ describe('edit character', () => {
       return placeBlocks(as(uid), c.id, changes, { fromTabId: from, toTabId, plan });
     };
     await move({ kind: 'system', keys: ['ac', 'initiativeBonus', 'passivePerception'] }, 'notes');
-    expect(await order('notes')).toEqual(['ac', 'initiativeBonus', 'passivePerception', 'speed']);
+    expect(await order('notes')).toEqual(['ac', 'initiativeBonus', 'passivePerception', 'speed', 'proficiencyBonus']);
     expect((await read(pubPath))?.system.ac).toMatchObject({ tabId: 'notes', order: 0 });
 
     // HP to the private-only tab «Секрети»: the tab appears in the public sheet, after «Борги».

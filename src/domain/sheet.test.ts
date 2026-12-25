@@ -21,11 +21,12 @@ describe('starting sheet (spec розд. 3, схема 31)', () => {
     expect(s.tabs[COMBAT_TAB]?.title).toBe('Основна');
   });
 
-  it('SHEET-2, SPD-01: order ХП, КЗ, Ініціатива, Пас. уваж., Швидкість (null), Стани; ХП dynamic, the rest static', () => {
+  it('SHEET-2, SPD-01: order ХП, КЗ, Ініціатива, Пас. уваж., Швидкість (null), Бонус майстерності (+2), Стани; ХП dynamic, the rest static', () => {
     const { system } = newPublicSheet();
     expect(
-      [system.hp, system.ac, system.initiativeBonus, system.passivePerception, system.speed!, system.conditions].map((b) => b.order),
-    ).toEqual([0, 1, 2, 3, 4, 5]);
+      [system.hp, system.ac, system.initiativeBonus, system.passivePerception, system.speed!, system.proficiencyBonus!, system.conditions].map((b) => b.order),
+    ).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(system.proficiencyBonus).toMatchObject({ mode: 'static', locked: false, data: { value: 2 } });
     expect(system.speed).toMatchObject({ mode: 'static', data: { value: null } });
     expect(system.hp.mode).toBe('dynamic');
     expect(system.ac.mode).toBe('static');
@@ -52,14 +53,14 @@ describe('starting sheet (spec розд. 3, схема 31)', () => {
       id0: {
         type: 'grid',
         title: 'Характеристики',
-        order: 6,
+        order: 7,
         mode: 'static',
         locked: false,
         data: {
           cells: ['СИЛ', 'СПР', 'СТА', 'ІНТ', 'МУД', 'ХАР'].map((name) => ({ name, value: '', note: '' })),
         },
       },
-      id3: { type: 'weapons', title: 'Зброя', order: 7, mode: 'static', locked: false, data: { items: {} } },
+      id3: { type: 'weapons', title: 'Зброя', order: 8, mode: 'static', locked: false, data: { items: {} } },
     });
   });
 

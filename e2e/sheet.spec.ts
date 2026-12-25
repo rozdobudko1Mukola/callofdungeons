@@ -319,7 +319,7 @@ test('SHEET-E6 (план 3c, частина 2): grip ⠿ moves «Характе�
   await menu.getByRole('button', { name: 'Вище' }).click();
   await expect(menu.getByText('Місце 2 з 5 у вкладці «Основна»')).toBeVisible();
   await menu.getByRole('button', { name: 'Закрити' }).click();
-  expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініціатива · Пас. уваж. · Швидкість', 'Стани', 'Зброя']);
+  expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініц. · Пас. ув. · Швидк. · Майст.', 'Стани', 'Зброя']);
 
   // «Стани» to «Навички»: the system block changes tab; «Нотатки» is offered too (245).
   await page.getByRole('button', { name: 'Перемістити блок «Стани»' }).click();
@@ -334,7 +334,7 @@ test('SHEET-E6 (план 3c, частина 2): grip ⠿ moves «Характе�
 
   await page.reload();
   await page.getByRole('button', { name: 'Збірка' }).click();
-  expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініціатива · Пас. уваж. · Швидкість', 'Зброя']);
+  expect(await grips()).toEqual(['ХП', 'Характеристики', 'КЗ · Ініц. · Пас. ув. · Швидк. · Майст.', 'Зброя']);
   await page.getByRole('tab', { name: 'Навички' }).click();
   expect(await grips()).toEqual(['Навички й рятунки', 'Стани']);
   // In «Гра» the block works in its new tab.
