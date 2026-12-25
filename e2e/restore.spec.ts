@@ -79,7 +79,7 @@ test('RST-E1 (схема 24): two restores from one file give two new characters
     codes.add(str(ch, 'characterCode')!);
     const sheet = (await readDoc(request, `characters/${id}/sheet/public`))!.fields as Fields;
     const system = sheet.system.mapValue.fields;
-    expect(Object.keys(system).sort()).toEqual(['ac', 'conditions', 'hp', 'initiativeBonus', 'passivePerception', 'speed']);
+    expect(Object.keys(system).sort()).toEqual(['ac', 'conditions', 'hp', 'initiativeBonus', 'passivePerception', 'proficiencyBonus', 'speed']);
   }
   // Three characters, three different codes.
   expect(codes.size).toBe(3);

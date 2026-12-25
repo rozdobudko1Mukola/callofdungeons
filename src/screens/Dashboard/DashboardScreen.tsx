@@ -175,6 +175,7 @@ export default function DashboardScreen() {
           aria-haspopup="dialog"
           data-tip={t.layout}
           onClick={() => setSheet({ kind: 'layout', characterId: '' })}
+          data-icon
         >
           <LayoutGrid aria-hidden="true" />
         </button>
@@ -407,7 +408,7 @@ function PlayerCard({
         )}
         {justChanged && !dying && <span className={styles.changed}>{t.justChanged}</span>}
       </Link>
-      <button type="button" className={styles.more} aria-label={uk.combat.menu(c.name)} aria-haspopup="dialog" onClick={onMenu}>
+      <button type="button" className={styles.more} aria-label={uk.combat.menu(c.name)} aria-haspopup="dialog" onClick={onMenu} data-icon>
         <EllipsisVertical aria-hidden="true" />
       </button>
     </div>

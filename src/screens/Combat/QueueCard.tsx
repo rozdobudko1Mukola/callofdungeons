@@ -212,7 +212,7 @@ function CardFrame({
       <button type="button" className={styles.body} aria-label={label} aria-current={selected || undefined} onClick={onOpen}>
         {children}
       </button>
-      <button type="button" className={styles.more} aria-label={t.menu(name)} aria-haspopup="dialog" onClick={onMenu}>
+      <button type="button" className={styles.more} aria-label={t.menu(name)} aria-haspopup="dialog" onClick={onMenu} data-icon>
         <EllipsisVertical aria-hidden="true" />
       </button>
     </div>

@@ -140,6 +140,7 @@ export default function CampaignConditionsScreen() {
                 aria-haspopup="dialog"
                 data-tip={t.edit(name)}
                 onClick={() => setEditing({ name })}
+                data-icon
               >
                 <Pencil aria-hidden="true" />
               </button>
@@ -149,6 +150,7 @@ export default function CampaignConditionsScreen() {
                 aria-label={t.remove(name)}
                 data-tip={t.remove(name)}
                 onClick={() => write(removeListCondition(list, name))}
+                data-icon
               >
                 <X aria-hidden="true" />
               </button>

@@ -226,7 +226,7 @@ describe('own tabs in «Збірка»', () => {
     expect(d).toHaveTextContent('блоків — 1.');
     expect(d).toHaveTextContent('ХП, КЗ та інші системні блоки перейдуть в «Основну».');
     await userEvent.click(within(d).getByRole('button', { name: 'Видалити' }));
-    expect(actions.deleteTab).toHaveBeenCalledWith('c1', { tabId: 'skills', blocks: 1, system: [{ key: 'ac', order: 7 }], mainTabId: 'combat' }, ['public']);
+    expect(actions.deleteTab).toHaveBeenCalledWith('c1', { tabId: 'skills', blocks: 1, system: [{ key: 'ac', order: 8 }], mainTabId: 'combat' }, ['public']);
     expect(selected()).toBe('Основна');
     expect(screen.getAllByRole('button', { name: /^Перемістити блок/ }).at(-1)).toHaveAccessibleName('Перемістити блок «КЗ»');
     first.unmount();

@@ -258,6 +258,7 @@ export default function PlayerBestiaryScreen() {
         aria-label={b.remove}
         aria-haspopup="dialog"
         onClick={() => setAsking(true)}
+        data-icon
       >
         <Trash2 aria-hidden="true" />
       </button>
@@ -401,6 +402,7 @@ export default function PlayerBestiaryScreen() {
                 aria-label={b.add}
                 aria-disabled={atLimit || undefined}
                 onClick={add}
+                data-icon
               >
                 <Plus aria-hidden="true" />
               </button>

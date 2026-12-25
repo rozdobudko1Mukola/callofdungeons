@@ -124,12 +124,13 @@ export function BuildFrame({ title, dashed, tags = [], onMove, onSettings, onDel
             aria-label={uk.sheet.settingsLabel(title)}
             aria-haspopup="dialog"
             onClick={onSettings}
+            data-icon
           >
             <Settings aria-hidden="true" />
           </button>
         )}
         {onDelete && (
-          <button type="button" className={styles.iconButton} aria-label={uk.sheet.deleteLabel(title)} onClick={onDelete}>
+          <button type="button" className={styles.iconButton} aria-label={uk.sheet.deleteLabel(title)} onClick={onDelete} data-icon>
             <X aria-hidden="true" />
           </button>
         )}
@@ -176,6 +177,7 @@ function CollapseButton({ title, collapse }: { title: string; collapse: Collapse
       aria-expanded={!collapse.collapsed}
       data-tip={label}
       onClick={collapse.onToggle}
+      data-icon
     >
       <ChevronDown aria-hidden="true" />
     </button>

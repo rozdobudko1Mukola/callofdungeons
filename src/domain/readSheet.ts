@@ -1,7 +1,7 @@
 // Read-only sheet of the master (scheme 26, spec розд. 18). Pure logic: which
 // blocks the player has just changed, which tabs the master sees.
 
-import { sheetTabs, type TabView } from './blocks';
+import { sheetTabs, withoutUnsetBonus, type TabView } from './blocks';
 import { isEmptySpells } from './spells';
 import type { PublicSheet } from './types';
 import { isEmptyWeapons } from './weapons';
@@ -30,8 +30,9 @@ export function stableJson(value: unknown): string {
 export function blockSignatures(pub: PublicSheet): Record<string, string> {
   const out: Record<string, string> = {};
   const system = pub.system as Partial<PublicSheet['system']>;
-  // The first value of a sheet made before 0.5 is a change too.
+  // The first value of a sheet made before 0.5 (speed) or 0.10.4 (the bonus) is a change too.
   if (!system.speed) out.speed = stableJson({ value: null });
+  if (!system.proficiencyBonus) out.proficiencyBonus = stableJson({ value: null });
   for (const [key, block] of Object.entries(system)) {
     if (!block) continue;
     if (key === 'hp') {
@@ -72,7 +73,7 @@ export function changedKeys(seen: Map<string, string>, current: Record<string, s
  * «Майстер», spec/weapons.md «Майстер і копія»).
  */
 export function readTabs(pub: PublicSheet): TabView[] {
-  return sheetTabs(pub, null)
+  return withoutUnsetBonus(sheetTabs(pub, null), pub)
     .map((t) => ({ ...t, items: t.items.filter((i) => i.kind === 'system' || !(isEmptySpells(i.block) || isEmptyWeapons(i.block))) }))
     .filter((t) => t.items.length > 0);
 }

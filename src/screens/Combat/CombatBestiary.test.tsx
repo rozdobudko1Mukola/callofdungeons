@@ -63,7 +63,7 @@ beforeEach(() => {
 
 const open = (path = '') => renderApp(signedIn(), [`/campaigns/k1/combat${path}`]);
 const pick = async () => {
-  await userEvent.click(screen.getByRole('button', { name: 'Додати в бій' }));
+  await userEvent.click(screen.getByRole('button', { name: /^Додати (в бій|учасників)$/ }));
   await userEvent.click(within(screen.getByRole('dialog', { name: 'Додати в бій' })).getByRole('button', { name: 'З бестіарію' }));
   return screen.getByRole('dialog', { name: 'З бестіарію' });
 };
@@ -72,6 +72,7 @@ const field = (name: string) => within(form()).getByRole('textbox', { name });
 const more = async (times: number) => {
   for (let i = 0; i < times; i++) await userEvent.click(within(form()).getByRole('button', { name: 'Більше' }));
 };
+const NPC_FIELDS = ['Назва', 'ХП макс.', 'Формула ХП', 'КЗ', 'Примітка до КЗ', 'Швидкість', 'Ініціатива'];
 const card = () => screen.queryByRole('region', { name: 'Картка з бестіарію' });
 
 describe('«З бестіарію» in combat (0.5)', () => {
@@ -87,8 +88,10 @@ describe('«З бестіарію» in combat (0.5)', () => {
       expect(field('ХП макс.')).toHaveValue('7');
       expect(field('КЗ')).toHaveValue('15');
       expect(field('Швидкість')).toHaveValue('6 м');
+      // The same fields in the same order as «Створити» (291).
+      expect(within(form()).getAllByRole('textbox').map((el) => (el as HTMLInputElement).labels?.[0]?.textContent?.replace(/\s*\*$/, ''))).toEqual(NPC_FIELDS);
       expect(field('Ініціатива')).toHaveValue('');
-      expect(within(form()).getByText(/Зміни тут діють лише в цьому бою\./)).toBeInTheDocument();
+      expect(within(form()).getByText(/^Зміни діють лише в цьому бою, картка в бестіарії лишиться як є\. Порожні поля/)).toBeInTheDocument();
       await more(2);
       await userEvent.click(within(form()).getByRole('button', { name: 'Додати 3' }));
       expect(actions.updateCombat).toHaveBeenCalledTimes(1);
@@ -168,7 +171,7 @@ describe('«З бестіарію» in combat (0.5)', () => {
       open();
       if (from === 'bestiary') await userEvent.click(within(await pick()).getByRole('button', { name: /^Гоблін/ }));
       else {
-        await userEvent.click(screen.getByRole('button', { name: 'Додати в бій' }));
+        await userEvent.click(screen.getByRole('button', { name: /^Додати (в бій|учасників)$/ }));
         await userEvent.click(screen.getByRole('button', { name: 'Створити НПС або монстра' }));
         await userEvent.type(field('Назва'), 'Бандит');
       }
@@ -185,7 +188,7 @@ describe('«З бестіарію» in combat (0.5)', () => {
   // ---------- 0.10.3: «Створити НПС або монстра» ----------
 
   const create = async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'Додати в бій' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Додати (в бій|учасників)$/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Створити НПС або монстра' }));
   };
   const saved = () => actions.createCreatureInCombat.mock.calls.map((call) => call[2] as CreatureInput);
@@ -194,6 +197,7 @@ describe('«З бестіарію» in combat (0.5)', () => {
     open();
     await create();
     expect(within(form()).queryByText('Докладніше')).toBeNull();
+    expect(within(form()).getAllByRole('textbox').map((el) => (el as HTMLInputElement).labels?.[0]?.textContent?.replace(/\s*\*$/, ''))).toEqual(NPC_FIELDS);
     await userEvent.type(field('Назва'), ' Бандит ');
     await userEvent.type(field('ХП макс.'), '11');
     await userEvent.type(field('Формула ХП'), '2к8');
@@ -327,6 +331,52 @@ describe('«З бестіарію» in combat (0.5)', () => {
     const sheet = await pick();
     expect(within(sheet).getByText(/Істот ще немає\./)).toHaveTextContent('Додайте їх у «Бестіарії» в нижньому меню.');
     expect(within(sheet).queryByRole('textbox')).toBeNull();
+  });
+
+  it('PF-16 / «З бестіарію», AC 15 → 17 and the note / «Додати 2» / both NPCs have the new ones, the bestiary is not written; an emptied note stays empty', async () => {
+    data.bestiary = creatures([{ id: 'gob', ...goblin, hpFormula: '2к6', acNote: 'шкіряний обладунок' }]);
+    open();
+    await userEvent.click(within(await pick()).getByRole('button', { name: /^Гоблін/ }));
+    expect(field('Формула ХП')).toHaveValue('2к6');
+    await userEvent.clear(field('КЗ'));
+    await userEvent.type(field('КЗ'), '17');
+    await userEvent.clear(field('Примітка до КЗ'));
+    await userEvent.type(field('Примітка до КЗ'), ' щит ');
+    await more(1);
+    await userEvent.click(within(form()).getByRole('button', { name: 'Додати 2' }));
+    expect(entries().map((e) => [e.ac, e.acNote, e.hpFormula, e.creatureId])).toEqual([[17, 'щит', '2к6', 'gob'], [17, 'щит', '2к6', 'gob']]);
+    expect(actions.createCreatureInCombat).not.toHaveBeenCalled();
+    combat({ n_1: npc('Гоблін', 1, { creatureId: 'gob', acNote: '', hpFormula: '3к6' }) });
+    open('/npc/n_1');
+    expect(screen.getByRole('region', { name: 'КЗ' })).not.toHaveTextContent('шкіряний');
+    expect(screen.getByRole('region', { name: 'ХП' })).toHaveTextContent('3к6');
+  });
+
+  it('PF-17, PF-18 / the creature is deleted; an NPC added before 0.10.4 / its own note stays; the old one shows the creature\'s while the AC is the same', () => {
+    data.bestiary = creatures([]);
+    combat({ n_1: npc('Гоблін', 1, { creatureId: 'gob', acNote: 'щит' }) });
+    const view = open('/npc/n_1');
+    expect(screen.getByRole('region', { name: 'КЗ' })).toHaveTextContent('щит');
+    view.unmount();
+    data.bestiary = creatures([{ id: 'gob', ...goblin, acNote: 'шкіряний обладунок' }]);
+    combat({ n_1: npc('Гоблін', 1, { creatureId: 'gob' }), n_2: npc('Гоблін 2', 2, { creatureId: 'gob', ac: 18 }) });
+    const old = open('/npc/n_1');
+    expect(screen.getByRole('region', { name: 'КЗ' })).toHaveTextContent('шкіряний обладунок');
+    old.unmount();
+    open('/npc/n_2');
+    expect(screen.getByRole('region', { name: 'КЗ' })).not.toHaveTextContent('шкіряний');
+  });
+
+  it('the form «Змінити» saves the formula and the note of this NPC', async () => {
+    combat({ n_1: npc('Гоблін', 1, { creatureId: 'gob', acNote: 'щит' }) });
+    open('/npc/n_1');
+    await userEvent.click(screen.getByRole('button', { name: 'Змінити' }));
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Примітка до КЗ' }));
+    await userEvent.tab();
+    expect(actions.updateCombat).toHaveBeenLastCalledWith('k1', { 'participants.n_1.acNote': '' });
+    await userEvent.type(screen.getByRole('textbox', { name: 'Формула ХП' }), '2к6');
+    await userEvent.tab();
+    expect(actions.updateCombat).toHaveBeenLastCalledWith('k1', { 'participants.n_1.hpFormula': '2к6' });
   });
 
   it('BC-13 / preparation / add, «Почати бій» / creatureId and speed are kept', async () => {

@@ -9,7 +9,7 @@
 // against the rules' limits and rebuilt from known fields.
 
 import { fileSlug } from './backup';
-import { creatureData, isCreatureData, parseCreature, type Creature } from './bestiary';
+import { CREATURE_LIMITS, creatureData, isCreatureData, parseCreature, type Creature } from './bestiary';
 import { CAMPAIGN_CONDITIONS_MAX, CONDITION_DESCRIPTION_MAX, type ConditionList } from './campaignConditions';
 import { NPC_NAME_MAX, NPC_SPEED_MAX, PARTICIPANTS_MAX, entryData, parseCombat, type Combat, type NpcEntry } from './combat';
 import { CONDITION_NAME_MAX, CONDITIONS_MAX, EXHAUSTION_MAX } from './conditions';
@@ -199,6 +199,8 @@ function readNpc(id: string, v: unknown): NpcEntry {
     groupIndex: smallOrNull(d.groupIndex),
     ...(d.creatureId === undefined ? {} : { creatureId: typeof d.creatureId === 'string' && ID.test(d.creatureId) ? d.creatureId : bad() }),
     ...(d.speed === undefined ? {} : { speed: text(d.speed, 0, NPC_SPEED_MAX) }),
+    ...(d.hpFormula === undefined ? {} : { hpFormula: text(d.hpFormula, 0, CREATURE_LIMITS.hpFormula) }),
+    ...(d.acNote === undefined ? {} : { acNote: text(d.acNote, 0, CREATURE_LIMITS.acNote) }),
   };
 }
 

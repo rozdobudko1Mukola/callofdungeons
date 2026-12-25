@@ -2,6 +2,7 @@
 // the public and the private sheet are merged by `tabId`; system blocks are
 // placed in their tab by `tabId` and `order`. Pure functions, no Firebase.
 
+import { readProficiency } from './proficiency';
 import { spellsOf } from './spells';
 import { weaponsOf } from './weapons';
 import { LIST_LIMITS } from './fields';
@@ -191,7 +192,7 @@ export type SystemKey = keyof SystemBlocks;
 export type BlockRef = { sheet: 'public' | 'private'; tabId: string; blockId: string };
 
 export type SheetItem =
-  /** `absent`: «Швидкість» of a sheet made before 0.5, shown at the end of this tab and not stored yet. */
+  /** `absent`: «Швидкість» or «Бонус майстерності» of an older sheet, shown at the end of this tab and not stored yet. */
   | { kind: 'system'; key: SystemKey; order: number; column?: Column; absent?: string }
   | { kind: 'block'; ref: BlockRef; block: Block; order: number; column?: Column };
 
@@ -223,7 +224,7 @@ function readBlock(raw: unknown): Block | null {
   };
 }
 
-const SYSTEM_ORDER: SystemKey[] = ['hp', 'ac', 'initiativeBonus', 'passivePerception', 'conditions', 'speed'];
+const SYSTEM_ORDER: SystemKey[] = ['hp', 'ac', 'initiativeBonus', 'passivePerception', 'conditions', 'speed', 'proficiencyBonus'];
 
 /**
  * Tabs of the owner's sheet: tabs of both documents merged by id, sorted by
@@ -257,8 +258,8 @@ export function sheetTabs(pub: PublicSheet, priv: PrivateSheet | null): TabView[
     // A missing «Стани» (sheet from before rules v2) still shows, in «Бій».
     const tabId = b?.tabId && tabs.has(b.tabId) ? b.tabId : tabs.has(COMBAT_TAB) ? COMBAT_TAB : [...tabs.keys()][0];
     if (!tabId) continue;
-    if (key === 'speed' && !b) {
-      // Decision 210: last in «Основна», nothing else moves and nothing is written.
+    if ((key === 'speed' || key === 'proficiencyBonus') && !b) {
+      // Decisions 210, 293: last in «Основна», nothing else moves and nothing is written.
       const view = tabs.get(tabId)!;
       view.items.push({ kind: 'system', key, order: endOrder(view), absent: tabId });
       continue;
@@ -273,8 +274,14 @@ export function sheetTabs(pub: PublicSheet, priv: PrivateSheet | null): TabView[
   return list.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 }
 
-/** КЗ, Ініціатива, Пас. уваж. and Швидкість standing next to each other show as one row of tiles. */
-export const TILE_KEYS: SystemKey[] = ['ac', 'initiativeBonus', 'passivePerception', 'speed'];
+/** Tabs outside «Збірка»: the proficiency bonus shows only when it is filled in (decision 293). */
+export function withoutUnsetBonus(tabs: TabView[], pub: PublicSheet): TabView[] {
+  if (readProficiency(pub.system.proficiencyBonus?.data?.value) !== null) return tabs;
+  return tabs.map((t) => ({ ...t, items: t.items.filter((i) => i.kind !== 'system' || i.key !== 'proficiencyBonus') }));
+}
+
+/** КЗ, Ініціатива, Пас. уваж., Швидкість and Бонус майстерності standing next to each other show as one row of tiles. */
+export const TILE_KEYS: SystemKey[] = ['ac', 'initiativeBonus', 'passivePerception', 'speed', 'proficiencyBonus'];
 
 export type RowItem = SheetItem | { kind: 'tiles'; keys: SystemKey[] };
 

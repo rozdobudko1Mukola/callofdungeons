@@ -74,7 +74,7 @@ describe('palette «Додати блок»', () => {
     expect(screen.queryByRole('button', { name: 'Перейти до гри' })).not.toBeInTheDocument();
   });
 
-  it('PAL-2 / «Бій» with blocks at order 0–6 / «Ресурс ±» / public block at the end, title «Ресурс», dynamic, unlocked, empty; ⚙ opens for it', async () => {
+  it('PAL-2 / «Бій» with blocks at order 0–7 / «Ресурс ±» / public block at the end, title «Ресурс», dynamic, unlocked, empty; ⚙ opens for it', async () => {
     addLands();
     open();
     await userEvent.click(screen.getByRole('button', { name: 'Додати блок «Ресурс ±»' }));
@@ -82,7 +82,7 @@ describe('palette «Додати блок»', () => {
       'c1',
       { sheet: 'public', tabId: 'combat', blockId: expect.stringMatching(/^b[0-9a-f]{18}$/) },
       { title: 'Основна', order: 0 },
-      { type: 'resource', title: 'Ресурс', order: 7, mode: 'dynamic', locked: false, data: { rows: [{ name: '', current: 0, max: 0 }] } },
+      { type: 'resource', title: 'Ресурс', order: 8, mode: 'dynamic', locked: false, data: { rows: [{ name: '', current: 0, max: 0 }] } },
     );
     // The fake hooks are not live: a mode round trip re-renders the screen as the next snapshot would.
     await userEvent.click(screen.getByRole('button', { name: 'Гра' }));
@@ -142,7 +142,7 @@ describe('palette «Додати блок»', () => {
     ];
     for (const [chip, b] of expected) {
       await userEvent.click(screen.getByRole('button', { name: `Додати блок «${chip}»` }));
-      expect(vi.mocked(actions.addBlock).mock.lastCall![3]).toEqual({ order: 7, locked: false, ...b });
+      expect(vi.mocked(actions.addBlock).mock.lastCall![3]).toEqual({ order: 8, locked: false, ...b });
       await userEvent.keyboard('{Escape}');
     }
   });
@@ -191,7 +191,7 @@ describe('no lock since 0.3 (decision 101)', () => {
       }),
     );
     expect(screen.queryByRole('button', { name: /Заблокувати|Розблокувати/ })).not.toBeInTheDocument();
-    const tiles = region('КЗ · Ініціатива · Пас. уваж. · Швидкість');
+    const tiles = region('КЗ · Ініц. · Пас. ув. · Швидк. · Майст.');
     const ac = within(tiles).getAllByRole('textbox')[0]!;
     await userEvent.clear(ac);
     await userEvent.type(ac, '16{Enter}');

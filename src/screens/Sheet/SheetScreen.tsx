@@ -41,6 +41,7 @@ import {
   type SheetItem,
   type TabView,
   TILE_KEYS,
+  withoutUnsetBonus,
 } from '../../domain/blocks';
 import { backupFileName, makeBackup } from '../../domain/backup';
 import { COMBAT_TAB, newBlockId } from '../../domain/sheet';
@@ -72,7 +73,7 @@ import { WeaponForm } from './WeaponForm';
 import { SheetSkeleton, TabBlocks, TabList } from './SheetLayout';
 import { DeleteTabSheet, TabForm, TabMenu } from './TabSheets';
 import { SheetContext, useSheet, type SettingsTarget, type SheetMode } from './sheetContext';
-import { SYSTEM_TITLES } from './UnitView';
+import { systemTitle } from './systemTitles';
 import styles from './SheetScreen.module.css';
 
 const t = uk.sheet;
@@ -187,7 +188,7 @@ function Screen({ onBack, children }: { onBack: () => void; children: React.Reac
 
 function BackButton({ onBack }: { onBack: () => void }) {
   return (
-    <button type="button" className={styles.headerButton} aria-label={t.back} onClick={onBack}>
+    <button type="button" className={styles.headerButton} aria-label={t.back} onClick={onBack} data-icon>
       <ArrowLeft aria-hidden="true" />
     </button>
   );
@@ -213,7 +214,10 @@ type LoadedProps = {
 function LoadedSheet({ character, characterPending, pub, priv, privKnown, strip, synced, mode, setMode, onBack, onRetry }: LoadedProps) {
   const navigate = useNavigate();
   const online = useOnline();
-  const tabs = useMemo(() => sheetTabs(pub, priv), [pub, priv]);
+  const tabs = useMemo(() => {
+    const all = sheetTabs(pub, priv);
+    return mode === 'build' ? all : withoutUnsetBonus(all, pub);
+  }, [pub, priv, mode]);
   // Tablet and desktop: «Бій» always in the left column, the other tabs on
   // the right (spec розд. 3, DESIGN_SYSTEM розд. 8).
   const layout = useLayout();
@@ -839,7 +843,7 @@ function Settings({
     const tiles = target.keys.length > 1 || TILE_KEYS.includes(target.keys[0]!);
     return (
       <SystemSettingsSheet
-        title={target.keys.map((k) => SYSTEM_TITLES[k]).join(' · ')}
+        title={systemTitle(target.keys)}
         typeName={tiles ? t.tilesType : t.blockTypes[first?.type ?? 'list']}
         mode={first?.mode ?? (tiles ? 'static' : 'dynamic')}
         onClose={() => onClose()}
@@ -905,8 +909,8 @@ function Move({ target, twoColumns, tabs, pub, priv, onMoved, onClose }: MovePro
     row.kind === 'block'
       ? row.block.title
       : row.kind === 'tiles'
-        ? row.keys.map((k) => SYSTEM_TITLES[k]).join(' · ')
-        : SYSTEM_TITLES[row.key];
+        ? systemTitle(row.keys)
+        : systemTitle([row.key]);
 
   // In two columns «Вище» / «Нижче» / «На початок» / «В кінець» stay within the column (decision 88).
   const place = twoColumns(tab.id) ? columnPlace(tab, target) : null;

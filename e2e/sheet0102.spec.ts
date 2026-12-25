@@ -262,7 +262,7 @@ test('EMP-02, EMP-03, EMP-06: «Порожньо» comes and goes with the rows,
     await page.setViewportSize({ width, height: 1000 });
     // A long class gives way; the level and the time stay.
     await expect(page.getByRole('banner').getByText('рів. 20')).toBeInViewport({ ratio: 1 });
-    expect(await pageWide(page, width)).toBe(true);
+    expect(await pageWide(page, width), `read ${width}`).toBe(true);
     await shot(page, `read-${width}`);
   }
   // «Гравці кампанії»: the player's name gives way before an ordinary class.

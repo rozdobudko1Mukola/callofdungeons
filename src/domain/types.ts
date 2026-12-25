@@ -76,7 +76,7 @@ export type CharacterCodeDoc = {
 
 export type BlockType = 'number' | 'resource' | 'slots' | 'grid' | 'text' | 'list' | 'spells' | 'weapons';
 export type BlockMode = 'static' | 'dynamic';
-export type SystemRole = 'hp' | 'ac' | 'passivePerception' | 'initiativeBonus' | 'conditions' | 'speed';
+export type SystemRole = 'hp' | 'ac' | 'passivePerception' | 'initiativeBonus' | 'conditions' | 'speed' | 'proficiencyBonus';
 
 /** Column of a block in the right part on a landscape tablet and desktop (0.2.1): 1 left, 2 right. */
 export type Column = 1 | 2;
@@ -122,6 +122,8 @@ export type SystemBlocks = {
   conditions: SystemBlock<ConditionsData>;
   /** 0.5: absent in sheets made before it, until the first value or move. */
   speed?: SystemBlock<{ value: number | null }>;
+  /** 0.10.4, the same way; not in the character's summary (decision 293). */
+  proficiencyBonus?: SystemBlock<{ value: number | null }>;
 };
 
 export type Tab = {

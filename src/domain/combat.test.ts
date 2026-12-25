@@ -281,7 +281,7 @@ describe('combat manager (spec/combat.md 37–67)', () => {
     expect(parseCombat(doc).entries.map((e) => e.id)).toEqual(['p_a', 'p_c', 'p_b', 'p_d']);
   });
 
-  it('CMB-29: sort by initiative — ties keep their order, a batch stays together in number order, empty last', () => {
+  it('CMB-29: sort by initiative — every card by its own initiative (286), ties keep their order, empty last', () => {
     let doc = start('a', 'b');
     doc = apply(doc, addNpcsUpdate(parseCombat(doc), { name: 'Гоблін', count: 2, hpMax: 7, ac: null, initiative: 15 }, newId).update);
     const [g1, g2] = parseCombat(doc).entries.slice(2).map((e) => e.id) as [string, string];
@@ -289,9 +289,48 @@ describe('combat manager (spec/combat.md 37–67)', () => {
     const players = roster('a', 'b');
     const v = view(doc, players);
     doc = apply(doc, sortUpdate(v.c, v.visible));
-    expect(parseCombat(doc).entries.map((e) => e.id)).toEqual([g1, g2, 'p_a', 'p_b']);
+    expect(parseCombat(doc).entries.map((e) => e.id)).toEqual([g2, 'p_a', g1, 'p_b']);
     // Round 1 not started: the turn goes to the new first.
-    expect(parseCombat(doc).turn).toBe(g1);
+    expect(parseCombat(doc).turn).toBe(g2);
+  });
+
+  it('PF-01, PF-02: a batch 8, 12, 18 and a goblin 5 without players → 18, 12, 8, 5; an equal batch stays together by number', () => {
+    let doc = start();
+    doc = apply(doc, addNpcsUpdate(parseCombat(doc), { name: 'Орк', count: 3, hpMax: 15, ac: 13, initiative: 8 }, newId).update);
+    const [o1, o2, o3] = parseCombat(doc).entries.map((e) => e.id) as [string, string, string];
+    doc = apply(doc, addNpcsUpdate(parseCombat(doc), { name: 'Гоблін', count: 1, hpMax: 7, ac: 15, initiative: 5 }, newId).update);
+    const gob = parseCombat(doc).entries[3]!.id;
+    const sorted = () => {
+      const v = view(doc, roster());
+      doc = apply(doc, sortUpdate(v.c, v.visible));
+      return parseCombat(doc).entries.map((e) => e.id);
+    };
+    doc = setInit(doc, { [o2]: 12, [o3]: 18 });
+    expect(sorted()).toEqual([o3, o2, o1, gob]);
+    doc = setInit(doc, { [o1]: 5, [o2]: 5, [o3]: 5 });
+    expect(sorted()).toEqual([o1, o2, o3, gob]);
+  });
+
+  it('PF-03: round 2 / sort / the turn stays with the same participant', () => {
+    let doc = apply(start('a', 'b'), { turn: 'p_b', round: 2 });
+    doc = setInit(doc, { p_a: 5, p_b: 10 });
+    const v = view(doc, roster('a', 'b'));
+    doc = apply(doc, sortUpdate(v.c, v.visible));
+    expect(parseCombat(doc).turn).toBe('p_b');
+  });
+
+  it('PF-11: round 3, the only NPC removed, another added / the round stays, the turn is the new one\'s', () => {
+    let doc = start();
+    doc = apply(doc, addNpcsUpdate(parseCombat(doc), { name: 'Орк', count: 1, hpMax: 15, ac: 13, initiative: null }, newId).update);
+    const orc = parseCombat(doc).entries[0]!.id;
+    doc = apply(doc, { turn: orc, round: 3 });
+    const v = view(doc, roster());
+    doc = apply(doc, removeUpdate(v.c, v.visible, orc)!.update);
+    expect(parseCombat(doc)).toMatchObject({ round: 3, turn: null, entries: [] });
+    doc = apply(doc, addNpcsUpdate(parseCombat(doc), { name: 'Гоблін', count: 2, hpMax: 7, ac: 15, initiative: null }, newId).update);
+    const after = view(doc, roster());
+    expect(currentEntry(after.c, after.visible)?.id).toBe(after.visible[0]!.id);
+    expect(after.c.round).toBe(3);
   });
 
   it('drag on the rotated queue: the stored order starts after the separator', () => {

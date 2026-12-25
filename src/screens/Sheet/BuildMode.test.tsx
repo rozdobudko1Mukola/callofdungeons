@@ -185,7 +185,7 @@ describe('BuildBlock: ⚙ and × (схема 25)', () => {
     expect(within(d).queryByRole('textbox')).not.toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: 'Видалити блок' })).not.toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
-    await userEvent.click(screen.getByRole('button', { name: 'Налаштування блока «КЗ · Ініціатива · Пас. уваж. · Швидкість»' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Налаштування блока «КЗ · Ініц. · Пас. ув. · Швидк. · Майст.»' }));
     expect(dialog()).toHaveTextContent('Режимстатичнийзаблок.');
   });
 });

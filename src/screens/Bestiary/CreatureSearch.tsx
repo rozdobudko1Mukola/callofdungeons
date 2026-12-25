@@ -62,7 +62,7 @@ export function SearchField({ query, onChange }: { query: string; onChange: (que
         onChange={(e) => onChange(e.target.value)}
       />
       {query !== '' && (
-        <button type="button" className={styles.searchClear} aria-label={t.clearSearch} onClick={() => onChange('')}>
+        <button type="button" className={styles.searchClear} aria-label={t.clearSearch} onClick={() => onChange('')} data-icon>
           <X aria-hidden="true" />
         </button>
       )}

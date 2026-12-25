@@ -35,6 +35,7 @@ export const PasswordField = forwardRef<HTMLInputElement, Props>(function Passwo
           disabled={props.disabled}
           aria-label={shown ? uk.login.hidePassword : uk.login.showPassword}
           onClick={() => setShown((v) => !v)}
+          data-icon
         >
           <Icon aria-hidden="true" />
         </button>

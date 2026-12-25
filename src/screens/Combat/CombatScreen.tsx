@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, RotateCw, SkipForward } from 'lucide-react';
+import { ArrowDownWideNarrow, Check, Plus, RotateCw, SkipForward } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { CampaignShell } from '../../app/CampaignShell';
@@ -8,6 +8,7 @@ import { useLayout } from '../../app/useLayout';
 import { useNoPageScroll } from '../../app/useNoPageScroll';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
+import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
 import { actions } from '../../data/actions';
 import { useNow } from '../../data/useNow';
@@ -102,6 +103,8 @@ export default function CombatScreen() {
 
 /** How long the cards moved by «Сортувати» stay lit (105). */
 const SORT_LIT_MS = 1500;
+/** The sort icon turns into a check mark for this long, also when nothing moved (287). */
+const SORT_DONE_MS = 1000;
 
 type Sheet =
   | { kind: 'menu'; id: string; from?: 'panel' }
@@ -148,7 +151,17 @@ function Running({
     const id = setTimeout(() => setSortLit(new Set()), SORT_LIT_MS);
     return () => clearTimeout(id);
   }, [sortLit]);
+  // The count of presses: a new press starts the second again.
+  const [sorts, setSorts] = useState(0);
+  const [sortDone, setSortDone] = useState(false);
+  useEffect(() => {
+    if (sorts === 0) return;
+    setSortDone(true);
+    const id = setTimeout(() => setSortDone(false), SORT_DONE_MS);
+    return () => clearTimeout(id);
+  }, [sorts]);
   const sort = () => {
+    setSorts((n) => n + 1);
     const r = sortResult(c, visible);
     write(r.update);
     setSortLit(new Set(r.moved));
@@ -271,6 +284,8 @@ function Running({
   );
 
   const add = () => setSheet({ kind: 'add' });
+  // Everyone was removed (289): the combat goes on, the round stays. While the players load, the queue only looks empty.
+  const nobody = visible.length === 0 && (c.entries.length === 0 || roster.kind === 'list');
 
   return (
     <CampaignShell
@@ -280,20 +295,26 @@ function Running({
       sub={sub}
       actions={
         <>
-          {tablet && <AddButton onAdd={add} />}
-          <button type="button" className={styles.iconButton} aria-label={t.sort} onClick={sort}>
-            <ArrowDownWideNarrow aria-hidden="true" />
-          </button>
-          <button type="button" className={styles.endButton} onClick={() => setSheet({ kind: 'end' })}>
-            {t.end}
-          </button>
+          {tablet && !nobody && <AddButton onAdd={add} />}
+          {!nobody && (
+            <button type="button" className={`${styles.iconButton} ${sortDone ? styles.sortDone : ''}`} aria-label={t.sort} data-tip={t.sort} data-icon onClick={sort}>
+              {sortDone ? <Check aria-hidden="true" /> : <ArrowDownWideNarrow aria-hidden="true" />}
+            </button>
+          )}
+          {!nobody && (
+            <button type="button" className={styles.endButton} onClick={() => setSheet({ kind: 'end' })}>
+              {t.end}
+            </button>
+          )}
         </>
       }
       toolbar={
-        <Button block className={styles.nextButton} onClick={next} disabled={visible.length === 0}>
-          <SkipForward aria-hidden="true" />
-          {t.next}
-        </Button>
+        !nobody && (
+          <Button block className={styles.nextButton} onClick={next} disabled={visible.length === 0}>
+            <SkipForward aria-hidden="true" />
+            {t.next}
+          </Button>
+        )
       }
       banners={
         <>
@@ -316,12 +337,23 @@ function Running({
           )}
         </>
       }
-      fab={!tablet && <CombatFab state={state} removed={removed} onAdd={add} />}
+      fab={!tablet && !nobody && <CombatFab state={state} removed={removed} onAdd={add} />}
+      footer={nobody && removed.last && <UndoRow state={state} removed={removed} />}
     >
       <p className="visually-hidden" aria-live="polite">
         {announce}
       </p>
-      {tablet ? (
+      {nobody ? (
+        <EmptyState title={t.nobodyTitle} fill={tablet}>
+          <Button block={!tablet} onClick={add}>
+            <Plus aria-hidden="true" />
+            {t.nobodyAdd}
+          </Button>
+          <Button block={!tablet} variant="danger" onClick={() => setSheet({ kind: 'end' })}>
+            {t.end}
+          </Button>
+        </EmptyState>
+      ) : tablet ? (
         <div className={styles.split}>
           <div className={styles.queueColumn}>
             <div className={styles.queueScroll}>{queueList}</div>

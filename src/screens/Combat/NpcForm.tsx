@@ -10,6 +10,7 @@ import {
   shownNumber,
   type NpcEntry,
 } from '../../domain/combat';
+import { CREATURE_LIMITS } from '../../domain/bestiary';
 import { uk } from '../../strings/uk';
 import styles from './Combat.module.css';
 
@@ -20,7 +21,7 @@ const NPC_NOTES_MAX = 1000;
 type Data = Record<string, unknown>;
 
 /**
- * «Змінити» (223): name, max HP, AC, initiative, speed, master's notes. Each
+ * «Змінити» (223): name, max HP and its formula, AC and its note, initiative, speed, master's notes. Each
  * field saves itself on leaving it, only when it changed. An empty name shows
  * an error and keeps the stored one. The pencil is gone while the form is
  * open, so focus goes to the form itself, not to a field (240).
@@ -42,6 +43,19 @@ export function NpcForm({
   };
   const form = useRef<HTMLDivElement>(null);
   useEffect(() => form.current?.focus(), []);
+  // Own copies of the NPC (291): an emptied one stays empty, the creature's text does not come back.
+  const ownText = (key: 'hpFormula' | 'acNote', label: string) => (
+    <AutoText
+      label={label}
+      value={entry[key] ?? ''}
+      maxChars={CREATURE_LIMITS[key]}
+      placeholder={dash}
+      error={null}
+      onCommit={(text) => {
+        if (text.trim() !== (entry[key] ?? '')) write({ [field(key)]: text.trim() });
+      }}
+    />
+  );
   return (
     <div ref={form} className={styles.npcForm} role="group" aria-label={t.edit} tabIndex={-1}>
       <AutoText
@@ -61,11 +75,13 @@ export function NpcForm({
           if (check.name !== entry.name) write({ [field('name')]: check.name });
         }}
       />
-      <div className={styles.three}>
+      <div className={styles.pairs}>
         <AutoNumber label={t.hpMax} value={entry.hpMax} min={0} onCommit={(v) => write(npcMaxUpdate(entry, v))} onFail={fail} />
+        {ownText('hpFormula', uk.bestiary.hpFormula)}
         <AutoNumber label={t.ac} value={entry.ac} min={0} onCommit={(v) => write({ [field('ac')]: v })} onFail={fail} />
-        <AutoNumber label={t.initiative} value={entry.initiative} onCommit={(v) => write({ [field('initiative')]: v })} onFail={fail} />
+        {ownText('acNote', uk.bestiary.acNote)}
       </div>
+      <AutoNumber label={t.initiative} value={entry.initiative} onCommit={(v) => write({ [field('initiative')]: v })} onFail={fail} />
       <AutoText
         label={t.speed}
         value={entry.speed ?? ''}

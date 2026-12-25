@@ -478,8 +478,6 @@ export const uk = {
     pickNever: "Бестіарій завантажиться, коли з'явиться мережа.",
     pickNeverHint: 'НПС можна додати вручну.',
     pickError: 'Не вдалося завантажити бестіарій.',
-    fromCreatureLead: 'З бестіарію:',
-    fromCreatureText: 'Зміни тут діють лише в цьому бою.',
     speed: 'Швидкість',
     creatureCard: 'Картка з бестіарію',
     /** The creature's own notes under an NPC, apart from the notes of this NPC (223). */
@@ -510,6 +508,10 @@ export const uk = {
     sorted: 'Чергу відсортовано за ініціативою', // screen reader only (105)
     end: 'Завершити бій',
     next: 'Наступний хід',
+    // At least one participant (289).
+    needOne: 'Додайте хоча б одного учасника',
+    nobodyTitle: 'У бою нікого немає',
+    nobodyAdd: 'Додати учасників',
     queue: 'Черга бою',
     turnTag: 'ХІД',
     turnNow: (name: string) => `Хід: ${name}`,
@@ -547,6 +549,7 @@ export const uk = {
     playersOutHint: 'Гравець стане в кінець черги без ініціативи.',
     // «Додати НПС» (64).
     addNpcTitle: 'Додати НПС',
+    fromCreatureHint: 'Зміни діють лише в цьому бою, картка в бестіарії лишиться як є.',
     name: 'Назва',
     count: 'Кількість',
     // «Створити НПС або монстра»: the new card is saved in the bestiary too (0.10.3).
@@ -1077,6 +1080,9 @@ export const uk = {
     hpValue: (cur: number, max: number) => `ХП ${cur} з ${max}. Ввести точне значення`, // screen reader only
     hpExact: 'Поточні ХП', // not in spec
     hpTemp: (n: number) => `тимчасові ХП: ${n}`,
+    hpTempTap: (n: number) => `Тимчасові ХП ${n}. Ввести точне значення`, // screen reader only
+    hpTempField: 'Тимчасові ХП',
+    errHpTemp: 'Введіть ціле число від 0',
     collapseLabel: (title: string) => `Згорнути ${title}`,
     expandLabel: (title: string) => `Розгорнути ${title}`,
     collapsedTitle: (title: string, n: number) => `${title} · ${n}`,
@@ -1089,8 +1095,11 @@ export const uk = {
     speedEmpty: 'Швидкість: не введено', // screen reader only
     speedField: (unit: string) => `Швидкість, ${unit}`,
     errSpeed: (kept: string) => `Число від 0 до 999, після коми один знак. Збережено попереднє: ${kept}`,
-    /** Four tiles in a row (217). */
-    tileShort: { ac: 'КЗ', initiativeBonus: 'Ініц.', passivePerception: 'Пас. ув.', speed: 'Швидк.' },
+    proficiency: 'Бонус майстерності',
+    proficiencyField: 'бонус майст.',
+    errProficiency: (kept: string) => `Ціле число від 0 до 99. Збережено попереднє: ${kept}`,
+    /** Four tiles in a row (217), five from 0.10.4 (293). */
+    tileShort: { ac: 'КЗ', initiativeBonus: 'Ініц.', passivePerception: 'Пас. ув.', speed: 'Швидк.', proficiencyBonus: 'Майст.' },
     // Death saves.
     deathSaves: 'Смерть-рятунки',
     deathTag: 'ХП = 0',

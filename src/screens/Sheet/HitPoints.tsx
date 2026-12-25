@@ -1,6 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
-import { useState } from 'react';
-import { hpLevel } from '../../domain/blocks';
+import { useId, useState } from 'react';
+import { hpLevel, parseInteger } from '../../domain/blocks';
 import { hpMinusChange } from '../../domain/sheet';
 import { canIncrease } from '../../domain/numbers';
 import type { HpData } from '../../domain/types';
@@ -71,6 +71,7 @@ export function HitPoints({ hp }: Props) {
           aria-label={uk.sheet.hpMinus}
           disabled={minus === null}
           onClick={() => minus && change(minus)}
+          data-icon
         >
           <Minus aria-hidden="true" />
         </button>
@@ -97,7 +98,7 @@ export function HitPoints({ hp }: Props) {
               <small className={styles.hpMax}> / {hp.max}</small>
             </button>
           )}
-          <p className={styles.hpTemp}>{uk.sheet.hpTemp(hp.temp)}</p>
+          <TempHp temp={hp.temp} onSave={(temp) => change({ temp })} />
         </div>
         <button
           type="button"
@@ -105,6 +106,7 @@ export function HitPoints({ hp }: Props) {
           aria-label={uk.sheet.hpPlus}
           disabled={!canIncrease(hp.current, hp.max)}
           onClick={() => change({ current: hp.current + 1 })}
+          data-icon
         >
           <Plus aria-hidden="true" />
         </button>
@@ -113,5 +115,70 @@ export function HitPoints({ hp }: Props) {
         <i style={{ width: `${bar.percent}%` }} />
       </div>
     </BlockFrame>
+  );
+}
+
+/**
+ * «тимчасові ХП: N» in «Гра» (290): a tap opens its field in the same place.
+ * The typed number replaces the old one, the current HP stays. Empty or
+ * letters: the error under it, the stored value stays.
+ */
+function TempHp({ temp, onSave }: { temp: number; onSave: (temp: number) => void }) {
+  const id = useId();
+  // null: the field is closed.
+  const [text, setText] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const commit = () => {
+    if (text === null) return;
+    setText(null);
+    const n = parseInteger(text);
+    const bad = n === null || n < 0;
+    setError(bad);
+    if (!bad && n !== temp) onSave(n);
+  };
+  return (
+    <>
+      {text === null ? (
+        <button
+          type="button"
+          className={styles.hpTempTap}
+          aria-label={uk.sheet.hpTempTap(temp)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          onClick={() => {
+            setError(false);
+            setText(String(temp));
+          }}
+        >
+          {uk.sheet.hpTemp(temp)}
+        </button>
+      ) : (
+        <label className={`${styles.field} ${styles.hpExact}`} htmlFor={id}>
+          <small>{uk.sheet.hpTempField}</small>
+          <input
+            id={id}
+            className={styles.fieldInput}
+            inputMode="numeric"
+            pattern="[0-9]*"
+            enterKeyHint="done"
+            autoComplete="off"
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- Opened by a tap on the number itself (240).
+            autoFocus
+            value={text}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => setText(e.target.value.slice(0, 6))}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+              if (e.key === 'Escape') setText(null);
+            }}
+          />
+        </label>
+      )}
+      {error && (
+        <p id={`${id}-error`} className={styles.fieldError} role="alert">
+          {uk.sheet.errHpTemp}
+        </p>
+      )}
+    </>
   );
 }

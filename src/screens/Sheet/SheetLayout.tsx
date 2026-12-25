@@ -105,6 +105,7 @@ export function TabList({ tabs, selected, onSelect, build }: TabListProps) {
               aria-describedby={full ? hintId : undefined}
               disabled={full}
               onClick={build.onAdd}
+              data-icon
             >
               <Plus aria-hidden="true" />
             </button>

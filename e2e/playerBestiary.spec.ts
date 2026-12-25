@@ -168,7 +168,7 @@ test('PB-E2 (PB-09, 12, 13): own creatures offline with a restart, in the copy, 
   await menuRow(page, /^Зберегти копію/).click();
   const file = testInfo.outputPath('copy.json');
   await (await download).saveAs(file);
-  expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({ formatVersion: 5, bestiary: [{ name: 'Сова', hpMax: 1 }] });
+  expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({ formatVersion: 6, bestiary: [{ name: 'Сова', hpMax: 1 }] });
 
   // PB-13.
   await openMenu(page).catch(() => undefined);

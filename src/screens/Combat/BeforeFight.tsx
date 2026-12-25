@@ -157,23 +157,31 @@ export function BeforeFight({ campaignId, state, shell, removed, onOpenNpc, onOp
     </>
   );
 
+  // At least one participant (289); while the players load, the button works as before.
+  const nobody = roster.kind === 'list' && (prep ? visible.length === 0 : rows.length === 0);
+
   const startPrep = (
     <>
-      <Button block onClick={begin} aria-describedby="prep-start-hint">
+      <Button block onClick={begin} disabled={nobody} aria-describedby="prep-start-hint">
         <Swords aria-hidden="true" />
         {t.start}
       </Button>
       <p id="prep-start-hint" className={styles.prepHint}>
-        {t.prepStartHint}
+        {nobody ? t.needOne : t.prepStartHint}
       </p>
     </>
   );
   const empty = (
     <EmptyState title={t.emptyTitle} text={t.emptyText(!tablet)}>
-      <Button block onClick={() => start()}>
+      <Button block disabled={nobody} aria-describedby={nobody ? 'start-need-one' : undefined} onClick={() => start()}>
         <Swords aria-hidden="true" />
         {t.start}
       </Button>
+      {nobody && (
+        <p id="start-need-one" className={styles.prepHint}>
+          {t.needOne}
+        </p>
+      )}
       <Button block variant="secondary" aria-describedby="prepare-caption" onClick={() => start('prep')}>
         <ClipboardList aria-hidden="true" />
         {t.prepare}

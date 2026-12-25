@@ -115,6 +115,7 @@ export function RowMenuButton({ name, open, onOpen }: { name: string; open: bool
       aria-expanded={open}
       data-row-menu=""
       onClick={onOpen}
+      data-icon
     >
       <Ellipsis aria-hidden="true" />
     </button>

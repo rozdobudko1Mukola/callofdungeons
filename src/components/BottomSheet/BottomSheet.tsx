@@ -156,7 +156,7 @@ export function BottomSheet({ title, sub, headerActions, onClose, children, init
             </div>
             {headerActions}
             {closeButton && !modal && (
-              <button type="button" className={styles.close} aria-label={closeLabel ?? uk.sheet.close} onClick={() => close.current()}>
+              <button type="button" className={styles.close} aria-label={closeLabel ?? uk.sheet.close} onClick={() => close.current()} data-icon>
                 <X aria-hidden="true" />
               </button>
             )}

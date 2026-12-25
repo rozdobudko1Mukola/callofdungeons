@@ -52,7 +52,7 @@ describe('restore from file (схема 24)', () => {
   });
 
   it('RST-3: a newer format or sheet version → newer', () => {
-    expect(readBackup(file((f) => (f.formatVersion = 6)))).toEqual({ ok: false, reason: 'newer' });
+    expect(readBackup(file((f) => (f.formatVersion = 7)))).toEqual({ ok: false, reason: 'newer' });
     expect(readBackup(file((f) => (f.public.schemaVersion = 2)))).toEqual({ ok: false, reason: 'newer' });
   });
 
@@ -101,11 +101,11 @@ describe('restore from file (схема 24)', () => {
     const raw = file((f) => delete f.public.system.conditions);
     const p = plan(raw);
     const c = p.publicSheet.system.conditions;
-    expect(c).toMatchObject({ tabId: 'combat', mode: 'dynamic', locked: false, order: 5, systemRole: 'conditions' });
+    expect(c).toMatchObject({ tabId: 'combat', mode: 'dynamic', locked: false, order: 6, systemRole: 'conditions' });
     expect(c.data).toEqual({ items: [], exhaustion: 0 });
-    // «Характеристики» stood at 6 and stays after «Стани».
+    // «Характеристики» stood at 7 and stays after «Стани».
     const abilities = Object.values(p.publicSheet.tabs.combat!.blocks).find((b) => b.title === 'Характеристики');
-    expect(abilities?.order).toBe(7);
+    expect(abilities?.order).toBe(8);
     // The same file gives the same result again: the file is not changed.
     expect(plan(raw)).toEqual(p);
     expect(JSON.parse(raw).public.system.conditions).toBeUndefined();

@@ -62,6 +62,7 @@ describe('sheet view', () => {
       'initiativeBonus',
       'passivePerception',
       'speed',
+      'proficiencyBonus',
       'conditions',
       'Характеристики',
       'Зброя',
@@ -88,7 +89,7 @@ describe('sheet view', () => {
     const tabs = sheetTabs(pub, priv);
     expect(tabs.map((t) => t.id)).toEqual(['combat', 'notes', 'skills', 'secret']);
     const combat = tabs[0]!.items.map((i) => (i.kind === 'system' ? i.key : i.ref.blockId));
-    expect(combat).toEqual(['hp', 'ac', 'b1', 'initiativeBonus', 'passivePerception', 'speed', 'conditions']);
+    expect(combat).toEqual(['hp', 'ac', 'b1', 'initiativeBonus', 'passivePerception', 'speed', 'proficiencyBonus', 'conditions']);
     const notes = tabs[1]!.items[0]!;
     expect(notes.kind === 'block' && notes.ref).toEqual({ sheet: 'private', tabId: 'notes', blockId: 'p1' });
     // Tiles split by another block show as two rows.
@@ -110,9 +111,10 @@ describe('sheet view', () => {
     const pub = sheetBefore08();
     delete (pub.system as Partial<typeof pub.system>).conditions;
     delete pub.system.speed;
+    delete pub.system.proficiencyBonus;
     const abil = Object.values(pub.tabs.combat!.blocks)[0]!;
     abil.order = 5; // as such a sheet has it
-    expect(sheetTabs(pub, null)[0]!.items.at(-3)).toMatchObject({ kind: 'system', key: 'conditions' });
+    expect(sheetTabs(pub, null)[0]!.items.at(-4)).toMatchObject({ kind: 'system', key: 'conditions' });
     expect(conditionsData(pub.system)).toEqual({ items: [], exhaustion: 0 });
   });
 });
@@ -279,7 +281,7 @@ describe('reordering (plan 3c, part 2)', () => {
   const tiles: b.MoveTarget = { kind: 'system', keys: ['ac', 'initiativeBonus', 'passivePerception'] };
   const abil: b.MoveTarget = { kind: 'block', tabId: 'combat', blockId: 'abil' };
 
-  it('MOV-D1 / new sheet / «Стани» up / above the tiles, «Бій» renumbered 0…6, only changed items written', () => {
+  it('MOV-D1 / new sheet / «Стани» up / above the tiles, «Бій» renumbered 0…7, only changed items written', () => {
     const pub = fresh();
     const changes = b.reorder(combat(pub), { kind: 'system', keys: ['conditions'] }, 'up');
     expect(changes.map((c) => (c.kind === 'system' ? `${c.key}:${c.order}` : ''))).toEqual([
@@ -288,14 +290,15 @@ describe('reordering (plan 3c, part 2)', () => {
       'initiativeBonus:3',
       'passivePerception:4',
       'speed:5',
+      'proficiencyBonus:6',
     ]);
-    expect(names(combat(apply(pub, changes)))).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'speed', 'Характеристики']);
+    expect(names(combat(apply(pub, changes)))).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'speed', 'proficiencyBonus', 'Характеристики']);
   });
 
   it('MOV-D2 / new sheet / tiles down, «Характеристики» top, HP bottom / the tiles move as one unit', () => {
     let pub = fresh();
     pub = apply(pub, b.reorder(combat(pub), tiles, 'down'));
-    expect(names(combat(pub))).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'speed', 'Характеристики']);
+    expect(names(combat(pub))).toEqual(['hp', 'conditions', 'ac', 'initiativeBonus', 'passivePerception', 'speed', 'proficiencyBonus', 'Характеристики']);
     pub = apply(pub, b.reorder(combat(pub), abil, 'top'));
     expect(names(combat(pub))[0]).toBe('Характеристики');
     pub = apply(pub, b.reorder(combat(pub), { kind: 'system', keys: ['hp'] }, 'bottom'));
@@ -326,10 +329,11 @@ describe('reordering (plan 3c, part 2)', () => {
       { kind: 'system', key: 'initiativeBonus', order: 1, column: 1, tabId: 'notes' },
       { kind: 'system', key: 'passivePerception', order: 2, column: 1, tabId: 'notes' },
       { kind: 'system', key: 'speed', order: 3, column: 1, tabId: 'notes' },
+      { kind: 'system', key: 'proficiencyBonus', order: 4, column: 1, tabId: 'notes' },
     ]);
     pub = apply(pub, toNotes);
     tabs = sheetTabs(pub, null);
-    expect(names(tabs.find((t) => t.id === 'notes')!)).toEqual(['ac', 'initiativeBonus', 'passivePerception', 'speed']);
+    expect(names(tabs.find((t) => t.id === 'notes')!)).toEqual(['ac', 'initiativeBonus', 'passivePerception', 'speed', 'proficiencyBonus']);
     const toSkills = b.moveToTab(tabs, abil, 'skills');
     // «Навички» gets its columns (its only block stays left); the block arrives at the bottom of the right one.
     expect(toSkills).toMatchObject([
@@ -342,16 +346,18 @@ describe('reordering (plan 3c, part 2)', () => {
   it('SPD-02 / sheet made before 0.5 / shown last, nothing else moves; written only when something goes after it', () => {
     const pub = fresh();
     delete pub.system.speed;
-    pub.system.conditions.order = 4;
-    pub.tabs.combat!.blocks.abil!.order = 5;
+    // «Швидкість» alone is missing.
+    pub.system.proficiencyBonus!.order = 4;
+    pub.system.conditions.order = 5;
+    pub.tabs.combat!.blocks.abil!.order = 6;
     const old = combat(pub);
-    expect(names(old)).toEqual(['hp', 'ac', 'initiativeBonus', 'passivePerception', 'conditions', 'Характеристики', 'speed']);
-    expect(old.items.slice(0, 6).map((i) => i.order)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(names(old)).toEqual(['hp', 'ac', 'initiativeBonus', 'passivePerception', 'proficiencyBonus', 'conditions', 'Характеристики', 'speed']);
+    expect(old.items.slice(0, 7).map((i) => i.order)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     // A move of other blocks leaves it out of the write.
     expect(b.reorder(old, { kind: 'system', keys: ['conditions'] }, 'up').some((c) => c.kind === 'system' && c.key === 'speed')).toBe(false);
     const speed: b.MoveTarget = { kind: 'system', keys: ['speed'] };
     const up = b.reorder(old, speed, 'up');
-    expect(up[0]).toEqual({ kind: 'system', key: 'speed', order: 5, absent: 'combat' });
+    expect(up[0]).toEqual({ kind: 'system', key: 'speed', order: 6, absent: 'combat' });
     expect(names(combat(apply(pub, up))).slice(-2)).toEqual(['speed', 'Характеристики']);
     // Another block below it, from here and from another tab: it is stored where it is.
     expect(names(combat(apply(pub, b.reorder(old, abil, 'bottom')))).slice(-2)).toEqual(['speed', 'Характеристики']);
@@ -491,8 +497,9 @@ describe('free layout: columns of the right part (0.2.1, decisions 86–92)', ()
       ['initiativeBonus', 3, undefined, null],
       ['passivePerception', 4, undefined, null],
       ['speed', 5, undefined, null],
-      ['conditions', 6, undefined, null],
-      ['abil', 7, undefined, null],
+      ['proficiencyBonus', 6, undefined, null],
+      ['conditions', 7, undefined, null],
+      ['abil', 8, undefined, null],
     ]);
   });
 
@@ -508,6 +515,7 @@ describe('free layout: columns of the right part (0.2.1, decisions 86–92)', ()
       ['initiativeBonus', 2, 2, 'skills'],
       ['passivePerception', 3, 2, 'skills'],
       ['speed', 4, 2, 'skills'],
+      ['proficiencyBonus', 5, 2, 'skills'],
     ]);
   });
 
