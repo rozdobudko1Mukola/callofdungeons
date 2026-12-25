@@ -32,3 +32,9 @@ export const firebaseConfig = useEmulators ? emulatorConfig : productionConfig;
 export const googleClientId = useEmulators
   ? 'demo-google-client-id'
   : '987406764230-7c10st4al9i2q3p4gt0olqvb4duq37gr.apps.googleusercontent.com';
+
+/** Released version, sent with the anonymous statistics (0.10.5): change it in every release. */
+export const appVersion = '0.10.5';
+
+// PostHog project key (EU): public by design, it can only add events. Empty: nothing is sent.
+export const posthogKey: string = 'phc_uKwUZZsXjRqVBCY9hkQc96jJ9EXxBjZvve9LuviF4qoz';

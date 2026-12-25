@@ -12,6 +12,7 @@ import { Segmented } from '../../components/Segmented/Segmented';
 import { Toast } from '../../components/Toast/Toast';
 import { actions } from '../../data/actions';
 import { conditionList } from '../../domain/campaignConditions';
+import { track as tell, type BlockName } from '../../data/analytics';
 import { useCampaign, useCharacter, useMyAppliedStates, usePrivateSheet, usePublicSheet } from '../../data/hooks';
 import { useDocView } from '../../data/listView';
 import { useHasNewCard, usePlayerBestiary } from '../../data/playerBestiary';
@@ -82,6 +83,18 @@ const t = uk.sheet;
 const SYNCED_MS = 3000;
 /** «Повернути» after deleting a block stays this long (spec розд. 3, DESIGN_SYSTEM Toast). */
 export const UNDO_MS = 5000;
+/** For the statistics: the type only, never the title. */
+const BLOCK_NAMES: Record<BlockType, BlockName> = {
+  number: 'Число',
+  resource: 'Ресурс ±',
+  slots: 'Комірки',
+  grid: 'Сітка',
+  text: 'Текст',
+  list: 'Список',
+  spells: 'Закляття',
+  weapons: 'Зброя',
+};
+
 /** A toast without an action stays this long (DESIGN_SYSTEM Toast). */
 export const NOTICE_MS = 3000;
 
@@ -212,6 +225,7 @@ type LoadedProps = {
 };
 
 function LoadedSheet({ character, characterPending, pub, priv, privKnown, strip, synced, mode, setMode, onBack, onRetry }: LoadedProps) {
+  useEffect(() => tell(mode === 'build' ? 'Лист: Збірка' : 'Лист: Гра'), [mode]);
   const navigate = useNavigate();
   const online = useOnline();
   const tabs = useMemo(() => {
@@ -416,6 +430,7 @@ function LoadedSheet({ character, characterPending, pub, priv, privKnown, strip,
     // Column with fewer blocks, equal → left (decision 92); «Бій» has none.
     const block = newBlock(type, t.newBlockTitles[type], endOrder(tab), newBlockColumn(tab));
     track(actions.addBlock(character.id, { sheet: 'public', tabId: tab.id, blockId }, { title: tab.title, order: tab.order }, block));
+    tell('Лист: блок додано', { блок: BLOCK_NAMES[type] });
     setSettings({ kind: 'block', tabId: tab.id, blockId, isNew: true });
   };
   // Own tabs (0.7, spec/tabs.md): «+» and the menu ⋯ of the open tab.

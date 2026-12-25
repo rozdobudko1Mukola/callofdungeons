@@ -8,6 +8,7 @@ import {
   type CharacterErrors,
   type CharacterForm,
 } from '../../components/CharacterFields/CharacterFields';
+import { track } from '../../data/analytics';
 import type { CharacterMetaInput } from '../../domain/fields';
 import { uk } from '../../strings/uk';
 import styles from './CharacterData.module.css';
@@ -37,6 +38,7 @@ export function CharacterDataSheet({ meta, onSave, onClose }: Props) {
     const check = checkCharacterFields(form);
     if (!check.ok) {
       setErrors(check.errors);
+      track('Помилка у формі', { форма: 'Дані персонажа', поле: check.errors.name ? "Ім'я" : 'Рівень' });
       (check.errors.name ? nameRef : levelRef).current?.focus();
       return;
     }

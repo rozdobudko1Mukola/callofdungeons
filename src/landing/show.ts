@@ -3,6 +3,7 @@
 // from then on the app does (app/HomeRoute.tsx).
 
 import { loadChunk } from '../app/loadChunk';
+import { trackScreen } from '../data/analytics';
 import { uk } from '../strings/uk';
 
 const page = document.documentElement;
@@ -14,6 +15,7 @@ export const isLandingShown = () => 'landing' in page.dataset;
 
 export function showLanding() {
   document.title = uk.landing.title;
+  trackScreen('Лендінг');
   if (wanted) return;
   wanted = true;
   // Its own chunk: the app never waits for it, and it never waits for the app.

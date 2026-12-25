@@ -11,6 +11,7 @@ import {
 } from '../../components/CharacterFields/CharacterFields';
 import { FormScreen, InfoBox } from '../../components/FormScreen/FormScreen';
 import { actions } from '../../data/actions';
+import { track } from '../../data/analytics';
 import { useCreate } from '../../data/createFlow';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
@@ -42,6 +43,7 @@ export default function NewCharacterScreen() {
     const check = checkCharacterFields(form);
     if (!check.ok) {
       setErrors(check.errors);
+      track('Помилка у формі', { форма: 'Новий персонаж', поле: check.errors.name ? "Ім'я" : 'Рівень' });
       (check.errors.name ? nameRef : levelRef).current?.focus();
       return;
     }
@@ -59,6 +61,7 @@ export default function NewCharacterScreen() {
       setFailed(true);
       return;
     }
+    track('Персонажа створено', { як: 'порожній' });
     navigate(paths.sheet.replace(':characterId', id), { replace: true, state: { mode: 'build' } });
   }
 

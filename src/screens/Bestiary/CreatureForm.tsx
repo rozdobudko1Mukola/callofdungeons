@@ -14,8 +14,9 @@ import {
   type CreatureErrors,
   type CreatureInput,
 } from '../../domain/bestiary';
+import { track } from '../../data/analytics';
 import { uk } from '../../strings/uk';
-import { ABILITY_NAMES, GROUPS, type FormGroup } from './fields';
+import { ABILITY_NAMES, firstWrong, GROUPS, type FormGroup } from './fields';
 import styles from './Bestiary.module.css';
 
 const t = uk.bestiary;
@@ -80,6 +81,7 @@ export function CreatureForm({
     if (!check.ok) {
       setOpen((ids) => [...new Set([...ids, ...groups.filter((g) => hasError(g, check.errors)).map((g) => g.id)])]);
       setTried((n) => n + 1);
+      track('Помилка у формі', { форма: 'Істота', поле: firstWrong(check.errors) });
       return;
     }
     saved.current = onSave(check.value) !== false;

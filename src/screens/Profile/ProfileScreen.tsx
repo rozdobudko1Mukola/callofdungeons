@@ -8,6 +8,7 @@ import { Button } from '../../components/Button/Button';
 import { Field } from '../../components/Field/Field';
 import { Divider } from '../../components/Ornament/Ornament';
 import { actions } from '../../data/actions';
+import { isAnalyticsOn, setAnalyticsOn } from '../../data/analytics';
 import { hasUnsentWrites, signOutAndForget } from '../../data/authActions';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
@@ -92,6 +93,7 @@ export default function ProfileScreen() {
             <span className={styles.rowLabel}>{uk.howTo.title}</span>
             <ChevronRight aria-hidden="true" />
           </Link>
+          <StatisticsSwitch />
           <button type="button" className={`${styles.row} ${styles.rowButton}`} aria-haspopup="dialog" onClick={() => setSheet('sources')}>
             <span className={styles.rowLabel}>{t.sources}</span>
             <ChevronRight aria-hidden="true" />
@@ -119,6 +121,36 @@ export default function ProfileScreen() {
       )}
       {(sheet === 'confirm' || sheet === 'unsent') && <SignOutSheet unsent={sheet === 'unsent'} onClose={() => setSheet(null)} />}
     </div>
+  );
+}
+
+/** «Анонімна статистика» (0.10.5, 295): acts at once, on this device only, and stays after «Вийти». */
+function StatisticsSwitch() {
+  const [on, setOn] = useState(isAnalyticsOn);
+  const toggle = () => {
+    setAnalyticsOn(!on);
+    setOn(isAnalyticsOn());
+  };
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-labelledby="profile-statistics"
+      aria-describedby="profile-statistics-hint"
+      className={`${styles.row} ${styles.rowButton}`}
+      onClick={toggle}
+    >
+      <span className={styles.switchText}>
+        <span id="profile-statistics">{t.statistics}</span>
+        <span id="profile-statistics-hint" className={styles.switchHint}>
+          {t.statisticsHint}
+        </span>
+      </span>
+      <span className={`${styles.track} ${on ? styles.trackOn : ''}`} aria-hidden="true">
+        <i />
+      </span>
+    </button>
   );
 }
 

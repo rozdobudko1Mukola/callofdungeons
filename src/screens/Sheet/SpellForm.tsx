@@ -1,6 +1,7 @@
 import { useRef, useState, type RefObject } from 'react';
 import { Field } from '../../components/Field/Field';
 import { TextAreaField } from '../../components/Field/TextAreaField';
+import { track } from '../../data/analytics';
 import {
   EMPTY_SPELL,
   normalizeSpell,
@@ -45,6 +46,7 @@ export function SpellForm({
     const value = normalizeSpell(draft);
     if (value) return onSave(value);
     setError(true);
+    track('Помилка у формі', { форма: 'Закляття', поле: 'Назва' });
     name.current?.focus();
     return null;
   };

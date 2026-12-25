@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { SIGN_IN_ERRORS, track } from '../../data/analytics';
 import { signInWithGoogleIdToken } from '../../data/authActions';
+import { authErrorKind } from '../../data/authErrors';
 
 /** After the Google window closes, wait this long for the credential. */
 export const GOOGLE_RETURN_GRACE_MS = 2000;
@@ -12,13 +14,17 @@ export const GOOGLE_PENDING_MAX_MS = 90_000;
  */
 export function useGoogleFlow() {
   const [state, setState] = useState<'idle' | 'pending' | 'signingIn'>('idle');
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<keyof typeof SIGN_IN_ERRORS | null>(null);
   const timers = useRef<number[]>([]);
   const clearTimers = () => {
     timers.current.forEach((id) => window.clearTimeout(id));
     timers.current = [];
   };
   useEffect(() => clearTimers, []);
+  // Once for each error shown: several timers may report the same closed window.
+  useEffect(() => {
+    if (failed) track('Вхід: помилка', { спосіб: 'Google', помилка: SIGN_IN_ERRORS[failed] });
+  }, [failed]);
 
   // The Google window gives no signal when the person closes it. When the page
   // gets focus back and no credential follows, the sign-in was interrupted.
@@ -29,7 +35,7 @@ export function useGoogleFlow() {
       timers.current.push(
         window.setTimeout(() => {
           setState((g) => (g === 'pending' ? 'idle' : g));
-          setFailed(true);
+          setFailed('unfinished');
         }, GOOGLE_RETURN_GRACE_MS),
       );
     };
@@ -43,29 +49,32 @@ export function useGoogleFlow() {
 
   const onClick = useCallback(() => {
     clearTimers();
-    setFailed(false);
+    setFailed(null);
     setState('pending');
     timers.current.push(
       window.setTimeout(() => {
         setState((g) => (g === 'pending' ? 'idle' : g));
-        setFailed(true);
+        setFailed('unfinished');
       }, GOOGLE_PENDING_MAX_MS),
     );
   }, []);
 
   const onCredential = useCallback((idToken: string) => {
     clearTimers();
-    setFailed(false);
+    setFailed(null);
     setState('signingIn');
     signInWithGoogleIdToken(idToken).then(
-      () => setState('idle'),
       () => {
+        track('Вхід: вдалося', { спосіб: 'Google' });
         setState('idle');
-        setFailed(true);
+      },
+      (reason: unknown) => {
+        setState('idle');
+        setFailed(authErrorKind(reason));
       },
     );
   }, []);
 
-  const forget = useCallback(() => setFailed(false), []);
-  return { state, failed, onClick, onCredential, forget };
+  const forget = useCallback(() => setFailed(null), []);
+  return { state, failed: failed !== null, onClick, onCredential, forget };
 }

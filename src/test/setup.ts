@@ -120,6 +120,8 @@ vi.mock('../data/config', () => ({
   googleClientId: 'test-client-id',
   useEmulators: false,
   firebaseConfig: {},
+  appVersion: 'test',
+  posthogKey: 'phc_test',
 }));
 
 beforeEach(() => {

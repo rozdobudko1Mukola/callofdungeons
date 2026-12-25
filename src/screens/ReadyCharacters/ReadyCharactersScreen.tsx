@@ -6,6 +6,7 @@ import { HERO_ICONS } from '../../components/heroIcons';
 import { Banner } from '../../components/Banner/Banner';
 import { Button } from '../../components/Button/Button';
 import { actions } from '../../data/actions';
+import { track } from '../../data/analytics';
 import { useCreate } from '../../data/createFlow';
 import { useSession } from '../../data/session';
 import { useOnline } from '../../data/useOnline';
@@ -55,6 +56,7 @@ export default function ReadyCharactersScreen() {
     const hero = READY_CHARACTERS.find((c) => c.id === chosen);
     if (!hero) {
       setError(t.errNone);
+      track('Помилка у формі', { форма: 'Готові персонажі', поле: 'Герой' });
       return;
     }
     creating.current = true;
@@ -79,6 +81,7 @@ export default function ReadyCharactersScreen() {
       setError(t.error);
       return;
     }
+    track('Персонажа створено', { як: 'готовий' });
     const taken: TakenState = { taken: true };
     navigate(paths.sheet.replace(':characterId', id), { replace: true, state: taken });
   }

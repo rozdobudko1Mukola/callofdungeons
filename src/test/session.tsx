@@ -2,6 +2,7 @@
 import { render } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter, type InitialEntry } from 'react-router';
 import { routes } from '../app/routes';
+import { ScreenReporter } from '../app/ScreenReporter';
 import { SessionContext, type ProfileState, type Session } from '../data/session';
 
 export const signedOut: Session = { status: 'signedOut' };
@@ -14,12 +15,14 @@ export function renderApp(session: Session, entries: InitialEntry[] = ['/']) {
   const router = createMemoryRouter(routes, { initialEntries: entries });
   const view = render(
     <SessionContext.Provider value={session}>
+      <ScreenReporter router={router} />
       <RouterProvider router={router} />
     </SessionContext.Provider>,
   );
   const setSession = (next: Session) =>
     view.rerender(
       <SessionContext.Provider value={next}>
+        <ScreenReporter router={router} />
         <RouterProvider router={router} />
       </SessionContext.Provider>,
     );

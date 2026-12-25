@@ -1,6 +1,7 @@
 import { useRef, useState, type RefObject } from 'react';
 import { Field } from '../../components/Field/Field';
 import { TextAreaField } from '../../components/Field/TextAreaField';
+import { track } from '../../data/analytics';
 import {
   DAMAGE_TYPES,
   EMPTY_WEAPON,
@@ -47,6 +48,7 @@ export function WeaponForm({
     const value = normalizeWeapon(draft);
     if (value) return onSave(value);
     setError(true);
+    track('Помилка у формі', { форма: 'Зброя', поле: 'Назва' });
     name.current?.focus();
     return null;
   };
