@@ -49,3 +49,7 @@
 | 25.12.2026 | **Завдання 0.10.4 готові до коду** (рішення 286–293) | `tasks/0.10.4-player-feedback.md`, `tasks/0.10.4-proficiency-bonus.md`, `ROADMAP.md`, `CLAUDE.md` |
 | 25.12.2026 | **0.10.4 випущено** (рішення 286–293) | `releases/0.10.4.md`, `tasks/done/0.10.4-*.md`, `ROADMAP.md`, `CLAUDE.md` |
 | 25.12.2026 | **Документи поділено за темами, зміст той самий:** накладені стани — з `spec/combat.md`, системні блоки й ХП — з `spec/sheet.md`, компоненти листа — з `design/components.md`; рядки 21–22.12 — в архів | `spec/applied-states.md`, `spec/system-blocks.md`, `design/components-sheet.md`, `archive/changelog-2026-12-21--22.md`, `OVERVIEW.md`, `CLAUDE.md` |
+| 26.12.2026 | **Рішення 294 (0.10.5).** Анонімна статистика через PostHog: лише події зі списку, без записів екрана й коду акаунта. Змінює 208, закриває питання 64 | `spec/analytics.md`, `spec/landing.md`, `spec/tech.md`, `OVERVIEW.md`, `OPEN_QUESTIONS.md`, `archive/questions-closed.md`, `DECISIONS.md` |
+| 26.12.2026 | **Рішення 295 (0.10.5).** Перемикач «Анонімна статистика» в профілі й рядок на лендінгу | `spec/analytics.md`, `spec/profile.md`, `spec/landing.md`, `DECISIONS.md` |
+| 26.12.2026 | **Рішення 296 (0.10.5).** Своє посилання з міткою `utm_source` для кожної групи | `spec/analytics.md` |
+| 26.12.2026 | **Завдання 0.10.5 готове до коду** (рішення 294–296) | `tasks/0.10.5-analytics.md`, `ROADMAP.md`, `CLAUDE.md` |

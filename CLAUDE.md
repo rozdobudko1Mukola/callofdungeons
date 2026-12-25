@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.10.4 is released. Next: the group plays, then 1.0, no tasks yet. Nothing from other versions without the owner's decision.
+- **Version:** 0.10.4 is released. Current: 0.10.5, `docs/tasks/0.10.5-analytics.md`; then the group plays, then 1.0. Nothing from other versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner has **only a phone**: run every check yourself or in GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
@@ -37,6 +37,7 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 | player's bestiary, showing creatures | `docs/spec/player-bestiary.md`, `docs/spec/bestiary.md` |
 | landing, ready-made characters, how-to | `docs/spec/landing.md`, `data/ready-characters.json` |
 | own tabs; spells (0.7) | `docs/spec/tabs.md`; `docs/spec/spells.md`, `data/example-spells.json` |
+| anonymous statistics (0.10.5) | `docs/spec/analytics.md` |
 | stack, offline, hosting, process | `docs/spec/tech.md` |
 | screens and transitions | `docs/spec/navigation.md` |
 | UI states, texts, accessibility | `docs/design/states-text.md`, `design/acceptance.md`; tokens `design/tokens.md`; icons, logo, ornament `design/icons-brand.md` |
