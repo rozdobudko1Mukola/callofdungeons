@@ -53,3 +53,4 @@
 | 26.12.2026 | **Рішення 295 (0.10.5).** Перемикач «Анонімна статистика» в профілі й рядок на лендінгу | `spec/analytics.md`, `spec/profile.md`, `spec/landing.md`, `DECISIONS.md` |
 | 26.12.2026 | **Рішення 296 (0.10.5).** Своє посилання з міткою `utm_source` для кожної групи | `spec/analytics.md` |
 | 26.12.2026 | **Завдання 0.10.5 готове до коду** (рішення 294–296) | `tasks/0.10.5-analytics.md`, `ROADMAP.md`, `CLAUDE.md` |
+| 26.12.2026 | **0.10.5 випущено** (рішення 294–296) | `releases/0.10.5.md`, `tasks/done/0.10.5-analytics.md`, `spec/analytics.md`, `spec/profile.md`, `spec/landing.md`, `spec/tech.md`, `ROADMAP.md`, `CLAUDE.md` |
