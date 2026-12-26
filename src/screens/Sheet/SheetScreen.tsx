@@ -47,7 +47,7 @@ import {
 import { backupFileName, makeBackup } from '../../domain/backup';
 import { COMBAT_TAB, newBlockId } from '../../domain/sheet';
 import { countSpells, newSpellId, spellChanges, spellsOf, SPELLS_MAX, type Spell, type SpellData } from '../../domain/spells';
-import { canAddTab, newTabId, nextTabOrder, tabAfter, tabRemoval } from '../../domain/tabs';
+import { canAddTab, movableTabs, moveTab, newTabId, nextTabOrder, tabAfter, tabRemoval } from '../../domain/tabs';
 import type { Block, BlockType, Character, Column, PrivateSheet, PublicSheet } from '../../domain/types';
 import {
   countWeapons,
@@ -462,6 +462,12 @@ function LoadedSheet({ character, characterPending, pub, priv, privKnown, strip,
     if (title !== dialogTab?.title) track(actions.renameTab(character.id, id, title, sheetsWith(id)));
     closeToMenu();
   };
+  // «Лівіше», «Правіше» and a drag (0.10.7): the open tab stays open.
+  const movable = movableTabs(tabs);
+  const placeTab = (id: string, index: number) => {
+    const changes = privKnown ? moveTab(tabs, id, index) : [];
+    if (changes.length > 0) track(actions.orderTabs(character.id, changes.map((c) => ({ ...c, sheets: sheetsWith(c.tabId) }))));
+  };
   const deleteTab = () => {
     if (!removal) return;
     const next = tabAfter(switchable, removal.tabId) ?? '';
@@ -608,7 +614,7 @@ function LoadedSheet({ character, characterPending, pub, priv, privKnown, strip,
               </section>
             )}
             <div className={styles.right}>
-              {(switchable.length > 0 || tabBuild) && <TabList tabs={switchable} selected={tab} onSelect={setTabId} build={tabBuild} />}
+              {(switchable.length > 0 || tabBuild) && <TabList tabs={switchable} selected={tab} onSelect={setTabId} build={tabBuild} drag={{ enabled: mode === 'build' && privKnown, onMove: placeTab }} />}
               <main
                 className={styles.rightMain}
                 id="sheet-tabpanel"
@@ -707,6 +713,9 @@ function LoadedSheet({ character, characterPending, pub, priv, privKnown, strip,
         <TabMenu
           title={dialogTab.title}
           wait={!privKnown}
+          index={movable.indexOf(dialogTab)}
+          count={movable.length}
+          onMove={(dir) => placeTab(dialogTab.id, movable.indexOf(dialogTab) + dir)}
           onRename={() => setTabDialog({ kind: 'rename', tabId: dialogTab.id })}
           onDelete={askDeleteTab}
           onClose={closeToMenu}

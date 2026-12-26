@@ -5,7 +5,7 @@ import { deleteField, doc, FieldPath, serverTimestamp, setDoc, updateDoc, writeB
 import { spellData, type Spell, type SpellData } from '../../domain/spells';
 import type { BlockRef, OrderChange, TabMovePlan } from '../../domain/blocks';
 import { newProficiencyBlock, newSpeedBlock, SHEET_SCHEMA_VERSION } from '../../domain/sheet';
-import type { TabRemoval } from '../../domain/tabs';
+import type { TabOrder, TabRemoval } from '../../domain/tabs';
 import type { Block } from '../../domain/types';
 import { weaponData, type Weapon, type WeaponFields } from '../../domain/weapons';
 
@@ -242,6 +242,25 @@ export function renameTab(
 ): Promise<void> {
   const batch = writeBatch(db);
   for (const sheet of sheets) batch.update(sheetDoc(db, characterId, sheet), tabPath(tabId, 'title'), title);
+  return batch.commit();
+}
+
+/**
+ * A new order of tabs (scenario 23): one batch over the documents that have
+ * each tab. Only `order`, never `title`: a tab deleted meanwhile on another
+ * device gets a nameless leftover, which nobody shows, and does not come back.
+ */
+export function orderTabs(
+  db: Firestore,
+  characterId: string,
+  changes: readonly (TabOrder & { sheets: readonly BlockRef['sheet'][] })[],
+): Promise<void> {
+  const batch = writeBatch(db);
+  for (const sheet of ['public', 'private'] as const) {
+    const fields = changes.filter((c) => c.sheets.includes(sheet)).flatMap((c) => [tabPath(c.tabId, 'order'), c.order]);
+    const [first, value, ...more] = fields as [FieldPath, unknown, ...unknown[]];
+    if (first) batch.update(sheetDoc(db, characterId, sheet), first, value, ...more);
+  }
   return batch.commit();
 }
 

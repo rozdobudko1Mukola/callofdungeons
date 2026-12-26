@@ -7,7 +7,7 @@ import { parsePrivateSheet, parsePublicSheet } from './parse';
 import { readTabs } from './readSheet';
 import { readBackup } from './restore';
 import { newPublicSheet } from './sheet';
-import { canAddTab, newTabId, nextTabOrder, normalizeTabTitle, tabAfter, tabRemoval } from './tabs';
+import { canAddTab, movableTabs, moveTab, newTabId, nextTabOrder, normalizeTabTitle, tabAfter, tabRemoval } from './tabs';
 import type { Block, PrivateSheet, PublicSheet } from './types';
 
 const text = (title: string, order = 0): Block => ({ type: 'text', title, order, mode: 'static', locked: false, data: { text: '' } });
@@ -115,5 +115,45 @@ describe('leftovers of a deleted tab (risk 30)', () => {
     const hidden = priv({ t1: { title: 'Інвентар', order: 3, blocks: { b2: text('Скарб', 1) } } });
     const check = readBackup(JSON.stringify(makeBackup(who, pub, hidden)));
     expect(check).toMatchObject({ ok: true, plan: { publicSheet: pub, privateSheet: hidden } });
+  });
+
+  /** The sheet after `moveTab`, as the batch writes it. */
+  const moved = (pub: PublicSheet, id: string, index: number) => {
+    const next = structuredClone(pub);
+    const changes = moveTab(sheetTabs(pub, null), id, index);
+    for (const c of changes) next.tabs[c.tabId]!.order = c.order;
+    return { next, changes, ids: sheetTabs(next, null).map((t) => t.id) };
+  };
+
+  it('MT-01, MT-03 / a new sheet / «Нотатки» to the left twice, past the edge / first after «Основна»; only changed tabs are written', () => {
+    const pub = newPublicSheet();
+    const one = moved(pub, 'notes', 1);
+    expect(one.changes).toEqual([{ tabId: 'notes', order: 2 }, { tabId: 'spells', order: 3 }]);
+    const two = moved(one.next, 'notes', 0);
+    expect(two.ids).toEqual(['combat', 'notes', 'skills', 'spells']);
+    expect(two.next.tabs.combat!.order).toBe(0);
+    expect(moveTab(sheetTabs(two.next, null), 'notes', -1)).toEqual([]);
+    expect(moveTab(sheetTabs(pub, null), 'notes', 9)).toEqual([]);
+    expect(moveTab(sheetTabs(pub, null), 'combat', 1)).toEqual([]);
+    expect(moveTab(sheetTabs(pub, null), 'gone', 1)).toEqual([]);
+    expect(movableTabs(sheetTabs(pub, null)).map((t) => t.id)).toEqual(['skills', 'spells', 'notes']);
+  });
+
+  it('MT-13 / tabs with the same order, also as «Основна» / one step / swapped at once, all orders differ, «Основна» lowest', () => {
+    for (const order of [0, 1]) {
+      const pub = newPublicSheet();
+      for (const id of ['skills', 'spells', 'notes']) pub.tabs[id]!.order = order;
+      const before = sheetTabs(pub, null).map((t) => t.id).filter((id) => id !== 'combat');
+      const { next, ids } = moved(pub, before[0]!, 1);
+      expect(ids).toEqual(['combat', before[1], before[0], before[2]]);
+      expect(new Set(Object.values(next.tabs).map((t) => t.order)).size).toBe(4);
+      expect(next.tabs.combat!.order).toBe(0);
+    }
+  });
+
+  it('MT-16 / a changed order / copy and restore / the same order', () => {
+    const { next, ids } = moved(newPublicSheet(), 'notes', 0);
+    const check = readBackup(JSON.stringify(makeBackup(who, next, null)));
+    expect(check.ok && sheetTabs(check.plan.publicSheet, null).map((t) => t.id)).toEqual(ids);
   });
 });

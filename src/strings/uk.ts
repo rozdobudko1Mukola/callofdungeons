@@ -1082,6 +1082,10 @@ export const uk = {
     errTabName: 'Введіть назву вкладки',
     tabsLimit: 'Не більше 10 вкладок',
     tabRename: 'Перейменувати',
+    tabLeft: 'Лівіше',
+    tabRight: 'Правіше',
+    /** Screen readers: a tab moved from ⋯ or dragged (0.10.7). */
+    tabPlace: (tab: string, n: number, count: number) => `${tab}: місце ${n} з ${count}`,
     tabDelete: 'Видалити',
     deleteTabTitle: (tab: string) => `Видалити вкладку «${tab}»?`,
     deleteTabBlocks: (n: number) => `Разом із нею видалиться вся інформація з вкладки: блоків — ${n}. Повернути її не можна.`,

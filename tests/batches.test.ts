@@ -46,6 +46,7 @@ import {
   deleteSpell,
   deleteTab,
   deleteWeapon,
+  orderTabs,
   renameTab,
   moveBlock,
   orderWeapons,
@@ -57,7 +58,7 @@ import { newPublicSheet, newProficiencyBlock, newSpeedBlock } from '../src/domai
 import { parseCharacterCode, parsePrivateSheet, parsePublicSheet } from '../src/domain/parse';
 import { makeBackup } from '../src/domain/backup';
 import { BACKUP_MAX_BYTES, readBackup } from '../src/domain/restore';
-import { newTabId, tabRemoval } from '../src/domain/tabs';
+import { moveTab, newTabId, tabRemoval } from '../src/domain/tabs';
 import { EXAMPLE_SPELLS } from '../src/domain/exampleSpells';
 import { spellsOf } from '../src/domain/spells';
 import { longestSpell, spell } from '../src/test/spells';
@@ -1246,6 +1247,68 @@ describe('own tabs (0.7, decision 236)', () => {
       await assertFails(getDoc(doc(as(uid), `characters/${c.id}/sheet/private`)));
     }
     expect((await sheets(c.id)).pub.tabs.notes!.title).toBe('Нотатки');
+  });
+
+  /** What the screen writes for `tabId` at `index`. */
+  const orderOf = async (id: string, tabId: string, index: number) => {
+    const { pub, priv } = await sheets(id);
+    return moveTab(sheetTabs(pub, priv), tabId, index).map((c) => ({
+      ...c,
+      sheets: [...(c.tabId in pub.tabs ? (['public'] as const) : []), ...(priv && c.tabId in priv.tabs ? (['private'] as const) : [])],
+    }));
+  };
+  const shown = async (id: string) => {
+    const { pub, priv } = await sheets(id);
+    return sheetTabs(pub, priv).map((t) => t.id);
+  };
+
+  it('B-TAB-06 (MT-08, MT-09) / «Нотатки» in both documents / to the first place; one part refused / the same order in both, blocks unchanged; refused: nothing changed', async () => {
+    const c = await withNotes();
+    const before = [await read(`characters/${c.id}/sheet/public`), await read(`characters/${c.id}/sheet/private`)];
+    const changes = await orderOf(c.id, 'notes', 0);
+    await admin((db) => deleteDoc(doc(db, `characters/${c.id}/sheet/private`)));
+    await expect(orderTabs(as('bob'), c.id, changes)).rejects.toThrow();
+    expect(await read(`characters/${c.id}/sheet/public`)).toEqual(before[0]);
+    await admin((db) => setDoc(doc(db, `characters/${c.id}/sheet/private`), before[1]!));
+
+    await orderTabs(as('bob'), c.id, changes);
+    expect(await shown(c.id)).toEqual(['combat', 'notes', 'skills', 'spells']);
+    const { pub, priv } = await sheets(c.id);
+    expect(priv!.tabs.notes!.order).toBe(pub.tabs.notes!.order);
+    expect(pub.tabs.combat!.order).toBe(0);
+    expect((await read(`characters/${c.id}/sheet/public`))!.tabs.notes.blocks).toEqual(before[0]!.tabs.notes.blocks);
+    // The private sheet has no tab but «Нотатки»: nothing else is created there.
+    expect(Object.keys((await read(`characters/${c.id}/sheet/private`))!.tabs)).toEqual(['notes']);
+  });
+
+  it('B-TAB-07 (MT-11, MT-12) / two devices planned different moves; one tab deleted meanwhile / both arrive / no tab lost, the deleted one stays away', async () => {
+    const c = await withNotes();
+    const db = as('bob');
+    const a = await orderOf(c.id, 'notes', 0);
+    const b = await orderOf(c.id, 'skills', 2);
+    await orderTabs(db, c.id, a);
+    await orderTabs(db, c.id, b);
+    expect((await shown(c.id)).toSorted()).toEqual(['combat', 'notes', 'skills', 'spells']);
+    expect((await shown(c.id))[0]).toBe('combat');
+
+    const late = await orderOf(c.id, 'notes', 0).then(async (x) => (x.length > 0 ? x : orderOf(c.id, 'notes', 2)));
+    expect(late.map((x) => x.tabId)).toContain('notes');
+    await deleteTab(db, c.id, await removalOf(c.id, 'notes'), ['public', 'private']);
+    await orderTabs(db, c.id, late);
+    expect((await read(`characters/${c.id}/sheet/public`))!.tabs.notes).toEqual({ order: expect.any(Number) });
+    expect((await shown(c.id)).toSorted()).toEqual(['combat', 'skills', 'spells']);
+  });
+
+  it('B-TAB-08 (MT-15) / master of the campaign, a stranger / move a tab / denied', async () => {
+    const c = await withNotes();
+    const k = await newCampaign();
+    await addCharacter(as('alice'), { campaignId: k.id, code: await codeOf(c.code) });
+    const before = await shown(c.id);
+    for (const uid of ['alice', 'carol']) {
+      await assertFails(orderTabs(as(uid), c.id, [{ tabId: 'notes', order: 1, sheets: ['public'] }]));
+      await assertFails(orderTabs(as(uid), c.id, [{ tabId: 'notes', order: 1, sheets: ['private'] }]));
+    }
+    expect(await shown(c.id)).toEqual(before);
   });
 });
 

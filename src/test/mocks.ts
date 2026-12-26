@@ -100,6 +100,7 @@ export const actions = {
   addBlock: vi.fn(),
   createTab: vi.fn(),
   renameTab: vi.fn(),
+  orderTabs: vi.fn(),
   deleteTab: vi.fn(),
   addSpells: vi.fn(),
   changeSpell: vi.fn(),
@@ -154,7 +155,7 @@ export function resetMocks() {
   data.ownCreatures = {};
   privateSheetReads.length = 0;
   for (const fn of Object.values(actions)) fn.mockReset();
-  for (const key of ['sayOnline', 'changeHp', 'changeSystemValue', 'changeProficiency', 'changeSpeed', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'createTab', 'renameTab', 'deleteTab', 'addSpells', 'changeSpell', 'deleteSpell', 'addWeapon', 'changeWeapon', 'orderWeapons', 'deleteWeapon', 'deleteCharacter', 'updateCharacterMeta', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'unlinkFromDeletedCampaign', 'addCharacter', 'changeDisplayName', 'startCombat', 'updateCombat', 'endCombat', 'applyState', 'removeAppliedState', 'updateConditionList', 'updateCardOrder', 'deleteCreature', 'shareCreature', 'deleteOwnCreature', 'createNote', 'updateNote', 'pinNote', 'deleteNote', 'restoreNote'] as const) {
+  for (const key of ['sayOnline', 'changeHp', 'changeSystemValue', 'changeProficiency', 'changeSpeed', 'changeDeathSaves', 'changeConditions', 'changeBlockData', 'changeBlockProps', 'deleteBlock', 'restoreBlock', 'moveBlock', 'placeBlocks', 'addBlock', 'createTab', 'renameTab', 'orderTabs', 'deleteTab', 'addSpells', 'changeSpell', 'deleteSpell', 'addWeapon', 'changeWeapon', 'orderWeapons', 'deleteWeapon', 'deleteCharacter', 'updateCharacterMeta', 'updateCampaign', 'deleteCampaign', 'removePlayer', 'unlinkFromDeletedCampaign', 'addCharacter', 'changeDisplayName', 'startCombat', 'updateCombat', 'endCombat', 'applyState', 'removeAppliedState', 'updateConditionList', 'updateCardOrder', 'deleteCreature', 'shareCreature', 'deleteOwnCreature', 'createNote', 'updateNote', 'pinNote', 'deleteNote', 'restoreNote'] as const) {
     actions[key].mockResolvedValue(undefined);
   }
   actions.saveCreature.mockImplementation((_uid, _input, edited) => ({ id: edited?.id ?? 'new1', committed: Promise.resolve() }));

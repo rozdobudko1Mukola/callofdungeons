@@ -56,3 +56,32 @@ export function tabAfter(shown: readonly TabView[], tabId: string): string | und
   const i = shown.findIndex((t) => t.id === tabId);
   return (shown[i - 1] ?? shown[i + 1])?.id;
 }
+
+/** A tab with a new place: what one move writes. */
+export type TabOrder = { tabId: string; order: number };
+
+/** The tabs that can change places: all but «Основна», which is always the first (300). */
+export function movableTabs(tabs: readonly TabView[]): TabView[] {
+  const main = mainTab(tabs);
+  return tabs.filter((t) => t !== main);
+}
+
+/**
+ * New `order` of the tabs whose place changes when `tabId` goes to `index`
+ * among the movable ones (300); empty: nothing to write. The tabs share the
+ * orders they have now, made different and above «Основна», so equal ones
+ * (two devices offline) are parted by the same write.
+ */
+export function moveTab(tabs: readonly TabView[], tabId: string, index: number): TabOrder[] {
+  const list = movableTabs(tabs);
+  const from = list.findIndex((t) => t.id === tabId);
+  const to = Math.max(0, Math.min(index, list.length - 1));
+  if (from < 0 || from === to) return [];
+  const next = [...list];
+  next.splice(to, 0, ...next.splice(from, 1));
+  let last = mainTab(tabs)!.order;
+  return next.flatMap((t, i) => {
+    last = Math.max(list[i]!.order, last + 1);
+    return t.order === last ? [] : [{ tabId: t.id, order: last }];
+  });
+}
