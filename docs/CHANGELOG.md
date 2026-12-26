@@ -58,3 +58,5 @@
 | 26.12.2026 | **Рішення 298 (0.10.6).** Лендінг: у «А як він виглядає?» бестіарій з пошуком і фільтром замість одного гобліна | `spec/landing.md`, `spec/analytics.md`, `DECISIONS.md` |
 | 26.12.2026 | **Рішення 299 (0.10.6).** Лендінг: нова частина «Як звали того корчмаря?» з нотатками майстра | `spec/landing.md`, `spec/analytics.md`, `DECISIONS.md` |
 | 26.12.2026 | **0.10.6 випущено** (рішення 297–299) | `releases/0.10.6.md`, `tasks/done/0.10.6-landing-demos.md`, `ROADMAP.md`, `CLAUDE.md` |
+| 26.12.2026 | **Рішення 300 (0.10.7).** Вкладки листа можна пересувати в «Збірці»: «Лівіше» / «Правіше» в меню ⋯ на всіх пристроях, перетягування на планшеті й десктопі; «Основна» завжди перша | `spec/tabs.md`, `design/layout.md`, `design/components-sheet.md`, `data/sheet-data.md`, `data/scenarios.md`, `DECISIONS.md`, `ROADMAP.md`, `CLAUDE.md`, `tasks/0.10.7-move-tabs.md` |
+| 26.12.2026 | **Рішення 301.** Зміна назви рядка натиском на назву в «Ресурсі ±» і «Списку» — у беклозі, без версії | `ROADMAP.md`, `OPEN_QUESTIONS.md`, `DECISIONS.md` |

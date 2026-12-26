@@ -4,7 +4,7 @@ Mobile-first PWA for tabletop RPG players and masters («майстер»), D&D 
 
 ## Rules of the game
 
-- **Version:** 0.10.6 is released. Next: the group plays, then 1.0, no tasks yet. Every version changes `appVersion` in `src/data/config.ts`. Nothing from other versions without the owner's decision.
+- **Version:** 0.10.6 is released. Current: 0.10.7, `docs/tasks/0.10.7-move-tabs.md`. Next: the group plays, then 1.0. Every version changes `appVersion` in `src/data/config.ts`. Nothing from other versions without the owner's decision.
 - Principle «живе спілкування за столом»: no request/approval buttons where people can agree by voice.
 - The owner has **only a phone**: run every check yourself or in GitHub Actions.
 - Before coding compare the task with `docs/spec/` and `code-rules.md`; name any conflict and ask (`docs/spec/` wins). A product decision not in the docs → ask **one question with options**.
@@ -36,7 +36,7 @@ Start from the task file (`docs/tasks/<version>-<topic>.md`), then:
 | weapons (0.8) | `docs/spec/weapons.md` |
 | player's bestiary, showing creatures | `docs/spec/player-bestiary.md`, `docs/spec/bestiary.md` |
 | landing, ready-made characters, how-to | `docs/spec/landing.md`, `data/ready-characters.json` |
-| own tabs; spells (0.7) | `docs/spec/tabs.md`; `docs/spec/spells.md`, `data/example-spells.json` |
+| own tabs; spells (0.7) | `docs/spec/tabs.md`, dragging `design/layout.md`; `docs/spec/spells.md`, `data/example-spells.json` |
 | anonymous statistics, any new event | `docs/spec/analytics.md` |
 | stack, offline, hosting, process | `docs/spec/tech.md` |
 | screens and transitions | `docs/spec/navigation.md` |
