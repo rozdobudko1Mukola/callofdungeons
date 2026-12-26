@@ -182,6 +182,48 @@
   margin-left: calc(-1 * var(--space-3));
 }
 
+/* While a tab is dragged ⋯ is out of sight and keeps its room, so nothing jumps under the finger. */
+.tabMenuHidden {
+  visibility: hidden;
+}
+
+/* Dragging tabs (0.10.7, design/layout.md «Перетягування вкладок»): no box of its own. */
+.tabDrag {
+  display: contents;
+}
+
+/* A long press lifts the tab, it does not select its title. */
+.tabMovable {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The place of the lifted tab: a dashed frame. */
+.tab.tabPlaceholder {
+  color: transparent;
+  border-bottom-color: transparent;
+  border-radius: var(--radius-md);
+  outline: 2px dashed var(--line-strong);
+  outline-offset: -2px;
+}
+
+.tabLifted {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 var(--space-3);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: var(--text-button);
+}
+
+.tabLifted > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* «+» stays on the right, the row scrolls beside it (0.7). */
 .tabAdd {
   flex: none;

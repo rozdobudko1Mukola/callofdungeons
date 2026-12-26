@@ -20,6 +20,8 @@ type Props = {
   below?: boolean;
   /** Plain lines on the phone too: a menu of actions only, without fields. */
   plain?: boolean;
+  /** Changes when an action moves the button: the menu goes after it (tabs, 0.10.7). */
+  follow?: number;
 };
 
 /**
@@ -28,7 +30,7 @@ type Props = {
  * to a field (240). A field inside saves before the menu closes. The caller
  * returns the focus to the row.
  */
-export function RowMenu({ title, anchor, onClose, children, below, plain }: Props) {
+export function RowMenu({ title, anchor, onClose, children, below, plain, follow }: Props) {
   const phone = useLayout() === 'phone';
   const close = () => {
     // A field saves on leaving it; removed from the page it would not.
@@ -43,20 +45,21 @@ export function RowMenu({ title, anchor, onClose, children, below, plain }: Prop
     );
   }
   return (
-    <Popover title={title} anchor={anchor} onClose={close} below={below}>
+    <Popover title={title} anchor={anchor} onClose={close} below={below} follow={follow}>
       {children}
     </Popover>
   );
 }
 
-function Popover({ title, anchor, onClose, children, below }: Props) {
+function Popover({ title, anchor, onClose, children, below, follow }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const close = useRef(onClose);
   close.current = onClose;
 
   // To the right of the button; no room there: to its left. Always inside the window.
-  // It stays put while «Вище» / «Нижче» move the row, so the button stays under the finger.
+  // It stays put while «Вище» / «Нижче» move the row, so the button stays under the finger,
+  // unless the caller asks it to `follow`.
   useLayoutEffect(() => {
     const put = () => {
       const button = anchor();
@@ -73,11 +76,12 @@ function Popover({ title, anchor, onClose, children, below }: Props) {
       });
     };
     put();
-    panel.current?.focus({ preventScroll: true });
     window.addEventListener('resize', put);
     return () => window.removeEventListener('resize', put);
-    // oxlint-disable-next-line react/exhaustive-deps -- Placed once per opening and when the window changes.
-  }, []);
+    // oxlint-disable-next-line react/exhaustive-deps -- Placed once per opening, when the button moves and when the window changes.
+  }, [follow]);
+
+  useLayoutEffect(() => panel.current?.focus({ preventScroll: true }), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current();

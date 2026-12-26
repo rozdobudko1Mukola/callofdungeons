@@ -65,6 +65,9 @@ async function drag(page: Page, from: Locator, to: Locator, where: 'above' | 'be
   if (release) await page.mouse.up();
 }
 
+/** Announcements of the blocks' drag area; the row of tabs inside it has its own (0.10.7). */
+const announced = (page: Page) => page.locator('[id^="DndLiveRegion"]').last();
+
 const x = async (l: Locator) => (await l.boundingBox())!.x;
 
 test('DL-03, DL-16 (рішення 86–92): new blocks to the shorter column; a drag to the other column writes every column in one batch', async ({
@@ -140,7 +143,7 @@ test('DL-09, DL-12, TB-20 (рішення 90, 245): drag between «Бій» and 
   // App hidden mid-drag (call, switch): the card returns, nothing written.
   const before = await readDoc(request, `characters/${id}/sheet/public`);
   await drag(page, grip(page, 'Характеристики'), page.getByRole('tabpanel'), 'above', false);
-  await expect(page.locator('[id^="DndLiveRegion"]')).not.toBeEmpty(); // lifted indeed
+  await expect(announced(page)).not.toBeEmpty(); // lifted indeed
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
   await page.mouse.up();
   await expect(left.getByRole('region', { name: 'Характеристики' })).toBeVisible();
@@ -172,7 +175,7 @@ test('DL-15 (design/layout.md «Доступність»): keyboard: Space lifts
   await addText(page, 'Навички', 'А');
   await addText(page, 'Навички', 'Б');
   // Left: Навички, Б; right: А. Б → right column, under А.
-  const live = page.locator('[id^="DndLiveRegion"]');
+  const live = announced(page);
   await grip(page, 'Б').focus();
   await page.keyboard.press('Space');
   await expect(live).toHaveText('Піднято «Б»');

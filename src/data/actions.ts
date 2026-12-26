@@ -32,6 +32,7 @@ import {
   moveBlock,
   orderWeapons,
   placeBlocks,
+  orderTabs,
   renameTab,
   restoreBlock,
 } from './batches/sheet';
@@ -73,6 +74,7 @@ export const actions = {
   addBlock: bind(addBlock),
   createTab: bind(createTab),
   renameTab: bind(renameTab),
+  orderTabs: bind(orderTabs),
   deleteTab: bind(deleteTab),
   addSpells: bind(addSpells),
   changeSpell: bind(changeSpell),

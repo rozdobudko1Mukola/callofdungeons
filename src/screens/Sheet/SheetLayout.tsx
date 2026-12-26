@@ -12,6 +12,7 @@ import { DeathSaves } from './DeathSaves';
 import { flipKey } from '../../app/useFlip';
 import { DropColumn, SortableUnit, useDragLayout, type ContainerId } from './SheetDrag';
 import { useSheet } from './sheetContext';
+import { TabButton, TabDrag, type TabDragging } from './TabDrag';
 import styles from './SheetScreen.module.css';
 import { UnitView } from './UnitView';
 
@@ -46,16 +47,28 @@ export type TabBuild = {
   onAdd: () => void;
 };
 
-type TabListProps = { tabs: TabView[]; selected?: TabView; onSelect: (id: string) => void; build?: TabBuild };
+type TabListProps = { tabs: TabView[]; selected?: TabView; onSelect: (id: string) => void; build?: TabBuild; drag?: TabDragging };
 
 /** Tabs of the sheet: all of them on a phone, all but «Бій» on a tablet. */
-export function TabList({ tabs, selected, onSelect, build }: TabListProps) {
+export function TabList({ drag, ...row }: TabListProps) {
+  if (!drag) return <TabRow {...row} />;
+  return (
+    <TabDrag {...drag} tabs={row.tabs}>
+      {(tabs, dragging) => <TabRow {...row} tabs={tabs} dragging={dragging} />}
+    </TabDrag>
+  );
+}
+
+function TabRow({ tabs, selected, onSelect, build, dragging }: Omit<TabListProps, 'drag'> & { dragging?: boolean }) {
   const row = useRef<HTMLDivElement>(null);
   const hintId = useId();
   const full = !!build && !canAddTab(build.all);
   const menuId = build && selected && selected.id !== mainTab(build.all)?.id ? selected.id : undefined;
 
-  // The open tab with its ⋯ is always in sight: opened after «+», a deletion or a tap at the edge.
+  // Moved from its own menu (300); a drag leaves the row where the finger has scrolled it.
+  const place = build?.menuOpen ? tabs.findIndex((x) => x.id === menuId) : -1;
+
+  // The open tab with its ⋯ is always in sight: opened after «+», a deletion, «Лівіше» or a tap at the edge.
   useLayoutEffect(() => {
     const list = row.current;
     const open = list?.querySelector('[aria-selected="true"]');
@@ -65,7 +78,7 @@ export function TabList({ tabs, selected, onSelect, build }: TabListProps) {
     const to = (menuId ? list.querySelector('[data-tab-menu]')! : open).getBoundingClientRect().right - box.right;
     if (from < 0) list.scrollLeft += from;
     else if (to > 0) list.scrollLeft += Math.min(to, from);
-  }, [selected?.id, selected?.title, menuId]);
+  }, [selected?.id, selected?.title, menuId, place]);
 
   return (
     <nav className={styles.tabs} aria-label={t.tabsLabel}>
@@ -75,10 +88,9 @@ export function TabList({ tabs, selected, onSelect, build }: TabListProps) {
               keyboard; `order` puts it next to the open tab for the eye. */}
           <div role="tablist" className={styles.tabGroup}>
             {tabs.map((x, i) => (
-              <button
+              <TabButton
                 key={x.id}
-                type="button"
-                role="tab"
+                tabId={x.id}
                 id={`tab-${x.id}`}
                 aria-selected={x.id === selected?.id}
                 aria-controls="sheet-tabpanel"
@@ -87,11 +99,11 @@ export function TabList({ tabs, selected, onSelect, build }: TabListProps) {
                 onClick={() => onSelect(x.id)}
               >
                 {x.title}
-              </button>
+              </TabButton>
             ))}
           </div>
           {build && selected && menuId && (
-            <span className={styles.tabMenu} style={{ order: tabs.findIndex((x) => x.id === menuId) }} data-tab-menu="">
+            <span className={`${styles.tabMenu} ${dragging ? styles.tabMenuHidden : ''}`} style={{ order: tabs.findIndex((x) => x.id === menuId) }} data-tab-menu="">
               <RowMenuButton name={selected.title} open={build.menuOpen} onOpen={() => build.onMenu(menuId)} />
             </span>
           )}

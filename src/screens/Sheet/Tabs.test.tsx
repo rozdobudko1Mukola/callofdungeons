@@ -4,7 +4,7 @@ import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { sheetBefore08 } from '../../test/sheets';
-import type { TabRemoval } from '../../domain/tabs';
+import type { TabOrder, TabRemoval } from '../../domain/tabs';
 import type { Block, PrivateSheet, PublicSheet } from '../../domain/types';
 import { actions, data, push, ready } from '../../test/mocks';
 import { renderApp, setViewport, signedIn } from '../../test/session';
@@ -49,6 +49,11 @@ function writesLand() {
   vi.mocked(actions.renameTab).mockImplementation(async (_c, id: string, title: string) =>
     change((pub, priv) => {
       for (const s of [pub, priv]) if (s?.tabs[id]) s.tabs[id]!.title = title;
+    }),
+  );
+  vi.mocked(actions.orderTabs).mockImplementation(async (_c, changes: readonly TabOrder[]) =>
+    change((pub, priv) => {
+      for (const s of [pub, priv]) for (const c of changes) if (s?.tabs[c.tabId]) s.tabs[c.tabId]!.order = c.order;
     }),
   );
   vi.mocked(actions.deleteTab).mockImplementation(async (_c, r: TabRemoval) =>
@@ -300,5 +305,58 @@ describe('own tabs in «Збірка»', () => {
     expect(screen.getByRole('dialog', { name: 'Навички' })).toHaveFocus();
     await userEvent.keyboard('{Escape}');
     expect(button('Дії: Навички')).toHaveFocus();
+  });
+
+  it('MT-01, MT-02, MT-18 / phone, «Нотатки» last / ⋯, «Лівіше» twice / first; the menu stays with the place read aloud; the focus on «Правіше» at the edge', async () => {
+    open();
+    await openTab('Нотатки');
+    await click('Дії: Нотатки');
+    expect(button('Правіше')).toBeDisabled();
+    expect(screen.getByText('Місце 3 з 3')).toBeInTheDocument();
+    await click('Лівіше');
+    expect(screen.getByText('Нотатки: місце 2 з 3')).toBeInTheDocument();
+    await click('Лівіше');
+    expect(tabs()).toEqual(['Основна', 'Нотатки', 'Навички', 'Закляття']);
+    expect(selected()).toBe('Нотатки');
+    expect(screen.getByRole('dialog', { name: 'Нотатки' })).toBeInTheDocument();
+    expect(screen.getByText('Місце 1 з 3')).toBeInTheDocument();
+    expect(button('Лівіше')).toBeDisabled();
+    expect(button('Правіше')).toHaveFocus();
+    expect(actions.orderTabs).toHaveBeenCalledTimes(2);
+    await click('Гра');
+    expect(tabs()).toEqual(['Основна', 'Нотатки', 'Навички', 'Закляття']);
+  });
+
+  it('MT-03 / «Навички», the first after «Основна» / ⋯ / «Лівіше» is off, place 1', async () => {
+    open();
+    await openTab('Навички');
+    await click('Дії: Навички');
+    expect(button('Лівіше')).toBeDisabled();
+    expect(button('Правіше')).toBeEnabled();
+    expect(screen.getByText('Місце 1 з 3')).toBeInTheDocument();
+  });
+
+  it('MT-08 / «Навички» in both documents / desktop, «Правіше» / one write, each tab with the documents that have it', async () => {
+    const priv: PrivateSheet = { schemaVersion: 1, tabs: { skills: { title: 'Навички', order: 1, blocks: { p: text('Таємне', 5) } } } };
+    open(sheet(), { priv, width: 1280 });
+    await click('Дії: Навички');
+    await click('Правіше');
+    expect(actions.orderTabs).toHaveBeenCalledTimes(1);
+    expect(actions.orderTabs).toHaveBeenCalledWith('c1', [
+      { tabId: 'spells', order: 1, sheets: ['public'] },
+      { tabId: 'skills', order: 2, sheets: ['public', 'private'] },
+    ]);
+    expect(tabs()).toEqual(['Закляття', 'Навички', 'Нотатки']);
+  });
+
+  it('MT-17 / the hidden part is not on the device yet / ⋯ / both moves are off with the reason', async () => {
+    open();
+    data.privateSheets.c1 = { status: 'loading' };
+    act(() => push());
+    await openTab('Закляття');
+    await click('Дії: Закляття');
+    expect(button('Лівіше')).toBeDisabled();
+    expect(button('Правіше')).toBeDisabled();
+    expect(screen.getByText('Лист ще завантажується з пристрою')).toBeInTheDocument();
   });
 });

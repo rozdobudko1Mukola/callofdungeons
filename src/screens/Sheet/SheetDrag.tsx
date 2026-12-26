@@ -31,6 +31,7 @@ import {
 import type { Column, SystemBlocks } from '../../domain/types';
 import { uk } from '../../strings/uk';
 import { DragHandleContext } from './dragHandle';
+import { useDragMotion } from './dragMotion';
 import styles from './SheetScreen.module.css';
 import { unitTitle, UnitView } from './UnitView';
 
@@ -74,26 +75,6 @@ function pointerY(event: Event | null, deltaY: number): number | null {
   return 'clientY' in event ? (event as MouseEvent).clientY + deltaY : null;
 }
 
-/** Tokens of motion (design/tokens.md) read from CSS; the numbers are the same tokens for tests without styles. */
-function token(name: string, fallback: number): number {
-  if (typeof document === 'undefined') return fallback;
-  const n = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
-  return Number.isFinite(n) ? n : fallback;
-}
-
-const REDUCED_QUERY = '(prefers-reduced-motion: reduce)';
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(REDUCED_QUERY).matches);
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const list = window.matchMedia(REDUCED_QUERY);
-    const on = () => setReduced(list.matches);
-    list.addEventListener('change', on);
-    return () => list.removeEventListener('change', on);
-  }, []);
-  return reduced;
-}
-
 type Layout = {
   /** Units shown in each container: during a drag the live places, else the sheet. */
   columns: Columns;
@@ -124,9 +105,7 @@ type Props = {
 };
 
 export function SheetDrag({ enabled, layout, combat, right, system, onDrop, children }: Props) {
-  const reduced = useReducedMotion();
-  const motionMs = reduced ? 0 : token('--motion-move', 200);
-  const holdMs = token('--drag-hold', 250);
+  const { reduced, motionMs, holdMs } = useDragMotion();
 
   const { base, units } = useMemo(() => {
     const base: Columns = {};
