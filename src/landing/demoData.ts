@@ -3,11 +3,12 @@
 // the fight, which is in the middle. No Firebase, no reads and no writes.
 
 import { EXAMPLE_CREATURES } from '../domain/exampleCreatures';
+import type { Creature } from '../domain/bestiary';
 import type { HeroId } from '../domain/heroes';
 import type { SlotsData } from '../domain/blocks';
 import type { Note } from '../domain/notes';
 import { READY_CHARACTERS, type ReadyCharacter } from '../domain/readyCharacters';
-import { spellsOf } from '../domain/spells';
+import { spellsOf, type Spell } from '../domain/spells';
 import type { Block } from '../domain/types';
 import { weaponsOf } from '../domain/weapons';
 import { uk } from '../strings/uk';
@@ -149,7 +150,7 @@ export const SLOTS: { title: string; data: SlotsData } = {
     Object.entries(aeliriaSlots.data as SlotsData).map(([level, { total }]) => [level, { total, used: level === '1' ? 0 : 1 }]),
   ),
 };
-export const SLOT_SPELLS = spells('aeliria', ['Вогняна куля', 'Туманний крок', 'Щит']);
+export const DEMO_SPELLS: Spell[] = pick(spellsOf(blockOf('aeliria', 'spells').data), ['Вогняний заряд', 'Щит', 'Туманний крок', 'Вогняна куля']);
 
 // ---------- «Як звали того корчмаря?» ----------
 
@@ -208,13 +209,16 @@ const named = (text: string): { name: string; text: string } => {
   return { name: line.slice(0, dot), text: line.slice(dot + 1) };
 };
 
-export const GOBLIN = {
-  name: goblin.name,
-  about: uk.landing.creature.about(goblin.size, goblin.type, goblin.ac ?? 0, goblinHp, goblin.speed),
+const cardOf = (c: Creature) => ({
+  name: c.name,
+  about: uk.landing.creature.about(c.size, c.type, c.ac ?? 0, c.hpMax ?? 0, c.speed),
   // «14 (+2)» → «+2», as the sheet shows abilities; «+0» → «0».
-  abilities: goblin.abilities.map((a, i) => ({
+  abilities: c.abilities.map((a, i) => ({
     name: DEMO_HEROES[0]!.abilities[i]!.name,
     value: (/\((.+)\)/.exec(a)?.[1] ?? a).replace('+0', '0'),
   })),
-  lines: [named(goblin.actions), named(goblin.traits)],
-};
+  // The first action and the first trait; some have no traits.
+  lines: [c.actions, c.traits].filter(Boolean).map(named),
+});
+
+export const CREATURE_CARDS: Record<string, ReturnType<typeof cardOf>> = Object.fromEntries(EXAMPLE_CREATURES.map((c) => [c.id, cardOf(c)]));

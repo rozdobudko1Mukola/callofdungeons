@@ -4,17 +4,17 @@ import { HERO_ICONS } from '../components/heroIcons';
 import { HowTo } from '../components/HowTo/HowTo';
 import { track, type LandingPart } from '../data/analytics';
 import { changeSlotUsed, hpLevel, slotLevels } from '../domain/blocks';
-import { EXAMPLES_CHANGES, EXAMPLES_SOURCE } from '../domain/exampleCreatures';
+import { challengeOf, challenges, findCreatures, kindOf, NO_FILTER } from '../domain/bestiary';
+import { EXAMPLE_CREATURES, EXAMPLES_CHANGES, EXAMPLES_SOURCE } from '../domain/exampleCreatures';
 import { HERO_PARAM } from '../domain/heroes';
 import { uk } from '../strings/uk';
 import {
   DEMO_HEROES,
   FIGHT,
-  GOBLIN,
+  CREATURE_CARDS,
   SHEET_BLOCKS,
   SHEET_ROWS,
   SLOTS,
-  SLOT_SPELLS,
   SUPPLIES,
   nextTurn,
   type DemoRow,
@@ -23,6 +23,7 @@ import {
 } from './demoData';
 import { Brick, Gate, LogoMark, Torch } from './LandingArt';
 import { NotesDemo } from './NotesDemo';
+import { SpellsDemo } from './SpellsDemo';
 import styles from './Landing.module.css';
 
 const t = uk.landing;
@@ -84,7 +85,7 @@ export function Landing() {
         <Blocks />
         <Slots />
         <Combat />
-        <GoblinCard />
+        <Bestiary />
         <Floor part="Нотатки" demo title={t.notes.title} text={t.notes.text}>
           <NotesDemo />
         </Floor>
@@ -348,9 +349,9 @@ function Blocks() {
   );
 }
 
-/** The block «Комірки» as in «Гра»: diamonds and a counter; the spells beside it are only text, as in the sheet (237). */
+/** The block «Комірки» as in «Гра»: diamonds and a counter. «Закляття» beside it is another block, not linked with it, as in the sheet (237). */
 function Slots() {
-  const s = t.slots;
+  const s = t.magic;
   const [data, setData] = useState(SLOTS.data);
   const [said, setSaid] = useState<string>(s.start);
 
@@ -362,7 +363,7 @@ function Slots() {
   };
 
   return (
-    <Floor part="Комірки" demo title={s.title} text={s.text}>
+    <Floor part="Закляття" demo title={s.title} text={s.text}>
       <div className={styles.two}>
         <section className={styles.block} aria-label={SLOTS.title}>
           <h3 className={styles.blockTitle}>{SLOTS.title}</h3>
@@ -390,12 +391,7 @@ function Slots() {
             {said}
           </p>
         </section>
-        <section className={`${styles.block} ${styles.static}`} aria-label={s.spells}>
-          <h3 className={styles.blockTitle}>{s.spells}</h3>
-          <div className={styles.ruled}>
-            <Rows rows={SLOT_SPELLS} />
-          </div>
-        </section>
+        <SpellsDemo />
       </div>
     </Floor>
   );
@@ -464,52 +460,111 @@ function Combat() {
   );
 }
 
-function GoblinCard() {
+/** The bestiary with the ten examples: search and «Небезпечність», a card, «Показати гравцям» (spec/bestiary.md, spec/player-bestiary.md). */
+function Bestiary() {
   const c = t.creature;
-  const [shown, setShown] = useState(false);
-  const lines = GOBLIN.lines.map((l) => (
-    <p key={l.name}>
-      <b>{l.name}</b> {l.text}
-    </p>
-  ));
+  const [query, setQuery] = useState('');
+  const [levels, setLevels] = useState<string[]>(['1/4']);
+  const [id, setId] = useState('srd-goblin');
+  /** What the players see, the last shown first. */
+  const [shown, setShown] = useState<string[]>([]);
+  const found = findCreatures(EXAMPLE_CREATURES, { ...NO_FILTER, query, challenges: levels });
+  const card = CREATURE_CARDS[id]!;
+  const isShown = shown.includes(id);
+  const last = shown[0] === undefined ? null : CREATURE_CARDS[shown[0]]!;
+  const linesOf = (x: typeof card) =>
+    x.lines.map((l) => (
+      <p key={l.name}>
+        <b>{l.name}</b> {l.text}
+      </p>
+    ));
 
   return (
     <Floor part="Істота" demo title={c.title} text={c.text}>
-      <div className={styles.two}>
-        <section aria-label={c.master} className={styles.stack}>
-          <p className={styles.label}>{c.master}</p>
-          <div className={`${styles.block} ${styles.stackWide}`}>
-            <div>
-              <h3 className={styles.demoTitle}>{GOBLIN.name}</h3>
-              <p className={styles.caption}>{GOBLIN.about}</p>
-            </div>
-            <Abilities cells={GOBLIN.abilities} boxed />
-            {lines}
-            <p className={styles.caption}>{c.note}</p>
-            <button type="button" className={`${styles.button} ${shown ? '' : styles.main}`} onClick={() => setShown(!shown)}>
-              {shown ? c.hide : c.show}
-            </button>
+      <div className={styles.stackWide}>
+        <section aria-label={c.bestiary} className={styles.stack}>
+          <p className={styles.label}>{c.bestiary}</p>
+          <input
+            type="text"
+            className={styles.input}
+            aria-label={uk.bestiary.search}
+            placeholder={uk.bestiary.search}
+            autoComplete="off"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <div role="group" aria-label={uk.bestiary.challenge} className={styles.chips}>
+            <span className={`${styles.caption} ${styles.chipsLabel}`} aria-hidden="true">
+              {uk.bestiary.challenge}
+            </span>
+            {challenges(EXAMPLE_CREATURES).map((x) => {
+              const on = levels.includes(x);
+              return (
+                <button key={x} type="button" className={styles.button} aria-pressed={on} onClick={() => setLevels(on ? levels.filter((y) => y !== x) : [...levels, x])}>
+                  {x}
+                </button>
+              );
+            })}
           </div>
+          <ul className={styles.two} aria-label={c.list}>
+            {found.map((x) => (
+              <li key={x.id}>
+                <button type="button" className={`${styles.button} ${styles.creature}`} aria-pressed={x.id === id} onClick={() => setId(x.id)}>
+                  <span>{x.name}</span>
+                  <span className={styles.caption}>{c.row(kindOf(x), challengeOf(x))}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div role="status">{found.length === 0 && <p className={`${styles.block} ${styles.static} ${styles.nothing}`}>{uk.notes.noneTitle}</p>}</div>
         </section>
-        <section aria-label={c.player} className={styles.stack}>
-          <p className={styles.label}>{c.player}</p>
-          <div role="status">
-            {shown ? (
-              <div className={`${styles.block} ${styles.stackWide} ${styles.shown}`}>
-                <div className={styles.blockHead}>
-                  <div>
-                    <h3 className={styles.demoTitle}>{GOBLIN.name}</h3>
-                    <p className={styles.caption}>{GOBLIN.about}</p>
-                  </div>
-                  <span className={styles.badge}>{c.isNew}</span>
-                </div>
-                {lines}
+        <div className={styles.two}>
+          <section aria-label={c.master} className={styles.stack}>
+            <p className={styles.label}>{c.master}</p>
+            <div className={`${styles.block} ${styles.stackWide}`}>
+              <div role="status">
+                <h3 className={styles.demoTitle}>{card.name}</h3>
+                <p className={styles.caption}>{card.about}</p>
               </div>
-            ) : (
-              <p className={`${styles.block} ${styles.static} ${styles.nothing}`}>{c.nothing}</p>
-            )}
-          </div>
-        </section>
+              <Abilities cells={card.abilities} boxed />
+              {linesOf(card)}
+              {id === 'srd-goblin' && <p className={styles.caption}>{c.note}</p>}
+              <button
+                type="button"
+                className={`${styles.button} ${isShown ? '' : styles.main}`}
+                onClick={() => setShown(isShown ? shown.filter((x) => x !== id) : [id, ...shown])}
+              >
+                {isShown ? c.hide : c.show}
+              </button>
+            </div>
+          </section>
+          <section aria-label={c.player} className={styles.stack}>
+            <p className={styles.label}>{c.player}</p>
+            <div role="status" className={styles.stack}>
+              {last ? (
+                <>
+                  <div className={`${styles.block} ${styles.stackWide} ${styles.shown}`}>
+                    <div className={styles.blockHead}>
+                      <div>
+                        <h3 className={styles.demoTitle}>{last.name}</h3>
+                        <p className={styles.caption}>{last.about}</p>
+                      </div>
+                      <span className={styles.badge}>{c.isNew}</span>
+                    </div>
+                    {linesOf(last)}
+                  </div>
+                  {shown.slice(1).map((x) => (
+                    <p key={x} className={styles.block}>
+                      {CREATURE_CARDS[x]!.name}
+                    </p>
+                  ))}
+                </>
+              ) : (
+                <p className={`${styles.block} ${styles.static} ${styles.nothing}`}>{c.nothing}</p>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
     </Floor>
   );

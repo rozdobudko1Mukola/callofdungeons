@@ -270,7 +270,7 @@ describe('events of the app', () => {
     expect(seen).toHaveLength(9);
     for (const see of [...seen, ...seen]) see();
     expect(sent('Лендінг: частина').map((e) => e.properties['частина']).sort()).toEqual(
-      ['Вступ', 'Герої', 'Блоки', 'Комірки', 'Бій', 'Істота', 'Нотатки', 'Папір', 'Як почати'].sort(),
+      ['Вступ', 'Герої', 'Блоки', 'Закляття', 'Бій', 'Істота', 'Нотатки', 'Папір', 'Як почати'].sort(),
     );
     await userEvent.click(button('Наступний хід'));
     await userEvent.click(button('Наступний хід'));

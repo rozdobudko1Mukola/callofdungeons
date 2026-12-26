@@ -222,6 +222,9 @@ test('LP-18, LP-20: every width: nothing over the edge, targets ≥ 44 px, every
   for (const name of ['Список', 'Текст']) await part(page, 'Лишіть те, чим граєте').getByRole('button', { name }).click();
   await part(page, 'А як він виглядає?').getByRole('button', { name: 'Показати гравцям' }).click();
   await part(page, 'Як звали того корчмаря?').getByRole('button', { name: 'Дії: Сесія 7' }).click();
+  await part(page, 'Ще одну вогняну кулю?').getByRole('button', { name: 'Вогняна куля' }).click();
+  await part(page, 'Ще одну вогняну кулю?').getByRole('button', { name: 'Додати закляття' }).click();
+  await part(page, 'А як він виглядає?').getByRole('button', { name: '1/4', exact: true }).click();
   for (const [width, height] of [[360, 740], [390, 844], [820, 1180], [1180, 820], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     const bad = await page.evaluate(() => {
