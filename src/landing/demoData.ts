@@ -4,6 +4,8 @@
 
 import { EXAMPLE_CREATURES } from '../domain/exampleCreatures';
 import type { HeroId } from '../domain/heroes';
+import type { SlotsData } from '../domain/blocks';
+import type { Note } from '../domain/notes';
 import { READY_CHARACTERS, type ReadyCharacter } from '../domain/readyCharacters';
 import { spellsOf } from '../domain/spells';
 import type { Block } from '../domain/types';
@@ -136,6 +138,29 @@ export const SUPPLIES: { name: string; count: number }[] = ['Стріли', 'З�
   name,
   count: pick(rowsOf('mirko', 'supplies'), [name])[0]!.current ?? 0,
 }));
+
+// ---------- «Ще одну вогняну кулю?» ----------
+
+const aeliriaSlots = blockOf('aeliria', 'slots');
+/** Her approved slots in the middle of a day: one of the 2nd and one of the 3rd level are spent. */
+export const SLOTS: { title: string; data: SlotsData } = {
+  title: aeliriaSlots.title,
+  data: Object.fromEntries(
+    Object.entries(aeliriaSlots.data as SlotsData).map(([level, { total }]) => [level, { total, used: level === '1' ? 0 : 1 }]),
+  ),
+};
+export const SLOT_SPELLS = spells('aeliria', ['Вогняна куля', 'Туманний крок', 'Щит']);
+
+// ---------- «Як звали того корчмаря?» ----------
+
+/** `when` is a ready text: the page is drawn at build time and must read the same in the browser. */
+export type DemoNote = Note & { when: string; draft?: boolean };
+
+/** The first is the last changed; the dates only keep the order. */
+export const DEMO_NOTES: DemoNote[] = uk.landing.notes.samples.map(({ name, text, when, pinned }, i) => {
+  const at = new Date(Date.UTC(2026, 11, 20 - i));
+  return { id: `sample-${i}`, name, text, when, pinned, createdAt: at, updatedAt: at };
+});
 
 // ---------- «Скільки залишилося ХП?» ----------
 

@@ -3,7 +3,7 @@ import { paths } from '../app/paths';
 import { HERO_ICONS } from '../components/heroIcons';
 import { HowTo } from '../components/HowTo/HowTo';
 import { track, type LandingPart } from '../data/analytics';
-import { hpLevel } from '../domain/blocks';
+import { changeSlotUsed, hpLevel, slotLevels } from '../domain/blocks';
 import { EXAMPLES_CHANGES, EXAMPLES_SOURCE } from '../domain/exampleCreatures';
 import { HERO_PARAM } from '../domain/heroes';
 import { uk } from '../strings/uk';
@@ -13,6 +13,8 @@ import {
   GOBLIN,
   SHEET_BLOCKS,
   SHEET_ROWS,
+  SLOTS,
+  SLOT_SPELLS,
   SUPPLIES,
   nextTurn,
   type DemoRow,
@@ -20,6 +22,7 @@ import {
   type SheetBlock,
 } from './demoData';
 import { Brick, Gate, LogoMark, Torch } from './LandingArt';
+import { NotesDemo } from './NotesDemo';
 import styles from './Landing.module.css';
 
 const t = uk.landing;
@@ -79,8 +82,12 @@ export function Landing() {
         </div>
         <Heroes />
         <Blocks />
+        <Slots />
         <Combat />
         <GoblinCard />
+        <Floor part="Нотатки" demo title={t.notes.title} text={t.notes.text}>
+          <NotesDemo />
+        </Floor>
         <Floor part="Папір" title={t.paper.title} text={t.paper.text}>
           <div className={styles.stack}>
             <dl className={styles.pairs}>
@@ -132,7 +139,7 @@ function Floor({
 }) {
   const ref = useSeen<HTMLElement>(part);
   const onPress = (e: MouseEvent) => {
-    if ((e.target as Element).closest('button:not([aria-disabled="true"])')) track('Лендінг: демо', { демо: part });
+    if ((e.target as Element).closest('button:not([aria-disabled="true"]), input, textarea')) track('Лендінг: демо', { демо: part });
   };
   return (
     <section ref={ref} onClickCapture={demo ? onPress : undefined} id={id} className={styles.floor} aria-label={title}>
@@ -336,6 +343,59 @@ function Blocks() {
           </section>
         ))}
         {mine.length === 0 && <p className={`${styles.block} ${styles.static} ${styles.nothing}`}>{b.empty}</p>}
+      </div>
+    </Floor>
+  );
+}
+
+/** The block «Комірки» as in «Гра»: diamonds and a counter; the spells beside it are only text, as in the sheet (237). */
+function Slots() {
+  const s = t.slots;
+  const [data, setData] = useState(SLOTS.data);
+  const [said, setSaid] = useState<string>(s.start);
+
+  const change = (level: string, delta: 1 | -1) => {
+    const next = changeSlotUsed(data, level, delta);
+    const { total, used } = next[level]!;
+    setData(next);
+    setSaid(used === total ? s.none(level) : s.left(level, total - used, total));
+  };
+
+  return (
+    <Floor part="Комірки" demo title={s.title} text={s.text}>
+      <div className={styles.two}>
+        <section className={styles.block} aria-label={SLOTS.title}>
+          <h3 className={styles.blockTitle}>{SLOTS.title}</h3>
+          <ul className={`${styles.rows} ${styles.ruled}`}>
+            {slotLevels(data).map(({ level, total, used }) => {
+              const left = total - used;
+              return (
+                <li key={level} className={`${styles.row} ${styles.slots}`}>
+                  <span className={styles.slotsLevel}>{uk.sheet.slotLevel(level)}</span>
+                  <Step label={uk.sheet.slotSpend(level)} sign="−" disabled={left === 0} onClick={() => change(level, 1)} />
+                  <span className={styles.pips} aria-hidden="true">
+                    {Array.from({ length: total }, (_, i) => (
+                      <i key={i} className={i < left ? '' : styles.used} />
+                    ))}
+                  </span>
+                  <Step label={uk.sheet.slotReturn(level)} sign="+" disabled={used === 0} onClick={() => change(level, -1)} />
+                  <span className={styles.rowValue} role="img" aria-label={uk.sheet.slotsLeftLabel(level, left, total)}>
+                    {uk.sheet.slotsLeft(left, total)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className={`${styles.muted} ${styles.slotsSaid}`} role="status">
+            {said}
+          </p>
+        </section>
+        <section className={`${styles.block} ${styles.static}`} aria-label={s.spells}>
+          <h3 className={styles.blockTitle}>{s.spells}</h3>
+          <div className={styles.ruled}>
+            <Rows rows={SLOT_SPELLS} />
+          </div>
+        </section>
       </div>
     </Floor>
   );

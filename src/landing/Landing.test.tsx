@@ -122,4 +122,59 @@ describe('landing (0.10, spec/landing.md)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Сховати від усіх' }));
     expect(player.getByText('Майстер ще нічого не показав')).toBeInTheDocument();
   });
+
+  it('SL-01, SL-02: «Комірки»: spend, bring back, the limits', async () => {
+    render(<Landing />);
+    const p = part('Ще одну вогняну кулю?');
+    const spend = p.getByRole('button', { name: '3 рівень: витратити комірку' });
+    expect(p.getByRole('img', { name: '3 рівень: доступно 1 з 2' })).toHaveTextContent('1/2');
+    await userEvent.click(spend);
+    expect(p.getByText('3 рівень: комірок більше немає.')).toBeInTheDocument();
+    expect(spend).toBeDisabled();
+    const back = p.getByRole('button', { name: '3 рівень: повернути комірку' });
+    await userEvent.click(back);
+    expect(p.getByText('3 рівень: лишилося 1 з 2.')).toBeInTheDocument();
+    await userEvent.click(back);
+    expect(back).toBeDisabled();
+    expect(p.getByRole('button', { name: '1 рівень: повернути комірку' })).toBeDisabled();
+  });
+
+  const names = () =>
+    within(part('Як звали того корчмаря?').getByRole('list', { name: 'Нотатки' }))
+      .getAllByRole('button', { name: /^Дії: / })
+      .map((b) => b.getAttribute('aria-label')!.slice(5));
+
+  it('NT-01, NT-02: a new note is in the list from its first character, saved by itself', async () => {
+    render(<Landing />);
+    const p = part('Як звали того корчмаря?');
+    expect(names()).toEqual(['Імена', 'Сесія 7', 'Таємниця старости', 'Сесія 6']);
+    await userEvent.click(p.getByRole('button', { name: 'Нотатка' }));
+    expect(names()).toHaveLength(4);
+    expect(p.getByLabelText('НАЗВА')).not.toHaveFocus();
+    await userEvent.type(p.getByLabelText('НАЗВА'), 'Сесія 8');
+    expect(names()).toEqual(['Імена', 'Сесія 8', 'Сесія 7', 'Таємниця старости', 'Сесія 6']);
+    expect(p.getByText('Зберігаємо…')).toBeInTheDocument();
+    expect(await p.findByText('Збережено', {}, { timeout: 2000 })).toBeInTheDocument();
+  });
+
+  it('NT-03, NT-04: search by name, pin, remove and undo', async () => {
+    render(<Landing />);
+    const p = part('Як звали того корчмаря?');
+    const search = p.getByRole('textbox', { name: 'Пошук за назвою' });
+    await userEvent.type(search, ' СЕСІЯ ');
+    expect(names()).toEqual(['Сесія 7', 'Сесія 6']);
+    await userEvent.clear(search);
+    await userEvent.type(search, 'дракон');
+    expect(p.getByText(/^Нічого не знайдено/)).toBeInTheDocument();
+    await userEvent.clear(search);
+    await userEvent.click(p.getByRole('button', { name: 'Дії: Сесія 6' }));
+    await userEvent.click(p.getByRole('button', { name: 'Закріпити' }));
+    expect(names()).toEqual(['Імена', 'Сесія 6', 'Сесія 7', 'Таємниця старости']);
+    await userEvent.click(p.getByRole('button', { name: 'Дії: Імена' }));
+    await userEvent.click(p.getByRole('button', { name: 'Видалити' }));
+    expect(names()).not.toContain('Імена');
+    expect(p.getByText('Виберіть нотатку зі списку')).toBeInTheDocument();
+    await userEvent.click(p.getByRole('button', { name: 'Повернути' }));
+    expect(names()[0]).toBe('Імена');
+  });
 });
