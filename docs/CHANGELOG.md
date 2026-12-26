@@ -54,3 +54,7 @@
 | 26.12.2026 | **Рішення 296 (0.10.5).** Своє посилання з міткою `utm_source` для кожної групи | `spec/analytics.md` |
 | 26.12.2026 | **Завдання 0.10.5 готове до коду** (рішення 294–296) | `tasks/0.10.5-analytics.md`, `ROADMAP.md`, `CLAUDE.md` |
 | 26.12.2026 | **0.10.5 випущено** (рішення 294–296) | `releases/0.10.5.md`, `tasks/done/0.10.5-analytics.md`, `spec/analytics.md`, `spec/profile.md`, `spec/landing.md`, `spec/tech.md`, `ROADMAP.md`, `CLAUDE.md` |
+| 26.12.2026 | **Рішення 297 (0.10.6).** Лендінг: нова частина «Ще одну вогняну кулю?» з блоками «Комірки» й «Закляття», своє закляття можна додати | `spec/landing.md`, `spec/analytics.md`, `DECISIONS.md` |
+| 26.12.2026 | **Рішення 298 (0.10.6).** Лендінг: у «А як він виглядає?» бестіарій з пошуком і фільтром замість одного гобліна | `spec/landing.md`, `spec/analytics.md`, `DECISIONS.md` |
+| 26.12.2026 | **Рішення 299 (0.10.6).** Лендінг: нова частина «Як звали того корчмаря?» з нотатками майстра | `spec/landing.md`, `spec/analytics.md`, `DECISIONS.md` |
+| 26.12.2026 | **0.10.6 випущено** (рішення 297–299) | `releases/0.10.6.md`, `tasks/done/0.10.6-landing-demos.md`, `ROADMAP.md`, `CLAUDE.md` |
