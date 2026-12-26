@@ -221,11 +221,16 @@ test('LP-18, LP-20: every width: nothing over the edge, targets ≥ 44 px, every
   await part(page, 'Оберіть героя').getByRole('button', { name: 'Жрець' }).click();
   for (const name of ['Список', 'Текст']) await part(page, 'Лишіть те, чим граєте').getByRole('button', { name }).click();
   await part(page, 'А як він виглядає?').getByRole('button', { name: 'Показати гравцям' }).click();
+  await part(page, 'Як звали того корчмаря?').getByRole('button', { name: 'Дії: Сесія 7' }).click();
+  await part(page, 'Ще одну вогняну кулю?').getByRole('button', { name: 'Вогняна куля' }).click();
+  await part(page, 'Ще одну вогняну кулю?').getByRole('button', { name: 'Додати закляття' }).click();
+  await part(page, 'А як він виглядає?').getByRole('button', { name: '1/4', exact: true }).click();
   for (const [width, height] of [[360, 740], [390, 844], [820, 1180], [1180, 820], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     const bad = await page.evaluate(() => {
       const wide = document.documentElement.clientWidth;
-      const all = [...document.querySelectorAll<HTMLElement>('#landing button, #landing a')];
+      // Not the hidden side of «Нотатки» on a phone.
+      const all = [...document.querySelectorAll<HTMLElement>('#landing button, #landing a')].filter((e) => e.getClientRects().length > 0);
       return {
         over: document.documentElement.scrollWidth - wide,
         outside: [...document.querySelectorAll<HTMLElement>('#landing main *, #landing header *, #landing footer *')]
@@ -242,6 +247,29 @@ test('LP-18, LP-20: every width: nothing over the edge, targets ≥ 44 px, every
     expect(bad, `${width}×${height}`).toEqual({ over: 0, outside: [], small: [], unnamed: 0 });
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/landing-${width}.png`, fullPage: true });
   }
+});
+
+test('NT-05: a phone shows the list or the note, a wide screen both; the focus follows', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the sizes are set here');
+  await page.goto('/');
+  const notes = part(page, 'Як звали того корчмаря?');
+  const list = notes.getByRole('group', { name: 'Список нотаток' });
+  const note = notes.getByRole('group', { name: 'Нотатка', exact: true });
+  await expect(list).toBeVisible();
+  await expect(note).toBeHidden();
+  await notes.getByRole('button', { name: /^Сесія 7/ }).click();
+  await expect(list).toBeHidden();
+  await expect(note.getByRole('button', { name: 'До нотаток' })).toBeFocused();
+  await note.getByLabel('ТЕКСТ').fill('Міст зруйновано');
+  await expect(note.getByText('Збережено', { exact: true })).toBeVisible();
+  if (process.env.SHOTS) await notes.screenshot({ path: `${process.env.SHOTS}/note-phone.png` });
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await expect(list).toBeVisible();
+  await expect(note.getByLabel('ТЕКСТ')).toHaveValue('Міст зруйновано');
+  await expect(note.getByRole('button', { name: 'До нотаток' })).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await note.getByRole('button', { name: 'До нотаток' }).click();
+  await expect(notes.getByRole('button', { name: /^Сесія 7/ })).toBeFocused();
 });
 
 test('LP-20: the keyboard: the demos work with Tab and Enter, a moved block keeps the focus', async ({ page }) => {
@@ -298,7 +326,7 @@ test('LP-19, LG-01, LG-02, LG-03: the gate follows native scrolling both ways; �
   await scroll(0);
   await expect(bars).toBeHidden();
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-  for (const name of ['Оберіть героя', 'Лишіть те, чим граєте', 'Скільки залишилося ХП?', 'А як він виглядає?', 'Знайомо?', 'Як почати']) {
+  for (const name of ['Оберіть героя', 'Лишіть те, чим граєте', 'Ще одну вогняну кулю?', 'Скільки залишилося ХП?', 'А як він виглядає?', 'Як звали того корчмаря?', 'Знайомо?', 'Як почати']) {
     await expect(part(page, name)).toBeVisible();
   }
 });

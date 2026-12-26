@@ -3,9 +3,12 @@
 // the fight, which is in the middle. No Firebase, no reads and no writes.
 
 import { EXAMPLE_CREATURES } from '../domain/exampleCreatures';
+import type { Creature } from '../domain/bestiary';
 import type { HeroId } from '../domain/heroes';
+import type { SlotsData } from '../domain/blocks';
+import type { Note } from '../domain/notes';
 import { READY_CHARACTERS, type ReadyCharacter } from '../domain/readyCharacters';
-import { spellsOf } from '../domain/spells';
+import { spellsOf, type Spell } from '../domain/spells';
 import type { Block } from '../domain/types';
 import { weaponsOf } from '../domain/weapons';
 import { uk } from '../strings/uk';
@@ -137,6 +140,29 @@ export const SUPPLIES: { name: string; count: number }[] = ['Стріли', 'З�
   count: pick(rowsOf('mirko', 'supplies'), [name])[0]!.current ?? 0,
 }));
 
+// ---------- «Ще одну вогняну кулю?» ----------
+
+const aeliriaSlots = blockOf('aeliria', 'slots');
+/** Her approved slots in the middle of a day: one of the 2nd and one of the 3rd level are spent. */
+export const SLOTS: { title: string; data: SlotsData } = {
+  title: aeliriaSlots.title,
+  data: Object.fromEntries(
+    Object.entries(aeliriaSlots.data as SlotsData).map(([level, { total }]) => [level, { total, used: level === '1' ? 0 : 1 }]),
+  ),
+};
+export const DEMO_SPELLS: Spell[] = pick(spellsOf(blockOf('aeliria', 'spells').data), ['Вогняний заряд', 'Щит', 'Туманний крок', 'Вогняна куля']);
+
+// ---------- «Як звали того корчмаря?» ----------
+
+/** `when` is a ready text: the page is drawn at build time and must read the same in the browser. */
+export type DemoNote = Note & { when: string; draft?: boolean };
+
+/** The first is the last changed; the dates only keep the order. */
+export const DEMO_NOTES: DemoNote[] = uk.landing.notes.samples.map(({ name, text, when, pinned }, i) => {
+  const at = new Date(Date.UTC(2026, 11, 20 - i));
+  return { id: `sample-${i}`, name, text, when, pinned, createdAt: at, updatedAt: at };
+});
+
 // ---------- «Скільки залишилося ХП?» ----------
 
 const goblin = EXAMPLE_CREATURES.find((c) => c.id === 'srd-goblin')!;
@@ -183,13 +209,16 @@ const named = (text: string): { name: string; text: string } => {
   return { name: line.slice(0, dot), text: line.slice(dot + 1) };
 };
 
-export const GOBLIN = {
-  name: goblin.name,
-  about: uk.landing.creature.about(goblin.size, goblin.type, goblin.ac ?? 0, goblinHp, goblin.speed),
+const cardOf = (c: Creature) => ({
+  name: c.name,
+  about: uk.landing.creature.about(c.size, c.type, c.ac ?? 0, c.hpMax ?? 0, c.speed),
   // «14 (+2)» → «+2», as the sheet shows abilities; «+0» → «0».
-  abilities: goblin.abilities.map((a, i) => ({
+  abilities: c.abilities.map((a, i) => ({
     name: DEMO_HEROES[0]!.abilities[i]!.name,
     value: (/\((.+)\)/.exec(a)?.[1] ?? a).replace('+0', '0'),
   })),
-  lines: [named(goblin.actions), named(goblin.traits)],
-};
+  // The first action and the first trait; some have no traits.
+  lines: [c.actions, c.traits].filter(Boolean).map(named),
+});
+
+export const CREATURE_CARDS: Record<string, ReturnType<typeof cardOf>> = Object.fromEntries(EXAMPLE_CREATURES.map((c) => [c.id, cardOf(c)]));

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import indexHtml from '../../index.html?raw';
 import { SIGNED_IN } from '../data/deviceKeys';
-import { DEMO_HEROES, FIGHT, GOBLIN, SHEET_ROWS, nextTurn } from './demoData';
+import { CREATURE_CARDS, DEMO_HEROES, FIGHT, SHEET_ROWS, nextTurn } from './demoData';
 import { Landing } from './Landing';
 
 const part = (name: string) => within(screen.getByRole('region', { name }));
@@ -55,8 +55,9 @@ describe('landing (0.10, spec/landing.md)', () => {
       { name: 'Короткий лук', value: '+7 · 1к6+4' },
       { name: 'Кинджал', value: '+7 · 1к4+4' },
     ]);
-    expect(GOBLIN).toMatchObject({ name: 'Гоблін', about: 'маленький гуманоїд · КЗ 15 · ХП 7 · 6 м' });
-    expect(GOBLIN.abilities.map((a) => a.value)).toEqual(['−1', '+2', '0', '0', '−1', '−1']);
+    const goblin = CREATURE_CARDS['srd-goblin']!;
+    expect(goblin).toMatchObject({ name: 'Гоблін', about: 'маленький гуманоїд · КЗ 15 · ХП 7 · 6 м' });
+    expect(goblin.abilities.map((a) => a.value)).toEqual(['−1', '+2', '0', '0', '−1', '−1']);
   });
 
   it('«Оберіть героя»: the choice, ХП inside 0…max, the link carries the hero', async () => {
@@ -121,5 +122,100 @@ describe('landing (0.10, spec/landing.md)', () => {
     expect(player.queryByText(/Нотатка майстра/)).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Сховати від усіх' }));
     expect(player.getByText('Майстер ще нічого не показав')).toBeInTheDocument();
+  });
+
+  it('SL-01, SL-02: «Комірки»: spend, bring back, the limits', async () => {
+    render(<Landing />);
+    const p = part('Ще одну вогняну кулю?');
+    const spend = p.getByRole('button', { name: '3 рівень: витратити комірку' });
+    expect(p.getByRole('img', { name: '3 рівень: доступно 1 з 2' })).toHaveTextContent('1/2');
+    await userEvent.click(spend);
+    expect(p.getByText('3 рівень: комірок більше немає.')).toBeInTheDocument();
+    expect(spend).toBeDisabled();
+    const back = p.getByRole('button', { name: '3 рівень: повернути комірку' });
+    await userEvent.click(back);
+    expect(p.getByText('3 рівень: лишилося 1 з 2.')).toBeInTheDocument();
+    await userEvent.click(back);
+    expect(back).toBeDisabled();
+    expect(p.getByRole('button', { name: '1 рівень: повернути комірку' })).toBeDisabled();
+  });
+
+  const names = () =>
+    within(part('Як звали того корчмаря?').getByRole('list', { name: 'Нотатки' }))
+      .getAllByRole('button', { name: /^Дії: / })
+      .map((b) => b.getAttribute('aria-label')!.slice(5));
+
+  it('NT-01, NT-02: a new note is in the list from its first character, saved by itself', async () => {
+    render(<Landing />);
+    const p = part('Як звали того корчмаря?');
+    expect(names()).toEqual(['Імена', 'Сесія 7', 'Таємниця старости', 'Сесія 6']);
+    await userEvent.click(p.getByRole('button', { name: 'Нотатка' }));
+    expect(names()).toHaveLength(4);
+    expect(p.getByLabelText('НАЗВА')).not.toHaveFocus();
+    await userEvent.type(p.getByLabelText('НАЗВА'), 'Сесія 8');
+    expect(names()).toEqual(['Імена', 'Сесія 8', 'Сесія 7', 'Таємниця старости', 'Сесія 6']);
+    expect(p.getByText('Зберігаємо…')).toBeInTheDocument();
+    expect(await p.findByText('Збережено', {}, { timeout: 2000 })).toBeInTheDocument();
+  });
+
+  it('NT-03, NT-04: search by name, pin, remove and undo', async () => {
+    render(<Landing />);
+    const p = part('Як звали того корчмаря?');
+    const search = p.getByRole('textbox', { name: 'Пошук за назвою' });
+    await userEvent.type(search, ' СЕСІЯ ');
+    expect(names()).toEqual(['Сесія 7', 'Сесія 6']);
+    await userEvent.clear(search);
+    await userEvent.type(search, 'дракон');
+    expect(p.getByText(/^Нічого не знайдено/)).toBeInTheDocument();
+    await userEvent.clear(search);
+    await userEvent.click(p.getByRole('button', { name: 'Дії: Сесія 6' }));
+    await userEvent.click(p.getByRole('button', { name: 'Закріпити' }));
+    expect(names()).toEqual(['Імена', 'Сесія 6', 'Сесія 7', 'Таємниця старости']);
+    await userEvent.click(p.getByRole('button', { name: 'Дії: Імена' }));
+    await userEvent.click(p.getByRole('button', { name: 'Видалити' }));
+    expect(names()).not.toContain('Імена');
+    expect(p.getByText('Виберіть нотатку зі списку')).toBeInTheDocument();
+    await userEvent.click(p.getByRole('button', { name: 'Повернути' }));
+    expect(names()[0]).toBe('Імена');
+  });
+
+  it('SP-01, SP-02, SP-03: «Закляття»: the description, an empty name, a new spell in its group', async () => {
+    render(<Landing />);
+    const p = within(part('Ще одну вогняну кулю?').getByRole('region', { name: 'Закляття' }));
+    const fireball = p.getByRole('button', { name: 'Вогняна куля' });
+    await userEvent.click(fireball);
+    expect(fireball).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(p.getByRole('button', { name: 'Додати закляття' }));
+    await userEvent.type(p.getByLabelText('Опис'), 'Гріє чай.');
+    await userEvent.click(p.getByRole('button', { name: 'Зберегти' }));
+    expect(p.getByRole('alert')).toHaveTextContent('Введіть назву закляття');
+    expect(p.getByLabelText('Опис')).toHaveValue('Гріє чай.');
+    await userEvent.type(p.getByLabelText('Назва'), ' Гарячий чай ');
+    await userEvent.selectOptions(p.getByLabelText('Рівень'), 'Заговір');
+    await userEvent.click(p.getByRole('button', { name: 'Зберегти' }));
+    expect(p.getByRole('heading', { name: 'Закляття · 5' })).toBeInTheDocument();
+    expect(p.getAllByRole('button').map((b) => b.textContent!.slice(0, -1)).slice(0, 2)).toEqual(['Вогняний заряд', 'Гарячий чай']);
+    expect(p.getByText('Гріє чай.')).toBeInTheDocument();
+    expect(p.getByRole('button', { name: 'Додати закляття' })).toHaveFocus();
+  });
+
+  it('BS-01, BS-02: the bestiary: filter, search, another card shown to the players', async () => {
+    render(<Landing />);
+    const p = part('А як він виглядає?');
+    const list = () => within(p.getByRole('list', { name: 'Істоти' })).queryAllByRole('button').map((b) => b.firstChild!.textContent);
+    expect(list()).toEqual(['Вовк', 'Гоблін', 'Зомбі', 'Скелет']);
+    await userEvent.click(p.getByRole('button', { name: '1/4' }));
+    expect(list()).toHaveLength(10);
+    await userEvent.type(p.getByRole('textbox', { name: 'Пошук за назвою' }), 'трол');
+    expect(list()).toEqual(['Троль']);
+    await userEvent.click(p.getByRole('button', { name: 'Показати гравцям' }));
+    await userEvent.click(p.getByRole('button', { name: /^Троль/ }));
+    expect(p.getByRole('button', { name: 'Показати гравцям' })).toBeInTheDocument();
+    await userEvent.click(p.getByRole('button', { name: 'Показати гравцям' }));
+    const player = within(p.getByRole('region', { name: 'У гравця' }));
+    expect(player.getByRole('heading')).toHaveTextContent('Троль');
+    expect(player.getByText('Гоблін')).toBeInTheDocument();
+    await userEvent.type(p.getByRole('textbox', { name: 'Пошук за назвою' }), 'ейбус');
+    expect(p.getByText('Нічого не знайдено')).toBeInTheDocument();
   });
 });
